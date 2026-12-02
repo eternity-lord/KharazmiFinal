@@ -1313,7 +1313,8 @@ def test_s27a_concurrent_submit_for_same_course_date_charges_once(file_world):
 
     outcomes = [r[0] for r in results]
     assert outcomes.count("ok") == 1, f"باید دقیقاً یک ثبت موفق باشد: {results}"
-    loser = [r for r in results if r[0] != "ok"][0]
+    loser_matches = [r for r in results if r[0] != "ok"]
+    loser = loser_matches[0]
     assert loser == ("http", 409), f"بازنده باید ۴۰۹ باشد نه {loser}"
 
     with file_world.factory() as db:

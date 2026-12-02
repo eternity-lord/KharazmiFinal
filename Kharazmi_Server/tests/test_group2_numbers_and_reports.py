@@ -450,7 +450,8 @@ class TestTeacherPickerList(Group2World):
         self.db.commit()
         resp = self.client.get("/teachers/list", headers=hdr("tok-admin"))
         self.assertEqual(resp.status_code, 200, resp.text)
-        row = [t for t in resp.json() if t["id"] == 52][0]
+        row_matches = [t for t in resp.json() if t["id"] == 52]
+        row = row_matches[0]
         self.assertEqual(row["first_name"], "")
         self.assertEqual(row["last_name"], "")
 

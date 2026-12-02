@@ -265,7 +265,8 @@ class TestTeacherApprovalRequests(unittest.TestCase):
         self.assertIsNone(created.branch_id)              # هیچ شعبه‌ای حدس زده نشد
         self.assertFalse(bool(created.is_approved))
         # رکورد بدون شعبه فقط به‌عنوان «بدون انتساب» دیده می‌شود، نه به نام یک شعبه‌ی خاص
-        row = [r for r in self._pending("tok-b1").json() if r["id"] == created.id][0]
+        row_matches = [r for r in self._pending("tok-b1").json() if r["id"] == created.id]
+        row = row_matches[0]
         self.assertIsNone(row["branch_id"])
         self.assertEqual(row["branch_name"], "")
 
@@ -282,7 +283,8 @@ class TestTeacherApprovalRequests(unittest.TestCase):
         self.assertNotIn("None", resp.text)
         rows = resp.json()
         self.assertEqual(len(rows), 2)
-        legacy = [r for r in rows if r["first_name"] == ""][0]
+        legacy_matches = [r for r in rows if r["first_name"] == ""]
+        legacy = legacy_matches[0]
         self.assertEqual(legacy["first_name"], "")
         self.assertEqual(legacy["last_name"], "")
         self.assertIsNone(legacy["mobile"])

@@ -18,25 +18,18 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 26,
-    "distinct_codes": 3,
+    "total": 18,
+    "distinct_codes": 2,
     "by_code": {
       "W293": 12,
-      "RUF015": 8,
       "SIM102": 6
     },
-    "files_with_issues": 10,
+    "files_with_issues": 4,
     "top_files": {
       "Kharazmi_Server/routers/reports.py": 9,
       "Kharazmi_Server/routers/audit.py": 5,
       "Kharazmi_Server/routers/parent.py": 3,
-      "Kharazmi_Server/tests/test_e2e_reports_exports_analytics.py": 2,
-      "Kharazmi_Server/tests/test_teacher_approval_requests.py": 2,
-      "Kharazmi_Server/routers/dunning.py": 1,
-      "Kharazmi_Server/tests/test_attendance_sessions_audit.py": 1,
-      "Kharazmi_Server/tests/test_crm_leads_fix.py": 1,
-      "Kharazmi_Server/tests/test_group2_numbers_and_reports.py": 1,
-      "Kharazmi_Server/tests/test_undated_pending_settlement.py": 1
+      "Kharazmi_Server/routers/dunning.py": 1
     }
   },
   "mypy": {
@@ -93,8 +86,8 @@
     ]
   },
   "totals": {
-    "combined": 745,
-    "distinct_codes": 17
+    "combined": 737,
+    "distinct_codes": 16
   },
-  "source": "A1 SIM115 cleanup"
+  "source": "A1 RUF015 cleanup"
 }
