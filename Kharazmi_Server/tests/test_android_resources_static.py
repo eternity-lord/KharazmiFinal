@@ -815,7 +815,7 @@ class TestArchivedClassesRedesignGuard(unittest.TestCase):
 
     def test_9a_both_screens_registered_and_not_exported(self):
         for name in ("ArchivedClassesActivity", "ArchivedClassDetailActivity"):
-            m = re.search(r'<activity\s+android:name="\.%s"[^>]*?/>' % name, self.manifest, re.S)
+            m = re.search(r'<activity\s+android:name="\.{}"[^>]*?/>'.format(name), self.manifest, re.S)
             self.assertIsNotNone(m, f"{name} در AndroidManifest ثبت نشده ⇒ ActivityNotFoundException")
             self.assertIn('android:exported="false"', m.group(0))
 
@@ -837,7 +837,7 @@ class TestArchivedClassesRedesignGuard(unittest.TestCase):
         body = _kotlin_function_body(self.main, "interface DeletedClassesApi")
         self.assertTrue(body, "DeletedClassesApi پیدا نشد")
         for q in ("query", "title", "teacher", "code", "deleted_from", "deleted_to"):
-            self.assertRegex(body, r'@Query\("%s"\) \w+: String\? = null' % q)
+            self.assertRegex(body, r'@Query\("{}"\) \w+: String\? = null'.format(q))
 
     def test_9e_detail_models_are_defaulted_so_old_server_and_legacy_rows_do_not_crash(self):
         for decl in ("data class ArchivedClassDetail(", "data class ArchivedStudentRow(", "data class ArchivedAttendanceTotals(",
