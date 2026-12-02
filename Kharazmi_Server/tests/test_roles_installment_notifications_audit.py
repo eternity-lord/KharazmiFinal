@@ -238,7 +238,7 @@ def test_role_03_admin_has_administrative_access(api):
 
     settle = api.client.post("/teachers/1/settle", headers=hdr("tok_admin"),
                              json={"session_ids": []})
-    assert settle.status_code != 403, "admin نباید از settle منع شود (کد: {})".format(settle.status_code)
+    assert settle.status_code != 403, f"admin نباید از settle منع شود (کد: {settle.status_code})"
 
 
 # ==========================================
@@ -301,7 +301,7 @@ def test_role_06_teacher_cannot_reach_other_teachers_student_or_class(api):
     assert other_settle.status_code == 403, f"طلب معلم دیگر = {other_settle.status_code}"
 
     own_settle = api.client.get("/teachers/1/pending_settlement", headers=hdr("tok_teacher_a"))
-    assert own_settle.status_code == 200, "معلم باید طلب خودش را ببیند: {}".format(own_settle.status_code)
+    assert own_settle.status_code == 200, f"معلم باید طلب خودش را ببیند: {own_settle.status_code}"
 
 
 def test_role_05b_teacher_owned_endpoints_are_ownership_checked(api):
@@ -658,9 +658,9 @@ def test_installment_notifications_use_user_ids_not_student_id(notif_world):
     pairs = sorted((r.recipient_user_id, r.recipient_role) for r in rows)
 
     assert (501, "student") in pairs, (
-        "اعلان شاگرد باید به user_id=501 برود (Student.id=101 اشتباه است)؛ actual={!r}".format(pairs))
+        f"اعلان شاگرد باید به user_id=501 برود (Student.id=101 اشتباه است)؛ actual={pairs!r}")
     assert (601, "parent") in pairs, (
-        "اعلان ولی باید به parent_user_id=601 برود (Student.id=101 اشتباه است)؛ actual={!r}".format(pairs))
+        f"اعلان ولی باید به parent_user_id=601 برود (Student.id=101 اشتباه است)؛ actual={pairs!r}")
 
 
 def test_installment_notification_never_targets_student_id_namespace(notif_world):

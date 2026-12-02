@@ -18,15 +18,14 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 58,
-    "distinct_codes": 10,
+    "total": 52,
+    "distinct_codes": 9,
     "by_code": {
       "W293": 12,
       "F841": 8,
       "RUF015": 8,
       "E702": 7,
       "SIM102": 6,
-      "UP032": 6,
       "SIM115": 5,
       "E701": 3,
       "SIM108": 2,
@@ -37,13 +36,13 @@
       "Kharazmi_Server/routers/reports.py": 9,
       "Kharazmi_Server/routers/audit.py": 5,
       "Kharazmi_Server/tests/test_group6_financial_regression.py": 5,
-      "Kharazmi_Server/tests/test_roles_installment_notifications_audit.py": 5,
       "Kharazmi_Server/tests/test_storage_paths.py": 5,
       "Kharazmi_Server/tests/test_priority3_integrity.py": 4,
       "Kharazmi_Server/routers/parent.py": 3,
-      "Kharazmi_Server/tests/test_android_resources_static.py": 3,
       "Kharazmi_Server/tests/test_attendance_sessions_audit.py": 2,
-      "Kharazmi_Server/tests/test_e2e_reports_exports_analytics.py": 2
+      "Kharazmi_Server/tests/test_e2e_reports_exports_analytics.py": 2,
+      "Kharazmi_Server/tests/test_teacher_approval_requests.py": 2,
+      "Kharazmi_Server/tests/test_wallet_finance_audit.py": 2
     }
   },
   "mypy": {
@@ -100,8 +99,8 @@
     ]
   },
   "totals": {
-    "combined": 777,
-    "distinct_codes": 24
+    "combined": 771,
+    "distinct_codes": 23
   },
-  "source": "A1 UP031 cleanup"
+  "source": "A1 UP032 cleanup"
 }
