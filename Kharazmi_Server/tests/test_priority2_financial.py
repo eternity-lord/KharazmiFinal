@@ -316,7 +316,8 @@ def test_delete_enrollment_preserves_links_installments_and_other_enrollment(led
     ledger.db.commit()
     perform_delete_enrollment(ledger.enrollment, ledger.db)
     ledger.db.commit()
-    ledger.db.refresh(charge); ledger.db.refresh(deposit)  # FIX (audit-v2/test-triage): bulk بدون sync.
+    ledger.db.refresh(charge)
+    ledger.db.refresh(deposit)  # FIX (audit-v2/test-triage): bulk بدون sync.
     assert ledger.enrollment.is_deleted and not other.is_deleted
     assert ledger.db.get(models.Enrollment, ledger.enrollment.id) is not None
     for transaction in (deposit, charge, inactive):
