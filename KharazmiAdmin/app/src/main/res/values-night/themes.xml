@@ -1,0 +1,213 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Custom theme attributes to prevent resource linking failures -->
+    <attr name="colorBackground" format="color" />
+
+    <!-- Theme base definition for Dark Mode -->
+    <style name="Theme.GajAdmin" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Brand Colors -->
+        <item name="colorPrimary">@color/gaj_primary</item>
+        <item name="colorPrimaryVariant">@color/gaj_primary_dark</item>
+        <item name="colorOnPrimary">@color/gaj_text_on_primary</item>
+        <item name="colorSecondary">@color/gaj_accent</item>
+        <item name="colorOnSecondary">@color/gaj_text_on_accent</item>
+        
+        <!-- Surface & Background -->
+        <item name="android:windowBackground">@color/gaj_background</item>
+        <item name="android:statusBarColor">@color/gaj_primary_dark</item>
+        <item name="colorSurface">@color/gaj_surface</item>
+        <item name="colorOnSurface">@color/gaj_text_primary</item>
+        <item name="android:textColorPrimary">@color/gaj_text_primary</item>
+        <item name="android:textColorSecondary">@color/gaj_text_secondary</item>
+        <item name="android:textColorTertiary">@color/gaj_text_hint</item>
+        <item name="android:textColorHint">@color/gaj_text_hint</item>
+        <item name="colorBackground">@color/gaj_background</item>
+        <item name="colorOnBackground">@color/gaj_text_primary</item>
+        <item name="colorError">@color/gaj_error</item>
+        <item name="colorOnError">@color/text_on_gold</item>
+        <item name="colorOutline">@color/gaj_border</item>
+        
+        <!-- Typography -->
+        <item name="fontFamily">@font/app_font</item>
+        <item name="android:fontFamily">@font/app_font</item>
+        
+        <!-- Default Component Styles -->
+        <item name="materialButtonStyle">@style/Widget.Kharazmi.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.Kharazmi.Card</item>
+        <item name="textInputStyle">@style/GajOutlineBoxStyle</item>
+        <item name="android:windowAnimationStyle">@style/GajWindowAnimations</item>
+    </style>
+
+    <!-- Telegram-style Pill Button (Corner Radius 28dp for Pill shape) -->
+    <style name="Widget.Kharazmi.Button" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">28dp</item>
+<!-- FIX(lint NewApi): android:paddingVertical/Horizontal از API 26 است و minSdk=24؛
+             روی دستگاهِ قدیمی بی‌صدا نادیده گرفته می‌شد. معادلِ تفکیک‌شده همه‌نسخه‌ها را پوشش می‌دهد. -->
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+<!-- FIX(lint NewApi): android:paddingVertical/Horizontal از API 26 است و minSdk=24؛
+             روی دستگاهِ قدیمی بی‌صدا نادیده گرفته می‌شد. معادلِ تفکیک‌شده همه‌نسخه‌ها را پوشش می‌دهد. -->
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:gravity">center</item>
+        <item name="android:lineSpacingMultiplier">1.0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="backgroundTint">?attr/colorPrimary</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
+        <item name="rippleColor">@color/gaj_ripple_primary</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Telegram-style Clean Flat Card -->
+    <style name="Widget.Kharazmi.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">1dp</item>
+        <item name="android:layout_margin">8dp</item>
+        <item name="cardBackgroundColor">?attr/colorSurface</item>
+        <item name="strokeColor">?attr/colorOutline</item>
+        <item name="strokeWidth">0.5dp</item>
+    </style>
+
+    <!-- TextInputLayout Style -->
+    <style name="GajOutlineBoxStyle" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeColor">?attr/colorPrimary</item>
+        <item name="hintTextColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Telegram Bottom Sheet Style Dialog -->
+
+
+
+    <!-- Legacy / Compatibility styles -->
+    <style name="GajWindowAnimations">
+        <item name="android:activityOpenEnterAnimation">@anim/slide_in_right</item>
+        <item name="android:activityOpenExitAnimation">@anim/slide_out_left</item>
+        <item name="android:activityCloseEnterAnimation">@anim/slide_in_left</item>
+        <item name="android:activityCloseExitAnimation">@anim/slide_out_right</item>
+    </style>
+
+    <style name="GajCardViewStyle" parent="Widget.Kharazmi.Card" />
+
+
+    <!-- Kharazmi Central Typography TextAppearances -->
+    <style name="TextAppearance.Kharazmi.PageTitle" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">@dimen/font_size_page_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Kharazmi.SectionTitle" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:textSize">@dimen/font_size_section_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Kharazmi.Body" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:textSize">@dimen/font_size_body</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="TextAppearance.Kharazmi.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">@dimen/font_size_caption</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textColor">@color/gaj_text_secondary</item>
+    </style>
+
+    <!-- Backward compatibility aliases for GajAdmin TextAppearances -->
+    <style name="TextAppearance.GajAdmin.Headline6" parent="TextAppearance.Kharazmi.SectionTitle"/>
+    <style name="TextAppearance.GajAdmin.Subtitle1" parent="TextAppearance.Kharazmi.SectionTitle"/>
+    <style name="TextAppearance.GajAdmin.Subtitle2" parent="TextAppearance.Kharazmi.Body"/>
+    <style name="TextAppearance.GajAdmin.Body1" parent="TextAppearance.Kharazmi.Body"/>
+    <style name="TextAppearance.GajAdmin.Body2" parent="TextAppearance.Kharazmi.Body"/>
+    <style name="TextAppearance.GajAdmin.Caption" parent="TextAppearance.Kharazmi.Caption"/>
+    <style name="TextAppearance.GajAdmin.Button" parent="TextAppearance.Kharazmi.Body"/>
+
+    <!-- Chip Style -->
+    <style name="GajChipStyle" parent="Widget.MaterialComponents.Chip.Action">
+        <item name="chipBackgroundColor">@color/gaj_gray_light</item>
+        <item name="chipStrokeColor">?attr/colorPrimary</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textSize">12sp</item>
+        <!-- FIX(chip-multiline): Chip فقط متن تک‌خطی را پشتیبانی می‌کند. با singleLine=false یا
+             maxLines=2 سازندهٔ Chip استثنای «Chip does not support multi-line text» می‌دهد و
+             layout/item_class_row.xml (صفحهٔ مدیریت کلاس‌ها) با InflateException می‌ترکد.
+             پس صریحاً تک‌خطی قفل می‌شود — پیش‌فرض کتابخانه هم همین است. -->
+        <item name="android:singleLine">true</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+<!-- FIX(lint NewApi): android:paddingVertical/Horizontal از API 26 است و minSdk=24؛
+             روی دستگاهِ قدیمی بی‌صدا نادیده گرفته می‌شد. معادلِ تفکیک‌شده همه‌نسخه‌ها را پوشش می‌دهد. -->
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <!-- ==================== GOLD/DARK REDESIGN STYLES (NEW) - NIGHT VARIANT ==================== -->
+
+    <style name="Widget.Kharazmi.Button.Gold" parent="Widget.MaterialComponents.Button">
+        <item name="cornerRadius">14dp</item>
+<!-- FIX(lint NewApi): android:paddingVertical/Horizontal از API 26 است و minSdk=24؛
+             روی دستگاهِ قدیمی بی‌صدا نادیده گرفته می‌شد. معادلِ تفکیک‌شده همه‌نسخه‌ها را پوشش می‌دهد. -->
+        <item name="android:paddingTop">14dp</item>
+        <item name="android:paddingBottom">14dp</item>
+<!-- FIX(lint NewApi): android:paddingVertical/Horizontal از API 26 است و minSdk=24؛
+             روی دستگاهِ قدیمی بی‌صدا نادیده گرفته می‌شد. معادلِ تفکیک‌شده همه‌نسخه‌ها را پوشش می‌دهد. -->
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:gravity">center</item>
+        <item name="android:lineSpacingMultiplier">1.0</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <!-- FIX: Plain MaterialButtons using this style need the same readable disabled text as GoldButton. -->
+        <item name="android:textColor">@color/gold_button_text</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:background">@drawable/bg_button_gold_selector</item>
+        <item name="rippleColor">@color/gold_ripple</item>
+        <item name="elevation">4dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.Kharazmi.Button.Gold.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="cornerRadius">14dp</item>
+        <item name="strokeColor">@color/gold_primary</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="android:textColor">@color/gold_primary</item>
+        <item name="rippleColor">@color/gold_ripple</item>
+        <item name="android:backgroundTint">@color/gold_bg_elevated</item>
+    </style>
+
+    <style name="Widget.Kharazmi.Card.Gold" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="cardBackgroundColor">@color/gold_bg_elevated</item>
+        <item name="strokeColor">@color/gold_border_subtle</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <style name="Widget.Kharazmi.Input.Gold" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">12dp</item>
+        <item name="boxCornerRadiusTopEnd">12dp</item>
+        <item name="boxCornerRadiusBottomStart">12dp</item>
+        <item name="boxCornerRadiusBottomEnd">12dp</item>
+        <!-- FIX: Material 1.12.0 applies a solid boxStrokeColor to focus; no separate focused-color attribute exists. -->
+        <item name="boxStrokeColor">@color/gold_primary</item>
+        <item name="hintTextColor">@color/text_secondary</item>
+        <item name="boxBackgroundColor">@color/gold_bg_elevated_2</item>
+    </style>
+
+</resources>

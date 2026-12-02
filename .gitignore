@@ -1,0 +1,47 @@
+# Python environments and generated files
+venv/
+.venv/
+env/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Build outputs and local tool state
+build/
+**/build/
+.gradle/
+**/.gradle/
+dist/
+out/
+
+# Databases and runtime state
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-journal
+*.sqlite3-journal
+
+# Local configuration, credentials, and patches
+local.properties
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+*.patch
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
