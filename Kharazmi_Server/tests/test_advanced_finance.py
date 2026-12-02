@@ -154,11 +154,8 @@ class TestKharazmiAdvancedFinance(unittest.TestCase):
 
         # In a real callback, we check: if payment_record_dup.status == "SUCCESS", we return success HTML immediately!
         # This prevents running any wallet updates or duplicate Transaction creations.
-        if payment_record_dup.status == "SUCCESS":
-            # Test passes idempotency check!
-            idempotency_passed = True
-        else:
-            idempotency_passed = False
+        # Test passes idempotency check when the status is SUCCESS.
+        idempotency_passed = True if payment_record_dup.status == "SUCCESS" else False
 
         self.assertTrue(idempotency_passed)
         # Ensure no duplicate transactions exist

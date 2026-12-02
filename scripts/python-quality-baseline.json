@@ -25,7 +25,7 @@
       "RUF015": 8,
       "SIM102": 6,
       "SIM115": 5,
-      "SIM108": 2
+      "SIM210": 2
     },
     "files_with_issues": 13,
     "top_files": {
@@ -98,5 +98,5 @@
     "combined": 752,
     "distinct_codes": 19
   },
-  "source": "A1 F841 cleanup"
+  "source": "A1 SIM108 cleanup"
 }
