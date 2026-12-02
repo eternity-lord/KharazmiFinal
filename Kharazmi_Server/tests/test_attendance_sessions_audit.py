@@ -504,7 +504,7 @@ def test_s08e_fix_deleted_student_is_rejected_in_edit_path_too(world):
     first = submit(world, items((101, "Present")))
     world.db.get(models.Student, 102).is_deleted = True
     world.db.commit()
-    before = financial_snapshot(world.db)
+    _before = financial_snapshot(world.db)
 
     with pytest.raises(HTTPException) as error:
         edit(world, first["session_code"], items((101, "Present"), (102, "Present")))

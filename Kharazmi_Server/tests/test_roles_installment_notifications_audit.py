@@ -537,7 +537,7 @@ def test_role_13_notification_read_is_scoped_to_owner(api):
     assert steal.status_code in (200, 404), steal.text  # پاسخ ۲۰۰ کاذب مجاز است ولی نباید اثر بگذارد
 
     # تلاش معکوس: ولی اعلان شاگرد را تغییر دهد
-    steal2 = api.client.post("/notifications/1/read", headers=hdr("tok_parent"))
+    _steal2 = api.client.post("/notifications/1/read", headers=hdr("tok_parent"))
     api.db.expire_all()
     assert api.db.get(models.Notification, 1).is_read is False, "اعلان شاگرد با توکن ولی تغییر کرد!"
 

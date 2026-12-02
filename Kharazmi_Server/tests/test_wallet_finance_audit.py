@@ -664,7 +664,7 @@ def test_s14d_counterfactual_read_modify_write_would_lose_update(tmp_path):
 
     with factory() as db:
         student = db.get(models.Student, 101)
-        read_teacher, read_institute = student.wallet_teacher, student.wallet_institute  # خواندن ۱
+        _read_teacher, read_institute = student.wallet_teacher, student.wallet_institute  # خواندن ۱
 
         with factory() as db2:  # «پرداخت موازی» که بین خواندن و نوشتن کامیت می‌شود
             db2.query(models.Student).filter(models.Student.id == 101).update(
@@ -717,7 +717,7 @@ def test_business_rule_invariant_holds_for_legacy_null_wallets():
     engine = make_engine(poolclass=StaticPool)
     try:
         with sessionmaker(bind=engine, expire_on_commit=False)() as db:
-            world = seed_world(db)
+            _world = seed_world(db)
             student = db.get(models.Student, 101)
             student.wallet_teacher = None
             student.wallet_institute = None

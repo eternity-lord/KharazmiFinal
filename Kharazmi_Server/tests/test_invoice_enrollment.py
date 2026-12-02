@@ -296,7 +296,7 @@ class TestFinancePayEnrollmentLinking(InvoiceEnrollmentBase):
         """۱۱: retry با همان idempotency_key → replay؛ تراکنش/کیف‌پول دوباره نوشته نمی‌شود."""
         st = self._register_student("1000000214")
         en_a = self._enroll(st.id, self.course_a.id)
-        en_b = self._enroll(st.id, self.course_b.id)
+        _en_b = self._enroll(st.id, self.course_b.id)
         key = "invoice-test-key-0001"
 
         res1 = self._pay(st.id, amount=300000, enrollment_id=en_a.id, idempotency_key=key)
