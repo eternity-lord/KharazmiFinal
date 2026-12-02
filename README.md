@@ -60,7 +60,7 @@ python3 -m pytest "Kharazmi_Server/tests/test_reports.py::TestReports::test_stud
 - تست‌های مربوط به ریت‌لیمیت در چند فایل به‌صورت داخلی `limiter.enabled = False` می‌کنند (الگوی موجود پروژه).
 - `pytest.ini` در ریشه، مسیر کشف تست‌ها (`Kharazmi_Server/tests`) را تثبیت می‌کند و درخت اندروید (`KharazmiAdmin/`) و مستندات (`checkpoints/`) را از کشف تست بیرون می‌گذارد.
 
-### سوئیت دوم: `tests/route_audit` (۲۴۹ تستِ route-level)
+### سوئیت دوم: `tests/route_audit` (۳۳۸ تست)
 
 این سوئیت **هر route** اپ را با دیتابیسِ seed‌شدهٔ قطعی و oracle محاسباتی بررسی می‌کند
 (مقادیر پولی، نقش‌ها، شکل JSON، سازگاری با DTOهای اندروید). عمداً در `testpaths` فایل
@@ -107,6 +107,6 @@ workflow `.github/workflows/tests.yml` در هر push روی شاخه‌های �
 1. کل سوئیت از **ریشهٔ ریپو** با DB موقت،
 2. گارد مستقل‌بودن از پوشهٔ اجرا (اجرا از داخل `Kharazmi_Server/`),
 3. گارد یکپارچگی: md5 فایل `Kharazmi_Server/gaj_db.db` قبل و بعد از تست‌ها باید یکی باشد (در غیر این‌صورت CI شکست می‌خورد).
-4. job جدا برای سوئیت `tests/route_audit` (۲۴۹ تست route-level) با همان گارد md5.
+4. job جدا برای سوئیت `tests/route_audit` (۳۳۸ تست) با همان گارد md5.
 
 > تست‌های اندروید در CI اجرا نمی‌شوند (نیازمند JDK/SDK و Gradle است)؛ تغییرات سمت اندروید باید دستی بررسی/بیلد شوند.
