@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "baseline گیتِ warningهای کامپایلرِ Kotlin — ساختهٔ KharazmiAdmin/kotlin_warning_gate.py.",
+    "دانه‌بندی عمداً «شمارِ warning به تفکیکِ قالبِ پیام» است؛ علت و محدودیتِ صادقانهٔ آن",
+    "(netting-out) در docstring همان اسکریپت آمده: artifact از CI قابلِ دانلود نیست و",
+    "output.summary از API خالی برمی‌گردد، پس تنها کانالِ انتقالِ baseline همان annotation است.",
+    "شناسه‌ها قالبِ پیام‌اند، نه id پایدارِ ابزار: نام‌های نقل‌قولی '*' و اعداد N شده‌اند."
+  ],
+  "total": 44,
+  "distinct_kinds": 2,
+  "by_kind": {
+    "'*' is deprecated. Deprecated in Java": 40,
+    "'*' is deprecated. This method has been deprecated in favor of using the Activit#6b3040": 4
+  },
+  "files_with_warnings": 9,
+  "top_files": {
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SecureLoginStore.kt": 11,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ArchivedClassesActivity.kt": 5,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt": 5,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/EditStudentActivity.kt": 5,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt": 5,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt": 5,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InstituteSettingsActivity.kt": 3,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt": 3,
+    "KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassDetailActivity.kt": 2
+  },
+  "log": "/tmp/gradle-assemble.log",
+  "source": "CI run 43604395121 (PR #27), refreshed by kotlin_warning_gate.py --check"
+}

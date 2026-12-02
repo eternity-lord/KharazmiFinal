@@ -1,0 +1,108 @@
+{
+  "_comment": [
+    "baseline گیتِ کیفیتِ کدِ پایتون — ساختهٔ scripts/python_quality_gate.py.",
+    "دانه‌بندی «شمارِ خطا به تفکیکِ شناسهٔ خودِ ابزار» است: ruff یک code می‌دهد",
+    "(مثل F841) و mypy یک error-code (مثل arg-type)، پس برخلافِ گیتِ warningهای",
+    "Kotlin هیچ قالب‌سازیِ دست‌سازی از متنِ پیام لازم نیست.",
+    "نسخهٔ ابزارها بخشی از baseline است: ruff/mypy بین نسخه‌ها قواعد تازه اضافه",
+    "می‌کنند، پس شمارِ نسخهٔ دیگر قابلِ مقایسه نیست و گیت exit 2 می‌دهد (ناشناخته)،",
+    "نه پاس و نه شکست. نسخه‌های pin‌شده در Kharazmi_Server/requirements-dev.txt‌اند.",
+    "محدودیتِ صادقانه: netting-out — رفعِ یک خطا و افزودنِ یک خطایِ هم‌شناسه",
+    "نه total را تغییر می‌دهد نه by_code را، پس گیت ساکت می‌ماند.",
+    "محیطِ وابستگی هم بخشیِ baseline است: mypy با ignore_missing_imports=true هر",
+    "بستهٔ نصب‌نشده را Any می‌گیرد، پس نبودِ یک وابستگی صدها خطایِ واقعی را بی‌صدا",
+    "ناپدید می‌کند و اجرا «بهبود» به نظر می‌رسد. گیت پیش از هر مقایسه‌ای نصب بودنِ",
+    "همهٔ distributionهایِ requirements.txt را راستی‌آزمایی می‌کند و اگر حتی یکی",
+    "نباشد exit 2 می‌دهد (ناشناخته — نه پاس، نه شکست). تغییرِ خودِ مجموعهٔ",
+    "وابستگی هم exit 2 می‌دهد، چون شمارِ mypyِ محیطِ تازه با این baseline هم‌سنخ نیست."
+  ],
+  "ruff": {
+    "version": "0.17.4",
+    "total": 87,
+    "distinct_codes": 11,
+    "by_code": {
+      "C408": 27,
+      "W293": 12,
+      "F841": 8,
+      "RUF015": 8,
+      "UP031": 8,
+      "E702": 7,
+      "SIM102": 6,
+      "SIM115": 5,
+      "E701": 3,
+      "SIM108": 2,
+      "B007": 1
+    },
+    "files_with_issues": 27,
+    "top_files": {
+      "Kharazmi_Server/tests/test_priority3_integrity.py": 12,
+      "Kharazmi_Server/tests/test_wallet_finance_audit.py": 11,
+      "Kharazmi_Server/routers/reports.py": 9,
+      "Kharazmi_Server/tests/test_roles_installment_notifications_audit.py": 7,
+      "Kharazmi_Server/routers/audit.py": 5,
+      "Kharazmi_Server/tests/test_group6_financial_regression.py": 5,
+      "Kharazmi_Server/tests/test_storage_paths.py": 5,
+      "Kharazmi_Server/routers/parent.py": 3,
+      "Kharazmi_Server/tests/test_android_resources_static.py": 3,
+      "Kharazmi_Server/tests/test_branch_resolution.py": 3
+    }
+  },
+  "mypy": {
+    "version": "2.4.1",
+    "total": 719,
+    "distinct_codes": 14,
+    "by_code": {
+      "arg-type": 237,
+      "assignment": 203,
+      "var-annotated": 72,
+      "union-attr": 58,
+      "misc": 54,
+      "valid-type": 43,
+      "no-untyped-def": 19,
+      "return-value": 17,
+      "operator": 5,
+      "call-overload": 3,
+      "type-var": 3,
+      "index": 2,
+      "list-item": 2,
+      "attr-defined": 1
+    },
+    "files_with_issues": 44,
+    "top_files": {
+      "Kharazmi_Server/routers/admin.py": 99,
+      "Kharazmi_Server/models.py": 88,
+      "Kharazmi_Server/financial_calculations.py": 33,
+      "Kharazmi_Server/routers/classes.py": 33,
+      "Kharazmi_Server/routers/finance.py": 33,
+      "Kharazmi_Server/routers/attendance.py": 30,
+      "Kharazmi_Server/services/transaction_admin.py": 30,
+      "Kharazmi_Server/services/payments.py": 29,
+      "Kharazmi_Server/routers/exams.py": 25,
+      "Kharazmi_Server/routers/homework.py": 25
+    },
+    "checked_files": 55
+  },
+  "environment": {
+    "requirements": "Kharazmi_Server/requirements.txt",
+    "required": [
+      "fastapi",
+      "httpx",
+      "openpyxl",
+      "passlib",
+      "psycopg2-binary",
+      "pydantic",
+      "python-dotenv",
+      "python-multipart",
+      "reportlab",
+      "requests",
+      "slowapi",
+      "sqlalchemy",
+      "uvicorn"
+    ]
+  },
+  "totals": {
+    "combined": 806,
+    "distinct_codes": 25
+  },
+  "source": "written from a local run"
+}
