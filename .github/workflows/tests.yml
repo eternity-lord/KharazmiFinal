@@ -6,9 +6,9 @@
 # چه چیزی اجرا می‌شود (دو job مجزا — دلیل جدابودنشان در توضیح job دوم آمده):
 #   ۱) کل سوئیت از **ریشهٔ ریپو** با **DB موقت** (sqlite در /tmp) — هیچ ارتباطی با DB واقعی آموزشگاه نیست.
 #   ۲) یک سنجش مستقلِ «مستقل‌بودن از پوشهٔ اجرا» از داخل Kharazmi_Server/ (قفلِ فیکس B1).
-#   ۳) سوئیت route-audit در job جدا و با DB موقت مستقل اجرا می‌شود.
-#
-# دیتابیس واقعی آموزشگاه بخشی از مخزن نیست و CI نه آن را می‌خواند، نه checksum می‌گیرد و نه upload می‌کند.
+#   ۳) گارد یکپارچگی: md5 فایل `Kharazmi_Server/gaj_db.db` قبل و بعد از تست‌ها باید یکی باشد
+#      (قانون پروژه: DB واقعی هرگز در تست دست‌کاری نمی‌شود).
+#   ۴) سوئیت route-audit (۲۵۲ تست route-level با seed قطعی و oracle محاسباتی) + همان گارد md5.
 #
 # توجه: تریگر عمداً فقط push است (بدون pull_request) — ساخت/بررسی/مرج PR فقط با دستور صریح کاربر.
 # REFAC(P2c): پیش از این، نامِ شاخهٔ کاری هر نشست دستی به فهرست تریگرها اضافه می‌شد و
@@ -61,8 +61,9 @@ jobs:
           # فقط در jobِ خودِ گیت است: jobِ route-audit به ابزارهایِ lint نیاز ندارد.
           pip install -r Kharazmi_Server/requirements.txt -r Kharazmi_Server/requirements-dev.txt
 
-      - name: Initialize temporary test database
-        run: rm -f /tmp/kharazmi_ci.db
+      - name: Record real DB checksum (before)
+        run: |
+          echo "DB_BEFORE=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Run full suite from repository root
         run: python -m pytest Kharazmi_Server/tests -q
@@ -77,8 +78,9 @@ jobs:
       # عمداً قرمز است چون CSVِ تاریخیِ فازِ صفر ۸ اعلامِ LiveApi/`auth/device_token`
       # را ندارد (ورودیِ منجمد؛ `--write` هم بازنویسی‌اش نمی‌کند) و اسکریپتی که همیشه
       # ۱ می‌دهد گیت نمی‌شود. `--gate` فقط ناورداهای زنده را اجبار می‌کند.
-      # هزینه‌اش ~۲ ثانیه است: `live_server_routes()` اپ را با همان DB موقتِ این job
-      # import می‌کند و هیچ وابستگی‌ای به دیتابیس واقعی آموزشگاه ندارد.
+      # هزینه‌اش ~۲ ثانیه است: `live_server_routes()` اپ را با DB یک‌بارمصرف import
+      # می‌کند و هرگز `Kharazmi_Server/gaj_db.db` را باز نمی‌کند — و چون پیش از گامِ
+      # گاردِ md5 آمده، همان گارد این step را هم پوشش می‌دهد.
       - name: Gate the Android-server route contract
         run: python scripts/validate_app_map.py --gate
 
@@ -93,7 +95,18 @@ jobs:
       - name: Gate Python code quality against the committed baseline
         run: python scripts/python_quality_gate.py --table --check
 
-  # سوئیت دوم — route audit (شمار واقعی در اجرای CI گزارش می‌شود).
+      - name: Guard - real institute database untouched
+        run: |
+          after=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)
+          echo "checksum before: $DB_BEFORE"
+          echo "checksum after : $after"
+          if [ "$DB_BEFORE" != "$after" ]; then
+            echo "::error::دیتابیس واقعی آموزشگاه در تست‌ها تغییر کرده است — این نقض قانون پروژه است."
+            exit 1
+          fi
+          echo "✅ دیتابیس واقعی دست‌نخورده ماند."
+
+  # سوئیت دوم — route audit (۲۵۲ تست route-level با seed قطعی و oracle محاسباتی).
   #
   # چرا job جدا و نه یک step بعدی در job بالا:
   #   دو سوئیت در **یک فرایند** همدیگر را خراب می‌کنند. models.py در اولین import
@@ -132,8 +145,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r Kharazmi_Server/requirements.txt pytest
 
-      - name: Initialize temporary route-audit database
-        run: rm -f /tmp/kharazmi_route_audit.db
+      - name: Record real DB checksum (before)
+        run: |
+          echo "DB_BEFORE=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Run route-audit suite
         run: python -m pytest tests/route_audit -q
+
+      - name: Guard - real institute database untouched
+        run: |
+          after=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)
+          echo "checksum before: $DB_BEFORE"
+          echo "checksum after : $after"
+          if [ "$DB_BEFORE" != "$after" ]; then
+            echo "::error::دیتابیس واقعی آموزشگاه در تست‌های route audit تغییر کرده است — این نقض قانون پروژه است."
+            exit 1
+          fi
+          echo "✅ دیتابیس واقعی دست‌نخورده ماند."
