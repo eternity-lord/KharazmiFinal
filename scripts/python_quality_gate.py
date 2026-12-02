@@ -680,6 +680,7 @@ def check_against_baseline(stats: dict, baseline_path: str) -> int:
     print(headline)
     for s in summaries:
         print(s)
+    emit_annotation("notice", "python quality gate OK", headline)
     if improved_all:
         text = headline + "\nbaseline can be refreshed (improvements must be locked in):\n"
         text += "; ".join(improved_all)
