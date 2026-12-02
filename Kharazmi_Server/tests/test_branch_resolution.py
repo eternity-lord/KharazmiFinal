@@ -99,24 +99,24 @@ class BranchWorldBase(unittest.TestCase):
         return f"0912{1000000 + self._mobile_n:07d}"
 
     def _student_create(self, **kw):
-        payload = dict(
-            first_name="دانش‌آموز", last_name="تست", father_name="پدر",
-            national_code=self._nc_code(), birth_date="1390/01/01",
-            student_mobile=self._mobile(), parent_mobile="09129990000",
-            home_phone="02100000000", address="تهران", study_status="فعال", gender="male",
-        )
+        payload = {
+            "first_name": "دانش‌آموز", "last_name": "تست", "father_name": "پدر",
+            "national_code": self._nc_code(), "birth_date": "1390/01/01",
+            "student_mobile": self._mobile(), "parent_mobile": "09129990000",
+            "home_phone": "02100000000", "address": "تهران", "study_status": "فعال", "gender": "male",
+        }
         payload.update(kw)
         return StudentCreate(**payload)
 
     def _register_and_enroll(self, **kw):
-        payload = dict(
-            first_name="دانش‌آموز", last_name="تست", father_name="پدر",
-            national_code=self._nc_code(), birth_date="1390/01/01",
-            student_mobile=self._mobile(), parent_mobile="09129990001",
-            home_phone="02100000000", address="تهران", study_status="فعال", gender="male",
-            course_id=None, total_tuition=1000000, paid_amount=0,
-            register_date="1405/06/01", shift="عصر",
-        )
+        payload = {
+            "first_name": "دانش‌آموز", "last_name": "تست", "father_name": "پدر",
+            "national_code": self._nc_code(), "birth_date": "1390/01/01",
+            "student_mobile": self._mobile(), "parent_mobile": "09129990001",
+            "home_phone": "02100000000", "address": "تهران", "study_status": "فعال", "gender": "male",
+            "course_id": None, "total_tuition": 1000000, "paid_amount": 0,
+            "register_date": "1405/06/01", "shift": "عصر",
+        }
         payload.update(kw)
         return StudentRegisterAndEnrollRequest(**payload)
 
@@ -267,11 +267,11 @@ class TestStudentCreationPaths(BranchWorldBase):
 # ==========================================
 class TestClassCreationBranch(BranchWorldBase):
     def _course_create(self, **kw):
-        payload = dict(
-            title="کلاس تست", code="T1", teacher_id=self.teacher1.id, education_type="دبیرستان",
-            grade_level="دهم", gender_type="مختلط", class_time="18:00-19:00",
-            days_of_week="شنبه", teacher_session_price=100000,
-        )
+        payload = {
+            "title": "کلاس تست", "code": "T1", "teacher_id": self.teacher1.id, "education_type": "دبیرستان",
+            "grade_level": "دهم", "gender_type": "مختلط", "class_time": "18:00-19:00",
+            "days_of_week": "شنبه", "teacher_session_price": 100000,
+        }
         payload.update(kw)
         return CourseCreate(**payload)
 

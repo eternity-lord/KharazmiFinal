@@ -114,9 +114,9 @@ class TestTeacherApprovalRequests(unittest.TestCase):
         return self.client.post("/teachers/register", json=payload, headers=self._headers(token))
 
     def _add_teacher(self, **kwargs):
-        data = dict(first_name="مریم", last_name="تست", mobile="09120000001",
-                    national_code=valid_national_code("001234568"), password="x",
-                    is_approved=False, is_deleted=False, branch_id=None)
+        data = {"first_name": "مریم", "last_name": "تست", "mobile": "09120000001",
+                    "national_code": valid_national_code("001234568"), "password": "x",
+                    "is_approved": False, "is_deleted": False, "branch_id": None}
         data.update(kwargs)
         teacher = Teacher(**data)
         self.db.add(teacher)

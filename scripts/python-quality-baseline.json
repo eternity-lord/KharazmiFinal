@@ -18,10 +18,9 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 87,
-    "distinct_codes": 11,
+    "total": 60,
+    "distinct_codes": 10,
     "by_code": {
-      "C408": 27,
       "W293": 12,
       "F841": 8,
       "RUF015": 8,
@@ -33,18 +32,18 @@
       "SIM108": 2,
       "B007": 1
     },
-    "files_with_issues": 27,
+    "files_with_issues": 23,
     "top_files": {
-      "Kharazmi_Server/tests/test_priority3_integrity.py": 12,
-      "Kharazmi_Server/tests/test_wallet_finance_audit.py": 11,
       "Kharazmi_Server/routers/reports.py": 9,
       "Kharazmi_Server/tests/test_roles_installment_notifications_audit.py": 7,
       "Kharazmi_Server/routers/audit.py": 5,
       "Kharazmi_Server/tests/test_group6_financial_regression.py": 5,
       "Kharazmi_Server/tests/test_storage_paths.py": 5,
+      "Kharazmi_Server/tests/test_priority3_integrity.py": 4,
       "Kharazmi_Server/routers/parent.py": 3,
       "Kharazmi_Server/tests/test_android_resources_static.py": 3,
-      "Kharazmi_Server/tests/test_branch_resolution.py": 3
+      "Kharazmi_Server/tests/test_attendance_sessions_audit.py": 2,
+      "Kharazmi_Server/tests/test_e2e_reports_exports_analytics.py": 2
     }
   },
   "mypy": {
@@ -101,8 +100,8 @@
     ]
   },
   "totals": {
-    "combined": 806,
-    "distinct_codes": 25
+    "combined": 779,
+    "distinct_codes": 24
   },
-  "source": "written from a local run"
+  "source": "A1 C408 cleanup"
 }

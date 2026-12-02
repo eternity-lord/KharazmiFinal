@@ -193,9 +193,9 @@ def add_enrollment(world, course_id=2, total_tuition=1000, paid_amount=0,
 
 
 def pay(world, amount, enrollment_id=1, wallet="institute", method="نقدی"):
-    values = dict(student_id=world.student.id, amount=amount, target_wallet=wallet,
-                  description="پرداخت تستی", payment_method=method, date=TODAY_JALALI,
-                  enrollment_id=enrollment_id)
+    values = {"student_id": world.student.id, "amount": amount, "target_wallet": wallet,
+                  "description": "پرداخت تستی", "payment_method": method, "date": TODAY_JALALI,
+                  "enrollment_id": enrollment_id}
     result = finance.submit_payment(FinanceSubmitData(**values), db=world.db, _="admin",
                                    authorization=f"Bearer {TOKEN}")
     assert_wallet_invariant(world.db, context="بعد از پرداخت")
@@ -743,9 +743,9 @@ def test_s24_concurrent_manual_payments_settle_exactly_once(tmp_path):
 # ==========================================
 def _enrollment_payload(installments=None, **overrides):
     """شکل واقعی payload ثبت‌نام (dict) برای آزمودن اعتبارسنجی تودرتوی schema."""
-    payload = dict(student_id=101, course_id=2, register_date=TODAY_JALALI, shift="صبح",
-                   total_tuition=1000, paid_amount=0, payment_method="نقدی", receiver="صندوق",
-                   discount_type="none", discount_value=0, installments=installments)
+    payload = {"student_id": 101, "course_id": 2, "register_date": TODAY_JALALI, "shift": "صبح",
+                   "total_tuition": 1000, "paid_amount": 0, "payment_method": "نقدی", "receiver": "صندوق",
+                   "discount_type": "none", "discount_value": 0, "installments": installments}
     payload.update(overrides)
     return payload
 
