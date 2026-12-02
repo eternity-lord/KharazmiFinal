@@ -654,7 +654,7 @@ class AttendanceActivity : BaseActivity() {
                 val userMessage = when (e) {
                     is java.io.IOException -> {
                         // Network cut (UnknownHost/SocketTimeout/Connect) — NOT a server rejection.
-                        // FIX C10-B2: persist into the durable queue (TODO resolved) — survives rotation/process death.
+                        // FIX C10-B2: persist into the durable queue — survives rotation/process death.
                         val queued = try {
                             PendingAttendanceStore.add(
                                 this@AttendanceActivity,
