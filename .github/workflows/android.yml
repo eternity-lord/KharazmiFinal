@@ -252,6 +252,15 @@ jobs:
           fi
           python3 lint_gate.py --report "$report" --baseline lint-baseline.json --check
 
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: KharazmiAdmin/app/build/reports/lint-results-debug.xml
+          if-no-files-found: error
+          retention-days: 14
+
       # ── مکانِ دقیقِ مسئله‌ها ──────────────────────────────────────────────────
       # baseline عمداً فقط **شمارِ** مسئله‌ها را دارد (باید در یک annotation جا شود)، ولی
       # برای رفعِ باگ به `file:line` نیاز است و گزارشِ XML فقط روی رانر وجود دارد. پس این
