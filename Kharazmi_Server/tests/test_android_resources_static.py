@@ -445,7 +445,7 @@ def _theme_chip_attrs(config, definitions):
     """[(نام تم, attribute, مقدار, فایل:خط)] — attributeهای محدودکننده در سطح تم (به همهٔ TextViewها از
     جمله Chip می‌رسند چون theme آخرین fallback حلِ attribute است)."""
     hazards = []
-    for style_name, definition in definitions.get(config, {}).items():
+    for style_name, _definition in definitions.get(config, {}).items():
         if not style_name.startswith("Theme."):
             continue
         for chain_name, chained in _style_chain(style_name, config, definitions):

@@ -18,18 +18,17 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 42,
-    "distinct_codes": 7,
+    "total": 41,
+    "distinct_codes": 6,
     "by_code": {
       "W293": 12,
       "F841": 8,
       "RUF015": 8,
       "SIM102": 6,
       "SIM115": 5,
-      "SIM108": 2,
-      "B007": 1
+      "SIM108": 2
     },
-    "files_with_issues": 20,
+    "files_with_issues": 19,
     "top_files": {
       "Kharazmi_Server/routers/reports.py": 9,
       "Kharazmi_Server/routers/audit.py": 5,
@@ -97,8 +96,8 @@
     ]
   },
   "totals": {
-    "combined": 761,
-    "distinct_codes": 21
+    "combined": 760,
+    "distinct_codes": 20
   },
-  "source": "A1 E701 cleanup"
+  "source": "A1 B007 cleanup"
 }
