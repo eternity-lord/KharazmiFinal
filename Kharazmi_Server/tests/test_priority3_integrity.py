@@ -127,7 +127,8 @@ def test_optional_identity_update_can_omit_national_code(model):
 def test_teacher_price_bounds(price):
     values = {"title": "P3", "code": "", "teacher_id": 1, "education_type": "دبیرستان", "grade_level": "دهم", "gender_type": "مختلط", "teacher_session_price": price}
     if price < 0:
-        with pytest.raises(ValidationError): schemas.CourseCreate(**values)
+        with pytest.raises(ValidationError):
+            schemas.CourseCreate(**values)
     else:
         assert schemas.CourseCreate(**values).teacher_session_price == price
 
@@ -143,7 +144,8 @@ def test_grade_request_bounds(score, maximum, valid):
     if valid:
         assert schemas.GradeCreate(**values).score == score
     else:
-        with pytest.raises(ValidationError): schemas.GradeCreate(**values)
+        with pytest.raises(ValidationError):
+            schemas.GradeCreate(**values)
 
 
 # FIX: Bug 22 - all single-wallet payment routes reject invalid credits without any side effects.
@@ -169,7 +171,8 @@ def test_positive_combined_payment_allows_explicit_zero_share(ledger):
 def test_online_payment_amount_bounds(amount):
     values = {"student_id": 101, "amount": amount, "target_wallet": "institute"}
     if amount <= 0:
-        with pytest.raises(ValidationError): finance.PaymentInitiateRequest(**values)
+        with pytest.raises(ValidationError):
+            finance.PaymentInitiateRequest(**values)
     else:
         assert finance.PaymentInitiateRequest(**values).amount == 1
 
