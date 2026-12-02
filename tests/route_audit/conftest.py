@@ -100,8 +100,9 @@ def db(audit_context):
 
 def restore_tables(db, before, model_names):
     """Restore selected ORM tables to their exact pre-test row sets."""
-    import models
     from sqlalchemy import and_, delete, insert, select, update
+
+    import models
 
     db.rollback()
     db.expire_all()

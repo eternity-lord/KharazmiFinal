@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
-from sqlalchemy import and_, delete, insert, select, update
+from sqlalchemy import select
 
 from .route_registry import route_id, routes
 

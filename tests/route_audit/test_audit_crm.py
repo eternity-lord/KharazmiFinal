@@ -5,7 +5,7 @@ import json
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import and_, delete, insert, select, update
+from sqlalchemy import select, update
 
 from .clock import FIXED_NOW
 from .route_registry import route_id, routes

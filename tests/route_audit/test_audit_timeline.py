@@ -5,7 +5,7 @@ import collections
 import datetime
 
 import pytest
-from sqlalchemy import and_, delete, insert, select, update
+from sqlalchemy import select
 
 from .clock import FIXED_NOW
 from .kotlin_contract import audit_payload, discover_models
