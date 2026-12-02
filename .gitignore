@@ -21,8 +21,8 @@ out/
 
 # Databases and runtime state
 *.db
-*.sqlite
-*.sqlite3
+*.sqlite*
+!/Kharazmi_Server/gaj_db.db
 *.db-journal
 *.db-wal
 *.db-shm
