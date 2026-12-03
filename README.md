@@ -9,6 +9,12 @@
 
 ---
 
+## Transport security
+
+Cleartext HTTP is allowed temporarily for development/testing. Before real use with real student or payment data, enable HTTPS on the server and set usesCleartextTraffic=false in release builds.
+
+---
+
 ## Running tests
 
 > **ساختار تست‌ها:** همهٔ تست‌های پایتونی در پوشهٔ `Kharazmi_Server/tests/` قرار دارند
