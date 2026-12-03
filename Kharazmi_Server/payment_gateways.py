@@ -16,6 +16,11 @@ import uuid
 # FIX F-B1: پرچم Mock — کل این ماژول شبیه‌سازی است؛ factory در پروداکشن بالا نمی‌آید (پایین).
 IS_MOCK = True
 
+def simulator_environment_allowed() -> bool:
+    """Require an explicit non-production environment for mock payments."""
+    return os.getenv("ENV") in ("development", "test")
+
+
 class BasePaymentGateway(abc.ABC):
     @abc.abstractmethod
     def initiate_payment(self, amount: int, description: str, callback_url: str) -> tuple[str, str]:
@@ -75,11 +80,11 @@ class SamanGateway(BasePaymentGateway):
         return True, tracking_code
 
 
-# FIX F-B1: factory سخت‌گیرانه — بدون fallback ساکت، با نگهبان پروداکشن.
+# FIX F-B1: factory سخت‌گیرانه — بدون fallback ساکت، با محیط صریح امن.
 def get_payment_gateway(gateway_name: str) -> BasePaymentGateway:
-    # Mock در پروداکشن = پول‌سازی با URL؛ fail-loud (کال‌بک هم مستقلاً همین گارد را دارد).
-    if IS_MOCK and os.getenv("ENV", "development").lower() == "production":
-        raise RuntimeError("Mock payment gateway must never run in production")
+    # Mock فقط با ENV صریح development یا test مجاز است.
+    if IS_MOCK and not simulator_environment_allowed():
+        raise RuntimeError("Mock payment gateway requires ENV=development or ENV=test")
     gateways = {
         "zarinpal": ZarinpalGateway(),
         "mellat": MellatGateway(),

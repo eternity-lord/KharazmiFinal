@@ -443,6 +443,8 @@ def mock_payment_page(
     # TODO(security): شبیه‌ساز موقت است؛ با اتصال درگاه واقعی بانکی باید حذف شود.
     if not PAYMENT_GATEWAY_ENABLED:
         raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
+    if not payments.simulator_environment_allowed():
+        raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
     # FIX(XSS): escape مقادیر بازتابی قبل از قرار دادن در HTML (حتی وقتی فلگ خاموش است، بی‌ضرر است).
     safe_gateway = html.escape(gateway.upper())
     safe_authority = html.escape(authority)

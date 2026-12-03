@@ -22,7 +22,7 @@ from models import (
     TransactionInstallmentAllocation,
     User,
 )
-from payment_gateways import get_payment_gateway
+from payment_gateways import get_payment_gateway, simulator_environment_allowed
 from schemas import FinanceSubmitData
 from services.branch_scope import get_user_branch_filter
 from services.jalali_time import _jalali_now_str
@@ -138,7 +138,7 @@ def payment_callback(
     # TODO(security) (audit-v2/#12 + FIX F-B1): وضعیت بازنویسی کال‌بک:
     #  ۱) DONE: تطابق authority با ردیف PENDING (عدم‌تطابق → ۴۰۰ بدون تغییر وضعیت)؛
     #  ۲) OPEN: وریفای واقعی درگاه (امضا/استعلام) هنوز Mock است — اتصال درگاه واقعی + کلید merchant
-    #     لازم دارد؛ تا آن زمان: فلگ پیش‌فرض خاموش + نگهبان ENV=production (fail-loud).
+    #     لازم دارد؛ تا آن زمان: فلگ پیش‌فرض خاموش + نیاز به ENV صریح development یا test (fail-loud).
     #     نکته‌ی تک‌مصرف برای بازنویسی آینده: پاسخ «قبلاً وریفای‌شده» درگاه را موفقیت حساب کن، چون
     #     بازیابی تسخیر کهنه (کرش بین وریفای و ثبت نهایی) دوباره وریفای می‌زند و درگاهِ مصرف‌شده خطا می‌دهد!
     #  ۳) DONE: هرگز به status کوئری اعتماد نمی‌شود (فقط راهنمای انصراف؛ تنها منبع حقیقت کردیت = پاسخ وریفای)؛
@@ -146,10 +146,9 @@ def payment_callback(
     #     تسخیر کهنه (۱۰ دقیقه)؛ بازپخش روی وضعیت پایانی بدون وریفای مجدد.
     if not PAYMENT_GATEWAY_ENABLED:
         raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
-    # FIX F-B1: نگهبان پروداکشن — ماژول payment_gateways سراسر Mock است؛ حتی با فلگ روشن،
-    # در پروداکشن fail-loud (500) نه mint ساکت. (factory هم مستقلاً همین گارد را دارد.)
-    if os.getenv("ENV", "development").lower() == "production":
-        raise HTTPException(status_code=500, detail="درگاه پرداخت آنلاین در پروداکشن پیکربندی نشده است")
+    # Mock تنها در محیط صریح development یا test مجاز است؛ بقیهٔ محیط‌ها fail-closed هستند.
+    if not simulator_environment_allowed():
+        raise HTTPException(status_code=500, detail="درگاه پرداخت آنلاین در این محیط پیکربندی نشده است")
     # FIX F-B1: بدون with_for_update (روی SQLite بی‌اثر است؛ گیت‌های واقعی، UPDATEهای مشروط پایین‌اند —
     # همان الگوی H8-P4). این خواندن فقط مسیریابی اولیه است؛ هر تصمیم با UPDATE مشروط بازتأیید می‌شود.
     payment = db.query(models.Payment).filter(models.Payment.id == payment_id).first()

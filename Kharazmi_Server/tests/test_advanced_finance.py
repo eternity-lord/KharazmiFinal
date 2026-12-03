@@ -1,5 +1,6 @@
 import datetime
 import unittest
+from unittest.mock import patch
 
 from fastapi import HTTPException
 from sqlalchemy import create_engine
@@ -70,6 +71,7 @@ class TestKharazmiAdvancedFinance(unittest.TestCase):
         self.db.close()
         models.Base.metadata.drop_all(bind=self.engine)
 
+    @patch.dict("os.environ", {"ENV": "test"})
     def test_online_payment_success_flow_and_idempotency(self):
         """1. Test successful online payment verification, wallet updates, and double-callback idempotency"""
         # Step A: Create a pending payment
