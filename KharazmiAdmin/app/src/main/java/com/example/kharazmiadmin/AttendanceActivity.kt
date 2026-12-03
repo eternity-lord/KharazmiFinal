@@ -51,6 +51,9 @@ data class SessionItemDetails(
     val student_code: Int?
 )
 
+internal fun isAlreadySubmittedConflict(code: Int, op: PendingAttendanceStore.Op): Boolean =
+    code == 409 && op == PendingAttendanceStore.Op.SUBMIT
+
 class AttendanceActivity : BaseActivity() {
 
     private var classId: Int = -1
@@ -274,8 +277,8 @@ class AttendanceActivity : BaseActivity() {
                     QueueSendResult.NETWORK_DOWN
                 }
                 is retrofit2.HttpException -> {
-                    if (e.code() == 409) {
-                        // Already registered (e.g. from another device) — not an error.
+                    if (isAlreadySubmittedConflict(e.code(), item.op)) {
+                        // A new session is already registered (e.g. from another device).
                         PendingAttendanceStore.remove(this, item.id)
                         // FIX (کلاس-مالی/تازگی): جلسه از قبل ثبت شده ⇒ مالی همان کلاس تغییر کرده است.
                         invalidateClassCaches(item.courseId)
