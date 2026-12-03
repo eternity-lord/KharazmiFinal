@@ -616,6 +616,29 @@ def update_installment(
     if not inst:
         raise HTTPException(status_code=404, detail="قسط یافت نشد")
 
+    # Resolve the authenticated actor and the installment's financial branch.
+    from dependencies import get_session_from_token
+    parts = authorization.split() if isinstance(authorization, str) else []
+    token = parts[1] if len(parts) == 2 and parts[0].lower() == "bearer" else None
+    session, _payload = get_session_from_token(db, token) if token else (None, None)
+    actor = db.query(User).filter(User.id == session.user_id).first() if session else None
+    if actor is None:
+        raise HTTPException(status_code=401, detail="توکن معتبر نیست")
+    enrollment = db.query(Enrollment).filter(Enrollment.id == inst.enrollment_id, Enrollment.is_deleted == False).first()
+    if enrollment is None:
+        raise HTTPException(status_code=404, detail="ثبت‌نام مربوط به این قسط یافت نشد")
+    student = db.query(Student).filter(Student.id == enrollment.student_id).first()
+    if student is None:
+        raise HTTPException(status_code=404, detail="دانش‌آموز مربوط به این قسط یافت نشد")
+    course = db.query(Course).filter(Course.id == enrollment.course_id).first()
+    target_branch = getattr(student, "branch_id", None) or getattr(enrollment, "branch_id", None) or (getattr(course, "branch_id", None) if course else None)
+    if actor.branch_id is not None and actor.branch_id != target_branch:
+        raise HTTPException(status_code=403, detail="قسط متعلق به شعبه کاربر نیست")
+    if actor.branch_id is None and _ != "admin":
+        raise HTTPException(status_code=403, detail="شعبه کاربر مشخص نیست")
+    if req.is_paid is False and inst.is_paid:
+        raise HTTPException(status_code=409, detail="برای بازگرداندن تسویه، ابتدا رسید را استرداد کنید")
+
     old_amount = inst.amount
 
     # FIX M10: مبلغ قسط تسویه‌شده قفل است — تغییر فقط با force صریح + دلیل.
@@ -655,13 +678,13 @@ def update_installment(
     if req.due_date is not None:
         inst.due_date = req.due_date
 
-    if req.is_paid is not None:
-        inst.is_paid = req.is_paid
-        if req.is_paid:
-            inst.paid_at = _jalali_now_str()  # FIX L7: شمسی.
-            inst.paid_amount = inst.amount  # FIX M13: مارک تسویه‌ی دستی یعنی پوشش کامل.
-        # FIX M10 (تصمیم گزارش اولیه): برگرداندن تسویه، تاریخ پرداخت واقعی را پاک نمی‌کند —
-        # paid_at سند تاریخی دریافت وجه است، نه وضعیت فعلی.
+    if req.is_paid is True and not inst.is_paid:
+        # Reuse the transactional manual-payment path: it records only the
+        # outstanding amount in the wallet, receipt, allocation and audit log.
+        db.flush()
+        pay_installment_manually(installment_id, db=db, _=_, branch_id=target_branch, authorization=authorization)
+        db.expire(inst)
+        return {"message": "قسط شهریه با موفقیت بروزرسانی شد"}
 
     db.commit()
     return {"message": "قسط شهریه با موفقیت بروزرسانی شد"}
