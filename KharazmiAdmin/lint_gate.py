@@ -28,7 +28,8 @@ annotation جا شود ⇒ دانه‌بندیِ ما **شمارِ مسئله ب
 
 قاعدهٔ تصمیم
 -------------
-pass  ⟺  هیچ `id` جدیدی نباشد **و** شمارِ هیچ `id` از baseline بیشتر نشود.
+pass  ⟺  هیچ `id` جدیدی نباشد **و** شمارِ هیچ `id` از baseline بیشتر نشود؛
+شناسه‌های نوسان نسخه تنها اطلاع‌رسانی می‌شوند و در مجموعِ گیت دخیل نیستند.
 بهبود (کاهشِ شمار) مجاز و گزارش‌شدنی است؛ در آن صورت baseline باید دستی تازه شود
 (`--write-baseline`) تا دستاورد قفل شود و بعداً بی‌صدا پس نرود.
 
@@ -51,6 +52,10 @@ import xml.etree.ElementTree as ET
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_REPORT = os.path.join(HERE, "app", "build", "reports", "lint-results-debug.xml")
 DEFAULT_BASELINE = os.path.join(HERE, "lint-baseline.json")
+
+VERSION_DRIFT_IDS = frozenset({
+    "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi",
+})
 
 SEVERITY_ORDER = {"Fatal": 0, "Error": 1, "Warning": 2, "Information": 3, "Ignore": 4}
 
@@ -303,22 +308,30 @@ def cmd_check(stats: dict, path: str) -> int:
     base_ids: dict[str, int] = base.get("by_id", {})
     now_ids: dict[str, int] = stats["by_id"]
 
-    new_ids = sorted(i for i in now_ids if i not in base_ids)
+    locked_base = {i: count for i, count in base_ids.items() if i not in VERSION_DRIFT_IDS}
+    locked_now = {i: count for i, count in now_ids.items() if i not in VERSION_DRIFT_IDS}
+    base_total = sum(locked_base.values())
+    now_total = sum(locked_now.values())
+    new_ids = sorted(i for i in locked_now if i not in locked_base)
     worse = sorted(
-        ((i, base_ids[i], now_ids[i]) for i in now_ids if i in base_ids and now_ids[i] > base_ids[i]),
+        ((i, locked_base[i], locked_now[i]) for i in locked_now
+         if i in locked_base and locked_now[i] > locked_base[i]),
         key=lambda t: (-(t[2] - t[1]), t[0]),
     )
     better = sorted(
-        ((i, base_ids[i], now_ids[i]) for i in now_ids if i in base_ids and now_ids[i] < base_ids[i]),
+        ((i, locked_base[i], locked_now[i]) for i in locked_now
+         if i in locked_base and locked_now[i] < locked_base[i]),
         key=lambda t: (t[2] - t[1], t[0]),
     )
-    gone = sorted(i for i in base_ids if i not in now_ids)
+    gone = sorted(i for i in locked_base if i not in locked_now)
 
     out = [
-        f"total: baseline={base.get('total')} now={stats['total']} ({stats['total'] - base.get('total', 0):+d})",
+        f"enforced total: baseline={base_total} now={now_total} ({now_total - base_total:+d})",
         f"distinct ids: baseline={base.get('distinct_ids')} now={stats['distinct_ids']}",
         f"new ids: {len(new_ids)} | worse ids: {len(worse)} | improved ids: {len(better)} | gone ids: {len(gone)}",
     ]
+    for i in sorted(VERSION_DRIFT_IDS):
+        out.append(f"  INFO version drift {i}: baseline={base_ids.get(i, 0)} now={now_ids.get(i, 0)}")
     for i in new_ids:
         out.append(f"  NEW     {now_ids[i]:5d}  {stats['severity_of'].get(i, '?'):11s}  {i}")
     for i, b, n in worse:
@@ -333,7 +346,7 @@ def cmd_check(stats: dict, path: str) -> int:
     report = "\n".join(out)
     print(report)
 
-    if new_ids or worse:
+    if new_ids or worse or now_total > base_total:
         msg = "LINT GATE FAILED - وضعیتِ lint بدتر شده است\n" + report
         emit_annotation("error", "lint gate FAILED - must not get worse", msg)
         return 1
