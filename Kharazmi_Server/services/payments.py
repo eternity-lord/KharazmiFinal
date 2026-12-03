@@ -395,28 +395,29 @@ def payment_callback(
                                 details=f"نیت هدفمند نامعتبر خنثی شد: قسط #{target_inst.id} (ثبت‌نام #{target_inst.enrollment_id}) متعلق به شاگرد #{payment.student_id} / ثبت‌نام {payment.enrollment_id} نیست — fallback اعمال شد.",
                             ))
                     if _target_ok:
-                        # FIX (audit-v2/issue7): تسویه‌ی هدفمند اتمیک + ledger — همان الگوی submit (قبلاً RMW
-                        # غیراتمیک که پوشش موازی را گم می‌کرد). مبلغ ledger = سهم واقعی همین پرداخت (کامل −
-                        # پوشش قبلی)؛ اگر قسط هم‌زمان تسویه شده بود، ledger نوشته نمی‌شود (پس استردادش قسط
-                        # دیگری را باز نمی‌کند) و پول همان اعتبار عمومی می‌ماند — عمداً 409 نمی‌دهیم چون
-                        # پرداخت درگاه وریفای شده است. paid_amount هم هرگز به پایین clamp نمی‌شود (حفظ تاریخچه).
+                        # Allocate no more than this payment or the remaining targeted debt.
+                        # Any surplus remains in the wallet, as before; targeted payments
+                        # do not invoke the untargeted FIFO allocation path.
                         for _try in range(10):
                             db.refresh(target_inst)
                             if target_inst.is_paid or target_inst.is_deleted:
                                 break
                             _talready = target_inst.paid_amount or 0
                             _tfull = target_inst.amount or 0
-                            _tset = {Installment.is_paid: True, Installment.paid_at: _jalali_now_str()}
-                            if _tfull > _talready:
-                                _tset[Installment.paid_amount] = _tfull
+                            _cover = min(payment.amount, max(0, _tfull - _talready))
+                            _tnew = _talready + _cover
+                            _tset = {Installment.paid_amount: _tnew}
+                            if _tnew >= _tfull:
+                                _tset[Installment.is_paid] = True
+                                _tset[Installment.paid_at] = _jalali_now_str()
                             _trows = (
                                 db.query(Installment)
                                 .filter(Installment.id == target_inst.id, Installment.is_paid == False, Installment.is_deleted == False, func.coalesce(Installment.paid_amount, 0) == _talready)
                                 .update(_tset, synchronize_session=False)
                             )
                             if _trows == 1:
-                                if _tfull > _talready:
-                                    db.add(TransactionInstallmentAllocation(transaction_id=new_trans.id, installment_id=target_inst.id, amount=_tfull - _talready))
+                                if _cover > 0:
+                                    db.add(TransactionInstallmentAllocation(transaction_id=new_trans.id, installment_id=target_inst.id, amount=_cover))
                                 break
                 if _use_fallback:
                     # FIX: Bug 13 - exclude archived Enrollment rows from this active view.

@@ -1026,3 +1026,84 @@ def test_fix_t2_update_installment_rejects_bogus_due_date_without_touching_row(w
     finance.update_installment(installment_id, InstallmentUpdateRequest(due_date="1405/07/30"),
                                db=world.db, authorization=f"Bearer {TOKEN}", _="admin")
     assert installment_row(world.db, installment_id).due_date == "1405/07/30"
+
+
+def test_targeted_online_partial_payment_does_not_fully_settle(world, monkeypatch):
+    from services import payments
+
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setattr(payments, "PAYMENT_GATEWAY_ENABLED", True)
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id,
+        amount=1000,
+        paid_amount=0,
+        is_paid=False,
+        due_date="1405/06/16",
+    )
+    world.db.add(installment)
+    world.db.flush()
+    payment = models.Payment(
+        internal_transaction_id="partial-payment-test",
+        gateway_reference="partial-reference",
+        gateway="zarinpal",
+        status="PENDING",
+        amount=100,
+        student_id=world.student.id,
+        enrollment_id=world.enrollment.id,
+        installment_id=installment.id,
+        target_wallet="institute",
+    )
+    world.db.add(payment)
+    world.db.commit()
+
+    payments.payment_callback(None, payment.id, "SUCCESS", "partial-reference", world.db)
+    world.db.expire_all()
+    installment = world.db.get(models.Installment, installment.id)
+    allocation = world.db.query(models.TransactionInstallmentAllocation).filter_by(
+        installment_id=installment.id
+    ).one()
+    assert installment.paid_amount == 100
+    assert installment.is_paid is False
+    assert allocation.amount == 100
+
+
+@pytest.mark.parametrize("payment_amount", [1000, 1500], ids=["exact", "overpayment"])
+def test_targeted_online_full_payment_caps_allocation(world, monkeypatch, payment_amount):
+    from services import payments
+
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setattr(payments, "PAYMENT_GATEWAY_ENABLED", True)
+    target = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date="1405/06/16",
+    )
+    other = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date="1405/07/16",
+    )
+    world.db.add_all([target, other])
+    world.db.flush()
+    payment = models.Payment(
+        internal_transaction_id="target-full-payment-test",
+        gateway_reference="target-full-reference",
+        gateway="zarinpal", status="PENDING", amount=payment_amount,
+        student_id=world.student.id, enrollment_id=world.enrollment.id,
+        installment_id=target.id, target_wallet="institute",
+    )
+    world.db.add(payment)
+    world.db.commit()
+
+    payments.payment_callback(None, payment.id, "SUCCESS", "target-full-reference", world.db)
+    world.db.expire_all()
+    target = world.db.get(models.Installment, target.id)
+    other = world.db.get(models.Installment, other.id)
+    student = world.db.get(models.Student, world.student.id)
+    allocations = world.db.query(models.TransactionInstallmentAllocation).all()
+    assert target.paid_amount == 1000
+    assert target.is_paid is True
+    assert len(allocations) == 1
+    assert allocations[0].installment_id == target.id
+    assert allocations[0].amount == 1000
+    assert other.paid_amount == 0
+    assert other.is_paid is False
+    assert student.wallet_institute == payment_amount
