@@ -341,7 +341,7 @@
     <string name="common_sending">در حال ارسال...</string>
     <string name="common_submit_dup">❌ خطا در ثبت! (شاید کد ملی تکراری است)</string>
     <string name="portal_mobile_invalid">لطفاً شماره همراه معتبر وارد کنید</string>
-    <string name="portal_code_length">کد تایید باید ۵ رقم باشد</string>
+    <string name="portal_code_length">کد تایید باید ۶ رقم باشد</string>
     <string name="portal_code_wrong">❌ خطا: کد تایید اشتباه یا منقضی شده است</string>
     <string name="portal_person_name">دانش‌آموز: %1$s</string>
     <string name="portal_national">کد ملی: %1$s</string>
