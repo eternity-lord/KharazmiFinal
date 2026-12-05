@@ -367,6 +367,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showInfo() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         cachedProfile?.let { data ->
             val sb = StringBuilder()
             if (data.info.is_suspended) sb.append(getString(R.string.profile_suspended))
@@ -383,7 +384,24 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showFinancial() {
+        val classButtons = findViewById<android.widget.LinearLayout>(R.id.classFinanceButtons)
+        classButtons.removeAllViews()
+        classButtons.visibility = View.GONE
         cachedProfile?.let { data ->
+            data.teachers_financial.orEmpty().filter { !it.is_unassigned && it.enrollment_id != null }.forEach { row ->
+                val enrollmentId = row.enrollment_id ?: return@forEach
+                val button = MaterialButton(this).apply {
+                    text = getString(R.string.class_finance_open, EnrollmentLabels.classTitle(this@StudentProfileActivity, row.course_title, row.course_code))
+                    setOnClickListener {
+                        startActivity(Intent(this@StudentProfileActivity, StudentClassFinanceActivity::class.java).apply {
+                            putExtra("STUDENT_ID", studentId)
+                            putExtra("ENROLLMENT_ID", enrollmentId)
+                        })
+                    }
+                }
+                classButtons.addView(button)
+            }
+            if (classButtons.childCount > 0) classButtons.visibility = View.VISIBLE
             val sb = StringBuilder()
             sb.append(getString(R.string.profile_classes_title))
             if (data.classes.isEmpty()) sb.append(getString(R.string.profile_no_class))
@@ -422,6 +440,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun fetchGrades() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         tvContent.text = getString(R.string.profile_grades_loading)
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
@@ -484,6 +503,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showInstallmentsContent() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         llStandardContainer.visibility = View.VISIBLE
         llCommunicationContainer.visibility = View.GONE
         if (::llTimelineContainer.isInitialized) llTimelineContainer.visibility = View.GONE

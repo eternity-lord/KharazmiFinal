@@ -1528,4 +1528,15 @@
     <string name="pcls_unscheduled_title">تأیید بدون برنامه مشخص</string>
     <string name="pcls_confirm_unscheduled">روز یا ساعت این کلاس مشخص نیست و تداخل زمان‌بندی آن بررسی نشده است. آیا با این آگاهی می‌خواهید تأیید کنید؟</string>
     <string name="installment_coverage">پرداخت‌شده: %1$s / باقی‌مانده: %2$s</string>
+    <string name="class_finance_open">مالی کلاس %1$s</string>
+    <string name="class_finance_title">مالی کلاس</string>
+    <string name="class_finance_loading">در حال دریافت اطلاعات مالی…</string>
+    <string name="class_finance_error">دریافت اطلاعات مالی کلاس ممکن نشد.</string>
+    <string name="class_finance_debt">بدهی شهریه: %1$s تومان\nبدهی معلم: %2$s تومان\nبدهی آموزشگاه: %3$s تومان</string>
+    <string name="class_finance_stats">کل جلسات کلاس: %1$s\nحضور دانش‌آموز (شامل تأخیر): %2$s\nغیبت دانش‌آموز: %3$s\nجلسات تسویه‌شده: %4$s\nجلسات بدهکار: %5$s</string>
+    <string name="class_finance_count_unknown">نامشخص</string>
+    <string name="class_finance_count_note">تسویه جلسات بر اساس شارژهای ثبت‌شده و پرداخت‌های منتسب به همین کلاس محاسبه می‌شود. جلسات تا تسویه کامل بدهکارند.</string>
+    <string name="class_finance_transactions">تراکنش‌های اخیر این کلاس</string>
+    <string name="class_finance_no_transactions">تراکنشی برای این کلاس ثبت نشده است.</string>
+    <string name="class_finance_transaction_row">%1$s — %2$s تومان\n%3$s (%4$s)\n</string>
 </resources>

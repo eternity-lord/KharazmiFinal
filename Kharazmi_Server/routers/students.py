@@ -1,9 +1,10 @@
 import datetime
 import os
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, UploadFile
-from sqlalchemy import desc, func, or_
+from sqlalchemy import and_, desc, func, or_
 from sqlalchemy.orm import Session
 
 from dependencies import (
@@ -885,6 +886,69 @@ def get_student_installments(student_id: int, db: Session = Depends(get_db), aut
             "remaining": max(0, (inst.amount or 0) - (inst.paid_amount or 0)),
         })
     return result
+
+
+@router.get("/students/{student_id}/enrollments/{enrollment_id}/finance")
+def get_student_class_finance(
+    student_id: int, enrollment_id: int, db: Session = Depends(get_db),
+    authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    # Access to a student is not permission for a teacher to inspect other teachers' classes.
+    check_student_access(student_id, authorization, db, role)
+    enrollment = db.query(Enrollment).filter(
+        Enrollment.id == enrollment_id, Enrollment.student_id == student_id,
+        Enrollment.is_deleted == False,
+    ).first()
+    if not enrollment:
+        raise HTTPException(status_code=404, detail="ثبت‌نام یافت نشد")
+    course = db.query(Course).filter(Course.id == enrollment.course_id, Course.is_deleted == False).first()
+    if not course:
+        raise HTTPException(status_code=404, detail="کلاس یافت نشد")
+    if role == "teacher":
+        teacher = get_logged_in_teacher(db, authorization)
+        if not teacher or teacher.id != course.teacher_id:
+            raise HTTPException(status_code=403, detail="شما به این کلاس دسترسی ندارید")
+
+    from financial_calculations import calculate_enrollment_debt_breakdown
+
+    breakdown = calculate_enrollment_debt_breakdown(db, enrollment)
+    sessions: Any = db.query(SessionLog.id).filter(SessionLog.course_id == course.id, SessionLog.is_deleted == False)
+    attendance: Any = db.query(Attendance.status, func.count(Attendance.id)).filter(
+        Attendance.session_id.in_(sessions), Attendance.student_id == student_id, Attendance.is_deleted == False,
+    ).group_by(Attendance.status).all()
+    counts = dict(attendance)
+    # A session ID is the authoritative scope when present; do not trust a
+    # potentially stale course_id on historical charge rows.
+    tx_scope = or_(
+        and_(Transaction.session_id.is_not(None), Transaction.session_id.in_(sessions)),
+        and_(Transaction.session_id.is_(None), or_(
+            Transaction.enrollment_id == enrollment.id,
+            and_(Transaction.enrollment_id.is_(None), Transaction.course_id == course.id),
+        )),
+    )
+    transactions = db.query(Transaction).filter(
+        Transaction.student_id == student_id, Transaction.is_deleted == False,
+        Transaction.is_reversed == False, tx_scope,
+    ).order_by(desc(Transaction.id)).limit(20).all()
+    billed = int(breakdown["sessions_billed"])
+    unpaid = int(breakdown["unpaid_sessions"])
+    # Contract debt without session charges cannot be assigned to specific sessions.
+    paid_sessions = None if breakdown["contract_only"] else max(0, billed - unpaid)
+    unpaid_sessions = None if breakdown["contract_only"] else unpaid
+    return {
+        "enrollment_id": enrollment.id, "course_id": course.id,
+        "course_title": course.title or "", "course_code": course.code or "",
+        "debt": int(breakdown["debt"]),
+        "debt_teacher": int(breakdown["debt_teacher"]),
+        "debt_institute": int(breakdown["debt_institute"]),
+        "sessions_held": sessions.count(),
+        "sessions_present": int(counts.get("Present", 0) + counts.get("Late", 0)),
+        "sessions_absent": int(counts.get("Absent", 0)),
+        "sessions_paid": paid_sessions, "sessions_unpaid": unpaid_sessions,
+        "transactions": [{"id": row.id, "date": row.date, "amount": row.amount,
+                          "description": row.description, "payment_method": row.payment_method,
+                          "type": row.type} for row in transactions],
+    }
 
 
 @router.post("/admin/students/{id}/send_portal_link")

@@ -588,6 +588,29 @@ data class TeacherFinancialItem(
     val contract_only: Boolean = false
 )
 
+data class StudentClassFinanceResponse(
+    val course_title: String,
+    val course_code: String,
+    val debt: Long,
+    val debt_teacher: Long,
+    val debt_institute: Long,
+    val sessions_held: Int,
+    val sessions_present: Int,
+    val sessions_absent: Int,
+    val sessions_paid: Int?,
+    val sessions_unpaid: Int?,
+    val transactions: List<StudentClassFinanceTransaction>
+)
+
+data class StudentClassFinanceTransaction(
+    val id: Int,
+    val date: String?,
+    val amount: Long?,
+    val description: String?,
+    val payment_method: String?,
+    val type: String?
+)
+
 data class StudentInfo(
     val name: String,
     val national_code: String,

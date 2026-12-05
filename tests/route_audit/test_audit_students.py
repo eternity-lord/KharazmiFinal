@@ -16,6 +16,7 @@ ROUTE_IDS = [
     'GET' + ' ' + '/students/{student_id}',
     'GET' + ' ' + '/students/{student_id}/communication_history',
     'GET' + ' ' + '/students/{student_id}/grades',
+    'GET' + ' ' + '/students/{student_id}/enrollments/{enrollment_id}/finance',
     'GET' + ' ' + '/students/{student_id}/installments',
 ]
 
