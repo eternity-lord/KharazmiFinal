@@ -20,6 +20,7 @@ dist/
 out/
 
 # Databases and runtime state
+/test-data/
 *.db
 *.sqlite*
 !/Kharazmi_Server/gaj_db.db

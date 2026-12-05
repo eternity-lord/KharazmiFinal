@@ -7,7 +7,7 @@ from pathlib import Path
 
 SERVER_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SERVER_DIR))
-DEFAULT_DB = Path.home() / ".kharazmi-test" / "kharazmi-test.sqlite3"
+DEFAULT_DB = SERVER_DIR.parent / "test-data" / "kharazmi-test.sqlite3"
 
 
 def seed(path: Path) -> None:
