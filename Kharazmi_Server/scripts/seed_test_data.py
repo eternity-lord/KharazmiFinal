@@ -49,7 +49,7 @@ def seed(path: Path) -> None:
                 db.add(teacher)
             students = []
             for i in (1, 2):
-                student = models.Student(first_name="دانش‌آموز آزمایشی", last_name=str(i), national_code=f"20000000{i:02}", student_mobile=f"0900000000{i + 4}", branch_id=branch.id, student_code=200 + i, study_status="فعال")
+                student = models.Student(first_name="دانش‌آموز آزمایشی", last_name=str(i), national_code=f"20000000{i:02}", student_mobile=f"0900000000{i + 4}", parent_mobile=f"0900000000{i + 6}", branch_id=branch.id, student_code=200 + i, study_status="فعال")
                 students.append(student)
                 db.add(student)
             db.flush()

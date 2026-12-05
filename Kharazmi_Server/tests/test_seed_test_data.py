@@ -25,3 +25,11 @@ def test_seed_is_idempotent_and_refuses_existing_files(tmp_path):
     assert result.returncode != 0
     with sqlite3.connect(foreign) as conn:
         assert conn.execute("SELECT count(*) FROM important").fetchone()[0] == 0
+
+
+def test_seed_includes_fake_parent_numbers_for_reminders(tmp_path):
+    db = tmp_path / "fake.sqlite3"
+    subprocess.run([sys.executable, str(SCRIPT), "--db", str(db)], check=True, capture_output=True, text=True)
+    with sqlite3.connect(db) as conn:
+        rows = conn.execute("SELECT parent_mobile FROM students ORDER BY id").fetchall()
+    assert rows == [("09000000007",), ("09000000008",)]
