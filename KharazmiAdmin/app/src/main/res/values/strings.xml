@@ -1055,7 +1055,7 @@
     <string name="dashboard_title">داشبورد مدیریت</string>
     <string name="dashboard_nav">داشبورد مدیریت</string>
     <string name="main_menu_dashboard">📊 داشبورد مدیریت (Command Center)</string>
-    <string name="dashboard_today_revenue">درآمد امروز</string>
+    <string name="dashboard_today_revenue">درآمد آموزشگاه امروز</string>
     <string name="dashboard_overdue">اقساط معوق</string>
     <string name="dashboard_active_students">دانش‌آموزان فعال</string>
     <string name="dashboard_radar_alerts">هشدارهای رادار</string>
@@ -1070,7 +1070,7 @@
     <string name="dashboard_loading">در حال دریافت داشبورد...</string>
     <string name="dashboard_error">خطا در دریافت داشبورد: %1$s</string>
     <string name="dashboard_refresh">بروزرسانی داشبورد</string>
-    <string name="dashboard_today_revenue_sub">وصولی نقدی امروز</string>
+    <string name="dashboard_today_revenue_sub">وصولی آموزشگاه امروز</string>
     <string name="dashboard_overdue_sub">%1$d قسط • %2$s تومان</string>
     <string name="dashboard_students_sub">فعال در سیستم</string>
     <string name="dashboard_alerts_sub">نیاز به بررسی</string>
@@ -1184,7 +1184,7 @@
     <string name="ds_main_today_title">وضعیت امروز</string>
     <string name="ds_main_today_title_desc">وضعیت امروز — برای به‌روزرسانی لمس کنید</string>
     <string name="ds_main_kpi_classes">کلاس امروز</string>
-    <string name="ds_main_kpi_payments">پرداخت امروز (تومان)</string>
+    <string name="ds_main_kpi_payments">درآمد آموزشگاه امروز (تومان)</string>
     <string name="ds_main_kpi_enrollments">ثبت‌نام امروز</string>
     <string name="ds_main_late_default">کلاس دیرشروع</string>
     <string name="ds_main_financial_alerts_section">هشدارهای مالی هوشمند</string>
