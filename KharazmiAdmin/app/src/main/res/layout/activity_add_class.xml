@@ -157,7 +157,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="شهریه درخواستی معلم برای هر جلسه (تومان)"
+                        android:hint="@string/aclass_teacher_price_per_student"
                         app:startIconDrawable="@drawable/ic_history_24"
                     >
                         <com.google.android.material.textfield.TextInputEditText
