@@ -1523,6 +1523,8 @@
     <string name="rpt_hint_prepaid">💡 پیش‌پرداخت ثبت‌نام/شهریه در این ماه: %1$d مورد، %2$s تومان. این مبلغ در «وصول‌شده» نمی‌آید (فقط واریزی‌های فیش حساب می‌شود).</string>
     <string name="arch_stale_server">⚠️ سرور به‌روز نیست: گزارش کامل این کلاس (دانش‌آموزان، حضور و غیاب، مبالغ) از سرور نمی‌رسد. سرور را با آخرین نسخه به‌روزرسانی (Deploy) و دوباره اجرا کنید.</string>
     <string name="arch_s_students_plain">دانش‌آموزان</string>
-    <string name="pcls_schedule_unknown">ساعت کلاس مشخص نیست؛ بررسی تداخل ممکن نیست. پیش از تأیید، ساعت کلاس را مشخص کنید.</string>
+    <string name="pcls_schedule_unknown">برنامه کلاس مشخص نیست؛ بررسی تداخل ممکن نیست.</string>
     <string name="aclass_teacher_price_per_student">شهریه درخواستی معلم برای هر نفر در هر جلسه (تومان)</string>
+    <string name="pcls_unscheduled_title">تأیید بدون برنامه مشخص</string>
+    <string name="pcls_confirm_unscheduled">روز یا ساعت این کلاس مشخص نیست و تداخل زمان‌بندی آن بررسی نشده است. آیا با این آگاهی می‌خواهید تأیید کنید؟</string>
 </resources>

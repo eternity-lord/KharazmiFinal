@@ -106,7 +106,7 @@ interface ClassApi {
     suspend fun bulkReject(@Body req: BulkClassDecisionRequest): SimpleResponse
 }
 
-data class BulkClassDecisionRequest(val course_ids: List<Int>, val reason: String? = null)
+data class BulkClassDecisionRequest(val course_ids: List<Int>, val reason: String? = null, val allow_unscheduled: Boolean = false)
 
 data class AdminClassUpdateRequest(
     val title: String? = null,

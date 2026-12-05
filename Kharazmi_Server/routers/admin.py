@@ -516,12 +516,16 @@ def get_pending_classes(db: Session = Depends(get_db), authorization: str | None
     result = []
     # صف قدیمیِ اپ با قرارداد backward-compatible غنی می‌شود؛ تصمیم نهایی همچنان
     # از endpoint امن approve/bulk انجام می‌شود.
-    from services.scheduling import check_scheduling_conflicts, parse_time_to_minutes  # REFAC(P3a)
+    from services.scheduling import (
+        check_scheduling_conflicts,
+        class_schedule_is_missing,
+        parse_time_to_minutes,
+    )  # REFAC(P3a)
     for c in courses:
         # 2. پیدا کردن نام معلم برای نمایش
         teacher = db.query(Teacher).filter(Teacher.id == c.teacher_id).first()
         t_name = f"{teacher.first_name or ''} {teacher.last_name or ''}".strip() if teacher else "نامشخص"
-        schedule_check_available = parse_time_to_minutes(c.class_time or "") is not None
+        schedule_check_available = not class_schedule_is_missing(c) and parse_time_to_minutes(c.class_time or "") is not None
         conflicts = (check_scheduling_conflicts(
             db, c.teacher_id, c.days_of_week or "", c.class_time or "", c.id
         ) if schedule_check_available else [])
@@ -564,7 +568,7 @@ def get_pending_classes(db: Session = Depends(get_db), authorization: str | None
 
 
 @router.post("/admin/approve_class/{course_id}")
-def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_or_secretary_access)):  # FIX H10-S2: تایید فقط ادمین/منشی (الگوی C1/H10-S)
+def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_or_secretary_access), allow_unscheduled: bool = False):  # FIX H10-S2: تایید فقط ادمین/منشی (الگوی C1/H10-S)
     # FIX (گروه۱/آیتم۳): کلاس آرشیوشده (رد‌شده/حذف‌شده) مثل ناموجود است ⇒ ۴۰۴ (سیاست H10،
     # هم‌ترتیب با reject_class همسایه). پیش‌تر تأییدِ کلاسِ رد‌شده ۲۰۰ می‌داد و ردیفی را که از صف
     # خارج شده بود دوباره «تأییدشده» می‌کرد (کلاس آرشیو با پرچم تأیید = وضعیت ناسازگار).
@@ -573,10 +577,9 @@ def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depend
         raise HTTPException(status_code=404, detail="کلاس یافت نشد")
     # همان guard صف گروهی برای تأیید تکی؛ تأیید کلاسِ متداخل نباید با مسیر قدیمی
     # دور زده شود.
-    from services.scheduling import check_scheduling_conflicts  # REFAC(P3a)
-    conflicts = check_scheduling_conflicts(
-        db, c.teacher_id, c.days_of_week or "", c.class_time or "", c.id
-    )
+    from services.scheduling import approval_schedule_conflicts  # REFAC(P3a)
+    conflicts = approval_schedule_conflicts(db, c, allow_unscheduled)
+    schedule_check_available = conflicts is not None
     if conflicts:
         raise HTTPException(
             status_code=409,
@@ -587,7 +590,7 @@ def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depend
     c.pending_since = None
     db.add(ActivityLog(
         admin_username="group6", action="class_approve", target_id=c.id,
-        target_name=c.title, details="تأیید تکی پس از بررسی ظرفیت و تداخل زمان‌بندی"
+        target_name=c.title, details=("تأیید تکی پس از بررسی تداخل زمان‌بندی" if schedule_check_available else "تأیید صریح بدون بررسی تداخل: برنامه نامشخص")
     ))
     db.commit()
     # FIX (audit-v2/blind-approve-2c): هشدار غیرمسدودکننده برای نرخ بالای سقف (اشتباه تایپی
@@ -596,7 +599,7 @@ def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depend
     _price_warning = None
     if (c.teacher_session_price or 0) > MAX_TEACHER_SESSION_PRICE:
         _price_warning = f"⚠️ نرخ هر جلسه ({c.teacher_session_price:,} تومان برای هر شاگرد) بالاتر از سقف معمول ({MAX_TEACHER_SESSION_PRICE:,} تومان) است؛ اگر اشتباه تایپی است قبل از برگزاری جلسه اصلاح کنید"
-    return {"message": "تایید شد", "price_warning": _price_warning}
+    return {"message": "تایید شد", "price_warning": _price_warning, "schedule_check_available": schedule_check_available}
 
 
 @router.get("/admin/parent_contacts")
