@@ -516,14 +516,15 @@ def get_pending_classes(db: Session = Depends(get_db), authorization: str | None
     result = []
     # صف قدیمیِ اپ با قرارداد backward-compatible غنی می‌شود؛ تصمیم نهایی همچنان
     # از endpoint امن approve/bulk انجام می‌شود.
-    from services.scheduling import check_scheduling_conflicts  # REFAC(P3a)
+    from services.scheduling import check_scheduling_conflicts, parse_time_to_minutes  # REFAC(P3a)
     for c in courses:
         # 2. پیدا کردن نام معلم برای نمایش
         teacher = db.query(Teacher).filter(Teacher.id == c.teacher_id).first()
         t_name = f"{teacher.first_name or ''} {teacher.last_name or ''}".strip() if teacher else "نامشخص"
-        conflicts = check_scheduling_conflicts(
+        schedule_check_available = parse_time_to_minutes(c.class_time or "") is not None
+        conflicts = (check_scheduling_conflicts(
             db, c.teacher_id, c.days_of_week or "", c.class_time or "", c.id
-        )
+        ) if schedule_check_available else [])
 
         # 3. ساخت دیکشنری دقیقاً با کلیدهایی که اندروید منتظر آن است
         # نکته کلیدی: نام سمت چپ (داخل گیومه) باید با متغیرهای AppModels.kt یکی باشد
@@ -554,6 +555,7 @@ def get_pending_classes(db: Session = Depends(get_db), authorization: str | None
                 "pending_since": c.pending_since.isoformat() if c.pending_since else None,
                 "conflict_course_ids": [item.id for item in conflicts],
                 "has_schedule_conflict": bool(conflicts),
+                "schedule_check_available": schedule_check_available,
                 "base_institute_share": _base_inst_share,  # FIX (audit-v2/blind-approve-2b): مبنای واقعی H5؛ صفر یعنی پیش‌پرداخت/نبود تعرفه
             }
         )

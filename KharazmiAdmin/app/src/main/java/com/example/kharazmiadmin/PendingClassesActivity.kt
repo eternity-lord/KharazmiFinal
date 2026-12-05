@@ -214,7 +214,8 @@ class PendingClassAdapter(
         val conflicts = if (conflictIds.isEmpty()) "" else
             "⚠️ تداخل با کلاس‌های ${conflictIds.joinToString("، ")}"
         val rejection = item.rejection_reason?.takeIf { it.isNotBlank() }?.let { "علت رد قبلی: $it" } ?: ""
-        holder.issue.text = listOf(conflicts, rejection).filter { it.isNotBlank() }.joinToString("\n")
+        val scheduleWarning = if (item.schedule_check_available == false) holder.itemView.context.getString(R.string.pcls_schedule_unknown) else ""
+        holder.issue.text = listOf(conflicts, scheduleWarning, rejection).filter { it.isNotBlank() }.joinToString("\n")
         holder.issue.visibility = if (holder.issue.text.isNullOrBlank()) View.GONE else View.VISIBLE
         holder.btnApprove.setOnClickListener { onApproveClick(item.id) }
         holder.btnReject.setOnClickListener { onRejectClick(item.id) }

@@ -133,7 +133,8 @@ data class PendingClassItem(
     // Gson can legally materialize a JSON null even when the Kotlin default is a list;
     // keep the wire model nullable and normalize at the adapter boundary.
     val conflict_course_ids: List<Int>? = null,
-    val has_schedule_conflict: Boolean = false
+    val has_schedule_conflict: Boolean = false,
+    val schedule_check_available: Boolean? = null
 )
 
 data class ClassDetailsResponse(val students: List<StudentItem>)
