@@ -1,7 +1,6 @@
 """Guard the batch launcher against nested cmd.exe quoting regressions."""
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 

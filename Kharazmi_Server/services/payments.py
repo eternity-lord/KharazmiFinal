@@ -1,6 +1,7 @@
 
 import datetime
 import html
+import json
 import os
 
 from fastapi import Depends, Header, HTTPException, Request
@@ -913,6 +914,33 @@ def submit_payment(
             else:
                 db.rollback()
                 raise HTTPException(status_code=409, detail="تغییر هم‌زمان در اقساط؛ لطفاً دوباره تلاش کنید")
+
+    # One in-app notification per branch admin and payment operation, atomically
+    # with the receipt. This distinct type deliberately does not create SMS logs
+    # or push messages. Receipt IDs make independent identical payments distinct.
+    method_normalized = " ".join(data.payment_method.replace("‌", " ").replace("-", " ").split())
+    if method_normalized in ("کارت به کارت", "حواله"):
+        from dependencies import resolve_actor_user_id
+
+        db.flush()
+        actor_id = resolve_actor_user_id(db, authorization)
+        actor = db.query(User).filter(User.id == actor_id).first() if actor_id is not None else None
+        actor_name = (actor.full_name or actor.username or "نامشخص") if actor else "نامشخص"
+        student_name = display_name(st, "نامشخص")
+        course = db.query(Course).filter(Course.id == linked_enrollment.course_id).first() if linked_enrollment else None
+        course_name = course.title if course and course.title else "بدون کلاس مشخص"
+        receipt_ids = [item.id for item in transactions_created]
+        amount = add_teacher + add_institute
+        body = (f"ثبت‌کننده: {actor_name}؛ دانش‌آموز: {student_name}؛ کلاس: {course_name}؛ "
+                f"مبلغ: {amount:,} تومان؛ روش: {data.payment_method}؛ رسید: {receipt_ids[0]}")
+        effective_role = func.lower(func.coalesce(func.nullif(User.sub_role, ""), func.nullif(User.role, ""), ""))
+        admins = db.query(User).filter(User.branch_id == payment_branch, effective_role == "admin").all()
+        notification_data = json.dumps({"student_id": st.id, "course_id": course.id if course else None,
+                                        "branch_id": payment_branch, "receipt_ids": receipt_ids,
+                                        "amount": amount, "payment_method": data.payment_method}, ensure_ascii=False)
+        for admin in admins:
+            db.add(models.Notification(recipient_user_id=admin.id, recipient_role="admin", type="remittance",
+                                       title="حواله ثبت شد", body=body, data=notification_data, is_read=False))
 
     # FIX (audit-v2/idempotency-قدم۱): مسابقه‌ی دو retry هم‌زمان — هر دو pre-check را رد می‌کنند؛
     # دومی روی UNIQUE ایندکس می‌افتد → به‌جای 500، نتیجه‌ی برنده replay می‌شود.

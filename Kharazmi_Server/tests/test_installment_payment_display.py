@@ -1,6 +1,7 @@
 """Partial installment coverage is exposed without changing payment behavior."""
-from routers.students import get_student_installments
 from test_tuition_installments_audit import TOKEN, create_installment, pay
+
+from routers.students import get_student_installments
 
 pytest_plugins = ["test_tuition_installments_audit"]
 
