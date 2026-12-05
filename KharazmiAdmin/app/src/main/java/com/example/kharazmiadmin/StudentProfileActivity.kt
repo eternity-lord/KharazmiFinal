@@ -287,12 +287,13 @@ class StudentProfileActivity : BaseActivity() {
                     // 🔥 لاجیک جدید نمایش مالی (هوشمند)
                     // ===========================================
 
-                    // بدهی کلی/کیف کلی به‌عنوان بدهی کلاس نمایش داده نمی‌شود؛
-                    // اعداد دقیق فقط در تب مالی و بر اساس enrollment دیده می‌شوند.
-                    tvTotalDebt.text = "بدهی هر کلاس در تب مالی به‌صورت تفکیک‌شده نمایش داده می‌شود"
+                    // Wallets are student-wide, never attributed to an individual class.
+                    tvTotalDebt.text = getString(R.string.profile_total_debt, StudentProfileFormat.formatCurrency(data.totalDebt))
                     tvTotalDebt.setTextColor(UiColors.resolve(this@StudentProfileActivity, R.color.text_primary))
-                    tvDebtTeacher.visibility = View.GONE
-                    tvDebtInstitute.visibility = View.GONE
+                    tvDebtTeacher.text = getString(R.string.profile_global_teacher_wallet, String.format(java.util.Locale.US, "%,d", data.walletTeacher))
+                    tvDebtInstitute.text = getString(R.string.profile_global_institute_wallet, String.format(java.util.Locale.US, "%,d", data.walletInstitute))
+                    tvDebtTeacher.visibility = View.VISIBLE
+                    tvDebtInstitute.visibility = View.VISIBLE
                     // ===========================================
 
                     if (tabLayout.selectedTabPosition == 0) showInfo()
@@ -869,6 +870,7 @@ class StudentProfileActivity : BaseActivity() {
                     val msg = res.message.takeIf { it.isNotBlank() } ?: getString(R.string.installment_pay_success)
                     Toast.makeText(this@StudentProfileActivity, msg, Toast.LENGTH_LONG).show()
                     CacheManager.clear(this@StudentProfileActivity, "student_installments_" + studentId)
+                    CacheManager.clearByPrefix(this@StudentProfileActivity, "today_summary_admin_")
                     fetchInstallments()
                     fetchFullData()
                 }

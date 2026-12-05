@@ -1314,7 +1314,10 @@
     <!-- پروفایل: سرصفحه و بخش‌ها -->
     <string name="ds_profile_avatar_desc">تصویر دانش‌آموز (برای تغییر لمس کنید)</string>
     <string name="ds_profile_finance_title">وضعیت حساب دانش‌آموز</string>
-    <string name="ds_profile_finance_note">بدهی و اعتبار همیشه با متن و رنگ نمایش داده می‌شوند؛ مبلغ هیچ‌وقت با علامت منفی نشان داده نمی‌شود.</string>
+    <string name="ds_profile_finance_note">ماندهٔ کیف‌ها سراسری است و به یک کلاس خاص نسبت داده نمی‌شود؛ عدد منفی یعنی بدهی کیف.</string>
+    <string name="profile_total_debt">بدهی کل: %1$s تومان</string>
+    <string name="profile_global_teacher_wallet">مانده کیف عمومی معلم: %1$s تومان</string>
+    <string name="profile_global_institute_wallet">مانده کیف عمومی آموزشگاه: %1$s تومان</string>
     <string name="ds_profile_issue_invoice">صدور فیش و ثبت حواله</string>
     <string name="ds_profile_installments_header">اقساط و سررسیدها</string>
     <string name="ds_profile_comm_header">تاریخچه ارتباطات با اولیا</string>
