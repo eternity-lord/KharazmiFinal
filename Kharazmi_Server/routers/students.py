@@ -880,7 +880,9 @@ def get_student_installments(student_id: int, db: Session = Depends(get_db), aut
             "amount": inst.amount,
             "due_date": inst.due_date,
             "is_paid": inst.is_paid,
-            "paid_at": inst.paid_at or "---"
+            "paid_at": inst.paid_at or "---",
+            "paid_amount": inst.paid_amount or 0,
+            "remaining": max(0, (inst.amount or 0) - (inst.paid_amount or 0)),
         })
     return result
 

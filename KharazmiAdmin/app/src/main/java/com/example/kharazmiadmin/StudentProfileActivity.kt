@@ -1045,6 +1045,7 @@ class StudentProfileActivity : BaseActivity() {
             val tvDue: TextView = view.findViewById(R.id.tvInstallmentDue)
             val tvStatus: TextView = view.findViewById(R.id.tvInstallmentStatus)
             val tvPaidAt: TextView = view.findViewById(R.id.tvInstallmentPaidAt)
+            val tvCoverage: TextView = view.findViewById(R.id.tvInstallmentCoverage)
             val layoutActions: View = view.findViewById(R.id.layoutInstallmentActions)
             val btnPay: MaterialButton = view.findViewById(R.id.btnInstallmentPay)
             val btnRemind: MaterialButton = view.findViewById(R.id.btnInstallmentRemind)
@@ -1059,6 +1060,19 @@ class StudentProfileActivity : BaseActivity() {
             holder.tvCourse.text = item.course_title
             holder.tvAmount.text = holder.itemView.context.getString(R.string.common_toman_format, item.amount)
             holder.tvDue.text = holder.itemView.context.getString(R.string.installment_due, item.due_date)
+            val paidAmount = item.paidAmount
+            val remaining = item.remaining
+            if (paidAmount != null && remaining != null) {
+                val context = holder.itemView.context
+                holder.tvCoverage.text = context.getString(
+                    R.string.installment_coverage,
+                    context.getString(R.string.common_toman_format, paidAmount),
+                    context.getString(R.string.common_toman_format, remaining)
+                )
+                holder.tvCoverage.visibility = View.VISIBLE
+            } else {
+                holder.tvCoverage.visibility = View.GONE
+            }
             if (item.is_paid) {
                 holder.tvStatus.text = holder.itemView.context.getString(R.string.installment_paid_label)
                 holder.tvStatus.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_success))

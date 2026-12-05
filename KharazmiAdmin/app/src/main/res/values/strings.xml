@@ -1527,4 +1527,5 @@
     <string name="aclass_teacher_price_per_student">شهریه درخواستی معلم برای هر نفر در هر جلسه (تومان)</string>
     <string name="pcls_unscheduled_title">تأیید بدون برنامه مشخص</string>
     <string name="pcls_confirm_unscheduled">روز یا ساعت این کلاس مشخص نیست و تداخل زمان‌بندی آن بررسی نشده است. آیا با این آگاهی می‌خواهید تأیید کنید؟</string>
+    <string name="installment_coverage">پرداخت‌شده: %1$s / باقی‌مانده: %2$s</string>
 </resources>

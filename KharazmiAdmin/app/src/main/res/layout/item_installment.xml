@@ -94,6 +94,14 @@
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Status"/>
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvInstallmentCoverage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+            android:visibility="gone"/>
+
         <!-- تاریخ پرداخت (فقط برای قسط پرداخت‌شده نمایان می‌شود) -->
         <TextView
             android:id="@+id/tvInstallmentPaidAt"

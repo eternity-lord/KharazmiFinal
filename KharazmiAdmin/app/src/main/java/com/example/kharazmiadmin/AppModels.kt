@@ -773,7 +773,9 @@ data class StudentInstallmentItem(
     val is_paid: Boolean,
     val paid_at: String,
     @SerializedName("enrollment_id") val enrollmentId: Int? = null,
-    @SerializedName("status") val status: String? = null
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("paid_amount") val paidAmount: Long? = null,
+    @SerializedName("remaining") val remaining: Long? = null
 )
 
 data class CreateInstallmentRequest(
