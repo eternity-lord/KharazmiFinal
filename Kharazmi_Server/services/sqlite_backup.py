@@ -34,6 +34,14 @@ def _logical_digest(conn: sqlite3.Connection) -> bytes:
     return digest.digest()
 
 
+def _backup_without_lock_retry(source: sqlite3.Connection, target: sqlite3.Connection) -> None:
+    def progress(status: int, remaining: int, total: int) -> None:
+        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            raise RuntimeError('SQLite backup or restore is locked')
+
+    source.backup(target, progress=progress)
+
+
 def backup_database(source: sqlite3.Connection, database_path: Path) -> Path:
     """Copy a consistent SQLite snapshot without overwriting an earlier backup."""
     folder = database_path.parent / 'backups'
@@ -44,7 +52,7 @@ def backup_database(source: sqlite3.Connection, database_path: Path) -> Path:
     os.close(descriptor)
     try:
         with closing(sqlite3.connect(path)) as target:
-            source.backup(target)
+            _backup_without_lock_retry(source, target)
             _verify_integrity(target)
     except BaseException:
         path.unlink(missing_ok=True)
@@ -66,7 +74,7 @@ def restore_database(backup_path: Path, database_path: Path) -> None:
         expected = _logical_digest(source)
         expected_counts = _key_table_counts(source)
         with closing(sqlite3.connect(database_path.resolve().as_uri() + '?mode=rw', uri=True, timeout=5)) as target:
-            source.backup(target)
+            _backup_without_lock_retry(source, target)
             _verify_integrity(target)
             if _key_table_counts(target) != expected_counts:
                 raise RuntimeError('Restored database key table row count mismatch')

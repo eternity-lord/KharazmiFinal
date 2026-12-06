@@ -175,3 +175,38 @@ def test_restore_closes_connections_on_verification_failure(tmp_path, monkeypatc
     with pytest.raises(RuntimeError, match='row count'):
         restore_database(backup, db)
     assert len(closed) == 2
+
+
+def test_restore_does_not_blindly_retry_when_file_is_locked(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    db = tmp_path / 'synthetic.sqlite3'
+    _make_db(db)
+    with sqlite3.connect(db) as conn:
+        backup = backup_database(conn, db)
+    blocker = sqlite3.connect(db)
+    try:
+        blocker.execute('BEGIN EXCLUSIVE')
+        env = dict(os.environ, BACKUP_TEST=str(backup), DATABASE_TEST=str(db),
+                   PYTHONPATH=str(Path(__file__).resolve().parents[1]))
+        script = '''
+import os
+from pathlib import Path
+from services.sqlite_backup import restore_database
+try:
+    restore_database(Path(os.environ['BACKUP_TEST']), Path(os.environ['DATABASE_TEST']))
+except Exception:
+    print('LOCK_REFUSED')
+else:
+    raise AssertionError('locked restore unexpectedly succeeded')
+'''
+        result = subprocess.run([sys.executable, '-c', script], env=env, text=True,
+                                capture_output=True, timeout=8)
+        assert result.returncode == 0
+        assert 'LOCK_REFUSED' in result.stdout
+    finally:
+        blocker.rollback()
+        blocker.close()
