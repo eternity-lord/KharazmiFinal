@@ -413,10 +413,8 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True,
             ):
                 db.execute(text(_uq_sql))
             db.commit()
-            # FIX (E2E-B2): idempotency_key عمداً NON-UNIQUE است (معنایش شناسه‌ی عملیات است؛ حالت both
-            # دو ردیف با یک کلید دارد) — ایندکس ساده برای سرعت replay-lookup. اگر نسخه‌ی میانی، ایندکس
-            # یکتا ساخته بود، اول حذفش می‌کنیم (SQLite و PG هر دو DROP IF EXISTS دارند).
-            db.execute(text("DROP INDEX IF EXISTS uq_transactions_idempotency_key"))
+            # Preserve any legacy unique index until concurrent payment safety is resolved.
+            # The non-unique lookup index supports the two receipts of a split payment.
             db.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_idempotency_key ON transactions (idempotency_key)"))
             db.commit()
 

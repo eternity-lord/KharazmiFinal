@@ -233,3 +233,20 @@ import main
     with sqlite3.connect(db) as conn:
         assert conn.execute("SELECT count(*) FROM schema_version WHERE name='synthetic_future'").fetchone() == (1,)
         assert conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='synthetic_future'").fetchone() == (1,)
+
+
+def test_legacy_unique_payment_index_is_preserved_and_warned(tmp_path):
+    db = tmp_path / 'legacy-unique.sqlite3'
+    _seed(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute('CREATE UNIQUE INDEX uq_transactions_idempotency_key ON transactions (idempotency_key)')
+    result = _start(db)
+    assert result.returncode == 0
+    assert 'startup warning legacy_unique_payment_index=1' in result.stdout.lower()
+    with sqlite3.connect(db) as conn:
+        indexes = conn.execute('PRAGMA index_list(transactions)').fetchall()
+        assert any(row[1] == 'uq_transactions_idempotency_key' and row[2] == 1 for row in indexes)
+    assert len(list((tmp_path / 'backups').glob('*.sqlite3'))) == 1
+    second = _start(db)
+    assert second.returncode == 0
+    assert 'startup warning legacy_unique_payment_index=1' in second.stdout.lower()

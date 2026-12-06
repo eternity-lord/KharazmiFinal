@@ -262,7 +262,7 @@ def _build_migrations() -> list[Migration]:
         ('teacher_code', ('CREATE UNIQUE INDEX IF NOT EXISTS uq_teachers_teacher_code ON teachers (teacher_code)',)),
         ('student_code', ('CREATE UNIQUE INDEX IF NOT EXISTS uq_students_student_code ON students (student_code)',)),
         ('session_code', ('CREATE UNIQUE INDEX IF NOT EXISTS uq_session_logs_session_code ON session_logs (session_code)',)),
-        ('transaction_idempotency', ('DROP INDEX IF EXISTS uq_transactions_idempotency_key', 'CREATE INDEX IF NOT EXISTS ix_transactions_idempotency_key ON transactions (idempotency_key)')),
+        ('transaction_idempotency', ('CREATE INDEX IF NOT EXISTS ix_transactions_idempotency_key ON transactions (idempotency_key)',)),
     ]
     for name, sql in indexes:
         items.append((f'index_{name}', _index_patch(sql)))
@@ -283,6 +283,9 @@ MIGRATIONS = _build_migrations()
 
 def run_legacy_migrations(conn: Connection) -> list[tuple[int, str, int]]:
     """Inspect real schema and apply each missing/necessary numbered operation once."""
+    legacy_index = conn.exec_driver_sql("SELECT count(*) FROM sqlite_master WHERE type='index' AND name='uq_transactions_idempotency_key'").scalar_one()
+    if legacy_index:
+        print(f'Startup warning legacy_unique_payment_index={legacy_index}')
     exists = conn.exec_driver_sql("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='schema_version'").scalar_one()
     recorded = conn.exec_driver_sql('SELECT version,name FROM schema_version ORDER BY version').all() if exists else []
     expected = [(m.version, m.name) for m in MIGRATIONS[:len(recorded)]]
