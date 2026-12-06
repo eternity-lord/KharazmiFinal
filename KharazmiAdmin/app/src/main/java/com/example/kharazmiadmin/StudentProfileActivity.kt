@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -401,7 +402,7 @@ class StudentProfileActivity : BaseActivity() {
                 }
                 classButtons.addView(button)
             }
-            if (classButtons.childCount > 0) classButtons.visibility = View.VISIBLE
+            if (classButtons.isNotEmpty()) classButtons.visibility = View.VISIBLE
             val sb = StringBuilder()
             sb.append(getString(R.string.profile_classes_title))
             if (data.classes.isEmpty()) sb.append(getString(R.string.profile_no_class))

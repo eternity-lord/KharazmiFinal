@@ -37,6 +37,10 @@
         <item name="android:windowAnimationStyle">@style/GajWindowAnimations</item>
     </style>
 
+    <style name="Theme.GajAdmin.ClassFinance" parent="Theme.GajAdmin">
+        <item name="android:windowBackground">@color/ds_bg_base</item>
+    </style>
+
     <!-- Telegram-style Pill Button (Corner Radius 28dp for Pill shape) -->
     <style name="Widget.Kharazmi.Button" parent="Widget.MaterialComponents.Button">
         <item name="cornerRadius">28dp</item>
