@@ -90,7 +90,7 @@ def _enrollment(db, course_id):
 
 
 def _pay(db, **kwargs):
-    payload = dict(student_id=1, payment_method="نقدی", date="1405/07/07", description="تست")
+    payload = {"student_id": 1, "payment_method": "نقدی", "date": "1405/07/07", "description": "تست"}
     payload.update(kwargs)
     return finance.submit_payment(FinanceSubmitData(**payload), db=db, _="admin", branch_id=None, authorization=AUTH)
 

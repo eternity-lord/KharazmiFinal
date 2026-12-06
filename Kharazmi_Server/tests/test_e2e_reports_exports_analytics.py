@@ -169,7 +169,8 @@ class TestFinancialReports(ReportWorld):
         ids = [r["student_id"] for r in rows]
         self.assertIn(41, ids, "شاگرد با شهریهٔ پرداخت‌نشده باید در لیست بدهکاران باشد")
         self.assertNotIn(42, ids, "شاگرد بی‌بدهی نباید در لیست باشد")
-        debt41 = [r for r in rows if r["student_id"] == 41][0]
+        debt41_matches = [r for r in rows if r["student_id"] == 41]
+        debt41 = debt41_matches[0]
         self.assertEqual(debt41["amount"], 1000000, "بدهی = شهریهٔ ۱٬۰۰۰٬۰۰۰ − پرداخت‌شده ۰")
         self.assertEqual(debt41["student_name"], "علی تست")
 
@@ -414,7 +415,8 @@ class TestAnalyticsAuditAndKpis(ReportWorld):
         ids = [d["installment_id"] for d in body]
         self.assertIn(1, ids, "قسط معوق باید در پیش‌نویس‌های یادآوری باشد")
         self.assertNotIn(3, ids, "قسط پرداخت‌شده نباید پیش‌نویس داشته باشد")
-        entry = [d for d in body if d["installment_id"] == 1][0]
+        entry_matches = [d for d in body if d["installment_id"] == 1]
+        entry = entry_matches[0]
         self.assertEqual(entry["category"], "critical", "بیش از ۷ روز تأخیر ⇒ دستهٔ بحرانی")
         self.assertTrue(entry["suggested_message"], "متن پیشنهادی یادآوری باید آماده باشد")
 

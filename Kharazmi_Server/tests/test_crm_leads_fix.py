@@ -188,7 +188,8 @@ class TestLeadsListNullSafety(CrmLeadsFixBase):
         by_id = {r["id"]: r for r in rows}
         self.assertEqual(by_id[good.id]["name"], "سالم‌پرو")
         self.assertEqual(by_id[good.id]["created_at"], "2026/09/01")
-        bad = [r for r in rows if r["id"] != good.id][0]
+        bad_matches = [r for r in rows if r["id"] != good.id]
+        bad = bad_matches[0]
         self.assertEqual(bad["created_at"], "")
         self.assertEqual(bad["status"], "NEW")
 

@@ -179,7 +179,8 @@ def test_05_null_cost_with_null_date(world):
 def test_06_null_course_title_with_null_date(world):
     sid = world.add_session(None, cost=70000, course_id=2)
     body = _pending(world)
-    row = [r for r in body["pending_sessions"] if r["session_id"] == sid][0]
+    row_matches = [r for r in body["pending_sessions"] if r["session_id"] == sid]
+    row = row_matches[0]
     assert row["class_title"] == "کلاس بدون عنوان"
     assert row["date"] == "" and None not in row.values()
 

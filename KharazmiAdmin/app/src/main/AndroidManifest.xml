@@ -178,6 +178,10 @@
             android:exported="false"
             android:label="بررسی نهایی کلاس" />
         <activity
+            android:name=".StudentClassFinanceActivity"
+            android:theme="@style/Theme.GajAdmin.ClassFinance"
+            android:exported="false" />
+        <activity
             android:name=".StudentProfileActivity"
             android:exported="false" />
         <activity

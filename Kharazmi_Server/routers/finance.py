@@ -400,7 +400,7 @@ def initiate_online_payment(
         detail="⚠️ پرداخت آنلاین در حال حاضر غیرفعال است (پرداخت آنلاین به‌زودی فعال خواهد شد). لطفا جهت پرداخت به صورت حضوری یا کارت به کارت اقدام فرمایید."
     )
 
-    # TODO (audit-v2/#12): کد مرده‌ی زیر ۴۰۰ حذف شد (به payment/internal_id تعریف‌نشده ارجاع می‌داد —
+    # FIX (audit-v2/#12): کد مرده‌ی زیر ۴۰۰ حذف شد (به payment/internal_id تعریف‌نشده ارجاع می‌داد —
     # NameError قطعی؛ اسکلت نبود، پوسیدگی بود). وقتی درگاه واقعی وصل شد، این تابع باید بازنویسی شود:
     #  ۱) ولیدیت (۴۰۰ این‌جا امن است چون هنوز پولی حرکت نکرده): amount>0 (همین حالا در اسکیما هست)،
     #     target_wallet ∈ {teacher, institute} (مثل M12)، enrollment_id/installment_id متعلق به همان شاگرد
@@ -442,6 +442,8 @@ def mock_payment_page(
 ):
     # TODO(security): شبیه‌ساز موقت است؛ با اتصال درگاه واقعی بانکی باید حذف شود.
     if not PAYMENT_GATEWAY_ENABLED:
+        raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
+    if not payments.simulator_environment_allowed():
         raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
     # FIX(XSS): escape مقادیر بازتابی قبل از قرار دادن در HTML (حتی وقتی فلگ خاموش است، بی‌ضرر است).
     safe_gateway = html.escape(gateway.upper())
@@ -614,6 +616,29 @@ def update_installment(
     if not inst:
         raise HTTPException(status_code=404, detail="قسط یافت نشد")
 
+    # Resolve the authenticated actor and the installment's financial branch.
+    from dependencies import get_session_from_token
+    parts = authorization.split() if isinstance(authorization, str) else []
+    token = parts[1] if len(parts) == 2 and parts[0].lower() == "bearer" else None
+    session, _payload = get_session_from_token(db, token) if token else (None, None)
+    actor = db.query(User).filter(User.id == session.user_id).first() if session else None
+    if actor is None:
+        raise HTTPException(status_code=401, detail="توکن معتبر نیست")
+    enrollment = db.query(Enrollment).filter(Enrollment.id == inst.enrollment_id, Enrollment.is_deleted == False).first()
+    if enrollment is None:
+        raise HTTPException(status_code=404, detail="ثبت‌نام مربوط به این قسط یافت نشد")
+    student = db.query(Student).filter(Student.id == enrollment.student_id).first()
+    if student is None:
+        raise HTTPException(status_code=404, detail="دانش‌آموز مربوط به این قسط یافت نشد")
+    course = db.query(Course).filter(Course.id == enrollment.course_id).first()
+    target_branch = getattr(student, "branch_id", None) or getattr(enrollment, "branch_id", None) or (getattr(course, "branch_id", None) if course else None)
+    if actor.branch_id is not None and actor.branch_id != target_branch:
+        raise HTTPException(status_code=403, detail="قسط متعلق به شعبه کاربر نیست")
+    if actor.branch_id is None and _ != "admin":
+        raise HTTPException(status_code=403, detail="شعبه کاربر مشخص نیست")
+    if req.is_paid is False and inst.is_paid:
+        raise HTTPException(status_code=409, detail="برای بازگرداندن تسویه، ابتدا رسید را استرداد کنید")
+
     old_amount = inst.amount
 
     # FIX M10: مبلغ قسط تسویه‌شده قفل است — تغییر فقط با force صریح + دلیل.
@@ -653,13 +678,13 @@ def update_installment(
     if req.due_date is not None:
         inst.due_date = req.due_date
 
-    if req.is_paid is not None:
-        inst.is_paid = req.is_paid
-        if req.is_paid:
-            inst.paid_at = _jalali_now_str()  # FIX L7: شمسی.
-            inst.paid_amount = inst.amount  # FIX M13: مارک تسویه‌ی دستی یعنی پوشش کامل.
-        # FIX M10 (تصمیم گزارش اولیه): برگرداندن تسویه، تاریخ پرداخت واقعی را پاک نمی‌کند —
-        # paid_at سند تاریخی دریافت وجه است، نه وضعیت فعلی.
+    if req.is_paid is True and not inst.is_paid:
+        # Reuse the transactional manual-payment path: it records only the
+        # outstanding amount in the wallet, receipt, allocation and audit log.
+        db.flush()
+        pay_installment_manually(installment_id, db=db, _=_, branch_id=target_branch, authorization=authorization)
+        db.expire(inst)
+        return {"message": "قسط شهریه با موفقیت بروزرسانی شد"}
 
     db.commit()
     return {"message": "قسط شهریه با موفقیت بروزرسانی شد"}

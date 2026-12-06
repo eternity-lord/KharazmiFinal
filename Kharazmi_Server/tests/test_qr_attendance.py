@@ -51,11 +51,8 @@ class TestKharazmiQRAttendance(unittest.TestCase):
         expired_ts = now_ts - 100 # Expired 100 seconds ago
 
         # We simulate the check-in endpoint logic
-        if expired_ts < now_ts:
-            # Rejection expected!
-            has_error = True
-        else:
-            has_error = False
+        # Rejection expected!
+        has_error = expired_ts < now_ts
 
         self.assertTrue(has_error)
 

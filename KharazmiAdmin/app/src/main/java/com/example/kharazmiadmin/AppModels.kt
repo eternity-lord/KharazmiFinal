@@ -133,7 +133,8 @@ data class PendingClassItem(
     // Gson can legally materialize a JSON null even when the Kotlin default is a list;
     // keep the wire model nullable and normalize at the adapter boundary.
     val conflict_course_ids: List<Int>? = null,
-    val has_schedule_conflict: Boolean = false
+    val has_schedule_conflict: Boolean = false,
+    val schedule_check_available: Boolean? = null
 )
 
 data class ClassDetailsResponse(val students: List<StudentItem>)
@@ -587,6 +588,29 @@ data class TeacherFinancialItem(
     val contract_only: Boolean = false
 )
 
+data class StudentClassFinanceResponse(
+    val course_title: String,
+    val course_code: String,
+    val debt: Long,
+    val debt_teacher: Long,
+    val debt_institute: Long,
+    val sessions_held: Int,
+    val sessions_present: Int,
+    val sessions_absent: Int,
+    val sessions_paid: Int?,
+    val sessions_unpaid: Int?,
+    val transactions: List<StudentClassFinanceTransaction>
+)
+
+data class StudentClassFinanceTransaction(
+    val id: Int,
+    val date: String?,
+    val amount: Long?,
+    val description: String?,
+    val payment_method: String?,
+    val type: String?
+)
+
 data class StudentInfo(
     val name: String,
     val national_code: String,
@@ -772,7 +796,9 @@ data class StudentInstallmentItem(
     val is_paid: Boolean,
     val paid_at: String,
     @SerializedName("enrollment_id") val enrollmentId: Int? = null,
-    @SerializedName("status") val status: String? = null
+    @SerializedName("status") val status: String? = null,
+    @SerializedName("paid_amount") val paidAmount: Long? = null,
+    @SerializedName("remaining") val remaining: Long? = null
 )
 
 data class CreateInstallmentRequest(

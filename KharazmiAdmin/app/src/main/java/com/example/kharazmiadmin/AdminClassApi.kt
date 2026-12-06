@@ -16,7 +16,7 @@ interface AdminClassApi {
     suspend fun getPendingClasses(): List<PendingClassItem>
 
     @POST("admin/approve_class/{id}")
-    suspend fun approveClass(@Path("id") id: Int): SimpleResponse
+    suspend fun approveClass(@Path("id") id: Int, @Query("allow_unscheduled") allowUnscheduled: Boolean = false): SimpleResponse
 
     @DELETE("admin/reject_class/{id}")
     suspend fun rejectClass(@Path("id") id: Int, @Query("reason") reason: String? = null): SimpleResponse

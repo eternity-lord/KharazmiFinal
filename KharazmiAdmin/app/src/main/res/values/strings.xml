@@ -341,7 +341,7 @@
     <string name="common_sending">در حال ارسال...</string>
     <string name="common_submit_dup">❌ خطا در ثبت! (شاید کد ملی تکراری است)</string>
     <string name="portal_mobile_invalid">لطفاً شماره همراه معتبر وارد کنید</string>
-    <string name="portal_code_length">کد تایید باید ۵ رقم باشد</string>
+    <string name="portal_code_length">کد تایید باید ۶ رقم باشد</string>
     <string name="portal_code_wrong">❌ خطا: کد تایید اشتباه یا منقضی شده است</string>
     <string name="portal_person_name">دانش‌آموز: %1$s</string>
     <string name="portal_national">کد ملی: %1$s</string>
@@ -1055,7 +1055,7 @@
     <string name="dashboard_title">داشبورد مدیریت</string>
     <string name="dashboard_nav">داشبورد مدیریت</string>
     <string name="main_menu_dashboard">📊 داشبورد مدیریت (Command Center)</string>
-    <string name="dashboard_today_revenue">درآمد امروز</string>
+    <string name="dashboard_today_revenue">درآمد آموزشگاه امروز</string>
     <string name="dashboard_overdue">اقساط معوق</string>
     <string name="dashboard_active_students">دانش‌آموزان فعال</string>
     <string name="dashboard_radar_alerts">هشدارهای رادار</string>
@@ -1070,7 +1070,7 @@
     <string name="dashboard_loading">در حال دریافت داشبورد...</string>
     <string name="dashboard_error">خطا در دریافت داشبورد: %1$s</string>
     <string name="dashboard_refresh">بروزرسانی داشبورد</string>
-    <string name="dashboard_today_revenue_sub">وصولی نقدی امروز</string>
+    <string name="dashboard_today_revenue_sub">وصولی آموزشگاه امروز</string>
     <string name="dashboard_overdue_sub">%1$d قسط • %2$s تومان</string>
     <string name="dashboard_students_sub">فعال در سیستم</string>
     <string name="dashboard_alerts_sub">نیاز به بررسی</string>
@@ -1184,7 +1184,7 @@
     <string name="ds_main_today_title">وضعیت امروز</string>
     <string name="ds_main_today_title_desc">وضعیت امروز — برای به‌روزرسانی لمس کنید</string>
     <string name="ds_main_kpi_classes">کلاس امروز</string>
-    <string name="ds_main_kpi_payments">پرداخت امروز (تومان)</string>
+    <string name="ds_main_kpi_payments">درآمد آموزشگاه امروز (تومان)</string>
     <string name="ds_main_kpi_enrollments">ثبت‌نام امروز</string>
     <string name="ds_main_late_default">کلاس دیرشروع</string>
     <string name="ds_main_financial_alerts_section">هشدارهای مالی هوشمند</string>
@@ -1314,7 +1314,10 @@
     <!-- پروفایل: سرصفحه و بخش‌ها -->
     <string name="ds_profile_avatar_desc">تصویر دانش‌آموز (برای تغییر لمس کنید)</string>
     <string name="ds_profile_finance_title">وضعیت حساب دانش‌آموز</string>
-    <string name="ds_profile_finance_note">بدهی و اعتبار همیشه با متن و رنگ نمایش داده می‌شوند؛ مبلغ هیچ‌وقت با علامت منفی نشان داده نمی‌شود.</string>
+    <string name="ds_profile_finance_note">ماندهٔ کیف‌ها سراسری است و به یک کلاس خاص نسبت داده نمی‌شود؛ عدد منفی یعنی بدهی کیف.</string>
+    <string name="profile_total_debt">بدهی کل: %1$s تومان</string>
+    <string name="profile_global_teacher_wallet">مانده کیف عمومی معلم: %1$s تومان</string>
+    <string name="profile_global_institute_wallet">مانده کیف عمومی آموزشگاه: %1$s تومان</string>
     <string name="ds_profile_issue_invoice">صدور فیش و ثبت حواله</string>
     <string name="ds_profile_installments_header">اقساط و سررسیدها</string>
     <string name="ds_profile_comm_header">تاریخچه ارتباطات با اولیا</string>
@@ -1520,4 +1523,20 @@
     <string name="rpt_hint_prepaid">💡 پیش‌پرداخت ثبت‌نام/شهریه در این ماه: %1$d مورد، %2$s تومان. این مبلغ در «وصول‌شده» نمی‌آید (فقط واریزی‌های فیش حساب می‌شود).</string>
     <string name="arch_stale_server">⚠️ سرور به‌روز نیست: گزارش کامل این کلاس (دانش‌آموزان، حضور و غیاب، مبالغ) از سرور نمی‌رسد. سرور را با آخرین نسخه به‌روزرسانی (Deploy) و دوباره اجرا کنید.</string>
     <string name="arch_s_students_plain">دانش‌آموزان</string>
+    <string name="pcls_schedule_unknown">برنامه کلاس مشخص نیست؛ بررسی تداخل ممکن نیست.</string>
+    <string name="aclass_teacher_price_per_student">شهریه درخواستی معلم برای هر نفر در هر جلسه (تومان)</string>
+    <string name="pcls_unscheduled_title">تأیید بدون برنامه مشخص</string>
+    <string name="pcls_confirm_unscheduled">روز یا ساعت این کلاس مشخص نیست و تداخل زمان‌بندی آن بررسی نشده است. آیا با این آگاهی می‌خواهید تأیید کنید؟</string>
+    <string name="installment_coverage">پرداخت‌شده: %1$s / باقی‌مانده: %2$s</string>
+    <string name="class_finance_open">مالی کلاس %1$s</string>
+    <string name="class_finance_title">مالی کلاس</string>
+    <string name="class_finance_loading">در حال دریافت اطلاعات مالی…</string>
+    <string name="class_finance_error">دریافت اطلاعات مالی کلاس ممکن نشد.</string>
+    <string name="class_finance_debt">بدهی شهریه: %1$s تومان\nبدهی معلم: %2$s تومان\nبدهی آموزشگاه: %3$s تومان</string>
+    <string name="class_finance_stats">کل جلسات کلاس: %1$s\nحضور دانش‌آموز (شامل تأخیر): %2$s\nغیبت دانش‌آموز: %3$s\nجلسات تسویه‌شده: %4$s\nجلسات بدهکار: %5$s</string>
+    <string name="class_finance_count_unknown">نامشخص</string>
+    <string name="class_finance_count_note">تسویه جلسات بر اساس شارژهای ثبت‌شده و پرداخت‌های منتسب به همین کلاس محاسبه می‌شود. جلسات تا تسویه کامل بدهکارند.</string>
+    <string name="class_finance_transactions">تراکنش‌های اخیر این کلاس</string>
+    <string name="class_finance_no_transactions">تراکنشی برای این کلاس ثبت نشده است.</string>
+    <string name="class_finance_transaction_row">%1$s — %2$s تومان\n%3$s (%4$s)\n</string>
 </resources>

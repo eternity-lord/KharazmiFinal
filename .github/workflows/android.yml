@@ -184,6 +184,14 @@ jobs:
           set -o pipefail
           ./gradlew --stacktrace :app:assembleDebug 2>&1 | tee /tmp/gradle-assemble.log
 
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: KharazmiAdmin/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
       # ── فاز P4d-7: گیتِ warningهای کامپایلرِ Kotlin («بدتر نشود») ────────────
       # تا امروز خروجیِ کامپایلر خوانده نمی‌شد و `allWarningsAsErrors` هم ست نبود، پس شمارِ
       # warningها **ناشناخته** بود؛ و warningهای کامپایلر برخلافِ lint می‌توانند باگِ واقعی
@@ -243,6 +251,15 @@ jobs:
             exit 0
           fi
           python3 lint_gate.py --report "$report" --baseline lint-baseline.json --check
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-lint-report
+          path: KharazmiAdmin/app/build/reports/lint-results-debug.xml
+          if-no-files-found: error
+          retention-days: 14
 
       # ── مکانِ دقیقِ مسئله‌ها ──────────────────────────────────────────────────
       # baseline عمداً فقط **شمارِ** مسئله‌ها را دارد (باید در یک annotation جا شود)، ولی

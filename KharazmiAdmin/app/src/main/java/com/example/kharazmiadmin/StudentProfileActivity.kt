@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isNotEmpty
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -287,12 +288,13 @@ class StudentProfileActivity : BaseActivity() {
                     // 🔥 لاجیک جدید نمایش مالی (هوشمند)
                     // ===========================================
 
-                    // بدهی کلی/کیف کلی به‌عنوان بدهی کلاس نمایش داده نمی‌شود؛
-                    // اعداد دقیق فقط در تب مالی و بر اساس enrollment دیده می‌شوند.
-                    tvTotalDebt.text = "بدهی هر کلاس در تب مالی به‌صورت تفکیک‌شده نمایش داده می‌شود"
+                    // Wallets are student-wide, never attributed to an individual class.
+                    tvTotalDebt.text = getString(R.string.profile_total_debt, StudentProfileFormat.formatCurrency(data.totalDebt))
                     tvTotalDebt.setTextColor(UiColors.resolve(this@StudentProfileActivity, R.color.text_primary))
-                    tvDebtTeacher.visibility = View.GONE
-                    tvDebtInstitute.visibility = View.GONE
+                    tvDebtTeacher.text = getString(R.string.profile_global_teacher_wallet, String.format(java.util.Locale.US, "%,d", data.walletTeacher))
+                    tvDebtInstitute.text = getString(R.string.profile_global_institute_wallet, String.format(java.util.Locale.US, "%,d", data.walletInstitute))
+                    tvDebtTeacher.visibility = View.VISIBLE
+                    tvDebtInstitute.visibility = View.VISIBLE
                     // ===========================================
 
                     if (tabLayout.selectedTabPosition == 0) showInfo()
@@ -366,6 +368,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showInfo() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         cachedProfile?.let { data ->
             val sb = StringBuilder()
             if (data.info.is_suspended) sb.append(getString(R.string.profile_suspended))
@@ -382,7 +385,24 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showFinancial() {
+        val classButtons = findViewById<android.widget.LinearLayout>(R.id.classFinanceButtons)
+        classButtons.removeAllViews()
+        classButtons.visibility = View.GONE
         cachedProfile?.let { data ->
+            data.teachers_financial.orEmpty().filter { !it.is_unassigned && it.enrollment_id != null }.forEach { row ->
+                val enrollmentId = row.enrollment_id ?: return@forEach
+                val button = MaterialButton(this).apply {
+                    text = getString(R.string.class_finance_open, EnrollmentLabels.classTitle(this@StudentProfileActivity, row.course_title, row.course_code))
+                    setOnClickListener {
+                        startActivity(Intent(this@StudentProfileActivity, StudentClassFinanceActivity::class.java).apply {
+                            putExtra("STUDENT_ID", studentId)
+                            putExtra("ENROLLMENT_ID", enrollmentId)
+                        })
+                    }
+                }
+                classButtons.addView(button)
+            }
+            if (classButtons.isNotEmpty()) classButtons.visibility = View.VISIBLE
             val sb = StringBuilder()
             sb.append(getString(R.string.profile_classes_title))
             if (data.classes.isEmpty()) sb.append(getString(R.string.profile_no_class))
@@ -421,6 +441,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun fetchGrades() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         tvContent.text = getString(R.string.profile_grades_loading)
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
@@ -483,6 +504,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showInstallmentsContent() {
+        findViewById<View>(R.id.classFinanceButtons).visibility = View.GONE
         llStandardContainer.visibility = View.VISIBLE
         llCommunicationContainer.visibility = View.GONE
         if (::llTimelineContainer.isInitialized) llTimelineContainer.visibility = View.GONE
@@ -869,6 +891,7 @@ class StudentProfileActivity : BaseActivity() {
                     val msg = res.message.takeIf { it.isNotBlank() } ?: getString(R.string.installment_pay_success)
                     Toast.makeText(this@StudentProfileActivity, msg, Toast.LENGTH_LONG).show()
                     CacheManager.clear(this@StudentProfileActivity, "student_installments_" + studentId)
+                    CacheManager.clearByPrefix(this@StudentProfileActivity, "today_summary_admin_")
                     fetchInstallments()
                     fetchFullData()
                 }
@@ -1043,6 +1066,7 @@ class StudentProfileActivity : BaseActivity() {
             val tvDue: TextView = view.findViewById(R.id.tvInstallmentDue)
             val tvStatus: TextView = view.findViewById(R.id.tvInstallmentStatus)
             val tvPaidAt: TextView = view.findViewById(R.id.tvInstallmentPaidAt)
+            val tvCoverage: TextView = view.findViewById(R.id.tvInstallmentCoverage)
             val layoutActions: View = view.findViewById(R.id.layoutInstallmentActions)
             val btnPay: MaterialButton = view.findViewById(R.id.btnInstallmentPay)
             val btnRemind: MaterialButton = view.findViewById(R.id.btnInstallmentRemind)
@@ -1057,6 +1081,19 @@ class StudentProfileActivity : BaseActivity() {
             holder.tvCourse.text = item.course_title
             holder.tvAmount.text = holder.itemView.context.getString(R.string.common_toman_format, item.amount)
             holder.tvDue.text = holder.itemView.context.getString(R.string.installment_due, item.due_date)
+            val paidAmount = item.paidAmount
+            val remaining = item.remaining
+            if (paidAmount != null && remaining != null) {
+                val context = holder.itemView.context
+                holder.tvCoverage.text = context.getString(
+                    R.string.installment_coverage,
+                    context.getString(R.string.common_toman_format, paidAmount),
+                    context.getString(R.string.common_toman_format, remaining)
+                )
+                holder.tvCoverage.visibility = View.VISIBLE
+            } else {
+                holder.tvCoverage.visibility = View.GONE
+            }
             if (item.is_paid) {
                 holder.tvStatus.text = holder.itemView.context.getString(R.string.installment_paid_label)
                 holder.tvStatus.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_success))

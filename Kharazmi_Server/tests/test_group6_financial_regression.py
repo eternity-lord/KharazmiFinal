@@ -79,20 +79,24 @@ class TestGroup6SettlementReversal(unittest.TestCase):
 
         teacher = models.Teacher(first_name="T", last_name="HTTP", mobile="g6-http-t", national_code="g6-http-t")
         student = models.Student(first_name="S", last_name="HTTP", national_code="g6-http-s", wallet_teacher=-500)
-        self.db.add_all([teacher, student]); self.db.flush()
+        self.db.add_all([teacher, student])
+        self.db.flush()
         course = models.Course(title="HTTP", code="g6-http-c", teacher_id=teacher.id,
                                days_of_week="شنبه", class_time="10:00", is_deleted=False,
                                is_suspended=False, is_paused=False)
-        self.db.add(course); self.db.flush()
+        self.db.add(course)
+        self.db.flush()
         session = models.SessionLog(course_id=course.id, date="1405/01/01", time="10:00",
                                     final_teacher_cost=500, is_penalty_settled=True, is_deleted=False)
-        self.db.add(session); self.db.flush()
+        self.db.add(session)
+        self.db.flush()
         self.db.add(models.Attendance(session_id=session.id, student_id=student.id,
                                       status="Present", is_billed=True, is_deleted=False))
         payout = models.Transaction(amount=-500, type="settlement_payout", target_wallet="teacher")
         settlement = models.Settlement(teacher_id=teacher.id, total_amount=500, session_count=1,
                                        session_ids_json=json.dumps([session.id]))
-        self.db.add_all([payout, settlement]); self.db.flush()
+        self.db.add_all([payout, settlement])
+        self.db.flush()
         payout.settlement_id = settlement.id
         settlement.payout_transaction_id = payout.id
         self.db.commit()
@@ -130,7 +134,8 @@ class TestGroup6SettlementReversal(unittest.TestCase):
             replacement = models.Settlement(teacher_id=teacher.id, total_amount=500,
                                             session_count=1, session_ids_json=json.dumps([session.id]))
             replacement_payout = models.Transaction(amount=-500, type="settlement_payout", target_wallet="teacher")
-            self.db.add_all([replacement, replacement_payout]); self.db.flush()
+            self.db.add_all([replacement, replacement_payout])
+            self.db.flush()
             replacement.payout_transaction_id = replacement_payout.id
             replacement_payout.settlement_id = replacement.id
             self.db.commit()

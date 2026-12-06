@@ -108,9 +108,9 @@ class AuditTrailBase(unittest.TestCase):
     # ---------- helpers ----------
     def _add_transaction(self, session=None, **kwargs):
         session = session or self.db
-        payload = dict(student_id=1, enrollment_id=1, course_id=1, amount=100000,
-                       payment_method="cash", date="1405/06/25", receiver="admin",
-                       description="شهریه", target_wallet="institute")
+        payload = {"student_id": 1, "enrollment_id": 1, "course_id": 1, "amount": 100000,
+                       "payment_method": "cash", "date": "1405/06/25", "receiver": "admin",
+                       "description": "شهریه", "target_wallet": "institute"}
         payload.update(kwargs)
         tx = Transaction(**payload)
         session.add(tx)

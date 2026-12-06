@@ -52,6 +52,7 @@ from services.class_lifecycle import (
     _record_class_decision,
 )
 from services.scheduling import (
+    approval_schedule_conflicts,
     check_scheduling_conflicts,
     days_overlap,
     parse_time_to_minutes,
@@ -597,6 +598,7 @@ def update_class_info(
 class BulkClassDecisionRequest(BaseModel):
     course_ids: list[int]
     reason: str | None = None
+    allow_unscheduled: bool = False
 
 
 class ClassAdminUpdateModel(BaseModel):
@@ -635,18 +637,22 @@ def bulk_approve_classes(
         Course.is_admin_approved == False
     ).all()
     conflicts = []
+    unscheduled_ids = []
     for course in courses:
-        conflict = check_scheduling_conflicts(
-            db, course.teacher_id, course.days_of_week or "", course.class_time or "", course.id
-        )
+        conflict = approval_schedule_conflicts(db, course, data.allow_unscheduled)
+        if conflict is None:
+            unscheduled_ids.append(course.id)
         if conflict:
             conflicts.append({"course_id": course.id, "conflict_course_ids": [c.id for c in conflict]})
     if conflicts:
         raise HTTPException(status_code=409, detail={"message": "تداخل زمان‌بندی وجود دارد", "conflicts": conflicts})
     for course in courses:
         _record_class_decision(db, course, "approve", data.reason)
+        if course.id in unscheduled_ids:
+            db.add(ActivityLog(admin_username="group6", action="class_schedule_unchecked", target_id=course.id,
+                               target_name=course.title, details="تأیید صریح بدون بررسی تداخل: برنامه نامشخص"))
     db.commit()
-    return {"message": "تایید شد", "approved_count": len(courses), "course_ids": [c.id for c in courses]}
+    return {"message": "تایید شد", "approved_count": len(courses), "course_ids": [c.id for c in courses], "unscheduled_course_ids": unscheduled_ids}
 
 
 @router.post("/classes/pending_approval/bulk_reject")

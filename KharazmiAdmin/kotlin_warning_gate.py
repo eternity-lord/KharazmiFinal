@@ -366,6 +366,7 @@ def check_against_baseline(stats: dict, baseline_path: str) -> int:
         return 1
 
     print(summary)
+    emit_annotation("notice", "kotlin warning gate OK", summary)
     if improved:
         detail = "; ".join(f"{k} {base_kinds[k]}->{now_kinds.get(k, 0)}" for k in improved)
         text = f"{summary}\nbaseline can be refreshed (improvements must be locked in):\n{detail}"

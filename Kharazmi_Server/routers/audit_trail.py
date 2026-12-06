@@ -301,7 +301,7 @@ def _drop_pending_records(session: Session, *args) -> None:
 _LISTENERS_INSTALLED = False
 
 
-def setup_audit_listeners(engine=None) -> bool:
+def setup_audit_listeners(engine=None, *, strict=False) -> bool:
     """ثبت listener ها (idempotent) + اطمینان از وجود جدول `financial_audit_logs`.
 
     برمی‌گرداند True اگر همین حالا نصب شد (برای تست/گزارش).
@@ -318,6 +318,8 @@ def setup_audit_listeners(engine=None) -> bool:
     try:
         FinancialAuditLog.__table__.create(bind=engine or models.engine, checkfirst=True)
     except Exception as exc:
+        if strict:
+            raise
         print(f"⚠️ Audit Trail: create table failed: {exc}")
     return True
 

@@ -26,6 +26,7 @@ from sqlalchemy import (
 
 # FIX(SQLAlchemy 2.0): مسیر `sqlalchemy.ext.declarative` منسوخ است (MovedIn20Warning)؛
 # شکلِ معتبر در 2.0 همان `sqlalchemy.orm.declarative_base` است — رفتار یکسان.
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 # بارگذاری متغیرهای محیطی از فایل .env
@@ -35,6 +36,15 @@ load_dotenv(dotenv_path)
 # --- تنظیمات اتصال ---
 # FIX H13: پیش‌فرض غیرحساس، هم‌ارز کانفیگ واقعی (.env)؛ Postgres همچنان با DATABASE_URL قابل انتخاب است.
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///gaj_db.db")
+
+# The safe-upgrade path currently supports SQLite only; reject other backends
+# before create_engine and never include the database URL in the error message.
+try:
+    _database_backend = make_url(DATABASE_URL).get_backend_name()
+except Exception:
+    raise RuntimeError("Invalid DATABASE_URL; only SQLite is supported") from None
+if _database_backend != "sqlite":
+    raise RuntimeError("Only SQLite databases are supported by this server")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -517,6 +527,21 @@ class Installment(Base):
 
 
 # دفتر تخصیص پرداخت به اقساط (audit-v2/issues-7+9) - جدید 🆕
+class PaymentOperation(Base):  # type: ignore[valid-type,misc]
+    """One durable idempotency claim for a newly created payment operation."""
+    __tablename__ = "payment_operations"
+    id = Column(Integer, primary_key=True)
+    operation_key = Column(String, nullable=False, unique=True)
+    request_details = Column(Text, nullable=False)
+    result = Column(Text, nullable=True)
+
+
+class PaymentOperationReceipt(Base):  # type: ignore[valid-type,misc]
+    __tablename__ = "payment_operation_receipts"
+    operation_id = Column(Integer, ForeignKey("payment_operations.id"), primary_key=True)
+    transaction_id = Column(Integer, ForeignKey("transactions.id"), primary_key=True)
+
+
 class TransactionInstallmentAllocation(Base):
     """هر پوششِ قسط از کدام رسید و به چه مبلغ. پوشش خودکار ۱→N با مبالغ جزئی است پس FK تکی
     روی Installment کافی نبود (تحلیل قدم ۳). استرداد دقیقاً همین ردیف‌ها را برمی‌گرداند؛ ردیف‌ها

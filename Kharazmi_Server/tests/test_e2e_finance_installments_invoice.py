@@ -9,7 +9,7 @@
 #                                 POST finance/installments/{id}/remind
 #   StudentProfileActivity.kt   → GET  finance/student/{id}/dashboard (ApiInterfaces.kt:58)
 #                                 GET  finance/student_class_status   (ApiInterfaces.kt:43)
-#   InvoiceActivity.kt:57-82    → GET  finance/receipt/{transaction_id}
+#   InvoiceActivity.kt          → GET  finance/receipt/{transaction_id}
 #                                 POST finance/receipt/print · /finance/receipt/pdf
 #   InvoiceActivity            → GET  finance/invoice/{enrollment_id}
 #

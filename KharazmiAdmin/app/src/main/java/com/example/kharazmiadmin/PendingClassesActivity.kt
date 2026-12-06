@@ -41,7 +41,7 @@ class PendingClassesActivity : BaseActivity() {
 
         findViewById<Button>(R.id.btnPendingRefresh).setOnClickListener { fetchPending() }
         findViewById<Button>(R.id.btnPendingBulkApprove).setOnClickListener {
-            if (selectedIds.isEmpty()) toast("حداقل یک کلاس را انتخاب کنید") else bulkApprove()
+            if (selectedIds.isEmpty()) toast("حداقل یک کلاس را انتخاب کنید") else requestBulkApproval()
         }
         findViewById<Button>(R.id.btnPendingBulkReject).setOnClickListener {
             if (selectedIds.isEmpty()) toast("حداقل یک کلاس را انتخاب کنید") else showBulkRejectDialog()
@@ -67,7 +67,7 @@ class PendingClassesActivity : BaseActivity() {
                         onSelectionChanged = { id, checked ->
                             if (checked) selectedIds.add(id) else selectedIds.remove(id)
                         },
-                        onApproveClick = { approveClass(it) },
+                        onApproveClick = { requestClassApproval(it) },
                         onRejectClick = { showRejectDialog(it) }
                     )
                 }
@@ -78,10 +78,27 @@ class PendingClassesActivity : BaseActivity() {
         }
     }
 
-    private fun approveClass(id: Int) {
+    private fun confirmUnscheduled(onConfirm: () -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.pcls_unscheduled_title)
+            .setMessage(getString(R.string.pcls_confirm_unscheduled))
+            .setPositiveButton(R.string.common_yes) { _, _ -> onConfirm() }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    private fun requestClassApproval(id: Int) {
+        if (pendingItems.find { it.id == id }?.schedule_check_available == false) {
+            confirmUnscheduled { approveClass(id, allow_unscheduled = true) }
+        } else {
+            approveClass(id)
+        }
+    }
+
+    private fun approveClass(id: Int, allow_unscheduled: Boolean = false) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val response = api.approveClass(id)
+                val response = api.approveClass(id, allow_unscheduled)
                 withContext(Dispatchers.Main) {
                     selectedIds.remove(id)
                     toast(response.price_warning ?: response.message)
@@ -124,12 +141,18 @@ class PendingClassesActivity : BaseActivity() {
         }
     }
 
-    private fun bulkApprove() {
+    private fun requestBulkApproval() {
+        val hasUnscheduled = pendingItems.any { it.id in selectedIds && it.schedule_check_available == false }
+        if (hasUnscheduled) confirmUnscheduled { bulkApprove(allow_unscheduled = true) }
+        else bulkApprove()
+    }
+
+    private fun bulkApprove(allow_unscheduled: Boolean = false) {
         val ids = selectedIds.toList()
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 RetrofitClient.getInstance(this@PendingClassesActivity).create(ClassApi::class.java)
-                    .bulkApprove(BulkClassDecisionRequest(ids))
+                    .bulkApprove(BulkClassDecisionRequest(ids, allow_unscheduled = allow_unscheduled))
                 withContext(Dispatchers.Main) {
                     selectedIds.clear()
                     toast("${ids.size} کلاس تأیید شد")
@@ -214,7 +237,8 @@ class PendingClassAdapter(
         val conflicts = if (conflictIds.isEmpty()) "" else
             "⚠️ تداخل با کلاس‌های ${conflictIds.joinToString("، ")}"
         val rejection = item.rejection_reason?.takeIf { it.isNotBlank() }?.let { "علت رد قبلی: $it" } ?: ""
-        holder.issue.text = listOf(conflicts, rejection).filter { it.isNotBlank() }.joinToString("\n")
+        val scheduleWarning = if (item.schedule_check_available == false) holder.itemView.context.getString(R.string.pcls_schedule_unknown) else ""
+        holder.issue.text = listOf(conflicts, scheduleWarning, rejection).filter { it.isNotBlank() }.joinToString("\n")
         holder.issue.visibility = if (holder.issue.text.isNullOrBlank()) View.GONE else View.VISIBLE
         holder.btnApprove.setOnClickListener { onApproveClick(item.id) }
         holder.btnReject.setOnClickListener { onRejectClick(item.id) }
