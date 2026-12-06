@@ -86,3 +86,92 @@ def test_backup_and_restore_include_wal_changes(tmp_path):
         conn.execute("UPDATE sample SET value='changed'")
     restore_database(backup, db)
     assert _value(db) == 'in wal'
+
+
+def test_restore_checks_counts_of_key_tables_in_backup_and_target(tmp_path, monkeypatch):
+    from services import sqlite_backup
+
+    db = tmp_path / 'synthetic.sqlite3'
+    _make_db(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute('CREATE TABLE users (id INTEGER PRIMARY KEY)')
+        conn.executemany('INSERT INTO users (id) VALUES (?)', [(1,), (2,)])
+        conn.execute('CREATE TABLE enrollments (id INTEGER PRIMARY KEY)')
+        conn.execute('INSERT INTO enrollments VALUES (1)')
+        conn.commit()
+        backup = backup_database(conn, db)
+        conn.execute('DELETE FROM users')
+        conn.commit()
+    calls = []
+    original = sqlite_backup._key_table_counts
+
+    def record_counts(conn):
+        counts = original(conn)
+        calls.append(counts)
+        return counts
+
+    monkeypatch.setattr(sqlite_backup, '_key_table_counts', record_counts)
+    restore_database(backup, db)
+    assert calls == [{'users': 2, 'enrollments': 1}, {'users': 2, 'enrollments': 1}]
+
+
+def test_restore_rejects_key_table_count_mismatch(tmp_path, monkeypatch):
+    from services import sqlite_backup
+
+    db = tmp_path / 'synthetic.sqlite3'
+    _make_db(db)
+    with sqlite3.connect(db) as conn:
+        backup = backup_database(conn, db)
+    counts = iter([{'users': 1}, {'users': 2}])
+    monkeypatch.setattr(sqlite_backup, '_key_table_counts', lambda conn: next(counts))
+    with pytest.raises(RuntimeError, match='row count'):
+        restore_database(backup, db)
+
+
+def test_restore_closes_both_connections_on_success(tmp_path, monkeypatch):
+    from services import sqlite_backup
+
+    db = tmp_path / 'synthetic.sqlite3'
+    _make_db(db)
+    with sqlite3.connect(db) as conn:
+        backup = backup_database(conn, db)
+    closed = []
+    original_connect = sqlite3.connect
+
+    class TrackingConnection(sqlite3.Connection):
+        def close(self):
+            closed.append(True)
+            return super().close()
+
+    def tracked_connect(*args, **kwargs):
+        return original_connect(*args, factory=TrackingConnection, **kwargs)
+
+    monkeypatch.setattr(sqlite_backup.sqlite3, 'connect', tracked_connect)
+    restore_database(backup, db)
+    assert len(closed) == 2
+
+
+def test_restore_closes_connections_on_verification_failure(tmp_path, monkeypatch):
+    from services import sqlite_backup
+
+    db = tmp_path / 'synthetic.sqlite3'
+    _make_db(db)
+    with sqlite3.connect(db) as conn:
+        backup = backup_database(conn, db)
+    closed = []
+    original_connect = sqlite3.connect
+
+    class TrackingConnection(sqlite3.Connection):
+        def close(self):
+            closed.append(True)
+            return super().close()
+
+    def tracked_connect(*args, **kwargs):
+        return original_connect(*args, factory=TrackingConnection, **kwargs)
+
+    counts = iter([{'users': 1}, {'users': 2}])
+    monkeypatch.setattr(sqlite_backup.sqlite3, 'connect', tracked_connect)
+    monkeypatch.setattr(sqlite_backup, '_key_table_counts', lambda conn: next(counts))
+    with pytest.raises(RuntimeError, match='row count'):
+        restore_database(backup, db)
+    assert len(closed) == 2

@@ -4,6 +4,7 @@ import os
 import re
 import sqlite3
 import uuid
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -11,6 +12,18 @@ from pathlib import Path
 def _verify_integrity(conn: sqlite3.Connection) -> None:
     if conn.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
         raise RuntimeError('SQLite integrity check failed')
+
+
+KEY_TABLES = (
+    'users', 'teachers', 'students', 'courses', 'enrollments', 'installments',
+    'transactions', 'session_logs', 'attendances', 'payments', 'financial_audit_logs',
+)
+
+
+def _key_table_counts(conn: sqlite3.Connection) -> dict[str, int]:
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return {name: conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+            for name in KEY_TABLES if name in tables}
 
 
 def _logical_digest(conn: sqlite3.Connection) -> bytes:
@@ -30,7 +43,7 @@ def backup_database(source: sqlite3.Connection, database_path: Path) -> Path:
     descriptor = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(descriptor)
     try:
-        with sqlite3.connect(path) as target:
+        with closing(sqlite3.connect(path)) as target:
             source.backup(target)
             _verify_integrity(target)
     except BaseException:
@@ -48,12 +61,15 @@ def restore_database(backup_path: Path, database_path: Path) -> None:
         raise RuntimeError('Backup and database must be existing files')
     if os.path.samefile(backup_path, database_path):
         raise RuntimeError('Backup and database must be different files')
-    with sqlite3.connect(backup_path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5) as source:
+    with closing(sqlite3.connect(backup_path.resolve().as_uri() + '?mode=ro', uri=True, timeout=5)) as source:
         _verify_integrity(source)
         expected = _logical_digest(source)
-        with sqlite3.connect(database_path.resolve().as_uri() + '?mode=rw', uri=True, timeout=5) as target:
+        expected_counts = _key_table_counts(source)
+        with closing(sqlite3.connect(database_path.resolve().as_uri() + '?mode=rw', uri=True, timeout=5)) as target:
             source.backup(target)
             _verify_integrity(target)
+            if _key_table_counts(target) != expected_counts:
+                raise RuntimeError('Restored database key table row count mismatch')
             if _logical_digest(target) != expected:
                 raise RuntimeError('Restored database does not match backup')
 

@@ -5,6 +5,7 @@ import os
 import sqlite3
 import sys
 import warnings
+from contextlib import closing
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -82,7 +83,7 @@ def main() -> int:
         return 2
     try:
         mode = 'ro' if args.dry_run else 'rw'
-        with sqlite3.connect(db.as_uri() + f'?mode={mode}', uri=True, timeout=5) as conn:
+        with closing(sqlite3.connect(db.as_uri() + f'?mode={mode}', uri=True, timeout=5)) as conn, conn:
             if not args.dry_run:
                 conn.execute('BEGIN IMMEDIATE')
             teachers, users = _resolve(conn, mobile)
@@ -101,7 +102,7 @@ def main() -> int:
                 return 2
             hashed = pbkdf2_sha256.hash(password)
             del password
-            with sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=5) as reader:
+            with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=5)) as reader:
                 backup = backup_database(reader, db)
             if teachers:
                 conn.execute('UPDATE teachers SET password = ? WHERE id = ?', (hashed, teachers[0][0]))
