@@ -148,7 +148,7 @@ def serve_upload(filename: str, _: str = Depends(check_user_login)):
     return FileResponse(path)
 
 # پچر خودکار جداول دیتابیس
-def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True):
+def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True, run_routines=True):
     db = models.SessionLocal()
 
     def column_exists(table_name, col_name):
@@ -178,13 +178,13 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
                 models.Base.metadata.create_all(bind=models.engine)
                 default_branch = db.query(Branch).filter(Branch.id == 1).first()
                 if not default_branch:
-                    print("🔧 Creating default central branch for backward compatibility...")
+                    print("Startup seed branch count=1")
                     db.execute(text(
                         "INSERT INTO branches (id, name, address, phone, manager, active) "
                         "VALUES (1, 'شعبه مرکزی', 'تهران، خیابان ولیعصر', '021-88888888', 'مدیریت کل', 1);"
                     ))
                     db.commit()
-                    print("✅ Default branch created successfully.")
+                    print("Startup seed branch complete count=1")
             except Exception as b_err:
                 if strict:
                     raise
@@ -198,7 +198,7 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
                 models.Base.metadata.create_all(bind=models.engine)
                 rule_count = db.query(AutomationRule).count()
                 if rule_count == 0:
-                    print("🔧 Seeding 8 default automation rules...")
+                    print("Startup seed rules count=8")
                     default_rules = [
                         AutomationRule(id=1, name="Attendance < 80%", condition_type="attendance_low", threshold=80.0, action_type="parent_notification", active=True),
                         AutomationRule(id=2, name="Absence >= 2", condition_type="absence_high", threshold=2.0, action_type="parent_alert", active=True),
@@ -211,7 +211,7 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
                     ]
                     db.add_all(default_rules)
                     db.commit()
-                    print("✅ 8 default automation rules seeded.")
+                    print("Startup seed rules complete count=8")
             except Exception as r_err:
                 if strict:
                     raise
@@ -422,7 +422,6 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
 
             # 🔥 مقداردهی خودکار کدهای ترتیبی برای داده‌های قدیمی دیتابیس (Backfill)
             try:
-                from models import Course, SessionLog, Student, Transaction
                 # 1. معلمان قدیمی
                 uncoded_teachers = db.query(Teacher).filter(Teacher.teacher_code == None).order_by(Teacher.id.asc()).all()
                 if uncoded_teachers:
@@ -478,96 +477,97 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
                 print(f"⚠️ Warning during sequence backfill: {b_err}")
                 db.rollback()
 
-        # پاک‌سازی خودکار سشن‌های منقضی شده قدیمی (بیش از ۳۰ روز)
-        try:
-            expiry_limit = datetime.datetime.utcnow() - datetime.timedelta(days=30)
-            deleted_count = db.query(UserSession).filter(UserSession.created_at < expiry_limit).delete()
-            if deleted_count > 0:
-                print(f"🧹 Auto-cleanup: Removed {deleted_count} expired user sessions.")
-            db.commit()
-        except Exception as se_err:
-            print(f"⚠️ Error cleaning up expired sessions: {se_err}")
-            db.rollback()
+        if run_routines:
+            # پاک‌سازی خودکار سشن‌های منقضی شده قدیمی (بیش از ۳۰ روز)
+            try:
+                expiry_limit = datetime.datetime.utcnow() - datetime.timedelta(days=30)
+                deleted_count = db.query(UserSession).filter(UserSession.created_at < expiry_limit).delete()
+                if deleted_count > 0:
+                    print(f"Startup routine expired_sessions={deleted_count}")
+                db.commit()
+            except Exception:
+                print("Startup routine warning: session cleanup failed")
+                db.rollback()
 
-        # FIX H14: پاک‌سازی تلاش‌های لاگین قدیمی‌تر از ۲۴ ساعت (پنجره‌ی throttle فقط ۵ دقیقه است؛ بقیه فقط forensics).
-        try:
-            from models import LoginAttempt  # lazy، مثل سایر بلوک‌های همین تابع
-            attempt_cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=24)
-            deleted_attempts = db.query(LoginAttempt).filter(LoginAttempt.attempted_at < attempt_cutoff).delete()
-            if deleted_attempts > 0:
-                print(f"🧹 Auto-cleanup: Removed {deleted_attempts} old login attempts.")
-            db.commit()
-        except Exception as la_err:
-            print(f"⚠️ Error cleaning up old login attempts: {la_err}")
-            db.rollback()
+            # FIX H14: پاک‌سازی تلاش‌های لاگین قدیمی‌تر از ۲۴ ساعت (پنجره‌ی throttle فقط ۵ دقیقه است؛ بقیه فقط forensics).
+            try:
+                from models import LoginAttempt  # lazy، مثل سایر بلوک‌های همین تابع
+                attempt_cutoff = datetime.datetime.utcnow() - datetime.timedelta(hours=24)
+                deleted_attempts = db.query(LoginAttempt).filter(LoginAttempt.attempted_at < attempt_cutoff).delete()
+                if deleted_attempts > 0:
+                    print(f"Startup routine expired_login_attempts={deleted_attempts}")
+                db.commit()
+            except Exception:
+                print("Startup routine warning: login cleanup failed")
+                db.rollback()
 
-        # 6. اجرای تسک خودکار یادآوری اقساط شهریه به اولیا
-        try:
-            from today_summary import (
-                parse_project_date,  # FIX H3-B1: due_date is Jalali; compare as real dates via central converter (lazy import, same pattern as routers/analytics.py)
-            )
-            today_str = datetime.datetime.now().strftime("%Y/%m/%d")
-            today_date = datetime.datetime.now().date()
-            # FIX: Bug 13 - exclude archived Installment rows from this active view.
-            unpaid = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.is_paid == False).all()
-            for inst in unpaid:
-                due = parse_project_date(inst.due_date)
-                if due is not None and due <= today_date:
-                    enroll = db.query(Enrollment).filter(Enrollment.id == inst.enrollment_id).first()
-                    if enroll:
-                        st = db.query(Student).filter(Student.id == enroll.student_id).first()
-                        if st and st.parent_mobile:
-                            msg = f"سلام ولی محترم دانش‌آموز {st.first_name} {st.last_name}، بدینوسیله به اطلاع می‌رساند قسط شهریه فرزند شما به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً جهت واریز اقدام فرمایید."
-                            already_sent = db.query(SmsLog).filter(SmsLog.target_group == f"installment_{inst.id}", SmsLog.date.like(f"{today_str}%")).first()
-                            if not already_sent:
-                                print(f"📱 Auto-SMS: Sent installment reminder for student {st.id} (amount: {inst.amount})")
-                                db.add(SmsLog(
-                                    target_group=f"installment_{inst.id}",
-                                    message_text=msg,
-                                    sent_count=1,
-                                    date=datetime.datetime.now().strftime("%Y/%m/%d %H:%M")
-                                ))
+            # 6. اجرای تسک خودکار یادآوری اقساط شهریه به اولیا
+            try:
+                from today_summary import (
+                    parse_project_date,  # FIX H3-B1: due_date is Jalali; compare as real dates via central converter (lazy import, same pattern as routers/analytics.py)
+                )
+                today_str = datetime.datetime.now().strftime("%Y/%m/%d")
+                today_date = datetime.datetime.now().date()
+                # FIX: Bug 13 - exclude archived Installment rows from this active view.
+                unpaid = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.is_paid == False).all()
+                for inst in unpaid:
+                    due = parse_project_date(inst.due_date)
+                    if due is not None and due <= today_date:
+                        enroll = db.query(Enrollment).filter(Enrollment.id == inst.enrollment_id).first()
+                        if enroll:
+                            st = db.query(Student).filter(Student.id == enroll.student_id).first()
+                            if st and st.parent_mobile:
+                                msg = f"سلام ولی محترم دانش‌آموز {st.first_name} {st.last_name}، بدینوسیله به اطلاع می‌رساند قسط شهریه فرزند شما به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً جهت واریز اقدام فرمایید."
+                                already_sent = db.query(SmsLog).filter(SmsLog.target_group == f"installment_{inst.id}", SmsLog.date.like(f"{today_str}%")).first()
+                                if not already_sent:
+                                    print("Startup routine reminder count=1")
+                                    db.add(SmsLog(
+                                        target_group=f"installment_{inst.id}",
+                                        message_text=msg,
+                                        sent_count=1,
+                                        date=datetime.datetime.now().strftime("%Y/%m/%d %H:%M")
+                                    ))
 
-                                # Send In-App & Push Notifications
-                                try:
-                                    # FIX (F-R2): recipient_user_id اعلان‌ها در فضای User.id است، نه Student.id.
-                                    # مپ مرکزی پروژه (dependencies.resolve_notification_recipient) برای
-                                    # نقش student از Student.user_id و برای parent از Student.parent_user_id
-                                    # استفاده می‌کند (و در نبودشان shadow-user می‌سازد). اگر مخاطب رزولو نشد،
-                                    # همان نقش skip می‌شود؛ هرگز Student.id (یا None) به‌عنوان fallback نمی‌رود.
-                                    from dependencies import NotificationService, resolve_notification_recipient
-                                    # Parent Notification
-                                    parent_recipient = resolve_notification_recipient(db, st.id, "parent")
-                                    if parent_recipient is None:
-                                        print(f"⚠️ Installment reminder skipped (parent) for student {st.id}: no resolvable parent_user_id")
-                                    else:
-                                        NotificationService.send_notification(
-                                            db=db,
-                                            recipient_user_id=parent_recipient,
-                                            recipient_role="parent",
-                                            type="installment",
-                                            title="💰 سررسید قسط شهریه فرزند شما",
-                                            body=f"بدینوسیله به اطلاع می‌رساند قسط شهریه فرزند شما {st.first_name} به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً جهت تسویه حساب اقدام فرمایید."
-                                        )
-                                    # Student Notification
-                                    student_recipient = resolve_notification_recipient(db, st.id, "student")
-                                    if student_recipient is None:
-                                        print(f"⚠️ Installment reminder skipped (student) for student {st.id}: no resolvable user_id")
-                                    else:
-                                        NotificationService.send_notification(
-                                            db=db,
-                                            recipient_user_id=student_recipient,
-                                            recipient_role="student",
-                                            type="installment",
-                                            title="💰 سررسید قسط شهریه شما",
-                                            body=f"بدینوسیله به اطلاع می‌رساند قسط شهریه شما به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً اقدام فرمایید."
-                                        )
-                                except Exception as n_err:
-                                    print(f"⚠️ Error sending automated installment notification: {n_err}")
-            db.commit()
-        except Exception as sms_err:
-            print(f"⚠️ Error in automated installment SMS job: {sms_err}")
-            db.rollback()
+                                    # Send In-App & Push Notifications
+                                    try:
+                                        # FIX (F-R2): recipient_user_id اعلان‌ها در فضای User.id است، نه Student.id.
+                                        # مپ مرکزی پروژه (dependencies.resolve_notification_recipient) برای
+                                        # نقش student از Student.user_id و برای parent از Student.parent_user_id
+                                        # استفاده می‌کند (و در نبودشان shadow-user می‌سازد). اگر مخاطب رزولو نشد،
+                                        # همان نقش skip می‌شود؛ هرگز Student.id (یا None) به‌عنوان fallback نمی‌رود.
+                                        from dependencies import NotificationService, resolve_notification_recipient
+                                        # Parent Notification
+                                        parent_recipient = resolve_notification_recipient(db, st.id, "parent")
+                                        if parent_recipient is None:
+                                            print("Startup routine parent_skipped=1")
+                                        else:
+                                            NotificationService.send_notification(
+                                                db=db,
+                                                recipient_user_id=parent_recipient,
+                                                recipient_role="parent",
+                                                type="installment",
+                                                title="💰 سررسید قسط شهریه فرزند شما",
+                                                body=f"بدینوسیله به اطلاع می‌رساند قسط شهریه فرزند شما {st.first_name} به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً جهت تسویه حساب اقدام فرمایید."
+                                            )
+                                        # Student Notification
+                                        student_recipient = resolve_notification_recipient(db, st.id, "student")
+                                        if student_recipient is None:
+                                            print("Startup routine student_skipped=1")
+                                        else:
+                                            NotificationService.send_notification(
+                                                db=db,
+                                                recipient_user_id=student_recipient,
+                                                recipient_role="student",
+                                                type="installment",
+                                                title="💰 سررسید قسط شهریه شما",
+                                                body=f"بدینوسیله به اطلاع می‌رساند قسط شهریه شما به مبلغ {inst.amount:,} تومان سررسید {inst.due_date} شده است. لطفاً اقدام فرمایید."
+                                            )
+                                    except Exception:
+                                        print("Startup routine warning: notification failed")
+                db.commit()
+            except Exception:
+                print("Startup routine warning: reminder failed")
+                db.rollback()
 
         if seed_defaults:
             # ۷. مقداردهی اولیه‌ی جدول قیمت‌گذاری ۵ نفره در صورت خالی بودن
@@ -579,29 +579,34 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True)
                     p_inst = PricingTable(category="institute", count_1=50000, count_2=80000, count_3=100000, count_4=120000, count_5=150000)
                     db.add_all([p_elem, p_mid, p_high, p_inst])
                     db.commit()
-                    print("✅ [Auto-Patch] جدول قیمت‌گذاری ۵ نفره با موفقیت مقداردهی شد.")
+                    print("Startup seed pricing count=4")
             except Exception as p_err:
                 if strict:
                     raise
                 print(f"⚠️ Error seeding PricingTable on boot: {p_err}")
                 db.rollback()
 
-        # Unknown password formats are never converted automatically: their origin
-        # cannot be determined reliably. Report counts only, not identities or values.
-        try:
-            unknown_password_count = 0
-            for password, in db.query(User.password).union_all(db.query(Teacher.password)):
-                if password and not password.startswith(("$pbkdf2-", "$2")):
-                    unknown_password_count += 1
-            print(f"Unknown password formats: {unknown_password_count}")
-        except Exception:
-            print("Warning: unable to count unknown password formats")
-            db.rollback()
+        if run_routines:
+            # Unknown password formats are never converted automatically: their origin
+            # cannot be determined reliably. Report counts only, not identities or values.
+            try:
+                unknown_password_count = 0
+                for password, in db.query(User.password).union_all(db.query(Teacher.password)):
+                    if password and not password.startswith(("$pbkdf2-", "$2")):
+                        unknown_password_count += 1
+                print(f"Unknown password formats: {unknown_password_count}")
+            except Exception:
+                print("Warning: unable to count unknown password formats")
+                db.rollback()
 
     except Exception as e:
         if strict:
             db.rollback()
             raise
+        if routine_only:
+            print("Startup routine warning: job failed")
+            db.rollback()
+            return
         print("\n" + "🔥" * 30)
         print("🚨 DATABASE AUTO-PATCHING ERROR! CRITICAL FAILURE! 🚨")
         print(f"Error details: {e!s}")
@@ -624,8 +629,12 @@ def run_startup_migrations(connection):
     models.Base.metadata.create_all(bind=connection)
     connection.commit()
     audit_trail.setup_audit_listeners(strict=True)
-    run_legacy_migrations(connection)
-    auto_patch_database(strict=True, routine_only=True,
+    applied = run_legacy_migrations(connection)
+    for version, _, count in applied:
+        print(f"Startup migration version={version} count={count}")
+    if not applied:
+        print("Startup migrations applied=0")
+    auto_patch_database(strict=True, routine_only=True, run_routines=False,
                         seed_defaults=not connection.info['startup_database_existed'])
 
 
@@ -633,6 +642,12 @@ from services.startup_guard import run_guarded_startup
 
 _db_path = Path(models.engine.url.database or '')
 run_guarded_startup(models.engine, _db_path, run_startup_migrations)
+
+# Routine jobs are intentionally outside the migration/restore boundary.
+try:
+    auto_patch_database(routine_only=True, seed_defaults=False, run_routines=True)
+except Exception:
+    print("Startup routine warning: job failed")
 
 # =========================================================================
 # 🆕 Job پس‌زمینه: پایان خودکار کلاس‌های زنده‌ی رهاشده (تمایلی به فراموشی)
@@ -699,18 +714,18 @@ def _live_auto_end_worker():
                                 )
                                 db.commit()
                                 if _c9_closed == 1:
-                                    print(f"🤖 [Live Auto-End] جلسه‌ی #{live.id} روی کلاس معلق مستقیم بسته شد (بدون ثبت جلسه).")
+                                    print("Live worker closed count=1")
                                 continue
                             # FIX F-C6(c): تسخیر اتمیک مشترک با مسیر دستی — اگر معلم هم‌زمان
                             # end_live زده باشد، فقط یکی finalize را اجرا می‌کند؛ بازنده رد می‌شود.
                             if not claim_live_session_for_finalize(db, live.id, auto=True):
                                 db.rollback()
-                                print(f"🤖 [Live Auto-End] جلسه‌ی #{live.id} هم‌زمان دستی بسته شد؛ رد شد.")
+                                print("Live worker concurrent_close count=1")
                                 continue
-                            print(f"🤖 [Live Auto-End] بستن خودکار کلاس زنده #{live.id} (خیلی طولانی شد)")
+                            print("Live worker finalize count=1")
                             try:
                                 finalize_live_session(db, live)
-                            except DuplicateSessionDate as dup:
+                            except DuplicateSessionDate:
                                 # FIX (گروه۱/آیتم۱): جلسهٔ این تاریخ قبلاً ثبت شده ⇒ retry بی‌معناست.
                                 # بدون ساخت SessionLog/تراکنش، جلسهٔ زنده مستقیم بسته می‌شود تا ورکر
                                 # هر ۶۰ ثانیه claim → خطا → rollback → LIVE را تکرار نکند (هم‌الگو با F-C9).
@@ -724,10 +739,9 @@ def _live_auto_end_worker():
                                     synchronize_session=False,
                                 )
                                 db.commit()
-                                print(f"🤖 [Live Auto-End] جلسه‌ی #{live.id} بسته شد؛ جلسهٔ کلاس در تاریخ "
-                                      f"{dup.date} از قبل ثبت شده بود (کد {dup.session_code}).")
-                            except Exception as fe:
-                                print(f"⚠️ [Live Auto-End] خطا در بستن جلسه {live.id}: {fe}")
+                                print("Live worker duplicate_session count=1")
+                            except Exception:
+                                print("Live worker warning: finalize failed")
                                 db.rollback()
                                 db.query(LiveSession).filter(LiveSession.id == live.id).update(
                                     {LiveSession.status: "LIVE"}, synchronize_session=False
@@ -735,8 +749,8 @@ def _live_auto_end_worker():
                                 db.commit()
                 finally:
                     db.close()
-            except Exception as e:
-                print(f"⚠️ [Live Auto-End] خطای کلی: {e}")
+            except Exception:
+                print("Live worker warning: cycle failed")
                 try:
                     pass
                 except Exception:
@@ -744,13 +758,13 @@ def _live_auto_end_worker():
             _t.sleep(60)
 
     threading.Thread(target=_loop, daemon=True, name="live-session-auto-ender").start()
-    print("🤖 [Live Auto-End] Worker پس‌زمینه‌ی کلاس‌های زنده راه‌اندازی شد (هر ۶۰ ثانیه).")
+    print("Live worker started count=1")
 
 
 try:
     _live_auto_end_worker()
-except Exception as _e:
-    print(f"⚠️ خطا در راه‌اندازی worker کلاس زنده: {_e}")
+except Exception:
+    print("Live worker warning: start failed")
 
 # Include Routers
 # FIX(route-shadowing): ترتیب include تعیین‌کننده است (Starlette: اولین تطبیق برنده می‌شود).

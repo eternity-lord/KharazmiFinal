@@ -130,3 +130,49 @@ def test_existing_db_with_empty_default_tables_remains_unseeded(tmp_path):
         assert conn.execute('SELECT count(*) FROM branches').fetchone() == (0,)
         assert conn.execute('SELECT count(*) FROM automation_rules').fetchone() == (0,)
         assert conn.execute('SELECT count(*) FROM pricing_table').fetchone() == (0,)
+
+
+def test_startup_logs_only_counts_and_versions_never_sensitive_values(tmp_path):
+    db = tmp_path / 'sensitive-fixture.sqlite3'
+    _seed(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO students(id,first_name,last_name,national_code,parent_mobile,is_deleted) VALUES (1,?,?,?,?,0)",
+                     ('SyntheticPrivateName', 'SyntheticPrivateFamily', '1123581321', '09011112222'))
+        conn.execute('INSERT INTO enrollments(id,student_id,is_deleted) VALUES (1,1,0)')
+        conn.execute("INSERT INTO installments(id,enrollment_id,amount,due_date,is_paid,is_deleted) VALUES (1,1,864209753,'1400/01/01',0,0)")
+    result = _start(db)
+    assert result.returncode == 0
+    output = result.stdout + result.stderr
+    for sensitive in ('SyntheticPrivateName', 'SyntheticPrivateFamily', '1123581321', '09011112222',
+                      '864209753', '864,209,753', 'opaque-unknown-format', '09120000001', '09120000002'):
+        assert sensitive not in output
+    assert 'startup migration version=' in output.lower()
+    assert 'startup routine reminder count=1' in output.lower()
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT count(*) FROM sms_logs WHERE target_group='installment_1'").fetchone() == (1,)
+
+
+def test_routine_job_failure_warns_but_does_not_block_startup_or_restore(tmp_path):
+    db = tmp_path / 'routine.sqlite3'
+    _seed(db)
+    script = '''
+import models
+original = models.SessionLocal
+count = 0
+def session_factory():
+    global count
+    count += 1
+    if count == 2:
+        raise RuntimeError('synthetic-sensitive-error')
+    return original()
+models.SessionLocal = session_factory
+import main
+'''
+    result = subprocess.run([sys.executable, '-c', script], cwd=SERVER, env=_environment(db),
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0
+    assert 'startup routine warning' in result.stdout.lower()
+    assert 'synthetic-sensitive-error' not in result.stdout + result.stderr
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT count(*) FROM schema_version').fetchone()[0] > 0
+        assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
