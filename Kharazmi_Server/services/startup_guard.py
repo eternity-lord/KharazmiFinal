@@ -59,7 +59,7 @@ def run_guarded_startup(engine: Engine, db_path: Path, initialize: Callable[[Con
         if backup is not None:
             prune_backups(path, keep=keep)
         return result
-    except Exception:
+    except BaseException:
         if backup is not None:
             print(f'Startup upgrade failed. Backup: {backup}', flush=True)
         else:
@@ -70,6 +70,6 @@ def run_guarded_startup(engine: Engine, db_path: Path, initialize: Callable[[Con
             engine.dispose()
             if backup is not None:
                 restore_database(backup, path)
-        except Exception:
+        except BaseException:
             raise StartupUpgradeError('Startup stopped; restore could not be verified') from None
         raise StartupUpgradeError('Startup stopped after initialization failure') from None

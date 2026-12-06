@@ -137,3 +137,19 @@ def test_configured_retention_is_applied_after_success(tmp_path, monkeypatch):
     for _ in range(4):
         run_guarded_startup(engine, path, lambda conn: None)
     assert len(list((tmp_path / 'backups').glob('*.sqlite3'))) == 2
+
+
+def test_interrupted_initialization_also_restores_and_stops(tmp_path, capsys):
+    path = tmp_path / 'synthetic.sqlite3'
+    _db(path)
+    engine = create_engine(f'sqlite:///{path}')
+
+    def interrupted(conn):
+        conn.execute(text("UPDATE users SET marker='partial'"))
+        conn.commit()
+        raise KeyboardInterrupt()
+
+    with pytest.raises(StartupUpgradeError):
+        run_guarded_startup(engine, path, interrupted)
+    assert _marker(path) == 'original'
+    assert str(next((tmp_path / 'backups').glob('*.sqlite3'))) in capsys.readouterr().out
