@@ -577,26 +577,16 @@ def auto_patch_database():
             print(f"⚠️ Error seeding PricingTable on boot: {p_err}")
             db.rollback()
 
-        # 🔥 [Auto-Patch] Backfill: Securely Hash existing plaintext passwords in Users and Teachers tables
+        # Unknown password formats are never converted automatically: their origin
+        # cannot be determined reliably. Report counts only, not identities or values.
         try:
-            from dependencies import hash_password
-            from models import Teacher, User
-            # 1. Backfill Users
-            plaintext_users = db.query(User).all()
-            for u in plaintext_users:
-                if u.password and not (u.password.startswith("$2b$") or u.password.startswith("$2a$") or u.password.startswith("$2y$") or u.password.startswith("$pbkdf2-")):
-                    print(f"🔒 Hashing legacy plaintext password for user {u.username}...")
-                    u.password = hash_password(u.password)
-            # 2. Backfill Teachers
-            plaintext_teachers = db.query(Teacher).all()
-            for t in plaintext_teachers:
-                if t.password and not (t.password.startswith("$2b$") or t.password.startswith("$2a$") or t.password.startswith("$2y$") or t.password.startswith("$pbkdf2-")):
-                    print(f"🔒 Hashing legacy plaintext password for teacher {t.mobile}...")
-                    t.password = hash_password(t.password)
-            db.commit()
-            print("✅ [Auto-Patch] All legacy plaintext passwords successfully migrated to secure PBKDF2 hashes!")
-        except Exception as hash_err:
-            print(f"⚠️ Error backfilling hashed passwords on boot: {hash_err}")
+            unknown_password_count = 0
+            for password, in db.query(User.password).union_all(db.query(Teacher.password)):
+                if password and not password.startswith(("$pbkdf2-", "$2")):
+                    unknown_password_count += 1
+            print(f"Unknown password formats: {unknown_password_count}")
+        except Exception:
+            print("Warning: unable to count unknown password formats")
             db.rollback()
 
     except Exception as e:
