@@ -148,7 +148,7 @@ def serve_upload(filename: str, _: str = Depends(check_user_login)):
     return FileResponse(path)
 
 # پچر خودکار جداول دیتابیس
-def auto_patch_database(*, strict=False):
+def auto_patch_database(*, strict=False, routine_only=False):
     db = models.SessionLocal()
 
     def column_exists(table_name, col_name):
@@ -217,264 +217,265 @@ def auto_patch_database(*, strict=False):
             print(f"⚠️ Warning during automation rule seed: {r_err}")
             db.rollback()
 
-        # Check & Add 'sub_role' in 'users' table
-        if not column_exists('users', 'sub_role'):
-            print("🔧 Auto-patching database: Adding 'sub_role' to 'users' table...")
-            # FIX(A1): ستون بدون DEFAULT ساخته می‌شود تا ردیف‌های legacy با NULL بمانند و
-            # بتوان نقش واقعی‌شان را تعیین کرد (DEFAULT 'admin' همه را مدیر می‌کرد).
-            db.execute(text("ALTER TABLE users ADD COLUMN sub_role VARCHAR;"))
-            # FIX(A1): بک‌فیل نقش‌آگاه — هر کاربر نقش واقعی خودش را می‌گیرد و فقط کاربرانی که
-            # role آن‌ها خالی/«admin» است ادمین می‌مانند (سازگاری با ادمین‌های legacy).
-            # پیش‌تر همهٔ ردیف‌ها «admin» می‌شدند ⇒ سایهٔ معلم/شاگرد/ولی به سطح دسترسی مدیر ارتقا می‌یافت.
+        if not routine_only:
+            # Check & Add 'sub_role' in 'users' table
+            if not column_exists('users', 'sub_role'):
+                print("🔧 Auto-patching database: Adding 'sub_role' to 'users' table...")
+                # FIX(A1): ستون بدون DEFAULT ساخته می‌شود تا ردیف‌های legacy با NULL بمانند و
+                # بتوان نقش واقعی‌شان را تعیین کرد (DEFAULT 'admin' همه را مدیر می‌کرد).
+                db.execute(text("ALTER TABLE users ADD COLUMN sub_role VARCHAR;"))
+                # FIX(A1): بک‌فیل نقش‌آگاه — هر کاربر نقش واقعی خودش را می‌گیرد و فقط کاربرانی که
+                # role آن‌ها خالی/«admin» است ادمین می‌مانند (سازگاری با ادمین‌های legacy).
+                # پیش‌تر همهٔ ردیف‌ها «admin» می‌شدند ⇒ سایهٔ معلم/شاگرد/ولی به سطح دسترسی مدیر ارتقا می‌یافت.
+                db.execute(text(
+                    "UPDATE users SET sub_role = CASE "
+                    "WHEN role IN ('teacher', 'student', 'parent', 'secretary') THEN role "
+                    "WHEN username LIKE 'teacher:%' THEN 'teacher' "
+                    "WHEN username LIKE 'student:%' THEN 'student' "
+                    "WHEN username LIKE 'parent:%' THEN 'parent' "
+                    "ELSE 'admin' END "
+                    "WHERE sub_role IS NULL OR TRIM(sub_role) = ''"
+                ))
+                db.commit()
+
+            # Check & Add 'profile_image' in 'students' table
+            if not column_exists('students', 'profile_image'):
+                print("🔧 Auto-patching database: Adding 'profile_image' to 'students' table...")
+                db.execute(text("ALTER TABLE students ADD COLUMN profile_image VARCHAR;"))
+                db.commit()
+
+            # Check & Add 'discount_type' and 'discount_value' in 'enrollments' table
+            if not column_exists('enrollments', 'discount_type'):
+                print("🔧 Auto-patching database: Adding 'discount_type' to 'enrollments' table...")
+                db.execute(text("ALTER TABLE enrollments ADD COLUMN discount_type VARCHAR DEFAULT 'none';"))
+                db.execute(text("UPDATE enrollments SET discount_type = 'none' WHERE discount_type IS NULL;"))
+                db.commit()
+
+            if not column_exists('enrollments', 'discount_value'):
+                print("🔧 Auto-patching database: Adding 'discount_value' to 'enrollments' table...")
+                db.execute(text("ALTER TABLE enrollments ADD COLUMN discount_value BIGINT DEFAULT 0;"))
+                db.execute(text("UPDATE enrollments SET discount_value = 0 WHERE discount_value IS NULL;"))
+                db.commit()
+
+            # بررسی و پچ خودکار تمام ستون‌های جدید تاریخی دیتابیس (idempotent و امن)
+            patches = [
+                # FIX: Bugs 13/14 - upgrade existing databases as well as fresh model-created schemas.
+                ("enrollments", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
+                ("installments", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
+                ("session_logs", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
+                ("users", "branch_id", "INTEGER", "UPDATE users SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("teachers", "branch_id", "INTEGER", "UPDATE teachers SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("students", "branch_id", "INTEGER", "UPDATE students SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("courses", "branch_id", "INTEGER", "UPDATE courses SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("enrollments", "branch_id", "INTEGER", "UPDATE enrollments SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("transactions", "branch_id", "INTEGER", "UPDATE transactions SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("rooms", "branch_id", "INTEGER", "UPDATE rooms SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("students", "is_suspended", "BOOLEAN DEFAULT FALSE", "UPDATE students SET is_suspended = FALSE WHERE is_suspended IS NULL;"),
+                ("courses", "is_suspended", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_suspended = FALSE WHERE is_suspended IS NULL;"),
+                ("courses", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
+                ("teachers", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE teachers SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
+                ("students", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE students SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
+                ("students", "user_id", "INTEGER", None),
+                ("students", "parent_user_id", "INTEGER", None),
+                ("courses", "class_type", "VARCHAR DEFAULT 'خصوصی'", "UPDATE courses SET class_type = 'خصوصی' WHERE class_type IS NULL;"),
+                ("courses", "rule_prepay_institute", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET rule_prepay_institute = FALSE WHERE rule_prepay_institute IS NULL;"),
+                ("courses", "rule_prepay_teacher", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET rule_prepay_teacher = FALSE WHERE rule_prepay_teacher IS NULL;"),
+                ("courses", "rule_calc_absent", "BOOLEAN DEFAULT TRUE", "UPDATE courses SET rule_calc_absent = TRUE WHERE rule_calc_absent IS NULL;"),
+                ("courses", "is_admin_approved", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_admin_approved = FALSE WHERE is_admin_approved IS NULL;"),
+                # گروه ۶: workflow کلاس و کنترل توقف/ظرفیت؛ همه idempotent و بدون تغییر دادهٔ موجود.
+                ("courses", "is_paused", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_paused = FALSE WHERE is_paused IS NULL;"),
+                ("courses", "capacity", "INTEGER", None),
+                ("courses", "rejection_reason", "TEXT", None),
+                ("courses", "pending_since", "TIMESTAMP", None),
+                ("settlements", "session_ids_json", "TEXT", None),
+                ("settlements", "payout_transaction_id", "INTEGER", None),
+                ("settlements", "is_reversed", "BOOLEAN DEFAULT FALSE", "UPDATE settlements SET is_reversed = FALSE WHERE is_reversed IS NULL;"),
+                ("settlements", "reversal_reason", "TEXT", None),
+                ("settlements", "reversed_at", "TIMESTAMP", None),
+                ("transactions", "settlement_id", "INTEGER", None),
+                ("courses", "bg_color", "VARCHAR DEFAULT '#FFFFFF'", "UPDATE courses SET bg_color = '#FFFFFF' WHERE bg_color IS NULL;"),
+                ("courses", "teacher_session_price", "BIGINT DEFAULT 0", "UPDATE courses SET teacher_session_price = 0 WHERE teacher_session_price IS NULL;"),
+                ("transactions", "type", "VARCHAR", None),
+                ("transactions", "share_teacher", "BIGINT DEFAULT 0", "UPDATE transactions SET share_teacher = 0 WHERE share_teacher IS NULL;"),
+                ("transactions", "share_institute", "BIGINT DEFAULT 0", "UPDATE transactions SET share_institute = 0 WHERE share_institute IS NULL;"),
+                ("transactions", "target_wallet", "VARCHAR", None),
+                ("transactions", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE transactions SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
+                ("transactions", "is_reversed", "BOOLEAN DEFAULT FALSE", "UPDATE transactions SET is_reversed = FALSE WHERE is_reversed IS NULL;"),
+                ("attendances", "is_billed", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET is_billed = FALSE WHERE is_billed IS NULL;"),
+                ("attendances", "excused", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET excused = FALSE WHERE excused IS NULL;"),
+                # FIX (F-S2): آرشیو نرم حضور — دیتابیس‌های قدیمی ستون را ندارند؛ پیش‌فرض FALSE یعنی
+                # ردیف‌های موجود «فعال» می‌مانند (هیچ سابقه‌ای بی‌دلیل آرشیو نمی‌شود). idempotent است
+                # چون فقط وقتی column_exists منفی باشد ALTER می‌خورد.
+                ("attendances", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
+                ("teachers", "wallet_balance", "BIGINT DEFAULT 0", "UPDATE teachers SET wallet_balance = 0 WHERE wallet_balance IS NULL;"),
+                ("students", "version", "INTEGER DEFAULT 1", "UPDATE students SET version = 1 WHERE version IS NULL;"),
+                ("teachers", "version", "INTEGER DEFAULT 1", "UPDATE teachers SET version = 1 WHERE version IS NULL;"),
+                ("teachers", "teacher_code", "INTEGER", None),
+                ("students", "student_code", "INTEGER", None),
+                ("session_logs", "session_code", "INTEGER", None),
+                ("transactions", "remittance_number", "INTEGER", None),
+                # FIX (idempotency-gap): مدل idempotency_key دارد (nullable+unique) ولی پچ نبود —
+                # دیتابیس‌های قدیمی ستون را نداشتند و لمس ORM (فایننس/بک‌فیل) warn/خطا می‌داد.
+                # FIX (sqlite-uq): بدون UNIQUE اینلاین — SQLite روی ADD COLUMN خطای
+                # «Cannot add a UNIQUE column» می‌دهد؛ یکتایی با ایندکس جداگانه پایین اعمال می‌شود.
+                ("transactions", "idempotency_key", "VARCHAR", None),
+                ("transactions", "session_id", "INTEGER", None),
+                # حواله‌ی «برای N جلسه»: ستون اختیاری گزارشی؛ ردیف‌های قدیمی NULL می‌مانند (بی‌اثر روی مالی).
+                ("transactions", "sessions_covered", "INTEGER", None),
+                ("institute_settings", "footer_text", "VARCHAR DEFAULT 'با تشکر'", None),
+                ("institute_settings", "card_number", "VARCHAR DEFAULT '۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹'", None),
+                ("institute_settings", "manager_mobile_1", "VARCHAR DEFAULT '09121112222'", None),
+                ("institute_settings", "manager_mobile_2", "VARCHAR DEFAULT '09123334444'", None),
+                ("institute_settings", "card_number_1", "VARCHAR DEFAULT '۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹'", None),
+                ("institute_settings", "card_holder_1", "VARCHAR DEFAULT 'خانم لطفی'", None),
+                ("institute_settings", "card_number_2", "VARCHAR DEFAULT '۵۸۹۲۱۰۱۰۱۰۱۰۱۰۱۰'", None),
+                ("institute_settings", "card_holder_2", "VARCHAR DEFAULT 'آقای علوی'", None),
+                ("institute_settings", "teachers_active", "BOOLEAN DEFAULT TRUE", None),
+                ("courses", "room_id", "INTEGER", None),
+                ("institute_settings", "live_session_max_minutes", "INTEGER DEFAULT 180", None),
+                ("institute_settings", "teacher_settlement_alert_days", "INTEGER DEFAULT 30", "UPDATE institute_settings SET teacher_settlement_alert_days = 30 WHERE teacher_settlement_alert_days IS NULL;"),
+                ("crm_leads", "branch_id", "INTEGER DEFAULT 1", "UPDATE crm_leads SET branch_id = 1 WHERE branch_id IS NULL;"),
+                ("crm_leads", "converted_at", "TIMESTAMP", None),
+                ("crm_leads", "converted_student_id", "INTEGER", "UPDATE crm_leads SET converted_student_id = (SELECT students.id FROM students WHERE students.student_mobile = crm_leads.mobile LIMIT 1) WHERE status = 'REGISTERED' AND converted_student_id IS NULL;"),
+                ("session_logs", "start_time", "VARCHAR", None),
+                ("session_logs", "end_time", "VARCHAR", None),
+                ("session_logs", "absent_penalty_teacher", "BIGINT DEFAULT 0", "UPDATE session_logs SET absent_penalty_teacher = 0 WHERE absent_penalty_teacher IS NULL;"),
+                ("session_logs", "absent_penalty_institute", "BIGINT DEFAULT 0", "UPDATE session_logs SET absent_penalty_institute = 0 WHERE absent_penalty_institute IS NULL;"),
+                # FIX M13: پوشش تجمعی پرداخت جزئی؛ قسط‌های تسویه‌شده‌ی قدیمی یعنی پوشش کامل.
+                ("installments", "paid_amount", "BIGINT DEFAULT 0", "UPDATE installments SET paid_amount = CASE WHEN is_paid THEN amount ELSE 0 END WHERE paid_amount IS NULL;"),  # FIX (audit-v2/ livedb-comma): کامای گمشده — بدون آن کل auto_patch با TypeError می‌مرد.
+                # FIX H8-gap: فلگ تسویه‌ی جریمه + بک‌فیل یک‌باره (فقط هنگام ADD COLUMN اجرا می‌شود):
+                # جلسه‌ای که قبل از این فیکس تسویه شده (ردیف Present/Late با billed دارد) جریمه‌اش هم همان‌موقع
+                # پرداخت شده پس TRUE؛ بقیه FALSE. (الگوی CASE مثل M13.)
+                ("session_logs", "is_penalty_settled", "BOOLEAN DEFAULT FALSE", "UPDATE session_logs SET is_penalty_settled = CASE WHEN id IN (SELECT DISTINCT session_id FROM attendances WHERE is_billed = TRUE AND status IN ('Present', 'Late')) THEN TRUE ELSE FALSE END WHERE is_penalty_settled IS NULL;"),
+                # FIX F-B1: ستون‌های کال‌بک پرداخت (درگاه همان‌مسیر + مهر تسخیر VERIFYING).
+                ("payments", "gateway", "VARCHAR", None),
+                ("payments", "claimed_at", "TIMESTAMP", None),
+            ]
+
+            for table, col, sql_type, update_sql in patches:
+                if not column_exists(table, col):
+                    print(f"🔧 Auto-patching database: Adding '{col}' to '{table}' table...")
+                    db.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sql_type};"))
+                    if update_sql:
+                        db.execute(text(update_sql))
+                    db.commit()
+
+            # FIX M5: تعریض students.wallet_* به BIGINT (فقط Postgres؛ SQLite نوع را enforce نمی‌کند
+            # پس آنجا همان تعریف مدل کافی است). int→bigint تعریض بدون‌اتلاف است — دیتای موجود دست‌نخورده می‌ماند.
+            try:
+                if "sqlite" not in str(db.bind.url):
+                    for _wcol in ("wallet_teacher", "wallet_institute"):
+                        _wtype = db.execute(text(
+                            "SELECT data_type FROM information_schema.columns "
+                            f"WHERE table_name='students' AND column_name='{_wcol}';"
+                        )).first()
+                        if _wtype is not None and _wtype[0] != "bigint":
+                            print(f"🔧 Auto-patching database: widening 'students.{_wcol}' to BIGINT (M5)...")
+                            db.execute(text(f"ALTER TABLE students ALTER COLUMN {_wcol} TYPE BIGINT;"))
+                    db.commit()
+            except Exception as _m5_err:
+                if strict:
+                    raise
+                print(f"⚠️ Warning during M5 wallet widening: {_m5_err}")
+                db.rollback()
+
+            # FIX: Bug 17 - enforce duplicate-session protection in existing SQLite/PostgreSQL databases.
+            # Existing duplicate active sessions must be resolved explicitly, never silently deleted.
             db.execute(text(
-                "UPDATE users SET sub_role = CASE "
-                "WHEN role IN ('teacher', 'student', 'parent', 'secretary') THEN role "
-                "WHEN username LIKE 'teacher:%' THEN 'teacher' "
-                "WHEN username LIKE 'student:%' THEN 'student' "
-                "WHEN username LIKE 'parent:%' THEN 'parent' "
-                "ELSE 'admin' END "
-                "WHERE sub_role IS NULL OR TRIM(sub_role) = ''"
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_session_course_date_active "
+                "ON session_logs (course_id, date) WHERE is_deleted = FALSE"
             ))
             db.commit()
 
-        # Check & Add 'profile_image' in 'students' table
-        if not column_exists('students', 'profile_image'):
-            print("🔧 Auto-patching database: Adding 'profile_image' to 'students' table...")
-            db.execute(text("ALTER TABLE students ADD COLUMN profile_image VARCHAR;"))
+            # FIX: H6(C2) - یک رکورد حضور/غیاب برای هر (جلسه، دانش‌آموز) در دیتابیس‌های موجود.
+            db.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_session_student "
+                "ON attendances (session_id, student_id)"
+            ))
+            db.commit()
+            # FIX L4: ایندکس مرکب تراکنش‌ها در دیتابیس‌های موجود (الگوی Bug 17؛
+            # SQLite و PG هر دو IF NOT EXISTS دارند پس idempotent است).
+            db.execute(text(
+                "CREATE INDEX IF NOT EXISTS ix_transactions_student_date "
+                "ON transactions (student_id, date)"
+            ))
             db.commit()
 
-        # Check & Add 'discount_type' and 'discount_value' in 'enrollments' table
-        if not column_exists('enrollments', 'discount_type'):
-            print("🔧 Auto-patching database: Adding 'discount_type' to 'enrollments' table...")
-            db.execute(text("ALTER TABLE enrollments ADD COLUMN discount_type VARCHAR DEFAULT 'none';"))
-            db.execute(text("UPDATE enrollments SET discount_type = 'none' WHERE discount_type IS NULL;"))
+            # FIX (sqlite-uq): یکتایی ۳ ستون کد (teacher_code/student_code/session_code) —
+            # UNIQUE اینلاین در ALTER TABLE روی SQLite همیشه fail می‌شود («Cannot add a UNIQUE column»)
+            # پس ستون ساده اضافه شد و یکتایی این‌جا با ایندکس جداگانه اعمال می‌شود (الگوی Bug 17/H6؛
+            # NULLهای متعدد در هر دو دیتابیس مجازند).
+            for _uq_sql in (
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_teachers_teacher_code ON teachers (teacher_code)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_students_student_code ON students (student_code)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_session_logs_session_code ON session_logs (session_code)",
+            ):
+                db.execute(text(_uq_sql))
+            db.commit()
+            # FIX (E2E-B2): idempotency_key عمداً NON-UNIQUE است (معنایش شناسه‌ی عملیات است؛ حالت both
+            # دو ردیف با یک کلید دارد) — ایندکس ساده برای سرعت replay-lookup. اگر نسخه‌ی میانی، ایندکس
+            # یکتا ساخته بود، اول حذفش می‌کنیم (SQLite و PG هر دو DROP IF EXISTS دارند).
+            db.execute(text("DROP INDEX IF EXISTS uq_transactions_idempotency_key"))
+            db.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_idempotency_key ON transactions (idempotency_key)"))
             db.commit()
 
-        if not column_exists('enrollments', 'discount_value'):
-            print("🔧 Auto-patching database: Adding 'discount_value' to 'enrollments' table...")
-            db.execute(text("ALTER TABLE enrollments ADD COLUMN discount_value BIGINT DEFAULT 0;"))
-            db.execute(text("UPDATE enrollments SET discount_value = 0 WHERE discount_value IS NULL;"))
-            db.commit()
+            # 🔥 مقداردهی خودکار کدهای ترتیبی برای داده‌های قدیمی دیتابیس (Backfill)
+            try:
+                from models import Course, SessionLog, Student, Transaction
+                # 1. معلمان قدیمی
+                uncoded_teachers = db.query(Teacher).filter(Teacher.teacher_code == None).order_by(Teacher.id.asc()).all()
+                if uncoded_teachers:
+                    from dependencies import get_next_sequence_value
+                    for t in uncoded_teachers:
+                        code = get_next_sequence_value(db, "teacher", 101)
+                        t.teacher_code = code
+                    db.commit()
+                    print(f"✅ کدهای ترتیبی برای {len(uncoded_teachers)} معلم قدیمی صادر شد (پسوردها دست‌نخورده باقی ماندند).")
 
-        # بررسی و پچ خودکار تمام ستون‌های جدید تاریخی دیتابیس (idempotent و امن)
-        patches = [
-            # FIX: Bugs 13/14 - upgrade existing databases as well as fresh model-created schemas.
-            ("enrollments", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
-            ("installments", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
-            ("session_logs", "is_deleted", "BOOLEAN NOT NULL DEFAULT FALSE", None),
-            ("users", "branch_id", "INTEGER", "UPDATE users SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("teachers", "branch_id", "INTEGER", "UPDATE teachers SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("students", "branch_id", "INTEGER", "UPDATE students SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("courses", "branch_id", "INTEGER", "UPDATE courses SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("enrollments", "branch_id", "INTEGER", "UPDATE enrollments SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("transactions", "branch_id", "INTEGER", "UPDATE transactions SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("rooms", "branch_id", "INTEGER", "UPDATE rooms SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("students", "is_suspended", "BOOLEAN DEFAULT FALSE", "UPDATE students SET is_suspended = FALSE WHERE is_suspended IS NULL;"),
-            ("courses", "is_suspended", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_suspended = FALSE WHERE is_suspended IS NULL;"),
-            ("courses", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
-            ("teachers", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE teachers SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
-            ("students", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE students SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
-            ("students", "user_id", "INTEGER", None),
-            ("students", "parent_user_id", "INTEGER", None),
-            ("courses", "class_type", "VARCHAR DEFAULT 'خصوصی'", "UPDATE courses SET class_type = 'خصوصی' WHERE class_type IS NULL;"),
-            ("courses", "rule_prepay_institute", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET rule_prepay_institute = FALSE WHERE rule_prepay_institute IS NULL;"),
-            ("courses", "rule_prepay_teacher", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET rule_prepay_teacher = FALSE WHERE rule_prepay_teacher IS NULL;"),
-            ("courses", "rule_calc_absent", "BOOLEAN DEFAULT TRUE", "UPDATE courses SET rule_calc_absent = TRUE WHERE rule_calc_absent IS NULL;"),
-            ("courses", "is_admin_approved", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_admin_approved = FALSE WHERE is_admin_approved IS NULL;"),
-            # گروه ۶: workflow کلاس و کنترل توقف/ظرفیت؛ همه idempotent و بدون تغییر دادهٔ موجود.
-            ("courses", "is_paused", "BOOLEAN DEFAULT FALSE", "UPDATE courses SET is_paused = FALSE WHERE is_paused IS NULL;"),
-            ("courses", "capacity", "INTEGER", None),
-            ("courses", "rejection_reason", "TEXT", None),
-            ("courses", "pending_since", "TIMESTAMP", None),
-            ("settlements", "session_ids_json", "TEXT", None),
-            ("settlements", "payout_transaction_id", "INTEGER", None),
-            ("settlements", "is_reversed", "BOOLEAN DEFAULT FALSE", "UPDATE settlements SET is_reversed = FALSE WHERE is_reversed IS NULL;"),
-            ("settlements", "reversal_reason", "TEXT", None),
-            ("settlements", "reversed_at", "TIMESTAMP", None),
-            ("transactions", "settlement_id", "INTEGER", None),
-            ("courses", "bg_color", "VARCHAR DEFAULT '#FFFFFF'", "UPDATE courses SET bg_color = '#FFFFFF' WHERE bg_color IS NULL;"),
-            ("courses", "teacher_session_price", "BIGINT DEFAULT 0", "UPDATE courses SET teacher_session_price = 0 WHERE teacher_session_price IS NULL;"),
-            ("transactions", "type", "VARCHAR", None),
-            ("transactions", "share_teacher", "BIGINT DEFAULT 0", "UPDATE transactions SET share_teacher = 0 WHERE share_teacher IS NULL;"),
-            ("transactions", "share_institute", "BIGINT DEFAULT 0", "UPDATE transactions SET share_institute = 0 WHERE share_institute IS NULL;"),
-            ("transactions", "target_wallet", "VARCHAR", None),
-            ("transactions", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE transactions SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
-            ("transactions", "is_reversed", "BOOLEAN DEFAULT FALSE", "UPDATE transactions SET is_reversed = FALSE WHERE is_reversed IS NULL;"),
-            ("attendances", "is_billed", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET is_billed = FALSE WHERE is_billed IS NULL;"),
-            ("attendances", "excused", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET excused = FALSE WHERE excused IS NULL;"),
-            # FIX (F-S2): آرشیو نرم حضور — دیتابیس‌های قدیمی ستون را ندارند؛ پیش‌فرض FALSE یعنی
-            # ردیف‌های موجود «فعال» می‌مانند (هیچ سابقه‌ای بی‌دلیل آرشیو نمی‌شود). idempotent است
-            # چون فقط وقتی column_exists منفی باشد ALTER می‌خورد.
-            ("attendances", "is_deleted", "BOOLEAN DEFAULT FALSE", "UPDATE attendances SET is_deleted = FALSE WHERE is_deleted IS NULL;"),
-            ("teachers", "wallet_balance", "BIGINT DEFAULT 0", "UPDATE teachers SET wallet_balance = 0 WHERE wallet_balance IS NULL;"),
-            ("students", "version", "INTEGER DEFAULT 1", "UPDATE students SET version = 1 WHERE version IS NULL;"),
-            ("teachers", "version", "INTEGER DEFAULT 1", "UPDATE teachers SET version = 1 WHERE version IS NULL;"),
-            ("teachers", "teacher_code", "INTEGER", None),
-            ("students", "student_code", "INTEGER", None),
-            ("session_logs", "session_code", "INTEGER", None),
-            ("transactions", "remittance_number", "INTEGER", None),
-            # FIX (idempotency-gap): مدل idempotency_key دارد (nullable+unique) ولی پچ نبود —
-            # دیتابیس‌های قدیمی ستون را نداشتند و لمس ORM (فایننس/بک‌فیل) warn/خطا می‌داد.
-            # FIX (sqlite-uq): بدون UNIQUE اینلاین — SQLite روی ADD COLUMN خطای
-            # «Cannot add a UNIQUE column» می‌دهد؛ یکتایی با ایندکس جداگانه پایین اعمال می‌شود.
-            ("transactions", "idempotency_key", "VARCHAR", None),
-            ("transactions", "session_id", "INTEGER", None),
-            # حواله‌ی «برای N جلسه»: ستون اختیاری گزارشی؛ ردیف‌های قدیمی NULL می‌مانند (بی‌اثر روی مالی).
-            ("transactions", "sessions_covered", "INTEGER", None),
-            ("institute_settings", "footer_text", "VARCHAR DEFAULT 'با تشکر'", None),
-            ("institute_settings", "card_number", "VARCHAR DEFAULT '۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹'", None),
-            ("institute_settings", "manager_mobile_1", "VARCHAR DEFAULT '09121112222'", None),
-            ("institute_settings", "manager_mobile_2", "VARCHAR DEFAULT '09123334444'", None),
-            ("institute_settings", "card_number_1", "VARCHAR DEFAULT '۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹'", None),
-            ("institute_settings", "card_holder_1", "VARCHAR DEFAULT 'خانم لطفی'", None),
-            ("institute_settings", "card_number_2", "VARCHAR DEFAULT '۵۸۹۲۱۰۱۰۱۰۱۰۱۰۱۰'", None),
-            ("institute_settings", "card_holder_2", "VARCHAR DEFAULT 'آقای علوی'", None),
-            ("institute_settings", "teachers_active", "BOOLEAN DEFAULT TRUE", None),
-            ("courses", "room_id", "INTEGER", None),
-            ("institute_settings", "live_session_max_minutes", "INTEGER DEFAULT 180", None),
-            ("institute_settings", "teacher_settlement_alert_days", "INTEGER DEFAULT 30", "UPDATE institute_settings SET teacher_settlement_alert_days = 30 WHERE teacher_settlement_alert_days IS NULL;"),
-            ("crm_leads", "branch_id", "INTEGER DEFAULT 1", "UPDATE crm_leads SET branch_id = 1 WHERE branch_id IS NULL;"),
-            ("crm_leads", "converted_at", "TIMESTAMP", None),
-            ("crm_leads", "converted_student_id", "INTEGER", "UPDATE crm_leads SET converted_student_id = (SELECT students.id FROM students WHERE students.student_mobile = crm_leads.mobile LIMIT 1) WHERE status = 'REGISTERED' AND converted_student_id IS NULL;"),
-            ("session_logs", "start_time", "VARCHAR", None),
-            ("session_logs", "end_time", "VARCHAR", None),
-            ("session_logs", "absent_penalty_teacher", "BIGINT DEFAULT 0", "UPDATE session_logs SET absent_penalty_teacher = 0 WHERE absent_penalty_teacher IS NULL;"),
-            ("session_logs", "absent_penalty_institute", "BIGINT DEFAULT 0", "UPDATE session_logs SET absent_penalty_institute = 0 WHERE absent_penalty_institute IS NULL;"),
-            # FIX M13: پوشش تجمعی پرداخت جزئی؛ قسط‌های تسویه‌شده‌ی قدیمی یعنی پوشش کامل.
-            ("installments", "paid_amount", "BIGINT DEFAULT 0", "UPDATE installments SET paid_amount = CASE WHEN is_paid THEN amount ELSE 0 END WHERE paid_amount IS NULL;"),  # FIX (audit-v2/ livedb-comma): کامای گمشده — بدون آن کل auto_patch با TypeError می‌مرد.
-            # FIX H8-gap: فلگ تسویه‌ی جریمه + بک‌فیل یک‌باره (فقط هنگام ADD COLUMN اجرا می‌شود):
-            # جلسه‌ای که قبل از این فیکس تسویه شده (ردیف Present/Late با billed دارد) جریمه‌اش هم همان‌موقع
-            # پرداخت شده پس TRUE؛ بقیه FALSE. (الگوی CASE مثل M13.)
-            ("session_logs", "is_penalty_settled", "BOOLEAN DEFAULT FALSE", "UPDATE session_logs SET is_penalty_settled = CASE WHEN id IN (SELECT DISTINCT session_id FROM attendances WHERE is_billed = TRUE AND status IN ('Present', 'Late')) THEN TRUE ELSE FALSE END WHERE is_penalty_settled IS NULL;"),
-            # FIX F-B1: ستون‌های کال‌بک پرداخت (درگاه همان‌مسیر + مهر تسخیر VERIFYING).
-            ("payments", "gateway", "VARCHAR", None),
-            ("payments", "claimed_at", "TIMESTAMP", None),
-        ]
+                # 2. دانش‌آموزان قدیمی
+                uncoded_students = db.query(Student).filter(Student.student_code == None).order_by(Student.id.asc()).all()
+                if uncoded_students:
+                    from dependencies import get_next_sequence_value
+                    for s in uncoded_students:
+                        s.student_code = get_next_sequence_value(db, "student", 100001)
+                    db.commit()
+                    print(f"✅ کدهای ترتیبی برای {len(uncoded_students)} دانش‌آموز قدیمی صادر شد.")
 
-        for table, col, sql_type, update_sql in patches:
-            if not column_exists(table, col):
-                print(f"🔧 Auto-patching database: Adding '{col}' to '{table}' table...")
-                db.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {sql_type};"))
-                if update_sql:
-                    db.execute(text(update_sql))
-                db.commit()
+                # 3. کلاس‌های قدیمی
+                uncoded_courses = db.query(Course).filter((Course.code == None) | (Course.code == "")).order_by(Course.id.asc()).all()
+                if uncoded_courses:
+                    from dependencies import get_next_sequence_value
+                    for c in uncoded_courses:
+                        c.code = str(get_next_sequence_value(db, "class", 100001))
+                    db.commit()
+                    print(f"✅ کدهای ترتیبی برای {len(uncoded_courses)} کلاس قدیمی صادر شد.")
 
-        # FIX M5: تعریض students.wallet_* به BIGINT (فقط Postgres؛ SQLite نوع را enforce نمی‌کند
-        # پس آنجا همان تعریف مدل کافی است). int→bigint تعریض بدون‌اتلاف است — دیتای موجود دست‌نخورده می‌ماند.
-        try:
-            if "sqlite" not in str(db.bind.url):
-                for _wcol in ("wallet_teacher", "wallet_institute"):
-                    _wtype = db.execute(text(
-                        "SELECT data_type FROM information_schema.columns "
-                        f"WHERE table_name='students' AND column_name='{_wcol}';"
-                    )).first()
-                    if _wtype is not None and _wtype[0] != "bigint":
-                        print(f"🔧 Auto-patching database: widening 'students.{_wcol}' to BIGINT (M5)...")
-                        db.execute(text(f"ALTER TABLE students ALTER COLUMN {_wcol} TYPE BIGINT;"))
-                db.commit()
-        except Exception as _m5_err:
-            if strict:
-                raise
-            print(f"⚠️ Warning during M5 wallet widening: {_m5_err}")
-            db.rollback()
+                # 4. جلسات قدیمی
+                uncoded_sessions = db.query(SessionLog).filter(SessionLog.session_code == None).order_by(SessionLog.id.asc()).all()
+                if uncoded_sessions:
+                    from dependencies import get_next_sequence_value
+                    for s in uncoded_sessions:
+                        s.session_code = get_next_sequence_value(db, "session", 100001)
+                    db.commit()
+                    print(f"✅ کدهای ترتیبی برای {len(uncoded_sessions)} جلسه قدیمی صادر شد.")
 
-        # FIX: Bug 17 - enforce duplicate-session protection in existing SQLite/PostgreSQL databases.
-        # Existing duplicate active sessions must be resolved explicitly, never silently deleted.
-        db.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_session_course_date_active "
-            "ON session_logs (course_id, date) WHERE is_deleted = FALSE"
-        ))
-        db.commit()
+                # 5. تراکنش‌های قدیمی
+                uncoded_trans = db.query(Transaction).filter(Transaction.remittance_number == None, Transaction.type == "deposit").order_by(Transaction.id.asc()).all()
+                if uncoded_trans:
+                    from dependencies import get_next_sequence_value
+                    for t in uncoded_trans:
+                        if t.target_wallet == "teacher":
+                            t.remittance_number = get_next_sequence_value(db, "remittance_teacher", 100001)
+                        else:
+                            t.remittance_number = get_next_sequence_value(db, "remittance_institute", 100001)
+                    db.commit()
+                    print(f"✅ شماره حواله‌های ترتیبی برای {len(uncoded_trans)} تراکنش قدیمی صادر شد.")
 
-        # FIX: H6(C2) - یک رکورد حضور/غیاب برای هر (جلسه، دانش‌آموز) در دیتابیس‌های موجود.
-        db.execute(text(
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_session_student "
-            "ON attendances (session_id, student_id)"
-        ))
-        db.commit()
-        # FIX L4: ایندکس مرکب تراکنش‌ها در دیتابیس‌های موجود (الگوی Bug 17؛
-        # SQLite و PG هر دو IF NOT EXISTS دارند پس idempotent است).
-        db.execute(text(
-            "CREATE INDEX IF NOT EXISTS ix_transactions_student_date "
-            "ON transactions (student_id, date)"
-        ))
-        db.commit()
-
-        # FIX (sqlite-uq): یکتایی ۳ ستون کد (teacher_code/student_code/session_code) —
-        # UNIQUE اینلاین در ALTER TABLE روی SQLite همیشه fail می‌شود («Cannot add a UNIQUE column»)
-        # پس ستون ساده اضافه شد و یکتایی این‌جا با ایندکس جداگانه اعمال می‌شود (الگوی Bug 17/H6؛
-        # NULLهای متعدد در هر دو دیتابیس مجازند).
-        for _uq_sql in (
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_teachers_teacher_code ON teachers (teacher_code)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_students_student_code ON students (student_code)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS uq_session_logs_session_code ON session_logs (session_code)",
-        ):
-            db.execute(text(_uq_sql))
-        db.commit()
-        # FIX (E2E-B2): idempotency_key عمداً NON-UNIQUE است (معنایش شناسه‌ی عملیات است؛ حالت both
-        # دو ردیف با یک کلید دارد) — ایندکس ساده برای سرعت replay-lookup. اگر نسخه‌ی میانی، ایندکس
-        # یکتا ساخته بود، اول حذفش می‌کنیم (SQLite و PG هر دو DROP IF EXISTS دارند).
-        db.execute(text("DROP INDEX IF EXISTS uq_transactions_idempotency_key"))
-        db.execute(text("CREATE INDEX IF NOT EXISTS ix_transactions_idempotency_key ON transactions (idempotency_key)"))
-        db.commit()
-
-        # 🔥 مقداردهی خودکار کدهای ترتیبی برای داده‌های قدیمی دیتابیس (Backfill)
-        try:
-            from models import Course, SessionLog, Student, Teacher, Transaction
-            # 1. معلمان قدیمی
-            uncoded_teachers = db.query(Teacher).filter(Teacher.teacher_code == None).order_by(Teacher.id.asc()).all()
-            if uncoded_teachers:
-                from dependencies import get_next_sequence_value
-                for t in uncoded_teachers:
-                    code = get_next_sequence_value(db, "teacher", 101)
-                    t.teacher_code = code
-                db.commit()
-                print(f"✅ کدهای ترتیبی برای {len(uncoded_teachers)} معلم قدیمی صادر شد (پسوردها دست‌نخورده باقی ماندند).")
-
-            # 2. دانش‌آموزان قدیمی
-            uncoded_students = db.query(Student).filter(Student.student_code == None).order_by(Student.id.asc()).all()
-            if uncoded_students:
-                from dependencies import get_next_sequence_value
-                for s in uncoded_students:
-                    s.student_code = get_next_sequence_value(db, "student", 100001)
-                db.commit()
-                print(f"✅ کدهای ترتیبی برای {len(uncoded_students)} دانش‌آموز قدیمی صادر شد.")
-
-            # 3. کلاس‌های قدیمی
-            uncoded_courses = db.query(Course).filter((Course.code == None) | (Course.code == "")).order_by(Course.id.asc()).all()
-            if uncoded_courses:
-                from dependencies import get_next_sequence_value
-                for c in uncoded_courses:
-                    c.code = str(get_next_sequence_value(db, "class", 100001))
-                db.commit()
-                print(f"✅ کدهای ترتیبی برای {len(uncoded_courses)} کلاس قدیمی صادر شد.")
-
-            # 4. جلسات قدیمی
-            uncoded_sessions = db.query(SessionLog).filter(SessionLog.session_code == None).order_by(SessionLog.id.asc()).all()
-            if uncoded_sessions:
-                from dependencies import get_next_sequence_value
-                for s in uncoded_sessions:
-                    s.session_code = get_next_sequence_value(db, "session", 100001)
-                db.commit()
-                print(f"✅ کدهای ترتیبی برای {len(uncoded_sessions)} جلسه قدیمی صادر شد.")
-
-            # 5. تراکنش‌های قدیمی
-            uncoded_trans = db.query(Transaction).filter(Transaction.remittance_number == None, Transaction.type == "deposit").order_by(Transaction.id.asc()).all()
-            if uncoded_trans:
-                from dependencies import get_next_sequence_value
-                for t in uncoded_trans:
-                    if t.target_wallet == "teacher":
-                        t.remittance_number = get_next_sequence_value(db, "remittance_teacher", 100001)
-                    else:
-                        t.remittance_number = get_next_sequence_value(db, "remittance_institute", 100001)
-                db.commit()
-                print(f"✅ شماره حواله‌های ترتیبی برای {len(uncoded_trans)} تراکنش قدیمی صادر شد.")
-
-        except Exception as b_err:
-            if strict:
-                raise
-            print(f"⚠️ Warning during sequence backfill: {b_err}")
-            db.rollback()
+            except Exception as b_err:
+                if strict:
+                    raise
+                print(f"⚠️ Warning during sequence backfill: {b_err}")
+                db.rollback()
 
         # پاک‌سازی خودکار سشن‌های منقضی شده قدیمی (بیش از ۳۰ روز)
         try:
@@ -613,10 +614,16 @@ def auto_patch_database(*, strict=False):
 # routes all schema work through the guarded wrapper; versioned migration and
 # routine-job separation are still in progress (see docs/SAFE_DB_UPGRADE_STATUS.md).
 def run_startup_migrations(connection):
+    from services.legacy_startup_migrations import run_legacy_migrations
+
+    # Inspect the actual pre-create_all schema; legacy columns are then checked
+    # individually by the numbered migrations rather than assumed current.
+    connection.exec_driver_sql("SELECT name FROM sqlite_master WHERE type='table'").all()
     models.Base.metadata.create_all(bind=connection)
     connection.commit()
     audit_trail.setup_audit_listeners(strict=True)
-    auto_patch_database(strict=True)
+    run_legacy_migrations(connection)
+    auto_patch_database(strict=True, routine_only=True)
 
 
 from services.startup_guard import run_guarded_startup
