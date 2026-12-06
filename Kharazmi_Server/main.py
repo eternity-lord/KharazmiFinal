@@ -624,7 +624,9 @@ def run_startup_migrations(connection):
     # Inspect the actual pre-create_all schema; legacy columns are then checked
     # individually by the numbered migrations rather than assumed current.
     connection.exec_driver_sql("SELECT name FROM sqlite_master WHERE type='table'").all()
-    models.Base.metadata.create_all(bind=connection)
+    tables = [table for table in models.Base.metadata.sorted_tables
+              if table.name not in ('payment_operations', 'payment_operation_receipts')]
+    models.Base.metadata.create_all(bind=connection, tables=tables)
     connection.commit()
     audit_trail.setup_audit_listeners(strict=True)
     applied = run_legacy_migrations(connection)

@@ -202,7 +202,11 @@ def _column_patch(table: str, column: str, sql_type: str, update_sql: str | None
         conn.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {sql_type}')
         changed = 1
         if update_sql:
-            changed += max(conn.exec_driver_sql(update_sql).rowcount, 0)
+            if table == 'transactions' and 'idempotency_key' in _columns(conn, table):
+                update_sql_safe = update_sql.rstrip(';') + " AND (idempotency_key IS NULL OR TRIM(idempotency_key) = '' OR idempotency_key NOT IN (SELECT idempotency_key FROM transactions WHERE idempotency_key IS NOT NULL AND TRIM(idempotency_key) <> '' GROUP BY idempotency_key HAVING COUNT(*) > 1))"
+            else:
+                update_sql_safe = update_sql
+            changed += max(conn.exec_driver_sql(update_sql_safe).rowcount, 0)
         return changed
     return run
 
@@ -238,12 +242,22 @@ def _number_patch(table: str, column: str, sequence: str, initial: int, conditio
 
 
 def _number_remittances(conn: Connection) -> int:
-    rows = conn.exec_driver_sql("SELECT id,target_wallet FROM transactions WHERE remittance_number IS NULL AND type='deposit' ORDER BY id").fetchall()
+    ambiguous = "(target_wallet IS NULL OR target_wallet NOT IN ('teacher','institute') OR (idempotency_key IS NOT NULL AND TRIM(idempotency_key) <> '' AND idempotency_key IN (SELECT idempotency_key FROM transactions WHERE idempotency_key IS NOT NULL AND TRIM(idempotency_key) <> '' GROUP BY idempotency_key HAVING COUNT(*) > 1)))"
+    skipped = conn.exec_driver_sql(f"SELECT COUNT(*) FROM transactions WHERE remittance_number IS NULL AND type='deposit' AND {ambiguous}").scalar_one()
+    print(f"Skipped ambiguous rows: {skipped}")
+    rows = conn.exec_driver_sql(f"SELECT id,target_wallet FROM transactions WHERE remittance_number IS NULL AND type='deposit' AND NOT {ambiguous} ORDER BY id").fetchall()
     for row in rows:
         name = 'remittance_teacher' if row[1] == 'teacher' else 'remittance_institute'
         value = _next_number(conn, name, 100001)
         conn.exec_driver_sql('UPDATE transactions SET remittance_number=? WHERE id=?', (value, row[0]))
     return len(rows)
+
+
+def _create_payment_operation_tables(conn: Connection) -> int:
+    from models import PaymentOperation, PaymentOperationReceipt
+    PaymentOperation.__table__.create(bind=conn, checkfirst=True)
+    PaymentOperationReceipt.__table__.create(bind=conn, checkfirst=True)
+    return 2
 
 
 def _build_migrations() -> list[Migration]:
@@ -275,6 +289,7 @@ def _build_migrations() -> list[Migration]:
     for table, column, sequence, initial, condition in sequences:
         items.append((f'number_{table}_{column}', _number_patch(table, column, sequence, initial, condition)))
     items.append(('number_remittances', _number_remittances))
+    items.append(('payment_operation_tables', _create_payment_operation_tables))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 
@@ -291,6 +306,12 @@ def run_legacy_migrations(conn: Connection) -> list[tuple[int, str, int]]:
     expected = [(m.version, m.name) for m in MIGRATIONS[:len(recorded)]]
     if [tuple(row) for row in recorded] != expected:
         raise RuntimeError('Incompatible schema migration history')
+    ambiguous_groups = 0
+    if 'idempotency_key' in _columns(conn, 'transactions'):
+        operation_table = conn.exec_driver_sql("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='payment_operations'").scalar_one()
+        legacy_only = "AND idempotency_key NOT IN (SELECT operation_key FROM payment_operations)" if operation_table else ""
+        ambiguous_groups = conn.exec_driver_sql(f"SELECT COUNT(*) FROM (SELECT idempotency_key FROM transactions WHERE idempotency_key IS NOT NULL AND TRIM(idempotency_key) <> '' {legacy_only} GROUP BY idempotency_key HAVING COUNT(*) > 1)").scalar_one()
+    print(f'Startup legacy_ambiguous_payment_groups={ambiguous_groups}')
     if not exists:
         conn.exec_driver_sql('CREATE TABLE schema_version (version INTEGER PRIMARY KEY, name TEXT NOT NULL)')
     applied = []

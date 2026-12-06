@@ -527,6 +527,21 @@ class Installment(Base):
 
 
 # دفتر تخصیص پرداخت به اقساط (audit-v2/issues-7+9) - جدید 🆕
+class PaymentOperation(Base):  # type: ignore[valid-type,misc]
+    """One durable idempotency claim for a newly created payment operation."""
+    __tablename__ = "payment_operations"
+    id = Column(Integer, primary_key=True)
+    operation_key = Column(String, nullable=False, unique=True)
+    request_details = Column(Text, nullable=False)
+    result = Column(Text, nullable=True)
+
+
+class PaymentOperationReceipt(Base):  # type: ignore[valid-type,misc]
+    __tablename__ = "payment_operation_receipts"
+    operation_id = Column(Integer, ForeignKey("payment_operations.id"), primary_key=True)
+    transaction_id = Column(Integer, ForeignKey("transactions.id"), primary_key=True)
+
+
 class TransactionInstallmentAllocation(Base):
     """هر پوششِ قسط از کدام رسید و به چه مبلغ. پوشش خودکار ۱→N با مبالغ جزئی است پس FK تکی
     روی Installment کافی نبود (تحلیل قدم ۳). استرداد دقیقاً همین ردیف‌ها را برمی‌گرداند؛ ردیف‌ها

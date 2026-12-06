@@ -17,7 +17,6 @@ from schemas import FinanceSubmitData
 from services import payments
 
 
-@pytest.mark.xfail(strict=True, reason='concurrent same-key payments must commit once and replay the winner')
 @pytest.mark.parametrize('legacy_unique', [False, True], ids=['non-unique', 'legacy-unique'])
 def test_observe_simultaneous_same_key_payments(tmp_path, monkeypatch, legacy_unique):
     engine = make_engine(f'sqlite:///{tmp_path / "synthetic.sqlite3"}')
