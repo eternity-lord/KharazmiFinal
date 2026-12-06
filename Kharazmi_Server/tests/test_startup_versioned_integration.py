@@ -176,3 +176,60 @@ import main
     with sqlite3.connect(db) as conn:
         assert conn.execute('SELECT count(*) FROM schema_version').fetchone()[0] > 0
         assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+
+
+def test_legacy_branch_backfill_refuses_missing_default_branch(tmp_path):
+    db = tmp_path / 'legacy-no-default.sqlite3'
+    _seed(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute("INSERT INTO branches(id,name,active) VALUES(2,'custom branch',1)")
+        conn.execute('CREATE TABLE old_users(id INTEGER PRIMARY KEY, username TEXT, password TEXT, full_name TEXT, role TEXT, sub_role TEXT)')
+        conn.execute('INSERT INTO old_users SELECT id, username, password, full_name, role, sub_role FROM users')
+        conn.execute('DROP TABLE users')
+        conn.execute('ALTER TABLE old_users RENAME TO users')
+    result = _start(db)
+    assert result.returncode != 0
+    with sqlite3.connect(db) as conn:
+        assert 'branch_id' not in {row[1] for row in conn.execute('PRAGMA table_info(users)')}
+        assert conn.execute('SELECT id,name FROM branches').fetchall() == [(2, 'custom branch')]
+        assert conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='schema_version'").fetchone() == (0,)
+    assert len(list((tmp_path / 'backups').glob('*.sqlite3'))) == 1
+
+
+def test_actual_previous_release_synthetic_schema_upgrades_safely(tmp_path):
+    from pathlib import Path
+
+    db = tmp_path / 'previous-release.sqlite3'
+    fixture = Path(__file__).parent / 'fixtures' / 'previous_release_schema.sql'
+    with sqlite3.connect(db) as conn:
+        conn.executescript(fixture.read_text(encoding='utf-8'))
+        conn.execute("INSERT INTO users(id,username,password,role,sub_role) VALUES (1,'synthetic-account','opaque-synthetic-value','admin','admin')")
+    assert _start(db).returncode == 0
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT username,password FROM users WHERE id=1').fetchone() == ('synthetic-account', 'opaque-synthetic-value')
+        assert conn.execute('SELECT count(*) FROM schema_version').fetchone()[0] > 0
+        assert conn.execute('SELECT count(*) FROM branches').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM automation_rules').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM pricing_table').fetchone() == (0,)
+        assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+
+
+def test_actual_runner_applies_simulated_future_migration_once(tmp_path):
+    db = tmp_path / 'future-migration.sqlite3'
+    _seed(db)
+    assert _start(db).returncode == 0
+    script = '''
+from services.legacy_startup_migrations import Migration, MIGRATIONS
+def future(conn):
+    conn.exec_driver_sql('CREATE TABLE synthetic_future (id INTEGER PRIMARY KEY)')
+    return 1
+MIGRATIONS.append(Migration(len(MIGRATIONS) + 1, 'synthetic_future', future))
+import main
+'''
+    for _ in range(2):
+        result = subprocess.run([sys.executable, '-c', script], cwd=SERVER, env=_environment(db),
+                                capture_output=True, text=True, timeout=60)
+        assert result.returncode == 0
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT count(*) FROM schema_version WHERE name='synthetic_future'").fetchone() == (1,)
+        assert conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='synthetic_future'").fetchone() == (1,)

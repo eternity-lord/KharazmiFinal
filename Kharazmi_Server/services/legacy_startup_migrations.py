@@ -191,6 +191,14 @@ def _column_patch(table: str, column: str, sql_type: str, update_sql: str | None
     def run(conn: Connection) -> int:
         if column in _columns(conn, table):
             return 0
+        # Legacy branch backfills assume branch 1. Do not invent an orphaned
+        # assignment when an existing database has no such branch.
+        if column == 'branch_id' and update_sql:
+            has_rows = conn.exec_driver_sql(f'SELECT EXISTS(SELECT 1 FROM "{table}")').scalar_one()
+            has_default = conn.exec_driver_sql('SELECT EXISTS(SELECT 1 FROM branches WHERE id=1)').scalar_one()
+            if has_rows and not has_default:
+                print('Migration blocked: legacy default branch is missing', flush=True)
+                raise RuntimeError('Legacy branch backfill requires a default branch')
         conn.exec_driver_sql(f'ALTER TABLE "{table}" ADD COLUMN "{column}" {sql_type}')
         changed = 1
         if update_sql:
