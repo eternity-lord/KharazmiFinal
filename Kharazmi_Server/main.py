@@ -1,5 +1,6 @@
 import datetime
 import os
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
@@ -146,15 +147,8 @@ def serve_upload(filename: str, _: str = Depends(check_user_login)):
         raise HTTPException(status_code=404, detail="فایل یافت نشد")
     return FileResponse(path)
 
-# اتصال به دیتابیس
-models.Base.metadata.create_all(bind=models.engine)
-
-# FIX Audit-Trail: فعال‌سازی listener های ردگیری تغییرات مالی (جدول financial_audit_logs
-# هم در همین فراخوانی idempotent ساخته می‌شود).
-audit_trail.setup_audit_listeners()
-
 # پچر خودکار جداول دیتابیس
-def auto_patch_database():
+def auto_patch_database(*, strict=False):
     db = models.SessionLocal()
 
     def column_exists(table_name, col_name):
@@ -168,6 +162,8 @@ def auto_patch_database():
             )).first()
             return res is not None
         except Exception as _exists_err:
+            if strict:
+                raise
             # FIX L12: خطای واقعی (نه «ستون نیست») بی‌صدا قورت داده نمی‌شود — هشدار چاپ می‌شود؛
             # رفتار fallback (False یعنی «پچ را بزن») نگه داشته شد تا خودترمیمی نشکند.
             print(f"⚠️ Warning during column_exists('{table_name}', '{col_name}'): {_exists_err}")
@@ -189,6 +185,8 @@ def auto_patch_database():
                 db.commit()
                 print("✅ Default branch created successfully.")
         except Exception as b_err:
+            if strict:
+                raise
             print(f"⚠️ Warning during branch backfill: {b_err}")
             db.rollback()
 
@@ -214,6 +212,8 @@ def auto_patch_database():
                 db.commit()
                 print("✅ 8 default automation rules seeded.")
         except Exception as r_err:
+            if strict:
+                raise
             print(f"⚠️ Warning during automation rule seed: {r_err}")
             db.rollback()
 
@@ -373,6 +373,8 @@ def auto_patch_database():
                         db.execute(text(f"ALTER TABLE students ALTER COLUMN {_wcol} TYPE BIGINT;"))
                 db.commit()
         except Exception as _m5_err:
+            if strict:
+                raise
             print(f"⚠️ Warning during M5 wallet widening: {_m5_err}")
             db.rollback()
 
@@ -469,6 +471,8 @@ def auto_patch_database():
                 print(f"✅ شماره حواله‌های ترتیبی برای {len(uncoded_trans)} تراکنش قدیمی صادر شد.")
 
         except Exception as b_err:
+            if strict:
+                raise
             print(f"⚠️ Warning during sequence backfill: {b_err}")
             db.rollback()
 
@@ -574,6 +578,8 @@ def auto_patch_database():
                 db.commit()
                 print("✅ [Auto-Patch] جدول قیمت‌گذاری ۵ نفره با موفقیت مقداردهی شد.")
         except Exception as p_err:
+            if strict:
+                raise
             print(f"⚠️ Error seeding PricingTable on boot: {p_err}")
             db.rollback()
 
@@ -590,6 +596,9 @@ def auto_patch_database():
             db.rollback()
 
     except Exception as e:
+        if strict:
+            db.rollback()
+            raise
         print("\n" + "🔥" * 30)
         print("🚨 DATABASE AUTO-PATCHING ERROR! CRITICAL FAILURE! 🚨")
         print(f"Error details: {e!s}")
@@ -600,8 +609,20 @@ def auto_patch_database():
     finally:
         db.close()
 
-# Run auto-patcher on startup
-auto_patch_database()
+# The old patcher remains callable for its existing behavioral tests.  Startup
+# routes all schema work through the guarded wrapper; versioned migration and
+# routine-job separation are still in progress (see docs/SAFE_DB_UPGRADE_STATUS.md).
+def run_startup_migrations(connection):
+    models.Base.metadata.create_all(bind=connection)
+    connection.commit()
+    audit_trail.setup_audit_listeners(strict=True)
+    auto_patch_database(strict=True)
+
+
+from services.startup_guard import run_guarded_startup
+
+_db_path = Path(models.engine.url.database or '')
+run_guarded_startup(models.engine, _db_path, run_startup_migrations)
 
 # =========================================================================
 # 🆕 Job پس‌زمینه: پایان خودکار کلاس‌های زنده‌ی رهاشده (تمایلی به فراموشی)
