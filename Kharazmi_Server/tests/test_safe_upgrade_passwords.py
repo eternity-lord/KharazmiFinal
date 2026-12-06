@@ -58,7 +58,7 @@ def test_reset_password_only_changes_target_and_creates_backup(tmp_path):
     before = _passwords(db)
     run = subprocess.run([sys.executable, 'scripts/reset_user_password.py', '09120000002'],
                          cwd=SERVER, env=_environment(db), capture_output=True, text=True,
-                         input='fixture-new-password\nfixture-new-password\n', timeout=60)
+                         input='YES\nfixture-new-password\nfixture-new-password\n', timeout=60)
     assert run.returncode == 0
     after = _passwords(db)
     assert after['09120000001'] == before['09120000001']
@@ -85,7 +85,7 @@ def test_reset_unknown_user_does_not_change_db_or_create_backup(tmp_path):
     before = _passwords(db)
     run = subprocess.run([sys.executable, 'scripts/reset_user_password.py', '09120000003'],
                          cwd=SERVER, env=_environment(db), capture_output=True, text=True,
-                         input='fixture-new-password\nfixture-new-password\n', timeout=60)
+                         input='YES\nfixture-new-password\nfixture-new-password\n', timeout=60)
     assert run.returncode != 0
     assert _passwords(db) == before
     assert not (tmp_path / 'backups').exists()
