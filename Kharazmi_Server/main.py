@@ -148,7 +148,7 @@ def serve_upload(filename: str, _: str = Depends(check_user_login)):
     return FileResponse(path)
 
 # پچر خودکار جداول دیتابیس
-def auto_patch_database(*, strict=False, routine_only=False):
+def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True):
     db = models.SessionLocal()
 
     def column_exists(table_name, col_name):
@@ -170,52 +170,53 @@ def auto_patch_database(*, strict=False, routine_only=False):
             return False
 
     try:
-        # ایجاد شعبه پیش‌فرض برای همگام‌سازی داده‌های قدیمی (Idempotent)
-        try:
-            from models import Branch
-            # Ensure table exists first by creating metadata
-            models.Base.metadata.create_all(bind=models.engine)
-            default_branch = db.query(Branch).filter(Branch.id == 1).first()
-            if not default_branch:
-                print("🔧 Creating default central branch for backward compatibility...")
-                db.execute(text(
-                    "INSERT INTO branches (id, name, address, phone, manager, active) "
-                    "VALUES (1, 'شعبه مرکزی', 'تهران، خیابان ولیعصر', '021-88888888', 'مدیریت کل', 1);"
-                ))
-                db.commit()
-                print("✅ Default branch created successfully.")
-        except Exception as b_err:
-            if strict:
-                raise
-            print(f"⚠️ Warning during branch backfill: {b_err}")
-            db.rollback()
+        if seed_defaults:
+            # ایجاد شعبه پیش‌فرض برای همگام‌سازی داده‌های قدیمی (Idempotent)
+            try:
+                from models import Branch
+                # Ensure table exists first by creating metadata
+                models.Base.metadata.create_all(bind=models.engine)
+                default_branch = db.query(Branch).filter(Branch.id == 1).first()
+                if not default_branch:
+                    print("🔧 Creating default central branch for backward compatibility...")
+                    db.execute(text(
+                        "INSERT INTO branches (id, name, address, phone, manager, active) "
+                        "VALUES (1, 'شعبه مرکزی', 'تهران، خیابان ولیعصر', '021-88888888', 'مدیریت کل', 1);"
+                    ))
+                    db.commit()
+                    print("✅ Default branch created successfully.")
+            except Exception as b_err:
+                if strict:
+                    raise
+                print(f"⚠️ Warning during branch backfill: {b_err}")
+                db.rollback()
 
-        # Seed default automation rules (Idempotent)
-        try:
-            from models import AutomationRule
-            # Ensure table exists first by creating metadata
-            models.Base.metadata.create_all(bind=models.engine)
-            rule_count = db.query(AutomationRule).count()
-            if rule_count == 0:
-                print("🔧 Seeding 8 default automation rules...")
-                default_rules = [
-                    AutomationRule(id=1, name="Attendance < 80%", condition_type="attendance_low", threshold=80.0, action_type="parent_notification", active=True),
-                    AutomationRule(id=2, name="Absence >= 2", condition_type="absence_high", threshold=2.0, action_type="parent_alert", active=True),
-                    AutomationRule(id=3, name="Installment due tomorrow", condition_type="installment_due", threshold=1.0, action_type="parent_notification", active=True),
-                    AutomationRule(id=4, name="Overdue installment", condition_type="installment_overdue", threshold=0.0, action_type="parent_notification", active=True),
-                    AutomationRule(id=5, name="Homework deadline < 24h", condition_type="homework_deadline", threshold=24.0, action_type="student_notification", active=True),
-                    AutomationRule(id=6, name="Grade below 10", condition_type="grade_low", threshold=10.0, action_type="parent_alert", active=True),
-                    AutomationRule(id=7, name="Student inactive > 15 days", condition_type="student_inactive", threshold=15.0, action_type="crm_reminder", active=True),
-                    AutomationRule(id=8, name="CRM Lead uncontacted > 5 days", condition_type="lead_uncontacted", threshold=5.0, action_type="crm_reminder", active=True),
-                ]
-                db.add_all(default_rules)
-                db.commit()
-                print("✅ 8 default automation rules seeded.")
-        except Exception as r_err:
-            if strict:
-                raise
-            print(f"⚠️ Warning during automation rule seed: {r_err}")
-            db.rollback()
+            # Seed default automation rules (Idempotent)
+            try:
+                from models import AutomationRule
+                # Ensure table exists first by creating metadata
+                models.Base.metadata.create_all(bind=models.engine)
+                rule_count = db.query(AutomationRule).count()
+                if rule_count == 0:
+                    print("🔧 Seeding 8 default automation rules...")
+                    default_rules = [
+                        AutomationRule(id=1, name="Attendance < 80%", condition_type="attendance_low", threshold=80.0, action_type="parent_notification", active=True),
+                        AutomationRule(id=2, name="Absence >= 2", condition_type="absence_high", threshold=2.0, action_type="parent_alert", active=True),
+                        AutomationRule(id=3, name="Installment due tomorrow", condition_type="installment_due", threshold=1.0, action_type="parent_notification", active=True),
+                        AutomationRule(id=4, name="Overdue installment", condition_type="installment_overdue", threshold=0.0, action_type="parent_notification", active=True),
+                        AutomationRule(id=5, name="Homework deadline < 24h", condition_type="homework_deadline", threshold=24.0, action_type="student_notification", active=True),
+                        AutomationRule(id=6, name="Grade below 10", condition_type="grade_low", threshold=10.0, action_type="parent_alert", active=True),
+                        AutomationRule(id=7, name="Student inactive > 15 days", condition_type="student_inactive", threshold=15.0, action_type="crm_reminder", active=True),
+                        AutomationRule(id=8, name="CRM Lead uncontacted > 5 days", condition_type="lead_uncontacted", threshold=5.0, action_type="crm_reminder", active=True),
+                    ]
+                    db.add_all(default_rules)
+                    db.commit()
+                    print("✅ 8 default automation rules seeded.")
+            except Exception as r_err:
+                if strict:
+                    raise
+                print(f"⚠️ Warning during automation rule seed: {r_err}")
+                db.rollback()
 
         if not routine_only:
             # Check & Add 'sub_role' in 'users' table
@@ -568,21 +569,22 @@ def auto_patch_database(*, strict=False, routine_only=False):
             print(f"⚠️ Error in automated installment SMS job: {sms_err}")
             db.rollback()
 
-        # ۷. مقداردهی اولیه‌ی جدول قیمت‌گذاری ۵ نفره در صورت خالی بودن
-        try:
-            if not db.query(PricingTable).first():
-                p_elem = PricingTable(category="elementary", count_1=100000, count_2=160000, count_3=210000, count_4=240000, count_5=250000)
-                p_mid = PricingTable(category="middle_school", count_1=120000, count_2=180000, count_3=240000, count_4=280000, count_5=300000)
-                p_high = PricingTable(category="high_school", count_1=150000, count_2=240000, count_3=300000, count_4=360000, count_5=400000)
-                p_inst = PricingTable(category="institute", count_1=50000, count_2=80000, count_3=100000, count_4=120000, count_5=150000)
-                db.add_all([p_elem, p_mid, p_high, p_inst])
-                db.commit()
-                print("✅ [Auto-Patch] جدول قیمت‌گذاری ۵ نفره با موفقیت مقداردهی شد.")
-        except Exception as p_err:
-            if strict:
-                raise
-            print(f"⚠️ Error seeding PricingTable on boot: {p_err}")
-            db.rollback()
+        if seed_defaults:
+            # ۷. مقداردهی اولیه‌ی جدول قیمت‌گذاری ۵ نفره در صورت خالی بودن
+            try:
+                if not db.query(PricingTable).first():
+                    p_elem = PricingTable(category="elementary", count_1=100000, count_2=160000, count_3=210000, count_4=240000, count_5=250000)
+                    p_mid = PricingTable(category="middle_school", count_1=120000, count_2=180000, count_3=240000, count_4=280000, count_5=300000)
+                    p_high = PricingTable(category="high_school", count_1=150000, count_2=240000, count_3=300000, count_4=360000, count_5=400000)
+                    p_inst = PricingTable(category="institute", count_1=50000, count_2=80000, count_3=100000, count_4=120000, count_5=150000)
+                    db.add_all([p_elem, p_mid, p_high, p_inst])
+                    db.commit()
+                    print("✅ [Auto-Patch] جدول قیمت‌گذاری ۵ نفره با موفقیت مقداردهی شد.")
+            except Exception as p_err:
+                if strict:
+                    raise
+                print(f"⚠️ Error seeding PricingTable on boot: {p_err}")
+                db.rollback()
 
         # Unknown password formats are never converted automatically: their origin
         # cannot be determined reliably. Report counts only, not identities or values.
@@ -623,7 +625,8 @@ def run_startup_migrations(connection):
     connection.commit()
     audit_trail.setup_audit_listeners(strict=True)
     run_legacy_migrations(connection)
-    auto_patch_database(strict=True, routine_only=True)
+    auto_patch_database(strict=True, routine_only=True,
+                        seed_defaults=not connection.info['startup_database_existed'])
 
 
 from services.startup_guard import run_guarded_startup

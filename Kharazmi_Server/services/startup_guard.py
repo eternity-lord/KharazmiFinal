@@ -47,7 +47,8 @@ def run_guarded_startup(engine: Engine, db_path: Path, initialize: Callable[[Con
         raise StartupUpgradeError('Backup retention must be a positive integer') from None
 
     backup = None
-    if path.exists():
+    existed_before_startup = path.exists()
+    if existed_before_startup:
         try:
             with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=5)) as source:
                 backup = backup_database(source, path)
@@ -55,6 +56,7 @@ def run_guarded_startup(engine: Engine, db_path: Path, initialize: Callable[[Con
             raise StartupUpgradeError('Startup backup failed; no migration was run') from None
     try:
         with engine.connect() as conn:
+            conn.info['startup_database_existed'] = existed_before_startup
             result = initialize(conn)
         if backup is not None:
             prune_backups(path, keep=keep)

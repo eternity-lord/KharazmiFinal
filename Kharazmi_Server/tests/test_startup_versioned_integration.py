@@ -3,7 +3,6 @@ import sqlite3
 import subprocess
 import sys
 
-import pytest
 from test_safe_upgrade_passwords import SERVER, _environment, _seed
 
 
@@ -12,7 +11,6 @@ def _start(db):
                           capture_output=True, text=True, timeout=60)
 
 
-@pytest.mark.xfail(strict=True, reason="versioned migration / no default-branch insert on existing DB / count-only log not done yet")
 def test_existing_customized_branch_rules_and_prices_are_never_seeded_over(tmp_path):
     db = tmp_path / 'custom.sqlite3'
     _seed(db)
@@ -112,3 +110,23 @@ def test_incompatible_future_history_refuses_start_and_restores(tmp_path):
         assert conn.execute('SELECT version,name FROM schema_version').fetchall() == [(999, 'unknown future')]
         assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
     assert len(list((tmp_path / 'backups').glob('*.sqlite3'))) == 1
+
+
+def test_existing_empty_file_never_gets_defaults(tmp_path):
+    db = tmp_path / 'existing-empty.sqlite3'
+    db.touch()
+    assert _start(db).returncode == 0
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT count(*) FROM branches').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM automation_rules').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM pricing_table').fetchone() == (0,)
+
+
+def test_existing_db_with_empty_default_tables_remains_unseeded(tmp_path):
+    db = tmp_path / 'existing.sqlite3'
+    _seed(db)
+    assert _start(db).returncode == 0
+    with sqlite3.connect(db) as conn:
+        assert conn.execute('SELECT count(*) FROM branches').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM automation_rules').fetchone() == (0,)
+        assert conn.execute('SELECT count(*) FROM pricing_table').fetchone() == (0,)
