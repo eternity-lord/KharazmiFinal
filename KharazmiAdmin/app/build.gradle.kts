@@ -11,6 +11,19 @@ private fun firebaseSetting(name: String): String =
         .orElse(providers.environmentVariable(name))
         .getOrElse("")
 
+// Release signing is supplied only by the release runner, never stored in Git.
+val releaseKeystore = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+val releaseStorePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+val releaseCredentials = listOf(releaseKeystore, releaseStorePassword, releaseKeyAlias, releaseKeyPassword)
+val releaseRequested = gradle.startParameter.taskNames.any {
+    it.substringAfterLast(':') in listOf("assembleRelease", "bundleRelease")
+}
+if ((releaseRequested || releaseCredentials.any { it != null }) && releaseCredentials.any { it.isNullOrBlank() }) {
+    throw GradleException("Release signing requires all four Android signing environment variables")
+}
+
 android {
     namespace = "com.example.kharazmiadmin"
     compileSdk = 34 // نسخه پایدار اندروید 14
@@ -33,8 +46,22 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        if (releaseCredentials.all { !it.isNullOrBlank() }) {
+            create("release") {
+                storeFile = file(requireNotNull(releaseKeystore))
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (releaseCredentials.all { !it.isNullOrBlank() }) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
