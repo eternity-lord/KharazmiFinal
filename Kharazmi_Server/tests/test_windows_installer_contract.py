@@ -25,3 +25,10 @@ def test_setup_helper_refuses_existing_fresh_configuration_and_checks_health():
     assert '/_installer/health' in script
     assert 'Stop-Service' in script and 'Start-Service' in script
     assert 'gaj_db.db' in script
+
+
+def test_ci_uses_preinstalled_verified_inno_without_downgrade():
+    workflow = (ROOT / '.github/workflows/windows-bundle.yml').read_text(encoding='utf-8')
+    assert 'Verify preinstalled Inno Setup 6.7.1 build tool' in workflow
+    assert "FileVersion" in workflow and "6.7.1" in workflow
+    assert 'choco install innosetup' not in workflow
