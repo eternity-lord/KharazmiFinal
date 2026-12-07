@@ -32,3 +32,14 @@ def test_ci_uses_preinstalled_verified_inno_without_downgrade():
     assert 'Verify preinstalled Inno Setup 6.7.1 build tool' in workflow
     assert "FileVersion" in workflow and "6.7.1" in workflow
     assert 'choco install innosetup' not in workflow
+
+
+def test_fresh_install_clears_preexisting_explicit_data_directory_acls():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    reset = script.index('& icacls.exe $data /reset')
+    restriction = script.index('& icacls.exe $data /inheritance:r')
+    create_config = script.index('[IO.File]::Open($config, [IO.FileMode]::CreateNew')
+    assert reset < restriction < create_config
+    smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
+    assert '*S-1-1-0:(OI)(CI)F' in smoke
+    assert 'Unexpected data directory permissions' in smoke

@@ -84,6 +84,10 @@ try {
             Assert-SafeDataRoot
             # Remove inheritance and grant only local SYSTEM and administrators.
             $phase = 'restrict-data-acl'
+            # /grant:r only replaces entries for the named SIDs; reset first so
+            # a pre-existing explicit grant to another identity cannot survive.
+            & icacls.exe $data /reset | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not reset data directory permissions.' }
             & icacls.exe $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
             if ($LASTEXITCODE -ne 0) { throw 'Could not restrict data directory permissions.' }
             [IO.Directory]::CreateDirectory((Join-Path $data 'logs')) | Out-Null

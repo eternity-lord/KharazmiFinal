@@ -39,6 +39,10 @@ def main():
             port = sock.getsockname()[1]
         args = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/DIR={app}',
                 f'/TESTDATADIR={data}', f'/TESTPORT={port}']
+        # Exercise a pre-existing synthetic folder with an unsafe explicit ACE.
+        data.mkdir()
+        if run('icacls.exe', str(data), '/grant', '*S-1-1-0:(OI)(CI)F').returncode:
+            raise RuntimeError('Could not prepare synthetic ACL fixture')
         owned = False
         try:
             owned = True
@@ -47,6 +51,14 @@ def main():
                 raise RuntimeError('Silent fresh installation failed')
             if not database.is_file() or not config.is_file():
                 raise RuntimeError('Fresh installation did not create synthetic data and configuration')
+            safe_path = str(data).replace("'", "''")
+            acl_script = ("$a = Get-Acl -LiteralPath '" + safe_path + "'; "
+                          "$bad = @($a.Access | Where-Object { $_.AccessControlType -eq 'Allow' -and "
+                          "$_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value "
+                          "-notin @('S-1-5-18','S-1-5-32-544') }); "
+                          "if ($bad.Count -ne 0) { exit 1 } else { exit 0 }")
+            if run('powershell.exe', '-NoProfile', '-Command', acl_script).returncode:
+                raise RuntimeError('Unexpected data directory permissions')
             with urllib.request.urlopen(f'http://127.0.0.1:{port}/_installer/health', timeout=5) as response:
                 if response.status != 200 or b'"ok"' not in response.read():
                     raise RuntimeError('Fresh service health failed')
