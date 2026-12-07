@@ -92,3 +92,31 @@ def test_verify_step_only_prints_digest_and_rejects_bad_signature(tmp_path):
     signer.write_text('#!/bin/sh\nexit 1\n')
     result = subprocess.run(['bash', '-c', script], cwd=tmp_path, env=env, capture_output=True, text=True)
     assert result.returncode != 0 and 'signature verification failed' in result.stdout.lower()
+
+
+def test_verify_accepts_colon_separated_sha256_without_disclosing_other_metadata(tmp_path):
+    import os
+    import shutil
+    import subprocess
+    import textwrap
+
+    import pytest
+
+    if not shutil.which('bash') or not shutil.which('awk'):
+        pytest.skip('requires bash and awk')
+    workflow = (ROOT / '.github/workflows/android-release.yml').read_text(encoding='utf-8')
+    section = workflow.split('      - name: Verify signature and show certificate SHA-256 only', 1)[1].split('      - name: Remove temporary signing files', 1)[0]
+    script = textwrap.dedent(section.split('        run: |\n', 1)[1])
+    signer = tmp_path / 'sdk' / 'build-tools' / '34.0.0' / 'apksigner'
+    signer.parent.mkdir(parents=True)
+    separated = ':'.join(['AB'] * 32)
+    signer.write_text("#!/bin/sh\nprintf '%s\\r\\n' 'Signer #1 certificate DN: synthetic private' 'Signer #1 certificate SHA-256 digest: " + separated + "'\n")
+    signer.chmod(0o700)
+    apk = tmp_path / 'KharazmiAdmin/app/build/outputs/apk/release/app-release.apk'
+    apk.parent.mkdir(parents=True)
+    apk.write_bytes(b'synthetic')
+    env = dict(os.environ, ANDROID_HOME=str(tmp_path / 'sdk'), RUNNER_TEMP=str(tmp_path))
+    result = subprocess.run(['bash', '-c', script], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout.strip() == 'Certificate SHA-256: ' + 'ab' * 32
+    assert 'synthetic private' not in result.stdout + result.stderr
