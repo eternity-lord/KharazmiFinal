@@ -23,12 +23,14 @@ Source: "setup-helper.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "AdminWizard.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ShowAddress.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\docs\WINDOWS_INSTALLER_CUSTOMER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Create first admin"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\AdminWizard.ps1"" -Mode FirstAdmin"; WorkingDir: "{app}"
 Name: "{group}\Reset password"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\AdminWizard.ps1"" -Mode ResetPassword"; WorkingDir: "{app}"
 Name: "{group}\Show server address"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\ShowAddress.ps1"""; WorkingDir: "{app}"
 Name: "{group}\Open data folder"; Filename: "{commonappdata}\KharazmiServer"
+Name: "{group}\Customer guide"; Filename: "{sys}\notepad.exe"; Parameters: """{app}\WINDOWS_INSTALLER_CUSTOMER_GUIDE.md"""
 Name: "{group}\Uninstall Kharazmi Server"; Filename: "{uninstallexe}"
 
 [Code]
