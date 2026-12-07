@@ -120,3 +120,37 @@ def test_verify_accepts_colon_separated_sha256_without_disclosing_other_metadata
     assert result.returncode == 0
     assert result.stdout.strip() == 'Certificate SHA-256: ' + 'ab' * 32
     assert 'synthetic private' not in result.stdout + result.stderr
+
+
+def test_verify_accepts_new_apksigner_v3_format_and_rejects_multiple_signers(tmp_path):
+    import os
+    import shutil
+    import subprocess
+    import textwrap
+
+    import pytest
+
+    if not shutil.which('bash') or not shutil.which('awk'):
+        pytest.skip('requires bash and awk')
+    workflow = (ROOT / '.github/workflows/android-release.yml').read_text(encoding='utf-8')
+    section = workflow.split('      - name: Verify signature and show certificate SHA-256 only', 1)[1].split('      - name: Remove temporary signing files', 1)[0]
+    script = textwrap.dedent(section.split('        run: |\n', 1)[1])
+    signer = tmp_path / 'sdk' / 'build-tools' / '37.0.0' / 'apksigner'
+    signer.parent.mkdir(parents=True)
+    apk = tmp_path / 'KharazmiAdmin/app/build/outputs/apk/release/app-release.apk'
+    apk.parent.mkdir(parents=True)
+    apk.write_bytes(b'synthetic')
+    env = dict(os.environ, ANDROID_HOME=str(tmp_path / 'sdk'), RUNNER_TEMP=str(tmp_path))
+    digest_line = 'V3.0 Signer: (minSdkVersion=28, maxSdkVersion=2147483647) certificate SHA-256 digest: ' + 'a' * 64
+    signer.write_text("#!/bin/sh\nprintf '%s\\n' 'V3.0 Signer: certificate DN: private metadata' '" + digest_line + "'\n")
+    signer.chmod(0o700)
+    result = subprocess.run(['bash', '-c', script], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout.strip() == 'Certificate SHA-256: ' + 'a' * 64
+    assert 'private metadata' not in result.stdout + result.stderr
+    with signer.open('a') as f:
+        f.write("printf '%s\\n' 'V3.1 Signer: certificate SHA-256 digest: " + 'b' * 64 + "'\n")
+    result = subprocess.run(['bash', '-c', script], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert 'a' * 64 not in result.stdout + result.stderr
+    assert 'b' * 64 not in result.stdout + result.stderr

@@ -97,9 +97,9 @@ jobs:
             exit 1
           fi
           mapfile -t digests < <(awk '
-            /^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:[[:space:]]*/ {
+            /^[[:space:]]*(Signer #[0-9]+|V[123]([.][0-9]+)? Signer(:[[:space:]]*\([^)]*\)|:| #[0-9]+:)) certificate SHA-256 digest:[[:space:]]*/ {
               line = $0
-              sub(/^[[:space:]]*Signer #[0-9]+ certificate SHA-256 digest:[[:space:]]*/, "", line)
+              sub(/^.* certificate SHA-256 digest:[[:space:]]*/, "", line)
               gsub(/[:[:space:]]/, "", line)
               print tolower(line)
             }
