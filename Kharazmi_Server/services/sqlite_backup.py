@@ -34,9 +34,15 @@ def _logical_digest(conn: sqlite3.Connection) -> bytes:
     return digest.digest()
 
 
+# SQLite primary result codes are stable across SQLite and Python versions.
+# sqlite3.SQLITE_BUSY / SQLITE_LOCKED are not exported by Python 3.10.
+_SQLITE_BUSY = 5
+_SQLITE_LOCKED = 6
+
+
 def _backup_without_lock_retry(source: sqlite3.Connection, target: sqlite3.Connection) -> None:
     def progress(status: int, remaining: int, total: int) -> None:
-        if status in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        if (status & 0xff) in (_SQLITE_BUSY, _SQLITE_LOCKED):
             raise RuntimeError('SQLite backup or restore is locked')
 
     source.backup(target, progress=progress)

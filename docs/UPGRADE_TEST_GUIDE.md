@@ -73,6 +73,7 @@ Pop-Location
       Sort-Object LastWriteTime | Select-Object Name, Length, LastWriteTime
   ```
 
+- اگر backup اولیه شکست بخورد، `Startup backup error` نوع خطا و دلیل خلاصه و پاک‌سازی‌شده را نشان می‌دهد و دو خط بعد مسیر دیتابیس و پوشهٔ backup را چاپ می‌کنند. متن خام exception و محتویات دیتابیس چاپ نمی‌شوند. مسیرها ممکن است اطلاعات محیط شما را آشکار کنند؛ پیش از اشتراک‌گذاری، بخش‌های حساس مسیر را حذف کنید. خطای backup موجب توقف می‌شود و migration اجرا نمی‌شود.
 - اگر startup شکست خورد، سرور نباید شروع شود. پیام `Startup upgrade failed. Backup: ...` مسیر backup را نشان می‌دهد؛ اگر backup اولیه ناموفق باشد ممکن است این مسیر وجود نداشته باشد. `Startup stopped; restore could not be verified` یعنی بازیابی خودکار تأیید نشده است: متوقف شوید و از backup مستقل و روش زیر استفاده کنید؛ ادامه یا retry کورکورانه نکنید.
 - خطای session cleanup، reminder یا live worker هشدار است و با خطای migration فرق دارد. برای گزارش، نسخه و تعداد و نتیجه را ثبت کنید؛ رمز، شماره، نام، مبلغ یا دادهٔ واقعی را ارسال نکنید.
 
