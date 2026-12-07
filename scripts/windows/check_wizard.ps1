@@ -2,7 +2,9 @@
 $ErrorActionPreference = 'Stop'
 $tokens = $null
 $parseErrors = $null
-$path = (Resolve-Path (Join-Path $PSScriptRoot 'AdminWizard.ps1')).Path
-[System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors) | Out-Null
-if ($parseErrors.Count -ne 0) { throw 'Administrator wizard has a PowerShell syntax error.' }
+foreach ($name in @('AdminWizard.ps1','ShowAddress.ps1')) {
+    $path = (Resolve-Path (Join-Path $PSScriptRoot $name)).Path
+    [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$parseErrors) | Out-Null
+    if ($parseErrors.Count -ne 0) { throw 'Windows UI script has a PowerShell syntax error.' }
+}
 Write-Host 'Administrator wizard parsed under Windows PowerShell 5.1.'
