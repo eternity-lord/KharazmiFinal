@@ -69,3 +69,5 @@ jobs:
       - name: Exercise private-only Windows firewall rule
         shell: pwsh
         run: ./scripts/windows/smoke_firewall.ps1
+      - name: Parse wizard with Windows PowerShell 5.1
+        run: powershell.exe -NoProfile -File scripts/windows/check_wizard.ps1
