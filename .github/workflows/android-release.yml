@@ -1,0 +1,115 @@
+name: Android signed release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  signed-release:
+    name: Build and verify signed APK
+    if: github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check signing secrets and create temporary keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required signing secret: $name"
+              exit 1
+            fi
+          done
+          umask 077
+          keystore="$RUNNER_TEMP/kharazmi-release-keystore.jks"
+          if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore" 2>/dev/null; then
+            echo '::error::Keystore secret is not valid base64.'
+            exit 1
+          fi
+          if [[ ! -s "$keystore" ]]; then
+            echo '::error::Decoded keystore is empty.'
+            exit 1
+          fi
+          printf 'ANDROID_KEYSTORE_PATH=%s\n' "$keystore" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+          cache-read-only: true
+      - name: Prepare Android SDK
+        working-directory: KharazmiAdmin
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_HOME:-}" ]]; then
+            echo '::error::Android SDK is unavailable.'
+            exit 1
+          fi
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            echo '::error::Android sdkmanager is unavailable.'
+            exit 1
+          fi
+          yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
+          if [[ ! -d "$ANDROID_HOME/platforms/android-34" ]]; then
+            "$sdkmanager" 'platforms;android-34'
+          fi
+      - name: Build signed release APK
+        working-directory: KharazmiAdmin
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon --console=plain :app:assembleRelease
+      - name: Verify signature and show certificate SHA-256 only
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='KharazmiAdmin/app/build/outputs/apk/release/app-release.apk'
+          apksigner="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)"
+          if [[ -z "$apksigner" || ! -f "$apk" ]]; then
+            echo '::error::Signed APK or apksigner is missing.'
+            exit 1
+          fi
+          info="$RUNNER_TEMP/kharazmi-release-verification.txt"
+          if ! "$apksigner" verify --print-certs "$apk" > "$info" 2>/dev/null; then
+            echo '::error::APK signature verification failed.'
+            exit 1
+          fi
+          mapfile -t digests < <(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest: / {print $2}' "$info")
+          if [[ ${#digests[@]} -ne 1 || ! "${digests[0]}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo '::error::Expected exactly one SHA-256 signing certificate digest.'
+            exit 1
+          fi
+          printf 'Certificate SHA-256: %s\n' "${digests[0]}"
+      - name: Remove temporary signing files
+        if: always()
+        shell: bash
+        run: rm -f -- "$RUNNER_TEMP/kharazmi-release-keystore.jks" "$RUNNER_TEMP/kharazmi-release-verification.txt"
+      - name: Upload verified APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          path: KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
