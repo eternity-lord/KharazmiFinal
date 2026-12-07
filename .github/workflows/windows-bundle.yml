@@ -53,3 +53,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run isolated production smoke test
         run: python scripts/windows/smoke_bundle.py dist/KharazmiServer/KharazmiServer.exe
+      - name: Compile local service wrapper using Windows .NET Framework
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) { throw 'Windows .NET Framework C# compiler is missing' }
+          Write-Host "Service wrapper compiler: $((Get-Item $csc).VersionInfo.FileVersion)"
+          & $csc /nologo /target:exe /out:dist/KharazmiService.exe /reference:System.ServiceProcess.dll scripts/windows/KharazmiService.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise Windows service startup and controlled shutdown
+        run: python scripts/windows/smoke_service.py dist/KharazmiService.exe
