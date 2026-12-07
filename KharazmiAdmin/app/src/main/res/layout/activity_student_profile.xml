@@ -297,6 +297,13 @@
                         android:lineSpacingExtra="@dimen/spacing_xs"/>
                 </com.google.android.material.card.MaterialCardView>
 
+                <LinearLayout
+                    android:id="@+id/classFinanceButtons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
                 <!-- ========== اقساط (RecyclerView + دکمه افزودن قسط) ========== -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardInstallments"

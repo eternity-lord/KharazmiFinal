@@ -445,7 +445,7 @@ def _theme_chip_attrs(config, definitions):
     """[(نام تم, attribute, مقدار, فایل:خط)] — attributeهای محدودکننده در سطح تم (به همهٔ TextViewها از
     جمله Chip می‌رسند چون theme آخرین fallback حلِ attribute است)."""
     hazards = []
-    for style_name, definition in definitions.get(config, {}).items():
+    for style_name, _definition in definitions.get(config, {}).items():
         if not style_name.startswith("Theme."):
             continue
         for chain_name, chained in _style_chain(style_name, config, definitions):
@@ -815,7 +815,7 @@ class TestArchivedClassesRedesignGuard(unittest.TestCase):
 
     def test_9a_both_screens_registered_and_not_exported(self):
         for name in ("ArchivedClassesActivity", "ArchivedClassDetailActivity"):
-            m = re.search(r'<activity\s+android:name="\.%s"[^>]*?/>' % name, self.manifest, re.S)
+            m = re.search(rf'<activity\s+android:name="\.{name}"[^>]*?/>', self.manifest, re.S)
             self.assertIsNotNone(m, f"{name} در AndroidManifest ثبت نشده ⇒ ActivityNotFoundException")
             self.assertIn('android:exported="false"', m.group(0))
 
@@ -837,7 +837,7 @@ class TestArchivedClassesRedesignGuard(unittest.TestCase):
         body = _kotlin_function_body(self.main, "interface DeletedClassesApi")
         self.assertTrue(body, "DeletedClassesApi پیدا نشد")
         for q in ("query", "title", "teacher", "code", "deleted_from", "deleted_to"):
-            self.assertRegex(body, r'@Query\("%s"\) \w+: String\? = null' % q)
+            self.assertRegex(body, rf'@Query\("{q}"\) \w+: String\? = null')
 
     def test_9e_detail_models_are_defaulted_so_old_server_and_legacy_rows_do_not_crash(self):
         for decl in ("data class ArchivedClassDetail(", "data class ArchivedStudentRow(", "data class ArchivedAttendanceTotals(",

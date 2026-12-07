@@ -61,7 +61,8 @@ def iter_source_files():
 
 def string_literals(path):
     """همهٔ رشته‌های ثابتِ کد (بدون کامنت‌ها) با شمارهٔ خط."""
-    tree = ast.parse(open(path, encoding="utf-8").read(), filename=path)
+    with open(path, encoding="utf-8") as source_file:
+        tree = ast.parse(source_file.read(), filename=path)
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             yield node.lineno, node.value
@@ -83,7 +84,8 @@ class TestNoMachineSpecificPaths(unittest.TestCase):
 
     def test_storage_module_uses_legacy_path_only_for_reads(self):
         """مسیر قدیمی در storage.py فقط در فهرست سازگاری عقب‌رو مجاز است، نه برای نوشتن."""
-        source = open(os.path.join(SERVER_DIR, "storage.py"), encoding="utf-8").read()
+        with open(os.path.join(SERVER_DIR, "storage.py"), encoding="utf-8") as source_file:
+            source = source_file.read()
         self.assertIn("/home/user/uploads", source)
         # فقط در تابع legacy_upload_roots به‌عنوان ریشهٔ قدیمی
         body = source.split("def legacy_upload_roots")[1].split("def resolve_existing")[0]
@@ -98,12 +100,13 @@ class TestNoMachineSpecificPaths(unittest.TestCase):
         for path in iter_source_files():
             if os.path.basename(path) == guard_file:
                 continue  # خودِ همین گارد، الگوها را به‌عنوان رشته در خود دارد
-            for lineno, line in enumerate(open(path, encoding="utf-8"), start=1):
-                stripped = line.split("#", 1)[0]
-                if "os.path.join(\"uploads" in stripped or "os.path.join('uploads" in stripped:
-                    offenders.append(f"{os.path.basename(path)}:{lineno}")
-                if "makedirs(\"uploads" in stripped or "makedirs('uploads" in stripped:
-                    offenders.append(f"{os.path.basename(path)}:{lineno}")
+            with open(path, encoding="utf-8") as source_file:
+                for lineno, line in enumerate(source_file, start=1):
+                    stripped = line.split("#", 1)[0]
+                    if "os.path.join(\"uploads" in stripped or "os.path.join('uploads" in stripped:
+                        offenders.append(f"{os.path.basename(path)}:{lineno}")
+                    if "makedirs(\"uploads" in stripped or "makedirs('uploads" in stripped:
+                        offenders.append(f"{os.path.basename(path)}:{lineno}")
         self.assertEqual(offenders, [], f"مسیر نسبی به cwd برگشته است: {offenders}")
 
 
@@ -137,7 +140,8 @@ class TestUploadRootResolution(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             os.environ[storage.UPLOAD_ROOT_ENV] = tmp
             target = os.path.join(storage.storage_dir("profiles"), "a.png")
-            open(target, "wb").write(b"x")
+            with open(target, "wb") as output_file:
+                output_file.write(b"x")
             self.assertEqual(storage.resolve_existing("profiles", "a.png"), target)
             self.assertIsNone(storage.resolve_existing("profiles", "missing.png"))
 
@@ -147,7 +151,8 @@ class TestUploadRootResolution(unittest.TestCase):
             os.environ[storage.UPLOAD_ROOT_ENV] = tmp
             legacy_file = os.path.join(legacy, "profiles", "old.png")
             os.makedirs(os.path.dirname(legacy_file), exist_ok=True)
-            open(legacy_file, "wb").write(b"old")
+            with open(legacy_file, "wb") as output_file:
+                output_file.write(b"old")
             original = storage.legacy_upload_roots
             storage.legacy_upload_roots = lambda: [legacy]
             try:

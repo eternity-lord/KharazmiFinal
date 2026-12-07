@@ -5,7 +5,7 @@ import datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import and_, delete, insert, select, update
+from sqlalchemy import select
 
 from .clock import FIXED_NOW
 from .kotlin_contract import audit_payload, discover_models
@@ -52,40 +52,9 @@ def _assert_unchanged_except(before, after, *changed_tables):
 
 
 def _restore_tables(db, before, model_names=RESTORE_MODELS):
-    import models
+    from .conftest import restore_tables
 
-    db.rollback()
-    db.expire_all()
-    for model_name in model_names:
-        table = getattr(models, model_name).__table__
-        columns = list(table.columns)
-        column_names = [column.name for column in columns]
-        primary_keys = list(table.primary_key.columns)
-        key_indexes = [column_names.index(column.name) for column in primary_keys]
-        baseline_rows = before[table.name]
-        baseline = {tuple(row[index] for index in key_indexes): row for row in baseline_rows}
-        current_rows = [tuple(row) for row in db.execute(select(table)).all()]
-        current = {tuple(row[index] for index in key_indexes): row for row in current_rows}
-
-        for key in current.keys() - baseline.keys():
-            predicate = and_(*(column == value for column, value in zip(primary_keys, key, strict=True)))
-            db.execute(delete(table).where(predicate))
-
-        for key, row in baseline.items():
-            predicate = and_(*(column == value for column, value in zip(primary_keys, key, strict=True)))
-            values = dict(zip(column_names, row, strict=True))
-            if key in current:
-                primary_names = {column.name for column in primary_keys}
-                db.execute(
-                    update(table).where(predicate).values(
-                        **{name: value for name, value in values.items() if name not in primary_names}
-                    )
-                )
-            else:
-                db.execute(insert(table).values(**values))
-        db.flush()
-    db.commit()
-    db.expire_all()
+    restore_tables(db, before, model_names)
     assert _database_snapshot(db) == before
 
 

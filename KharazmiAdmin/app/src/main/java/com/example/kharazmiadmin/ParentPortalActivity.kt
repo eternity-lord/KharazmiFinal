@@ -152,7 +152,7 @@ class ParentPortalActivity : BaseActivity() {
 
         btnLoginPortal.setOnClickListener {
             val otp = etOtp.text.toString().trim()
-            if (otp.length == 5) {
+            if (otp.length == 6) {
                 loginParentWithOtp(otp)
             } else {
                 Toast.makeText(this, getString(R.string.portal_code_length), Toast.LENGTH_SHORT).show()

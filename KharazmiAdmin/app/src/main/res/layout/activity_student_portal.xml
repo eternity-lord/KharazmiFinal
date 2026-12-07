@@ -129,7 +129,7 @@
                                 style="@style/Widget.Kharazmi.Input.Gold"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:hint="کد تایید ۵ رقمی"
+                                android:hint="کد تایید ۶ رقمی"
                                 app:startIconDrawable="@android:drawable/ic_lock_lock">
                                 <com.google.android.material.textfield.TextInputEditText
                                     android:id="@+id/etOtpCode"
@@ -137,7 +137,7 @@
                                     android:layout_height="wrap_content"
                                     android:inputType="number"
                                     android:fontFeatureSettings="tnum"
-                                    android:maxLength="5" />
+                                    android:maxLength="6" />
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.button.MaterialButton

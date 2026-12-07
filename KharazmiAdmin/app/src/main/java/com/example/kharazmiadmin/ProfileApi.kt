@@ -19,6 +19,9 @@ interface ProfileApi {
     @GET("admin/students/{id}/full_profile")
     suspend fun getFullStudentProfile(@Path("id") id: Int): FullStudentProfile
 
+    @GET("students/{id}/enrollments/{enrollmentId}/finance")
+    suspend fun getStudentClassFinance(@Path("id") id: Int, @Path("enrollmentId") enrollmentId: Int): StudentClassFinanceResponse
+
     @GET("students/{id}/grades")
     suspend fun getStudentGrades(@Path("id") id: Int): StudentGradesResponse
 

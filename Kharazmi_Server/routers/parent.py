@@ -512,7 +512,7 @@ def get_parent_portal_page(db: Session = Depends(get_db)):
                 <div id="stepVerify" class="space-y-4 hidden">
                     <p class="text-sm text-center text-gray-500">کد تایید پیامک‌شده را وارد نمایید:</p>
                     <div>
-                        <input type="number" id="otpCode" placeholder="کد ۵ رقمی تایید" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 text-center font-bold tracking-widest" maxLength="5">
+                        <input type="text" inputmode="numeric" id="otpCode" placeholder="کد ۶ رقمی تایید" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-teal-500 text-center font-bold tracking-widest" maxLength="6">
                     </div>
                     <button id="btnLogin" class="w-full bg-teal-800 text-white p-3 rounded-xl font-bold shadow hover:bg-teal-700 transition">تایید و ورود به پورتال</button>
                     <button id="btnBackToRequest" class="w-full text-center text-sm text-teal-800 font-bold hover:underline">ویرایش شماره همراه</button>

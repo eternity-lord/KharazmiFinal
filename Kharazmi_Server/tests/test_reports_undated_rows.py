@@ -295,7 +295,7 @@ class TestFinancialReportUndatedRows(ReportsUndatedWorld):
                 self.assertNotIn(key, [k for k, v in row.items() if v is None], row)
 
     def test_order_stays_descending_by_id(self):
-        ids = [self.add_transaction(None, amount=1000),
+        _ids = [self.add_transaction(None, amount=1000),
                self.add_transaction(VALID_DAY, amount=2000),
                self.add_transaction(None, amount=3000)]
         amounts = [row["amount"] for row in self.financial()]

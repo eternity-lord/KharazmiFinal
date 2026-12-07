@@ -162,8 +162,8 @@ def assert_wallet_invariant(db, student_id=101, expected_teacher=None, expected_
 
 
 def pay(world, amount, wallet="institute", **overrides):
-    values = dict(student_id=world.student.id, amount=amount, target_wallet=wallet,
-                  description="پرداخت تستی", payment_method="نقدی", date=TODAY_JALALI)
+    values = {"student_id": world.student.id, "amount": amount, "target_wallet": wallet,
+                  "description": "پرداخت تستی", "payment_method": "نقدی", "date": TODAY_JALALI}
     values.update(overrides)
     result = finance.submit_payment(FinanceSubmitData(**values), db=world.db, _="admin",
                                     authorization="Bearer wallet-admin-token")
@@ -221,9 +221,9 @@ def assert_no_float_money(db, transaction_id, student_id=101, context=""):
 
 def receipt(db, amount=100, **overrides):
     """رسید مستقیم، فقط برای ساختن حالت‌های پرچمی (deleted/reversed) در سناریو ۱۲."""
-    values = dict(student_id=101, enrollment_id=1, course_id=1, branch_id=1, amount=amount,
-                  payment_method="نقدی", type="deposit", target_wallet="institute",
-                  date=TODAY_JALALI, description="رسید تستی", share_teacher=0, share_institute=amount)
+    values = {"student_id": 101, "enrollment_id": 1, "course_id": 1, "branch_id": 1, "amount": amount,
+                  "payment_method": "نقدی", "type": "deposit", "target_wallet": "institute",
+                  "date": TODAY_JALALI, "description": "رسید تستی", "share_teacher": 0, "share_institute": amount}
     values.update(overrides)
     transaction = models.Transaction(**values)
     db.add(transaction)
@@ -365,13 +365,13 @@ def test_s09b_explicit_split_is_not_reinterpreted(world):
 # سناریو ۱۰ — مبالغ نامعتبر: رد قبل از هر نوشتن
 # ==========================================
 @pytest.mark.parametrize("case", [
-    dict(amount=0, wallet="institute"),                       # صفر
-    dict(amount=-50, wallet="institute"),                     # منفی
-    dict(amount=0, wallet="teacher"),                         # صفر (کیف معلم)
-    dict(amount=0, wallet="both"),                            # صفر در حالت both
-    dict(amount=100, wallet="legacy"),                        # کیف نامعتبر (M12)
-    dict(amount=100, wallet="both", amount_teacher=-10, amount_institute=110),   # سهم منفی
-    dict(amount=100, wallet="both", amount_teacher=None, amount_institute=100),  # تقسیم ناقص
+    {"amount": 0, "wallet": "institute"},                       # صفر
+    {"amount": -50, "wallet": "institute"},                     # منفی
+    {"amount": 0, "wallet": "teacher"},                         # صفر (کیف معلم)
+    {"amount": 0, "wallet": "both"},                            # صفر در حالت both
+    {"amount": 100, "wallet": "legacy"},                        # کیف نامعتبر (M12)
+    {"amount": 100, "wallet": "both", "amount_teacher": -10, "amount_institute": 110},   # سهم منفی
+    {"amount": 100, "wallet": "both", "amount_teacher": None, "amount_institute": 100},  # تقسیم ناقص
 ])
 def test_s10_invalid_amounts_rejected_before_any_write(world, case):
     before_tx = world.db.query(models.Transaction).count()
@@ -664,7 +664,7 @@ def test_s14d_counterfactual_read_modify_write_would_lose_update(tmp_path):
 
     with factory() as db:
         student = db.get(models.Student, 101)
-        read_teacher, read_institute = student.wallet_teacher, student.wallet_institute  # خواندن ۱
+        _read_teacher, read_institute = student.wallet_teacher, student.wallet_institute  # خواندن ۱
 
         with factory() as db2:  # «پرداخت موازی» که بین خواندن و نوشتن کامیت می‌شود
             db2.query(models.Student).filter(models.Student.id == 101).update(
@@ -717,7 +717,7 @@ def test_business_rule_invariant_holds_for_legacy_null_wallets():
     engine = make_engine(poolclass=StaticPool)
     try:
         with sessionmaker(bind=engine, expire_on_commit=False)() as db:
-            world = seed_world(db)
+            _world = seed_world(db)
             student = db.get(models.Student, 101)
             student.wallet_teacher = None
             student.wallet_institute = None

@@ -98,7 +98,7 @@ def _stable_password_hash(dependencies, password: str, identity: str) -> str:
 def _stable_jwt(dependencies, user_id: int, role: str, now: dt.datetime) -> str:
     """Sign a reproducible JWT that remains valid independently of wall time."""
     header = {"alg": dependencies.JWT_ALGORITHM, "typ": "JWT"}
-    issued = int(now.replace(tzinfo=dt.UTC).timestamp())
+    issued = int(now.replace(tzinfo=dt.timezone.utc).timestamp())
     payload = {
         "user_id": user_id,
         "sub_role": role,

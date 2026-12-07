@@ -62,7 +62,8 @@ class TestFinancialSummaryDiagnostics(ClassFlowWorld):
         import models
         other = models.Teacher(id=99, first_name="بی", last_name="کلاس", mobile="09120000099",
                                national_code="0012345999", is_approved=True, is_deleted=False, is_suspended=False, branch_id=1)
-        self.db.add(other); self.db.commit()
+        self.db.add(other)
+        self.db.commit()
         r = self.client.get("/reports/financial_summary?user_type=teacher&teacher_id=99&year=1405&month=7",
                             headers=hdr("tok-admin"))
         self.assertEqual(r.status_code, 200, r.text)

@@ -76,3 +76,21 @@ def check_scheduling_conflicts(db: Session, teacher_id: int, days_of_week: str,
         if other_time and proposed[0] < other_time[1] and other_time[0] < proposed[1]:
             result.append(other)
     return result
+
+
+def class_schedule_is_missing(course):
+    """Only intentionally unspecified fields can be explicitly approved without a check."""
+    missing = {"", "نامشخص"}
+    return (course.class_time or "").strip() in missing or (course.days_of_week or "").strip() in missing
+
+
+def approval_schedule_conflicts(db, course, allow_unscheduled=False):
+    """Keep known conflicts blocking; unknown schedules need explicit confirmation."""
+    time = (course.class_time or "").strip()
+    if time not in ("", "نامشخص") and parse_time_to_minutes(time) is None:
+        raise HTTPException(status_code=400, detail="ساعت کلاس معتبر نیست")
+    if class_schedule_is_missing(course):
+        if not allow_unscheduled:
+            raise HTTPException(status_code=400, detail="برنامه کلاس مشخص نیست؛ تأیید بدون بررسی تداخل نیاز به تأیید صریح دارد")
+        return None
+    return check_scheduling_conflicts(db, course.teacher_id, course.days_of_week or "", time, course.id)

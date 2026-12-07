@@ -435,6 +435,7 @@ def main_cli() -> int:
             return 1
         print("route contract gate: OK - no Android-only route, server CSV matches the live "
               f"OpenAPI surface ({report['server_runtime_count']} routes), no phantom map entry")
+        print(f"::notice title=route contract gate OK::No regressions across {report['server_runtime_count']} routes")
         return 0
     # Keep the historical map mismatch visible even when overlays were written;
     # `--write` does not rewrite the supplied phase-zero inputs.

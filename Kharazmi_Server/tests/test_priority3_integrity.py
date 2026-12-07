@@ -59,7 +59,7 @@ def test_initial_enrollment_credit_uses_component_and_remains_reversible(ledger)
         register_date="1405/06/15", shift="عصر", total_tuition=100,
         paid_amount=100, payment_method="نقدی", receiver="آموزشگاه",
     )
-    result = classes.add_enrollment(request, db=ledger.db, sub_role="admin")
+    _result = classes.add_enrollment(request, db=ledger.db, sub_role="admin")
     enrollment = ledger.db.query(models.Enrollment).filter(models.Enrollment.is_deleted == False).one()
     transaction = ledger.db.query(models.Transaction).one()
     assert (ledger.student.wallet_teacher, ledger.student.wallet_institute, ledger.student.wallet_balance) == (0, 100, 100)
@@ -125,9 +125,10 @@ def test_optional_identity_update_can_omit_national_code(model):
 # FIX: Bug 22 - price zero remains allowed; a negative teacher session price is not.
 @pytest.mark.parametrize("price", [-1, -100, 0, 100])
 def test_teacher_price_bounds(price):
-    values = dict(title="P3", code="", teacher_id=1, education_type="دبیرستان", grade_level="دهم", gender_type="مختلط", teacher_session_price=price)
+    values = {"title": "P3", "code": "", "teacher_id": 1, "education_type": "دبیرستان", "grade_level": "دهم", "gender_type": "مختلط", "teacher_session_price": price}
     if price < 0:
-        with pytest.raises(ValidationError): schemas.CourseCreate(**values)
+        with pytest.raises(ValidationError):
+            schemas.CourseCreate(**values)
     else:
         assert schemas.CourseCreate(**values).teacher_session_price == price
 
@@ -139,11 +140,12 @@ def test_teacher_price_bounds(price):
     (float("nan"), 20, False), (float("inf"), 20, False), (10, float("inf"), False),
 ])
 def test_grade_request_bounds(score, maximum, valid):
-    values = dict(student_id=101, course_id=1, exam_title="P3 grade", score=score, max_score=maximum, date="1405/06/15")
+    values = {"student_id": 101, "course_id": 1, "exam_title": "P3 grade", "score": score, "max_score": maximum, "date": "1405/06/15"}
     if valid:
         assert schemas.GradeCreate(**values).score == score
     else:
-        with pytest.raises(ValidationError): schemas.GradeCreate(**values)
+        with pytest.raises(ValidationError):
+            schemas.GradeCreate(**values)
 
 
 # FIX: Bug 22 - all single-wallet payment routes reject invalid credits without any side effects.
@@ -167,9 +169,10 @@ def test_positive_combined_payment_allows_explicit_zero_share(ledger):
 # FIX: Bug 22 - validate payment initiation before the currently-disabled gateway handler.
 @pytest.mark.parametrize("amount", [0, -1, -100, 1])
 def test_online_payment_amount_bounds(amount):
-    values = dict(student_id=101, amount=amount, target_wallet="institute")
+    values = {"student_id": 101, "amount": amount, "target_wallet": "institute"}
     if amount <= 0:
-        with pytest.raises(ValidationError): finance.PaymentInitiateRequest(**values)
+        with pytest.raises(ValidationError):
+            finance.PaymentInitiateRequest(**values)
     else:
         assert finance.PaymentInitiateRequest(**values).amount == 1
 
@@ -221,13 +224,13 @@ def test_http_identity_update_rejects_bad_checksum(api, ledger, path, model_name
 
 # FIX: Bug 22 - actual class/grade/payment HTTP responses demonstrate validation, not just model construction.
 def test_http_price_grade_and_online_payment_validation(api, ledger):
-    course = dict(title="P3", code="", teacher_id=1, education_type="دبیرستان", grade_level="دهم", gender_type="مختلط", teacher_session_price=-1)
+    course = {"title": "P3", "code": "", "teacher_id": 1, "education_type": "دبیرستان", "grade_level": "دهم", "gender_type": "مختلط", "teacher_session_price": -1}
     response = api.post("/classes/create", json=course)
     assert response.status_code == 422, response.text
-    grade = dict(student_id=101, course_id=1, exam_title="P3", score=21, max_score=20, date="1405/06/15")
+    grade = {"student_id": 101, "course_id": 1, "exam_title": "P3", "score": 21, "max_score": 20, "date": "1405/06/15"}
     response = api.post("/grades/submit", json=grade)
     assert response.status_code == 422, response.text
-    response = api.post("/finance/payment/initiate", json=dict(student_id=101, amount=0, target_wallet="teacher"))
+    response = api.post("/finance/payment/initiate", json={"student_id": 101, "amount": 0, "target_wallet": "teacher"})
     assert response.status_code == 422, response.text
     assert ledger.db.query(models.Course).count() == 1
     assert ledger.db.query(models.Grade).count() == 0
@@ -236,7 +239,7 @@ def test_http_price_grade_and_online_payment_validation(api, ledger):
 
 # FIX: Bug 22 - valid grade boundaries remain usable through the real endpoint.
 def test_http_grade_equal_to_maximum_is_saved(api, ledger):
-    response = api.post("/grades/submit", json=dict(student_id=101, course_id=1, exam_title="P3", score=20, max_score=20, date="1405/06/15"))
+    response = api.post("/grades/submit", json={"student_id": 101, "course_id": 1, "exam_title": "P3", "score": 20, "max_score": 20, "date": "1405/06/15"})
     assert response.status_code == 200, response.text
     grade = ledger.db.query(models.Grade).one()
     assert grade.score == grade.max_score == 20
@@ -276,7 +279,7 @@ def test_initial_payment_validation_preserves_unpaid_registration(model):
 @pytest.mark.parametrize("wallet", ["teacher", "institute"])
 @pytest.mark.parametrize("amount", [0, -1])
 def test_http_payment_amount_rejection_has_no_side_effects(api, ledger, wallet, amount):
-    response = api.post("/finance/pay", json=dict(student_id=101, amount=amount, target_wallet=wallet, description="P3", payment_method="نقدی", date="1405/06/15"))
+    response = api.post("/finance/pay", json={"student_id": 101, "amount": amount, "target_wallet": wallet, "description": "P3", "payment_method": "نقدی", "date": "1405/06/15"})
     assert response.status_code == 400, response.text
     assert ledger.db.query(models.Transaction).count() == 0
     assert ledger.db.query(models.SequenceCounter).count() == 0

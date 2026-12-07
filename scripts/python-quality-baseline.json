@@ -18,33 +18,18 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 87,
-    "distinct_codes": 11,
+    "total": 18,
+    "distinct_codes": 2,
     "by_code": {
-      "C408": 27,
       "W293": 12,
-      "F841": 8,
-      "RUF015": 8,
-      "UP031": 8,
-      "E702": 7,
-      "SIM102": 6,
-      "SIM115": 5,
-      "E701": 3,
-      "SIM108": 2,
-      "B007": 1
+      "SIM102": 6
     },
-    "files_with_issues": 27,
+    "files_with_issues": 4,
     "top_files": {
-      "Kharazmi_Server/tests/test_priority3_integrity.py": 12,
-      "Kharazmi_Server/tests/test_wallet_finance_audit.py": 11,
       "Kharazmi_Server/routers/reports.py": 9,
-      "Kharazmi_Server/tests/test_roles_installment_notifications_audit.py": 7,
       "Kharazmi_Server/routers/audit.py": 5,
-      "Kharazmi_Server/tests/test_group6_financial_regression.py": 5,
-      "Kharazmi_Server/tests/test_storage_paths.py": 5,
       "Kharazmi_Server/routers/parent.py": 3,
-      "Kharazmi_Server/tests/test_android_resources_static.py": 3,
-      "Kharazmi_Server/tests/test_branch_resolution.py": 3
+      "Kharazmi_Server/routers/dunning.py": 1
     }
   },
   "mypy": {
@@ -101,8 +86,8 @@
     ]
   },
   "totals": {
-    "combined": 806,
-    "distinct_codes": 25
+    "combined": 737,
+    "distinct_codes": 16
   },
-  "source": "written from a local run"
+  "source": "A1 RUF015 cleanup"
 }

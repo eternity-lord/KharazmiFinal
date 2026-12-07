@@ -81,11 +81,11 @@ def ledger():
 
 # FIX: Priority 2 - create receipts with explicit accounting associations and independently controlled flags.
 def receipt(ledger, amount=100, **overrides):
-    values = dict(
-        student_id=ledger.student.id, enrollment_id=ledger.enrollment.id, course_id=ledger.course.id,
-        branch_id=1, amount=amount, payment_method="نقدی", type="deposit", target_wallet="institute",
-        date=datetime.date.today().strftime("%Y/%m/%d"), description="P2 receipt", share_teacher=40, share_institute=60,
-    )
+    values = {
+        "student_id": ledger.student.id, "enrollment_id": ledger.enrollment.id, "course_id": ledger.course.id,
+        "branch_id": 1, "amount": amount, "payment_method": "نقدی", "type": "deposit", "target_wallet": "institute",
+        "date": datetime.date.today().strftime("%Y/%m/%d"), "description": "P2 receipt", "share_teacher": 40, "share_institute": 60,
+    }
     values.update(overrides)
     transaction = models.Transaction(**values)
     ledger.db.add(transaction)
@@ -95,7 +95,7 @@ def receipt(ledger, amount=100, **overrides):
 
 # FIX: Bugs 9/10 - drive the real payment handler with the unchanged request schema.
 def pay(ledger, amount=100, wallet="both", **overrides):
-    values = dict(student_id=ledger.student.id, amount=amount, target_wallet=wallet, description="P2 payment", payment_method="نقدی", date="1405/06/16")
+    values = {"student_id": ledger.student.id, "amount": amount, "target_wallet": wallet, "description": "P2 payment", "payment_method": "نقدی", "date": "1405/06/16"}
     values.update(overrides)
     return finance.submit_payment(FinanceSubmitData(**values), db=ledger.db, _="admin")
 
@@ -316,7 +316,8 @@ def test_delete_enrollment_preserves_links_installments_and_other_enrollment(led
     ledger.db.commit()
     perform_delete_enrollment(ledger.enrollment, ledger.db)
     ledger.db.commit()
-    ledger.db.refresh(charge); ledger.db.refresh(deposit)  # FIX (audit-v2/test-triage): bulk بدون sync.
+    ledger.db.refresh(charge)
+    ledger.db.refresh(deposit)  # FIX (audit-v2/test-triage): bulk بدون sync.
     assert ledger.enrollment.is_deleted and not other.is_deleted
     assert ledger.db.get(models.Enrollment, ledger.enrollment.id) is not None
     for transaction in (deposit, charge, inactive):

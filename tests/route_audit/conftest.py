@@ -96,3 +96,42 @@ def db(audit_context):
         yield session
     finally:
         session.close()
+
+
+def restore_tables(db, before, model_names):
+    """Restore selected ORM tables to their exact pre-test row sets."""
+    from sqlalchemy import and_, delete, insert, select, update
+
+    import models
+
+    db.rollback()
+    db.expire_all()
+    for model_name in model_names:
+        table = getattr(models, model_name).__table__
+        columns = list(table.columns)
+        column_names = [column.name for column in columns]
+        primary_keys = list(table.primary_key.columns)
+        key_indexes = [column_names.index(column.name) for column in primary_keys]
+        baseline_rows = before[table.name]
+        baseline = {tuple(row[index] for index in key_indexes): row for row in baseline_rows}
+        current_rows = [tuple(row) for row in db.execute(select(table)).all()]
+        current = {tuple(row[index] for index in key_indexes): row for row in current_rows}
+
+        for key in current.keys() - baseline.keys():
+            predicate = and_(*(column == value for column, value in zip(primary_keys, key, strict=True)))
+            db.execute(delete(table).where(predicate))
+
+        for key, row in baseline.items():
+            predicate = and_(*(column == value for column, value in zip(primary_keys, key, strict=True)))
+            values = dict(zip(column_names, row, strict=True))
+            if key in current:
+                non_primary_values = {
+                    name: value for name, value in values.items()
+                    if name not in {column.name for column in primary_keys}
+                }
+                db.execute(update(table).where(predicate).values(**non_primary_values))
+            else:
+                db.execute(insert(table).values(**values))
+        db.flush()
+    db.commit()
+    db.expire_all()

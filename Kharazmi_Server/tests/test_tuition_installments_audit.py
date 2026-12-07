@@ -193,9 +193,9 @@ def add_enrollment(world, course_id=2, total_tuition=1000, paid_amount=0,
 
 
 def pay(world, amount, enrollment_id=1, wallet="institute", method="نقدی"):
-    values = dict(student_id=world.student.id, amount=amount, target_wallet=wallet,
-                  description="پرداخت تستی", payment_method=method, date=TODAY_JALALI,
-                  enrollment_id=enrollment_id)
+    values = {"student_id": world.student.id, "amount": amount, "target_wallet": wallet,
+                  "description": "پرداخت تستی", "payment_method": method, "date": TODAY_JALALI,
+                  "enrollment_id": enrollment_id}
     result = finance.submit_payment(FinanceSubmitData(**values), db=world.db, _="admin",
                                    authorization=f"Bearer {TOKEN}")
     assert_wallet_invariant(world.db, context="بعد از پرداخت")
@@ -743,9 +743,9 @@ def test_s24_concurrent_manual_payments_settle_exactly_once(tmp_path):
 # ==========================================
 def _enrollment_payload(installments=None, **overrides):
     """شکل واقعی payload ثبت‌نام (dict) برای آزمودن اعتبارسنجی تودرتوی schema."""
-    payload = dict(student_id=101, course_id=2, register_date=TODAY_JALALI, shift="صبح",
-                   total_tuition=1000, paid_amount=0, payment_method="نقدی", receiver="صندوق",
-                   discount_type="none", discount_value=0, installments=installments)
+    payload = {"student_id": 101, "course_id": 2, "register_date": TODAY_JALALI, "shift": "صبح",
+                   "total_tuition": 1000, "paid_amount": 0, "payment_method": "نقدی", "receiver": "صندوق",
+                   "discount_type": "none", "discount_value": 0, "installments": installments}
     payload.update(overrides)
     return payload
 
@@ -1026,3 +1026,162 @@ def test_fix_t2_update_installment_rejects_bogus_due_date_without_touching_row(w
     finance.update_installment(installment_id, InstallmentUpdateRequest(due_date="1405/07/30"),
                                db=world.db, authorization=f"Bearer {TOKEN}", _="admin")
     assert installment_row(world.db, installment_id).due_date == "1405/07/30"
+
+
+def test_targeted_online_partial_payment_does_not_fully_settle(world, monkeypatch):
+    from services import payments
+
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setattr(payments, "PAYMENT_GATEWAY_ENABLED", True)
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id,
+        amount=1000,
+        paid_amount=0,
+        is_paid=False,
+        due_date="1405/06/16",
+    )
+    world.db.add(installment)
+    world.db.flush()
+    payment = models.Payment(
+        internal_transaction_id="partial-payment-test",
+        gateway_reference="partial-reference",
+        gateway="zarinpal",
+        status="PENDING",
+        amount=100,
+        student_id=world.student.id,
+        enrollment_id=world.enrollment.id,
+        installment_id=installment.id,
+        target_wallet="institute",
+    )
+    world.db.add(payment)
+    world.db.commit()
+
+    payments.payment_callback(None, payment.id, "SUCCESS", "partial-reference", world.db)
+    world.db.expire_all()
+    installment = world.db.get(models.Installment, installment.id)
+    allocation = world.db.query(models.TransactionInstallmentAllocation).filter_by(
+        installment_id=installment.id
+    ).one()
+    assert installment.paid_amount == 100
+    assert installment.is_paid is False
+    assert allocation.amount == 100
+
+
+@pytest.mark.parametrize("payment_amount", [1000, 1500], ids=["exact", "overpayment"])
+def test_targeted_online_full_payment_caps_allocation(world, monkeypatch, payment_amount):
+    from services import payments
+
+    monkeypatch.setenv("ENV", "test")
+    monkeypatch.setattr(payments, "PAYMENT_GATEWAY_ENABLED", True)
+    target = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date="1405/06/16",
+    )
+    other = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date="1405/07/16",
+    )
+    world.db.add_all([target, other])
+    world.db.flush()
+    payment = models.Payment(
+        internal_transaction_id="target-full-payment-test",
+        gateway_reference="target-full-reference",
+        gateway="zarinpal", status="PENDING", amount=payment_amount,
+        student_id=world.student.id, enrollment_id=world.enrollment.id,
+        installment_id=target.id, target_wallet="institute",
+    )
+    world.db.add(payment)
+    world.db.commit()
+
+    payments.payment_callback(None, payment.id, "SUCCESS", "target-full-reference", world.db)
+    world.db.expire_all()
+    target = world.db.get(models.Installment, target.id)
+    other = world.db.get(models.Installment, other.id)
+    student = world.db.get(models.Student, world.student.id)
+    allocations = world.db.query(models.TransactionInstallmentAllocation).all()
+    assert target.paid_amount == 1000
+    assert target.is_paid is True
+    assert len(allocations) == 1
+    assert allocations[0].installment_id == target.id
+    assert allocations[0].amount == 1000
+    assert other.paid_amount == 0
+    assert other.is_paid is False
+    assert student.wallet_institute == payment_amount
+
+
+def test_installment_update_settlement_records_only_remaining_payment(world):
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=300,
+        is_paid=False, due_date=TODAY_JALALI,
+    )
+    world.db.add(installment)
+    world.db.commit()
+    before_paid = world.enrollment.total_paid
+    before_wallet = world.student.wallet_institute
+
+    finance.update_installment(
+        installment.id, InstallmentUpdateRequest(is_paid=True),
+        db=world.db, authorization=f"Bearer {TOKEN}", _="admin",
+    )
+    world.db.expire_all()
+    transaction = world.db.query(models.Transaction).filter_by(enrollment_id=world.enrollment.id).one()
+    allocation = world.db.query(models.TransactionInstallmentAllocation).filter_by(installment_id=installment.id).one()
+    assert transaction.amount == 700
+    assert allocation.amount == 700
+    assert allocation.transaction_id == transaction.id
+    assert world.db.get(models.Enrollment, world.enrollment.id).total_paid == before_paid + 700
+    assert world.db.get(models.Student, world.student.id).wallet_institute == before_wallet + 700
+    assert world.db.query(models.ActivityLog).filter_by(target_id=installment.id, action="pay_installment_manual").count() == 1
+
+
+def test_installment_update_rejects_other_branch(world):
+    world.db.add(models.Branch(id=2, name="Other branch", active=True))
+    world.student.branch_id = 2
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date=TODAY_JALALI,
+    )
+    world.db.add(installment)
+    world.db.commit()
+    with pytest.raises(HTTPException) as error:
+        finance.update_installment(
+            installment.id, InstallmentUpdateRequest(is_paid=True),
+            db=world.db, authorization=f"Bearer {TOKEN}", _="admin",
+        )
+    assert error.value.status_code == 403
+    assert world.db.query(models.Transaction).count() == 0
+    assert not world.db.get(models.Installment, installment.id).is_paid
+
+
+def test_installment_update_repeated_settlement_does_not_double_charge(world):
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=0,
+        is_paid=False, due_date=TODAY_JALALI,
+    )
+    world.db.add(installment)
+    world.db.commit()
+    for _ in range(2):
+        finance.update_installment(
+            installment.id, InstallmentUpdateRequest(is_paid=True),
+            db=world.db, authorization=f"Bearer {TOKEN}", _="admin",
+        )
+    world.db.expire_all()
+    assert world.db.query(models.Transaction).count() == 1
+    assert world.db.query(models.TransactionInstallmentAllocation).count() == 1
+    assert world.db.get(models.Student, world.student.id).wallet_institute == 1000
+
+
+def test_installment_update_reopening_requires_refund(world):
+    installment = models.Installment(
+        enrollment_id=world.enrollment.id, amount=1000, paid_amount=1000,
+        is_paid=True, due_date=TODAY_JALALI,
+    )
+    world.db.add(installment)
+    world.db.commit()
+    with pytest.raises(HTTPException) as error:
+        finance.update_installment(
+            installment.id, InstallmentUpdateRequest(is_paid=False),
+            db=world.db, authorization=f"Bearer {TOKEN}", _="admin",
+        )
+    assert error.value.status_code == 409
+    assert world.db.get(models.Installment, installment.id).is_paid

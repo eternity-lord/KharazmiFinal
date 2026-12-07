@@ -147,7 +147,7 @@ class TestAuditRadar(unittest.TestCase):
         self.db.commit()
         r = self.client.get("/audit/suspicious_patterns", headers={"Authorization": "Bearer tok_admin"})
         self.assertEqual(r.status_code, 200)
-        alerts = [a for a in r.json() if a["type"] == "suspicious_attendance" and f"جلسه #{sl.id}" in a["description"]]
+        _alerts = [a for a in r.json() if a["type"] == "suspicious_attendance" and f"جلسه #{sl.id}" in a["description"]]
         # Should be empty because 23->02 circular diff 3 <=5 not suspicious, and time 02:00 is in 00-05 but that would be flagged as night
         # To test midnight logic specifically without night flag, use time 06:00 vs class 23:00? Let's use session 02:00 but course at 23:00
         # Since 02:00 is night (00-05), it WOULD be flagged as night suspicious anyway, so we need a non-night test for circular

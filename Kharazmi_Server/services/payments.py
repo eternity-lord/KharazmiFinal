@@ -1,11 +1,12 @@
 
 import datetime
 import html
+import json
 import os
 
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy import case, func
+from sqlalchemy import case, func, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,7 +23,7 @@ from models import (
     TransactionInstallmentAllocation,
     User,
 )
-from payment_gateways import get_payment_gateway
+from payment_gateways import get_payment_gateway, simulator_environment_allowed
 from schemas import FinanceSubmitData
 from services.branch_scope import get_user_branch_filter
 from services.jalali_time import _jalali_now_str
@@ -65,6 +66,10 @@ def _replay_idempotent_payment(db: Session, key: str, data: FinanceSubmitData):
     )
     if not rows:
         return None
+    if len(rows) != 1:
+        raise HTTPException(status_code=409, detail="پرداخت قدیمی با این کلید مبهم است؛ بررسی دستی لازم است")
+    if rows[0].payment_method != data.payment_method:
+        raise HTTPException(status_code=422, detail="روش پرداخت با کلید قبلی سازگار نیست")
     if rows[0].student_id != data.student_id or sum((r.amount or 0) for r in rows) != data.amount:
         raise HTTPException(status_code=422, detail="این کلید پرداخت قبلاً با مبلغ/شاگرد دیگری ثبت شده؛ کلید تازه تولید کنید")
     _st = db.query(Student).filter(Student.id == data.student_id).first()
@@ -138,7 +143,7 @@ def payment_callback(
     # TODO(security) (audit-v2/#12 + FIX F-B1): وضعیت بازنویسی کال‌بک:
     #  ۱) DONE: تطابق authority با ردیف PENDING (عدم‌تطابق → ۴۰۰ بدون تغییر وضعیت)؛
     #  ۲) OPEN: وریفای واقعی درگاه (امضا/استعلام) هنوز Mock است — اتصال درگاه واقعی + کلید merchant
-    #     لازم دارد؛ تا آن زمان: فلگ پیش‌فرض خاموش + نگهبان ENV=production (fail-loud).
+    #     لازم دارد؛ تا آن زمان: فلگ پیش‌فرض خاموش + نیاز به ENV صریح development یا test (fail-loud).
     #     نکته‌ی تک‌مصرف برای بازنویسی آینده: پاسخ «قبلاً وریفای‌شده» درگاه را موفقیت حساب کن، چون
     #     بازیابی تسخیر کهنه (کرش بین وریفای و ثبت نهایی) دوباره وریفای می‌زند و درگاهِ مصرف‌شده خطا می‌دهد!
     #  ۳) DONE: هرگز به status کوئری اعتماد نمی‌شود (فقط راهنمای انصراف؛ تنها منبع حقیقت کردیت = پاسخ وریفای)؛
@@ -146,10 +151,9 @@ def payment_callback(
     #     تسخیر کهنه (۱۰ دقیقه)؛ بازپخش روی وضعیت پایانی بدون وریفای مجدد.
     if not PAYMENT_GATEWAY_ENABLED:
         raise HTTPException(status_code=404, detail="درگاه پرداخت آنلاین غیرفعال است")
-    # FIX F-B1: نگهبان پروداکشن — ماژول payment_gateways سراسر Mock است؛ حتی با فلگ روشن،
-    # در پروداکشن fail-loud (500) نه mint ساکت. (factory هم مستقلاً همین گارد را دارد.)
-    if os.getenv("ENV", "development").lower() == "production":
-        raise HTTPException(status_code=500, detail="درگاه پرداخت آنلاین در پروداکشن پیکربندی نشده است")
+    # Mock تنها در محیط صریح development یا test مجاز است؛ بقیهٔ محیط‌ها fail-closed هستند.
+    if not simulator_environment_allowed():
+        raise HTTPException(status_code=500, detail="درگاه پرداخت آنلاین در این محیط پیکربندی نشده است")
     # FIX F-B1: بدون with_for_update (روی SQLite بی‌اثر است؛ گیت‌های واقعی، UPDATEهای مشروط پایین‌اند —
     # همان الگوی H8-P4). این خواندن فقط مسیریابی اولیه است؛ هر تصمیم با UPDATE مشروط بازتأیید می‌شود.
     payment = db.query(models.Payment).filter(models.Payment.id == payment_id).first()
@@ -396,28 +400,29 @@ def payment_callback(
                                 details=f"نیت هدفمند نامعتبر خنثی شد: قسط #{target_inst.id} (ثبت‌نام #{target_inst.enrollment_id}) متعلق به شاگرد #{payment.student_id} / ثبت‌نام {payment.enrollment_id} نیست — fallback اعمال شد.",
                             ))
                     if _target_ok:
-                        # FIX (audit-v2/issue7): تسویه‌ی هدفمند اتمیک + ledger — همان الگوی submit (قبلاً RMW
-                        # غیراتمیک که پوشش موازی را گم می‌کرد). مبلغ ledger = سهم واقعی همین پرداخت (کامل −
-                        # پوشش قبلی)؛ اگر قسط هم‌زمان تسویه شده بود، ledger نوشته نمی‌شود (پس استردادش قسط
-                        # دیگری را باز نمی‌کند) و پول همان اعتبار عمومی می‌ماند — عمداً 409 نمی‌دهیم چون
-                        # پرداخت درگاه وریفای شده است. paid_amount هم هرگز به پایین clamp نمی‌شود (حفظ تاریخچه).
+                        # Allocate no more than this payment or the remaining targeted debt.
+                        # Any surplus remains in the wallet, as before; targeted payments
+                        # do not invoke the untargeted FIFO allocation path.
                         for _try in range(10):
                             db.refresh(target_inst)
                             if target_inst.is_paid or target_inst.is_deleted:
                                 break
                             _talready = target_inst.paid_amount or 0
                             _tfull = target_inst.amount or 0
-                            _tset = {Installment.is_paid: True, Installment.paid_at: _jalali_now_str()}
-                            if _tfull > _talready:
-                                _tset[Installment.paid_amount] = _tfull
+                            _cover = min(payment.amount, max(0, _tfull - _talready))
+                            _tnew = _talready + _cover
+                            _tset = {Installment.paid_amount: _tnew}
+                            if _tnew >= _tfull:
+                                _tset[Installment.is_paid] = True
+                                _tset[Installment.paid_at] = _jalali_now_str()
                             _trows = (
                                 db.query(Installment)
                                 .filter(Installment.id == target_inst.id, Installment.is_paid == False, Installment.is_deleted == False, func.coalesce(Installment.paid_amount, 0) == _talready)
                                 .update(_tset, synchronize_session=False)
                             )
                             if _trows == 1:
-                                if _tfull > _talready:
-                                    db.add(TransactionInstallmentAllocation(transaction_id=new_trans.id, installment_id=target_inst.id, amount=_tfull - _talready))
+                                if _cover > 0:
+                                    db.add(TransactionInstallmentAllocation(transaction_id=new_trans.id, installment_id=target_inst.id, amount=_cover))
                                 break
                 if _use_fallback:
                     # FIX: Bug 13 - exclude archived Enrollment rows from this active view.
@@ -599,17 +604,58 @@ def payment_callback(
         """)
 
 
+def _operation_details(data: FinanceSubmitData) -> str:
+    return json.dumps({"student_id": data.student_id, "amount": data.amount,
+                       "payment_method": data.payment_method, "target_wallet": data.target_wallet,
+                       "amount_teacher": data.amount_teacher, "amount_institute": data.amount_institute,
+                       "enrollment_id": data.enrollment_id}, sort_keys=True, ensure_ascii=False)
+
+
+def _operation_replay(operation, data):
+    if operation.request_details != _operation_details(data):
+        raise HTTPException(status_code=422, detail="جزئیات پرداخت با کلید قبلی سازگار نیست")
+    if not operation.result:
+        raise HTTPException(status_code=409, detail="نتیجه عملیات پرداخت در دسترس نیست")
+    result = json.loads(operation.result)
+    result['duplicate'] = True
+    return result
+
+
 def submit_payment(
     data: FinanceSubmitData, db: Session = Depends(get_db), _: str = Depends(check_admin_or_secretary_access),
     branch_id: int | None = None, authorization: str | None = Header(None),
 ):
-    """بدنهٔ دامنه‌ایِ `submit_payment`؛ توضیحِ HTTP در پوستهٔ روتر است."""
+    try:
+        return _submit_payment(data, db, _, branch_id, authorization)
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def _submit_payment(data, db, _, branch_id, authorization):
+    """Commit the operation claim and all financial changes as one transaction."""
     # FIX (audit-v2/idempotency-قدم۱): کلید اختیاری (سازگار با عقب)؛ اگر آمده و قبلاً پردازش شده → replay بدون هیچ نوشتن.
     _idem_key = (data.idempotency_key or "").strip()
+    operation = None
     if _idem_key:
+        existing = db.query(models.PaymentOperation).filter_by(operation_key=_idem_key).first()
+        if existing is not None:
+            return _operation_replay(existing, data)
         _hit = _replay_idempotent_payment(db, _idem_key, data)
         if _hit is not None:
             return _hit
+        operation = models.PaymentOperation(operation_key=_idem_key, request_details=_operation_details(data))
+        db.add(operation)
+        try:
+            db.flush()
+        except IntegrityError as error:
+            db.rollback()
+            if 'UNIQUE constraint failed: payment_operations.operation_key' not in str(error.orig):
+                raise
+            winner = db.query(models.PaymentOperation).filter_by(operation_key=_idem_key).first()
+            if winner is None:
+                raise
+            return _operation_replay(winner, data)
     # FIX B1 (الگوی H8-P4): بدون with_for_update (روی SQLite بی‌اثر است) — این خواندن فقط برای
     # اعتبارسنجی/تعیین شعبه است؛ افزایش کیف‌پول با UPDATE اتمیک SQL بعد از شاخه‌ها انجام می‌شود.
     st = db.query(Student).filter(Student.id == data.student_id).first()
@@ -784,10 +830,13 @@ def submit_payment(
         # عدم‌تطابق دفتر/کیف و تسویه‌ی مجانی قسط. هیچ تراکنشی هم ثبت نمی‌شود (۴۰۰ قبل از هر نوشتن).
         raise HTTPException(status_code=400, detail="کیف‌پول مقصد نامعتبر است؛ فقط teacher، institute یا both")
 
-    # FIX (audit-v2/idempotency-قدم۱): مهر کلید روی همه‌ی رسیدهای همین پرداخت (both = دو ردیف، یک کلید).
+    # The legacy unique index permits only the first split receipt to carry the key;
+    # operation-receipt links preserve the complete result in either schema.
     if _idem_key:
-        for t in transactions_created:
-            t.idempotency_key = _idem_key
+        legacy_unique = db.execute(text("SELECT count(*) FROM sqlite_master WHERE type='index' AND name='uq_transactions_idempotency_key'")).scalar_one()
+        for index, t in enumerate(transactions_created):
+            if not legacy_unique or index == 0:
+                t.idempotency_key = _idem_key
 
     # FIX B1 (الگوی H8-P4): افزایش اتمیک کیف‌پول‌ها در SQL — جمع در دیتابیس، نه خواندن-جمع‌زدن در پایتون.
     # COALESCE رفتار قدیمی None→0 را حفظ می‌کند (ستون‌ها nullable هستند)؛ rowcount باید ۱ باشد (فقط existence).
@@ -914,24 +963,36 @@ def submit_payment(
                 db.rollback()
                 raise HTTPException(status_code=409, detail="تغییر هم‌زمان در اقساط؛ لطفاً دوباره تلاش کنید")
 
-    # FIX (audit-v2/idempotency-قدم۱): مسابقه‌ی دو retry هم‌زمان — هر دو pre-check را رد می‌کنند؛
-    # دومی روی UNIQUE ایندکس می‌افتد → به‌جای 500، نتیجه‌ی برنده replay می‌شود.
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        if _idem_key:
-            _won = _replay_idempotent_payment(db, _idem_key, data)
-            if _won is not None:
-                return _won
-        raise
-    # رفرش تراکنش‌های ایجاد شده
-    for t in transactions_created:
-        db.refresh(t)
+    # One in-app notification per branch admin and payment operation, atomically
+    # with the receipt. This distinct type deliberately does not create SMS logs
+    # or push messages. Receipt IDs make independent identical payments distinct.
+    method_normalized = " ".join(data.payment_method.replace("‌", " ").replace("-", " ").split())
+    if method_normalized in ("کارت به کارت", "حواله"):
+        from dependencies import resolve_actor_user_id
 
+        db.flush()
+        actor_id = resolve_actor_user_id(db, authorization)
+        actor = db.query(User).filter(User.id == actor_id).first() if actor_id is not None else None
+        actor_name = (actor.full_name or actor.username or "نامشخص") if actor else "نامشخص"
+        student_name = display_name(st, "نامشخص")
+        course = db.query(Course).filter(Course.id == linked_enrollment.course_id).first() if linked_enrollment else None
+        course_name = course.title if course and course.title else "بدون کلاس مشخص"
+        receipt_ids = [item.id for item in transactions_created]
+        amount = add_teacher + add_institute
+        body = (f"ثبت‌کننده: {actor_name}؛ دانش‌آموز: {student_name}؛ کلاس: {course_name}؛ "
+                f"مبلغ: {amount:,} تومان؛ روش: {data.payment_method}؛ رسید: {receipt_ids[0]}")
+        effective_role = func.lower(func.coalesce(func.nullif(User.sub_role, ""), func.nullif(User.role, ""), ""))
+        admins = db.query(User).filter(User.branch_id == payment_branch, effective_role == "admin").all()
+        notification_data = json.dumps({"student_id": st.id, "course_id": course.id if course else None,
+                                        "branch_id": payment_branch, "receipt_ids": receipt_ids,
+                                        "amount": amount, "payment_method": data.payment_method}, ensure_ascii=False)
+        for admin in admins:
+            db.add(models.Notification(recipient_user_id=admin.id, recipient_role="admin", type="remittance",
+                                       title="حواله ثبت شد", body=body, data=notification_data, is_read=False))
+
+    db.flush()
     primary_receipt_id = transactions_created[0].id if transactions_created else 0
-
-    return {
+    result = {
         "message": "مبلغ ثبت و حساب بروزرسانی شد." + (" (تقسیم هر دو)" if data.target_wallet == "both" else ""),
         "receipt_id": primary_receipt_id,
         "receipt_ids": [t.id for t in transactions_created],
@@ -939,6 +1000,12 @@ def submit_payment(
         "new_balance_institute": final_w_i,
         "sessions_covered": data.sessions_covered,
     }
+    if operation is not None:
+        for transaction in transactions_created:
+            db.add(models.PaymentOperationReceipt(operation_id=operation.id, transaction_id=transaction.id))
+        operation.result = json.dumps(result, ensure_ascii=False)
+    db.commit()
+    return result
 
 
 def refund_transaction(
