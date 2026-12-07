@@ -66,3 +66,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Exercise Windows service startup and controlled shutdown
         run: python scripts/windows/smoke_service.py dist/KharazmiService.exe
+      - name: Exercise private-only Windows firewall rule
+        shell: pwsh
+        run: ./scripts/windows/smoke_firewall.ps1
