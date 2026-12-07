@@ -5,6 +5,10 @@ the router is processed. This module still makes every route an explicit
 pytest test input, so a missing route cannot disappear silently.
 """
 
+import os
+
+import pytest
+
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
@@ -224,6 +228,7 @@ def test_admin_single_class_approval_rejects_schedule_conflict_without_write(cli
     assert (course.is_admin_approved, course.rejection_reason, course.pending_since) == original
 
 
+@pytest.mark.skipif(os.getenv("ENV", "development").lower() == "production", reason="dev-only route disabled in production")
 def test_admin_remaining_delete_approval_and_logic_guards_roundtrip(client, auth_headers, db):
     import models
     headers = auth_headers["admin"]
