@@ -1,0 +1,105 @@
+"""Exercise a CI-only installer with synthetic files and no real institute DB."""
+import hashlib
+import os
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from contextlib import closing
+from pathlib import Path
+
+SERVICE = 'KharazmiServer'
+
+
+def run(*args, timeout=240):
+    return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def main():
+    if os.name != 'nt':
+        raise RuntimeError('Installer smoke test requires Windows')
+    setup = Path(sys.argv[1]).resolve()
+    if not setup.is_file():
+        raise RuntimeError('Test installer not found')
+    if run('sc.exe', 'query', SERVICE).returncode == 0:
+        raise RuntimeError('Refusing to touch an existing service')
+    check = run('powershell.exe', '-NoProfile', '-Command',
+                "if (Get-NetFirewallRule -Name 'KharazmiServer' -ErrorAction SilentlyContinue) { exit 42 } else { exit 0 }")
+    if check.returncode != 0:
+        raise RuntimeError('Refusing to alter an existing firewall rule')
+    with tempfile.TemporaryDirectory(prefix='kharazmi-installer-ci-', ignore_cleanup_errors=True) as tmp:
+        root = Path(tmp)
+        app, data = root / 'app', root / 'data'
+        database, config = data / 'gaj_db.db', data / '.env'
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        args = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/DIR={app}',
+                f'/TESTDATADIR={data}', f'/TESTPORT={port}']
+        owned = False
+        try:
+            owned = True
+            install = run(str(setup), *args)
+            if install.returncode:
+                raise RuntimeError('Silent fresh installation failed')
+            if not database.is_file() or not config.is_file():
+                raise RuntimeError('Fresh installation did not create synthetic data and configuration')
+            with urllib.request.urlopen(f'http://127.0.0.1:{port}/_installer/health', timeout=5) as response:
+                if response.status != 200 or b'"ok"' not in response.read():
+                    raise RuntimeError('Fresh service health failed')
+            script = "(Get-NetTCPConnection -State Listen -LocalPort " + str(port) + " | Select-Object -ExpandProperty LocalAddress) -join ','"
+            listen = run('powershell.exe', '-NoProfile', '-Command', script)
+            if listen.returncode or listen.stdout.strip() != '127.0.0.1':
+                raise RuntimeError('Fresh service was not limited to loopback')
+            env_hash = hashlib.sha256(config.read_bytes()).digest()
+            with closing(sqlite3.connect(database)) as connection:
+                if not connection.execute('SELECT count(*) FROM schema_version').fetchone()[0]:
+                    raise RuntimeError('Fresh schema missing')
+            update = run(str(setup), *args)
+            if update.returncode:
+                raise RuntimeError('Silent update failed')
+            if hashlib.sha256(config.read_bytes()).digest() != env_hash:
+                raise RuntimeError('Update modified the configuration')
+            if not list((data / 'backups').glob('*.sqlite3')):
+                raise RuntimeError('Update did not create a backup')
+            service_log = (data / 'logs' / 'service.log').read_text(encoding='utf-8-sig')
+            if 'Startup migrations applied=0' not in service_log:
+                raise RuntimeError('Update did not report zero migrations')
+            uninstaller = app / 'unins000.exe'
+            uninstall = run(str(uninstaller), '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', f'/TESTDATADIR={data}')
+            if uninstall.returncode:
+                raise RuntimeError('Silent uninstall failed')
+            if not database.is_file() or not config.is_file():
+                raise RuntimeError('Uninstall deleted synthetic data')
+            if run('sc.exe', 'query', SERVICE).returncode == 0:
+                raise RuntimeError('Uninstall left the service registered')
+            owned = False
+            print('Installer smoke passed: fresh localhost, update backup/config preservation, and data-preserving uninstall')
+        except Exception:
+            state = data / 'logs' / 'setup-state.log'
+            if state.is_file():
+                for line in state.read_text(encoding='utf-8', errors='replace').splitlines()[-20:]:
+                    if line.startswith('Failed phase: ') and all(c.isalnum() or c in ' -:' for c in line):
+                        print(f'::error::{line}')
+            raise
+        finally:
+            if owned:
+                run('sc.exe', 'stop', SERVICE)
+                # Only this isolated runner/test owns the named service.
+                deadline = time.monotonic() + 60
+                while time.monotonic() < deadline:
+                    status = run('sc.exe', 'query', SERVICE)
+                    if status.returncode != 0 or 'STOPPED' in status.stdout:
+                        break
+                    time.sleep(0.5)
+                run('sc.exe', 'delete', SERVICE)
+                firewall = Path(__file__).resolve().parent / 'firewall.ps1'
+                run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(firewall),
+                    '-Action', 'Remove', '-Port', str(port), '-ProgramPath', str(app / 'KharazmiServer' / 'KharazmiServer.exe'))
+
+
+if __name__ == '__main__':
+    main()
