@@ -59,6 +59,11 @@ def _create_admin():
 
 
 def main(argv=None):
+    # Frozen Python may not honor PYTHONUNBUFFERED. Flush startup diagnostics
+    # line-by-line even when stdout is redirected to the service log.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(line_buffering=True, write_through=True)
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('command', choices=('serve', 'first-admin'))
