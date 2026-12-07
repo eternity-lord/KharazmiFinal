@@ -117,6 +117,34 @@ jobs:
   #
   # چرا این سوئیت حالا در CI است: تا ۲۰۲۶-۱۱-۰۹ نه در testpaths بود و نه در CI؛ یعنی
   #   ۱۶۷ تستِ قرمزش (پوسیدگی زمانیِ seed) ماه‌ها دیده نمی‌شد.
+  # Additional compatibility coverage for the Windows user's Python version.
+  # Separate pytest invocations keep the synthetic server and route DBs isolated.
+  python-310:
+    name: Python 3.10 (server + route audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: sqlite:////tmp/kharazmi_py310_ci.db
+      JWT_SECRET_KEY: ci-only-test-secret-not-production
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: Kharazmi_Server/requirements.txt
+      - name: Install dependencies
+        run: pip install -r Kharazmi_Server/requirements.txt pytest
+      - name: Record database checksum
+        run: echo "DB_BEFORE=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Server tests
+        run: python -m pytest Kharazmi_Server/tests -q
+      - name: Route audit tests
+        run: python -m pytest tests/route_audit -q
+      - name: Verify database checksum
+        run: test "$DB_BEFORE" = "$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)"
+
   route-audit:
     name: route audit (tests/route_audit, separate process)
     runs-on: ubuntu-latest
