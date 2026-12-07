@@ -1,0 +1,115 @@
+name: Windows installer release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-tests:
+    name: Production tests (Python 3.10)
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ENV: production
+      DATABASE_URL: sqlite:////tmp/kharazmi_release_ci.db
+      JWT_SECRET_KEY: ci-only-test-secret-not-production
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install test dependencies
+        run: pip install -r Kharazmi_Server/requirements.txt pytest
+      - name: Run production tests with tracked database guard
+        run: |
+          before=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)
+          test "$before" = 'f048f8d118b33c4eaa944490594121d7'
+          python -m pytest Kharazmi_Server/tests -q
+          python -m pytest tests/route_audit -q -rs
+          test "$before" = "$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)"
+
+  installer:
+    name: Build and verify Windows installer
+    needs: production-tests
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install runtime and build-only PyInstaller
+        run: python -m pip install -r Kharazmi_Server/requirements.txt pyinstaller
+      - name: Build server bundle
+        shell: pwsh
+        run: |
+          $packages = @('fastapi','uvicorn','sqlalchemy','psycopg2','pydantic','openpyxl','dotenv','slowapi','passlib','multipart','httpx','requests','reportlab')
+          $collect = @()
+          foreach ($package in $packages) { $collect += @('--collect-all', $package) }
+          python -m PyInstaller --noconfirm --onedir --name KharazmiServer --paths Kharazmi_Server --paths Kharazmi_Server/scripts --paths scripts @collect scripts/windows/bundle_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Get-ChildItem dist/KharazmiServer -Recurse -File | Where-Object { $_.Name -eq 'gaj_db.db' }) {
+            throw 'Refusing to package a tracked database.'
+          }
+      - name: Verify isolated bundled server
+        run: python scripts/windows/smoke_bundle.py dist/KharazmiServer/KharazmiServer.exe
+      - name: Compile local Windows service wrapper
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) { throw 'Windows .NET Framework C# compiler is missing' }
+          Write-Host "Service wrapper compiler: $((Get-Item $csc).VersionInfo.FileVersion)"
+          $sourceFile = (Resolve-Path 'scripts\windows\KharazmiService.cs').Path
+          $serviceExe = Join-Path (Resolve-Path 'dist').Path 'KharazmiService.exe'
+          & $csc /nologo /target:exe "/out:$serviceExe" /reference:System.ServiceProcess.dll $sourceFile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify service and firewall in disposable environment
+        shell: pwsh
+        run: |
+          python scripts/windows/smoke_service.py dist/KharazmiService.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./scripts/windows/smoke_firewall.ps1
+      - name: Parse Windows scripts using PowerShell 5.1
+        run: powershell.exe -NoProfile -File scripts/windows/check_wizard.ps1
+      - name: Verify preinstalled Inno Setup 6.7.1
+        shell: pwsh
+        run: |
+          $installed = choco list --limit-output
+          if ($LASTEXITCODE -ne 0 -or -not ($installed -match '^innosetup\|6\.7\.1$')) {
+            throw 'Expected the preinstalled Inno Setup 6.7.1 package.'
+          }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler is missing.' }
+          Write-Host "Inno Setup package 6.7.1; compiler FileVersion: $((Get-Item $iscc).VersionInfo.FileVersion)"
+      - name: Build and smoke test isolated test installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $source = (Resolve-Path 'scripts\windows\KharazmiServer.iss').Path
+          & $iscc /DCI_TEST $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/windows/smoke_installer.py dist/installer/KharazmiServer-Setup.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build production installer without test overrides
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          $source = (Resolve-Path 'scripts\windows\KharazmiServer.iss').Path
+          & $iscc $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-FileHash dist/installer/KharazmiServer-Setup.exe -Algorithm SHA256
+          if ((Get-FileHash Kharazmi_Server/gaj_db.db -Algorithm MD5).Hash.ToLowerInvariant() -ne 'f048f8d118b33c4eaa944490594121d7') {
+            throw 'Tracked database checksum changed.'
+          }
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KharazmiServer-Setup.exe
+          path: dist/installer/KharazmiServer-Setup.exe
+          if-no-files-found: error
+          retention-days: 14

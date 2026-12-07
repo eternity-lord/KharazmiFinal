@@ -1,0 +1,99 @@
+name: Windows server bundle
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-python-310:
+    name: Production suite (Python 3.10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ENV: production
+      DATABASE_URL: sqlite:////tmp/kharazmi_production_ci.db
+      JWT_SECRET_KEY: ci-only-test-secret-not-production
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install test dependencies
+        run: pip install -r Kharazmi_Server/requirements.txt pytest
+      - name: Guard database and run production tests
+        run: |
+          before=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)
+          python -m pytest Kharazmi_Server/tests -q
+          python -m pytest tests/route_audit -q -rs
+          test "$before" = "$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)"
+
+  windows-bundle:
+    name: Windows Python 3.10 bundle and smoke test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install runtime and build-only PyInstaller
+        run: python -m pip install -r Kharazmi_Server/requirements.txt pyinstaller
+      - name: Build bundle
+        shell: pwsh
+        run: |
+          $packages = @('fastapi','uvicorn','sqlalchemy','psycopg2','pydantic','openpyxl','dotenv','slowapi','passlib','multipart','httpx','requests','reportlab')
+          $collect = @()
+          foreach ($package in $packages) { $collect += @('--collect-all', $package) }
+          python -m PyInstaller --noconfirm --onedir --name KharazmiServer --paths Kharazmi_Server --paths Kharazmi_Server/scripts --paths scripts @collect scripts/windows/bundle_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run isolated production smoke test
+        run: python scripts/windows/smoke_bundle.py dist/KharazmiServer/KharazmiServer.exe
+      - name: Compile local service wrapper using Windows .NET Framework
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) { throw 'Windows .NET Framework C# compiler is missing' }
+          Write-Host "Service wrapper compiler: $((Get-Item $csc).VersionInfo.FileVersion)"
+          # Source: scripts/windows/KharazmiService.cs; csc.exe expects native Windows paths.
+          $sourceFile = (Resolve-Path 'scripts\windows\KharazmiService.cs').Path
+          $serviceExe = Join-Path (Resolve-Path 'dist').Path 'KharazmiService.exe'
+          & $csc /nologo /target:exe "/out:$serviceExe" /reference:System.ServiceProcess.dll $sourceFile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise Windows service startup and controlled shutdown
+        run: python scripts/windows/smoke_service.py dist/KharazmiService.exe
+      - name: Exercise private-only Windows firewall rule
+        shell: pwsh
+        run: ./scripts/windows/smoke_firewall.ps1
+      - name: Parse wizard with Windows PowerShell 5.1
+        run: powershell.exe -NoProfile -File scripts/windows/check_wizard.ps1
+      - name: Verify preinstalled Inno Setup 6.7.1 build tool
+        shell: pwsh
+        run: |
+          $installed = choco list --limit-output
+          if ($LASTEXITCODE -ne 0 -or -not ($installed -match '^innosetup\|6\.7\.1$')) {
+            throw 'Expected the preinstalled Inno Setup 6.7.1 package.'
+          }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler is missing.' }
+          Write-Host "Inno Setup package 6.7.1; compiler FileVersion: $((Get-Item $iscc).VersionInfo.FileVersion)"
+      - name: Build CI-only test installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup compiler is missing' }
+          $source = (Resolve-Path 'scripts\windows\KharazmiServer.iss').Path
+          & $iscc /DCI_TEST $source 2>&1 | Tee-Object -Variable compilerOutput
+          $compilerExit = $LASTEXITCODE
+          if ($compilerExit -ne 0) {
+            foreach ($line in $compilerOutput) {
+              if ("$line" -match '^(Error on line [0-9]+|Error:|Compile aborted)') { Write-Host "::error::$line" }
+            }
+            exit $compilerExit
+          }
+      - name: Smoke test fresh install, update and uninstall
+        run: python scripts/windows/smoke_installer.py dist/installer/KharazmiServer-Setup.exe

@@ -1,0 +1,45 @@
+"""Safety contracts for Windows installer and its configuration helper."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_installer_update_decision_and_preservation_are_explicit():
+    script = (ROOT / 'scripts/windows/KharazmiServer.iss').read_text(encoding='utf-8-sig')
+    assert "FileExists(DataDir + '\\gaj_db.db')" in script
+    assert 'PrivilegesRequired=admin' in script
+    assert 'KharazmiServer-Setup' in script
+    assert 'FirstAdmin' in script
+    assert 'usUninstall' in script
+    assert 'WizardSilent' in script
+    assert 'AdminWizard.ps1' in script
+
+
+def test_setup_helper_refuses_existing_fresh_configuration_and_checks_health():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    assert "[ValidateSet('Prepare','Finalize','Uninstall')]" in script
+    assert 'RNGCryptoServiceProvider' in script
+    assert 'ENV=production' in script
+    assert 'JWT_SECRET_KEY=' in script
+    assert 'Test-Path -LiteralPath $config' in script
+    assert '/_installer/health' in script
+    assert 'Stop-Service' in script and 'Start-Service' in script
+    assert 'gaj_db.db' in script
+
+
+def test_ci_uses_preinstalled_verified_inno_without_downgrade():
+    workflow = (ROOT / '.github/workflows/windows-bundle.yml').read_text(encoding='utf-8')
+    assert 'Verify preinstalled Inno Setup 6.7.1 build tool' in workflow
+    assert "FileVersion" in workflow and "6.7.1" in workflow
+    assert 'choco install innosetup' not in workflow
+
+
+def test_fresh_install_clears_preexisting_explicit_data_directory_acls():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    reset = script.index('& icacls.exe $data /reset')
+    restriction = script.index('& icacls.exe $data /inheritance:r')
+    create_config = script.index('[IO.File]::Open($config, [IO.FileMode]::CreateNew')
+    assert reset < restriction < create_config
+    smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
+    assert '*S-1-1-0:(OI)(CI)F' in smoke
+    assert 'Unexpected data directory permissions' in smoke
