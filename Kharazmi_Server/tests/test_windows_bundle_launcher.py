@@ -34,3 +34,13 @@ def test_binding_is_loopback_until_admin_exists_and_fails_closed_on_bad_db(tmp_p
         conn.execute('CREATE TABLE other (id INTEGER)')
     with pytest.raises(sqlite3.Error):
         launcher.binding_for_database(broken, '0.0.0.0')
+
+
+def test_service_stop_pipe_closes_server_on_stop_or_eof():
+    import io
+
+    launcher = _launcher()
+    for message in ('STOP\n', ''):
+        server = type('FakeServer', (), {'should_exit': False})()
+        launcher.stop_on_service_input(server, io.StringIO(message))
+        assert server.should_exit

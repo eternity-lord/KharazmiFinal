@@ -3,6 +3,7 @@ import argparse
 import os
 import sqlite3
 import sys
+import threading
 from contextlib import closing
 from pathlib import Path
 
@@ -58,6 +59,14 @@ def _create_admin():
     return create_first_admin.main()
 
 
+def stop_on_service_input(server, stream):
+    # Only the service's inherited private stdin pipe controls shutdown.
+    for line in stream:
+        if line.strip() == 'STOP':
+            break
+    server.should_exit = True
+
+
 def main(argv=None):
     # Frozen Python may not honor PYTHONUNBUFFERED. Flush startup diagnostics
     # line-by-line even when stdout is redirected to the service log.
@@ -66,11 +75,14 @@ def main(argv=None):
             stream.reconfigure(line_buffering=True, write_through=True)
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', required=True)
+    parser.add_argument('--service-stdio', action='store_true')
     parser.add_argument('command', choices=('serve', 'first-admin'))
     args = parser.parse_args(argv)
     try:
         database = _configure(args.data_dir)
         if args.command == 'first-admin':
+            if args.service_stdio:
+                raise ValueError('Invalid service mode')
             return _create_admin()
         import uvicorn
 
@@ -84,7 +96,13 @@ def main(argv=None):
         port = int(os.environ.get('PORT', '8000'))
         if not 1 <= port <= 65535:
             raise ValueError('Invalid port')
-        uvicorn.run(server.app, host=host, port=port, access_log=False)
+        runner = uvicorn.Server(uvicorn.Config(server.app, host=host, port=port, access_log=False))
+        if args.service_stdio:
+            threading.Thread(target=stop_on_service_input, args=(runner, sys.stdin), daemon=True).start()
+        try:
+            runner.run()
+        finally:
+            server.models.engine.dispose()
         return 0
     except Exception:
         # Do not disclose environment, connection strings or credentials.
