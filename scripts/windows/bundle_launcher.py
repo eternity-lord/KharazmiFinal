@@ -59,6 +59,38 @@ def _create_admin():
     return create_first_admin.main()
 
 
+
+def _reset_password():
+    import getpass
+
+    import reset_user_password
+
+    def read_pipe(_prompt):
+        value = sys.stdin.readline()
+        if not value:
+            raise EOFError('Incomplete input')
+        return value.rstrip('\r\n')
+
+    mobile = getpass.getpass('Account mobile (hidden): ') if sys.stdin.isatty() else read_pipe('')
+    original_argv = sys.argv
+    original_hidden = reset_user_password._hidden_password
+    had_input = hasattr(reset_user_password, 'input')
+    original_input = getattr(reset_user_password, 'input', None)
+    try:
+        sys.argv = ['reset_user_password', mobile]
+        if not sys.stdin.isatty():
+            reset_user_password._hidden_password = read_pipe
+            reset_user_password.input = read_pipe
+        return reset_user_password.main()
+    finally:
+        sys.argv = original_argv
+        reset_user_password._hidden_password = original_hidden
+        if had_input:
+            reset_user_password.input = original_input
+        elif hasattr(reset_user_password, 'input'):
+            del reset_user_password.input
+
+
 def stop_on_service_input(server, stream):
     # Only the service's inherited private stdin pipe controls shutdown.
     for line in stream:
@@ -76,14 +108,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('--service-stdio', action='store_true')
-    parser.add_argument('command', choices=('serve', 'first-admin'))
+    parser.add_argument('command', choices=('serve', 'first-admin', 'reset-password'))
     args = parser.parse_args(argv)
     try:
         database = _configure(args.data_dir)
-        if args.command == 'first-admin':
+        if args.command in ('first-admin', 'reset-password'):
             if args.service_stdio:
                 raise ValueError('Invalid service mode')
-            return _create_admin()
+            return _create_admin() if args.command == 'first-admin' else _reset_password()
         import uvicorn
 
         import main as server

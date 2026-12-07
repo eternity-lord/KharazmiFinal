@@ -44,3 +44,25 @@ def test_service_stop_pipe_closes_server_on_stop_or_eof():
         server = type('FakeServer', (), {'should_exit': False})()
         launcher.stop_on_service_input(server, io.StringIO(message))
         assert server.should_exit
+
+
+def test_reset_password_uses_private_stdin_and_restores_argv(monkeypatch, capsys):
+    import io
+    import sys
+    from types import SimpleNamespace
+
+    launcher = _launcher()
+    secret = 'synthetic-reset-password'
+    monkeypatch.setattr(sys, 'stdin', io.StringIO('09012345678\nYES\n' + secret + '\n' + secret + '\n'))
+    old_argv = sys.argv
+    def fake_main():
+        assert sys.argv == ['reset_user_password', '09012345678']
+        assert module.input('confirm') == 'YES'
+        assert module._hidden_password('password') == secret
+        assert module._hidden_password('confirm') == secret
+        return 0
+    module = SimpleNamespace(main=fake_main, _hidden_password=lambda _: None)
+    monkeypatch.setitem(sys.modules, 'reset_user_password', module)
+    assert launcher._reset_password() == 0
+    assert sys.argv is old_argv
+    assert secret not in capsys.readouterr().out

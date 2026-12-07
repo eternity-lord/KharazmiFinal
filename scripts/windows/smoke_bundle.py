@@ -155,7 +155,18 @@ def main():
                 if not row or not row[0].startswith('$pbkdf2-sha256$'):
                     raise RuntimeError('First admin was not created with a password hash')
             assert_database_unlocked(database)
-            print('Bundle smoke passed: health, schema, backup, zero migrations and first admin')
+            reset_input = '09012345678\nYES\nsynthetic-new-ci-password\nsynthetic-new-ci-password\n'
+            reset = subprocess.run([str(executable), '--data-dir', str(root), 'reset-password'], env=env,
+                                   input=reset_input, text=True, capture_output=True, timeout=90)
+            if reset.returncode or 'synthetic-new-ci-password' in reset.stdout + reset.stderr:
+                raise RuntimeError('Password reset failed or disclosed its input')
+            with closing(sqlite3.connect(database)) as connection:
+                updated = connection.execute("SELECT password FROM users WHERE username=?", ('09012345678',)).fetchone()
+            from passlib.hash import pbkdf2_sha256
+            if not updated or not pbkdf2_sha256.verify('synthetic-new-ci-password', updated[0]):
+                raise RuntimeError('Password reset did not update the synthetic admin')
+            assert_database_unlocked(database)
+            print('Bundle smoke passed: health, schema, backup, zero migrations, first admin and password reset')
         except Exception:
             print_failure_diagnostics(root)
             raise
