@@ -31,7 +31,13 @@ def _configure(data_dir):
     root = Path(data_dir).resolve()
     if not root.is_dir():
         raise ValueError('Data directory does not exist')
-    load_dotenv(root / '.env', override=False)
+    config = root / '.env'
+    if config.is_file():
+        # Never let inherited machine/service settings silently override the
+        # persisted install configuration, including its binding and JWT.
+        for name in ('ENV', 'DATABASE_URL', 'JWT_SECRET_KEY', 'PORT', 'KHARAZMI_BIND_ADDRESS'):
+            os.environ.pop(name, None)
+        load_dotenv(config, override=True)
     if os.environ.get('ENV', '').lower() != 'production' or not os.environ.get('JWT_SECRET_KEY'):
         raise ValueError('Production environment and JWT secret are required')
     url = make_url(os.environ.get('DATABASE_URL', ''))

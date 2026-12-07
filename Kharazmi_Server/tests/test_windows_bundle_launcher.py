@@ -66,3 +66,19 @@ def test_reset_password_uses_private_stdin_and_restores_argv(monkeypatch, capsys
     assert launcher._reset_password() == 0
     assert sys.argv is old_argv
     assert secret not in capsys.readouterr().out
+
+
+def test_data_directory_configuration_takes_precedence_over_inherited_environment(tmp_path, monkeypatch):
+    launcher = _launcher()
+    db = tmp_path / 'synthetic.sqlite3'
+    (tmp_path / '.env').write_text('ENV=production\nDATABASE_URL=sqlite:///' + db.as_posix() + '\nJWT_SECRET_KEY=synthetic-file-key\n', encoding='utf-8')
+    monkeypatch.setenv('ENV', 'development')
+    monkeypatch.setenv('JWT_SECRET_KEY', 'synthetic-inherited-key')
+    monkeypatch.setenv('DATABASE_URL', 'sqlite:////tmp/not-the-fixture.sqlite3')
+    monkeypatch.setenv('PORT', '1234')
+    monkeypatch.setenv('KHARAZMI_BIND_ADDRESS', '127.0.0.1')
+    assert launcher._configure(tmp_path) == db.resolve()
+    import os
+    assert os.environ['JWT_SECRET_KEY'] == 'synthetic-file-key'
+    assert os.environ['ENV'] == 'production'
+    assert 'PORT' not in os.environ and 'KHARAZMI_BIND_ADDRESS' not in os.environ
