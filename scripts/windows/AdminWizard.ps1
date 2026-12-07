@@ -18,6 +18,32 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 }
 $dataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'KharazmiServer'
 $serverExe = Join-Path $PSScriptRoot 'KharazmiServer\KharazmiServer.exe'
+
+function Wait-ServerHealth {
+    $config = Join-Path $dataDir '.env'
+    $portLines = @(Get-Content -LiteralPath $config | Where-Object { $_ -match '^PORT=([0-9]{1,5})$' })
+    if ($portLines.Count -ne 1) { throw 'Invalid port configuration.' }
+    $port = [int]$portLines[0].Substring(5)
+    if ($port -lt 1 -or $port -gt 65535) { throw 'Invalid port.' }
+    $deadline = [DateTime]::UtcNow.AddSeconds(180)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        try {
+            $service = Get-Service -Name 'KharazmiServer' -ErrorAction Stop
+            if ($service.Status -eq [ServiceProcess.ServiceControllerStatus]::Running) {
+                $response = Invoke-WebRequest -Uri ("http://127.0.0.1:{0}/_installer/health" -f $port) -UseBasicParsing -TimeoutSec 2
+                if ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"ok"') {
+                    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction Stop)
+                    foreach ($listener in $listeners) {
+                        $owner = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+                        if ($owner -and $owner.Path -and [IO.Path]::GetFullPath($owner.Path) -ieq [IO.Path]::GetFullPath($serverExe)) { return }
+                    }
+                }
+            }
+        } catch { }
+        Start-Sleep -Milliseconds 500
+    }
+    throw 'Server health check failed.'
+}
 $form = New-Object Windows.Forms.Form
 $form.Text = if ($Mode -eq 'FirstAdmin') { 'ساخت مدیر نخست' } else { 'بازنشانی رمز حساب' }
 $form.StartPosition = 'CenterScreen'
@@ -134,9 +160,10 @@ $button.Add_Click({
             try {
                 Start-Service -Name 'KharazmiServer' -ErrorAction Stop
                 (Get-Service -Name 'KharazmiServer').WaitForStatus([ServiceProcess.ServiceControllerStatus]::Running, [TimeSpan]::FromSeconds(60))
+                Wait-ServerHealth
             } catch {
                 $success = $false
-                [Windows.Forms.MessageBox]::Show('راه‌اندازی سرویس ناموفق بود. گزارش سرویس و پوشه backups را بررسی کنید.', 'خوارزمی') | Out-Null
+                [Windows.Forms.MessageBox]::Show(('راه‌اندازی سرویس ناموفق بود. در صورت ایجاد پشتیبان، این پوشه را بررسی کنید: ' + (Join-Path $dataDir 'backups')), 'خوارزمی') | Out-Null
             }
         }
         $button.Enabled = $true
