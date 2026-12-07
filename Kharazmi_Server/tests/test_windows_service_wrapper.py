@@ -18,3 +18,10 @@ def test_windows_ci_builds_wrapper_and_exercises_service():
     workflow = (ROOT / '.github/workflows/windows-bundle.yml').read_text(encoding='utf-8')
     assert 'scripts/windows/KharazmiService.cs' in workflow
     assert 'scripts/windows/smoke_service.py' in workflow
+
+
+def test_windows_compiler_uses_resolved_native_source_and_output_paths():
+    workflow = (ROOT / '.github/workflows/windows-bundle.yml').read_text(encoding='utf-8')
+    assert "Resolve-Path 'scripts\\windows\\KharazmiService.cs'" in workflow
+    assert "Join-Path (Resolve-Path 'dist').Path 'KharazmiService.exe'" in workflow
+    assert '& $csc /nologo /target:exe "/out:$serviceExe" /reference:System.ServiceProcess.dll $sourceFile' in workflow
