@@ -95,13 +95,16 @@ function Validate-ResumeConfig {
     $script:phase = 'resume-config-validation'
     $lines = @(Get-Content -LiteralPath $config -ErrorAction Stop)
     $expected = 'DATABASE_URL=sqlite:///' + $db.Replace('\','/')
-    if (@($lines | Where-Object { $_ -ceq 'ENV=production' }).Count -ne 1 -or
-        @($lines | Where-Object { $_ -ceq $expected }).Count -ne 1 -or
-        @($lines | Where-Object { $_ -match '^JWT_SECRET_KEY=.+$' }).Count -ne 1 -or
-        @($lines | Where-Object { $_ -match '^DATABASE_URL=' }).Count -ne 1 -or
-        @($lines | Where-Object { $_ -match '^ENV=' }).Count -ne 1) {
-        throw 'Existing configuration is not eligible for safe recovery.'
-    }
+    $script:phase = 'resume-config-env'
+    if (@($lines | Where-Object { $_ -ceq 'ENV=production' }).Count -ne 1) { throw 'Invalid environment.' }
+    $script:phase = 'resume-config-database-path'
+    if (@($lines | Where-Object { $_ -ceq $expected }).Count -ne 1) { throw 'Invalid database path.' }
+    $script:phase = 'resume-config-secret-present'
+    if (@($lines | Where-Object { $_ -match '^JWT_SECRET_KEY=.+$' }).Count -ne 1) { throw 'Invalid secret.' }
+    $script:phase = 'resume-config-database-count'
+    if (@($lines | Where-Object { $_ -match '^DATABASE_URL=' }).Count -ne 1) { throw 'Invalid database configuration.' }
+    $script:phase = 'resume-config-env-count'
+    if (@($lines | Where-Object { $_ -match '^ENV=' }).Count -ne 1) { throw 'Invalid environment configuration.' }
     $script:phase = 'resume-port-validation'
     Read-Port | Out-Null
 }
