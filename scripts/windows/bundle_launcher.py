@@ -106,11 +106,13 @@ def stop_on_service_input(server, stream):
 
 
 def main(argv=None):
-    # Frozen Python may not honor PYTHONUNBUFFERED. Flush startup diagnostics
-    # line-by-line even when stdout is redirected to the service log.
+    # Frozen Python may ignore PYTHONUNBUFFERED and PYTHONUTF8. The service
+    # wrapper decodes its pipes as UTF-8; a legacy code page must not let a
+    # Persian diagnostic raise UnicodeEncodeError inside an API handler.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, 'reconfigure'):
-            stream.reconfigure(line_buffering=True, write_through=True)
+            stream.reconfigure(encoding='utf-8', errors='backslashreplace',
+                               line_buffering=True, write_through=True)
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('--service-stdio', action='store_true')

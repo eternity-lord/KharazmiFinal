@@ -1,4 +1,5 @@
 """CI smoke test for a built server executable using only disposable data."""
+import json
 import os
 import re
 import signal
@@ -8,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 from contextlib import closing
 from pathlib import Path
@@ -97,12 +99,13 @@ def main():
                    KHARAZMI_BIND_ADDRESS='127.0.0.1', PYTHONUNBUFFERED='1', PYTHONUTF8='1')
         current = None
 
-        def run_server(number):
+        def run_server(number, probe=None):
             nonlocal current
             log = root / f'start-{number}.log'
             with log.open('w', encoding='utf-8') as output:
                 flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
-                current = subprocess.Popen([str(executable), '--data-dir', str(root), 'serve'], env=env,
+                launch_env = dict(env, PYTHONIOENCODING='cp1252') if probe else env
+                current = subprocess.Popen([str(executable), '--data-dir', str(root), 'serve'], env=launch_env,
                                            stdout=output, stderr=subprocess.STDOUT, creationflags=flags)
                 try:
                     deadline = time.monotonic() + 180
@@ -120,6 +123,8 @@ def main():
                         time.sleep(0.25)
                     else:
                         raise RuntimeError('Server startup or health check timed out')
+                    if probe:
+                        probe()
                 finally:
                     stop_server(current)
                     current = None
@@ -166,7 +171,36 @@ def main():
             if not updated or not pbkdf2_sha256.verify('synthetic-new-ci-password', updated[0]):
                 raise RuntimeError('Password reset did not update the synthetic admin')
             assert_database_unlocked(database)
-            print('Bundle smoke passed: health, schema, backup, zero migrations, first admin and password reset')
+            # Model a real first-admin session with a nonempty class list: an
+            # empty list misses the Persian diagnostics executed for each class.
+            title = 'کلاس آزمایشی'
+            with closing(sqlite3.connect(database)) as connection:
+                connection.execute('INSERT INTO courses (title, code, is_deleted) VALUES (?, ?, 0)',
+                                   (title, 'synthetic-ci-class'))
+                connection.commit()
+            assert_database_unlocked(database)
+
+            def verify_authenticated_class_list():
+                base = f'http://127.0.0.1:{port}'
+                login = urllib.request.Request(base + '/auth/login', headers={'Content-Type': 'application/json'},
+                    data=json.dumps({'mobile': '09012345678', 'password': 'synthetic-new-ci-password'}).encode('utf-8'))
+                try:
+                    with urllib.request.urlopen(login, timeout=10) as response:
+                        token = json.load(response)['token']
+                except (urllib.error.HTTPError, OSError, ValueError, KeyError):
+                    raise RuntimeError('Bundled server synthetic login failed') from None
+                classes = urllib.request.Request(base + '/classes/list', headers={'Authorization': f'Bearer {token}'})
+                try:
+                    with urllib.request.urlopen(classes, timeout=10) as response:
+                        listing = json.load(response)
+                except (urllib.error.HTTPError, OSError, ValueError):
+                    raise RuntimeError('Bundled server authenticated class list failed') from None
+                if not any(row.get('title') == title for row in listing):
+                    raise RuntimeError('Bundled server did not return the synthetic Persian class')
+
+            run_server(3, probe=verify_authenticated_class_list)
+            assert_database_unlocked(database)
+            print('Bundle smoke passed: health, schema, backup, zero migrations, first admin, password reset and class list')
         except Exception:
             print_failure_diagnostics(root)
             raise
