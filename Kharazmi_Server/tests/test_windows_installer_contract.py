@@ -93,3 +93,8 @@ def test_recovery_windows_database_path_comparison_is_case_insensitive():
     section = script.split('function Validate-ResumeConfig', 1)[1].split('function Read-Port', 1)[0]
     assert "$_ -ieq $expected" in section
     assert "$_ -ceq 'ENV=production'" in section
+
+
+def test_recovery_fixture_uses_resolved_windows_temp_directory():
+    smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
+    assert "(recovery.resolve() / 'gaj_db.db').as_posix()" in smoke

@@ -100,7 +100,7 @@ def main():
             (recovery / 'logs').mkdir()
             recovery_config = recovery / '.env'
             recovery_config.write_text('ENV=production\nDATABASE_URL=sqlite:///' +
-                (recovery / 'gaj_db.db').as_posix() + '\nJWT_SECRET_KEY=synthetic-recovery-key\nPORT=8000\n', encoding='utf-8')
+                (recovery.resolve() / 'gaj_db.db').as_posix() + '\nJWT_SECRET_KEY=synthetic-recovery-key\nPORT=8000\n', encoding='utf-8')
             before = hashlib.sha256(recovery_config.read_bytes()).digest()
             helper = Path(__file__).resolve().parent / 'setup-helper.ps1'
             result = run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(helper),
