@@ -216,6 +216,7 @@ try {
             $chosenPort = Read-Port
             $firewallHelper = Join-Path $app 'firewall.ps1'
             if (Test-Path -LiteralPath $firewallHelper -PathType Leaf) {
+                $phase = 'private-firewall-remove'
                 & $firewallHelper -Action Remove -Port $chosenPort -ProgramPath $server
             }
         }
@@ -230,12 +231,19 @@ try {
     exit 0
 } catch {
     # Do not print exception details, configuration values, passwords or URLs.
+    $failure = $_.Exception
     try {
         $logDir = Join-Path $data 'logs'
         if (Test-Path -LiteralPath $logDir -PathType Container) {
             $entry = "Failed phase: {0}`n" -f $phase
             if ($phase -eq 'register-service' -and $serviceErrorCode -ne 0) {
                 $entry += ('Service registration Windows error: {0}' -f $serviceErrorCode) + "`n"
+            }
+            if ($phase -in @('private-firewall', 'private-firewall-remove')) {
+                while ($failure -and $failure -isnot [Runtime.InteropServices.COMException]) {
+                    $failure = $failure.InnerException
+                }
+                if ($failure) { $entry += ('Firewall Windows error: 0x{0:X8}' -f $failure.HResult) + "`n" }
             }
             [IO.File]::AppendAllText((Join-Path $logDir 'setup-state.log'), $entry)
         }
