@@ -37,6 +37,7 @@ Name: "{group}\Uninstall Kharazmi Server"; Filename: "{uninstallexe}"
 var
   DataDir: String;
   IsUpdate: Boolean;
+  ResumeConfig: Boolean;
   PortPage: TInputQueryWizardPage;
   SelectedPort: Integer;
 
@@ -53,6 +54,7 @@ function InitDataDir(): Boolean;
 begin
   DataDir := SetupDataDir();
   IsUpdate := FileExists(DataDir + '\gaj_db.db');
+  ResumeConfig := False;
   Result := True;
 end;
 
@@ -98,6 +100,7 @@ begin
     '" -Action ' + ActionName + ' -DataDir "' + DataDir + '" -AppDir "' +
     ExpandConstant('{app}') + '" -Update ' + UpdateValue + ' -Port ' + IntToStr(SelectedPort);
   if DeleteData then Params := Params + ' -DeleteData';
+  if ResumeConfig and (ActionName = 'Prepare') then Params := Params + ' -ResumeConfig';
   Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     Params, '', SW_HIDE, ewWaitUntilTerminated, ExitCode) and (ExitCode = 0);
 end;
@@ -109,6 +112,17 @@ begin
   if (SelectedPort < 1) or (SelectedPort > 65535) then begin
     Result := 'Invalid port.';
     exit;
+  end;
+  if not IsUpdate and FileExists(DataDir + '\.env') then begin
+    if WizardSilent then begin
+      Result := 'Existing configuration requires explicit interactive recovery.';
+      exit;
+    end;
+    ResumeConfig := MsgBox('An existing configuration was found without a database. Reuse it to resume the interrupted installation? No configuration or key will be overwritten.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    if not ResumeConfig then begin
+      Result := 'Installation cancelled; existing configuration was preserved.';
+      exit;
+    end;
   end;
   ExtractTemporaryFile('setup-helper.ps1');
   if not InvokeHelper(ExpandConstant('{tmp}\setup-helper.ps1'), 'Prepare', False) then

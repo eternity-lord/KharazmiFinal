@@ -32,7 +32,7 @@ def main():
         raise RuntimeError('Refusing to alter an existing firewall rule')
     with tempfile.TemporaryDirectory(prefix='kharazmi-installer-ci-', ignore_cleanup_errors=True) as tmp:
         root = Path(tmp)
-        app, data = root / 'app', root / 'data'
+        app, data = root / 'program files fixture', root / 'data dir fixture'
         database, config = data / 'gaj_db.db', data / '.env'
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
@@ -88,8 +88,48 @@ def main():
                 raise RuntimeError('Uninstall deleted synthetic data')
             if run('sc.exe', 'query', SERVICE).returncode == 0:
                 raise RuntimeError('Uninstall left the service registered')
+            # Reproduce a failed fresh installation: config exists but no DB
+            # or service. Explicit recovery must preserve the entire config.
+            recovery = root / 'recovery fixture'
+            recovery.mkdir()
+            if run('icacls.exe', str(recovery), '/reset').returncode:
+                raise RuntimeError('Could not reset synthetic recovery ACL')
+            if run('icacls.exe', str(recovery), '/inheritance:r', '/grant:r',
+                   '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F').returncode:
+                raise RuntimeError('Could not secure synthetic recovery fixture')
+            (recovery / 'logs').mkdir()
+            recovery_config = recovery / '.env'
+            recovery_config.write_text('ENV=production\nDATABASE_URL=sqlite:///' +
+                (recovery.resolve() / 'gaj_db.db').as_posix() + '\nJWT_SECRET_KEY=synthetic-recovery-key\nPORT=8000\n', encoding='utf-8')
+            before = hashlib.sha256(recovery_config.read_bytes()).digest()
+            helper = Path(__file__).resolve().parent / 'setup-helper.ps1'
+            result = run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(helper),
+                         '-Action', 'Prepare', '-DataDir', str(recovery), '-AppDir', str(app),
+                         '-Update', 'false', '-Port', '8000', '-ResumeConfig')
+            if result.returncode or hashlib.sha256(recovery_config.read_bytes()).digest() != before:
+                state = recovery / 'logs' / 'setup-state.log'
+                if state.is_file():
+                    for line in state.read_text(encoding='utf-8', errors='replace').splitlines()[-10:]:
+                        if line.startswith('Failed phase: ') and all(c.isalnum() or c in ' -:' for c in line):
+                            print(f'::error::{line}')
+                # The disposable fixture contains only a synthetic database path;
+                # never print the other config lines or any password/secret.
+                for line in recovery_config.read_text(encoding='utf-8').splitlines():
+                    if line.startswith('DATABASE_URL='):
+                        print('::error::Synthetic fixture database URL: ' + line)
+                fixture_path = str(recovery).replace("'", "''")
+                diag = ("$d=[IO.Path]::GetFullPath('" + fixture_path + "').TrimEnd([char]92); "
+                        "$p=Join-Path $d 'gaj_db.db'; "
+                        "'DATABASE_URL=sqlite:///' + $p.Replace([char]92,[char]47)")
+                observed = run('powershell.exe', '-NoProfile', '-Command', diag)
+                for line in observed.stdout.splitlines():
+                    if line.startswith('DATABASE_URL='):
+                        print('::error::Synthetic expected database URL: ' + line)
+                raise RuntimeError('Interrupted-install recovery failed or changed configuration')
+            if (recovery / 'gaj_db.db').exists():
+                raise RuntimeError('Recovery unexpectedly created a database')
             owned = False
-            print('Installer smoke passed: fresh localhost, update backup/config preservation, and data-preserving uninstall')
+            print('Installer smoke passed: fresh localhost, update, preserved uninstall and safe interrupted-install recovery')
         except Exception:
             state = data / 'logs' / 'setup-state.log'
             if state.is_file():
