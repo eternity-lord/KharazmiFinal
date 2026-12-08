@@ -20,6 +20,7 @@ $dataDir = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'Kh
 $serverExe = Join-Path $PSScriptRoot 'KharazmiServer\KharazmiServer.exe'
 
 function Wait-ServerHealth {
+    . (Join-Path $PSScriptRoot 'tcp-owners.ps1')
     $config = Join-Path $dataDir '.env'
     $portLines = @(Get-Content -LiteralPath $config | Where-Object { $_ -match '^PORT=([0-9]{1,5})$' })
     if ($portLines.Count -ne 1) { throw 'Invalid port configuration.' }
@@ -32,9 +33,8 @@ function Wait-ServerHealth {
             if ($service.Status -eq [ServiceProcess.ServiceControllerStatus]::Running) {
                 $response = Invoke-WebRequest -Uri ("http://127.0.0.1:{0}/_installer/health" -f $port) -UseBasicParsing -TimeoutSec 2
                 if ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"ok"') {
-                    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction Stop)
-                    foreach ($listener in $listeners) {
-                        $owner = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+                    foreach ($ownerPid in [Kharazmi.TcpOwners]::ListeningOwners($port)) {
+                        $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
                         if ($owner -and $owner.Path -and [IO.Path]::GetFullPath($owner.Path) -ieq [IO.Path]::GetFullPath($serverExe)) { return }
                     }
                 }

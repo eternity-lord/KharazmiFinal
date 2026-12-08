@@ -30,6 +30,7 @@ def test_wizard_verifies_server_health_after_start_and_reports_backup_directory(
     script = (ROOT / 'scripts/windows/AdminWizard.ps1').read_text(encoding='utf-8-sig')
     assert 'function Wait-ServerHealth' in script
     assert '/_installer/health' in script
-    assert 'Get-NetTCPConnection' in script
+    assert '[Kharazmi.TcpOwners]::ListeningOwners($port)' in script
+    assert '[IO.Path]::GetFullPath($owner.Path) -ieq [IO.Path]::GetFullPath($serverExe)' in script
     assert 'Wait-ServerHealth' in script.split('Start-Service', 1)[1]
     assert "Join-Path $dataDir 'backups'" in script

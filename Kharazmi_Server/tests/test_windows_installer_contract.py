@@ -98,3 +98,33 @@ def test_recovery_windows_database_path_comparison_is_case_insensitive():
 def test_recovery_fixture_uses_resolved_windows_temp_directory():
     smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
     assert "(recovery.resolve() / 'gaj_db.db').as_posix()" in smoke
+
+
+def test_health_ownership_check_does_not_depend_on_cim_and_fails_closed():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    section = script.split('function Wait-Health', 1)[1].split('\ntry {', 1)[0]
+    assert 'Get-NetTCPConnection' not in section
+    assert '[Kharazmi.TcpOwners]::ListeningOwners' in section
+    assert '[IO.Path]::GetFullPath($owner.Path) -ieq [IO.Path]::GetFullPath($server)' in section
+    assert 'GetExtendedTcpTable' in script
+    assert "throw 'Server startup or health check failed.'" in section
+
+
+def test_update_repairs_private_firewall_after_interrupted_fresh_install():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    section = script.split("$phase = 'health-check'", 1)[1].split('    } else {', 1)[0]
+    assert "$phase = 'private-firewall'" in section
+    assert "-Action Ensure -Port $chosenPort -ProgramPath $server" in section
+    assert "if ($Update -eq 'false')" not in section
+
+
+def test_installer_and_wizard_use_the_same_packaged_native_listener_lookup():
+    script_dir = ROOT / 'scripts/windows'
+    installer = (script_dir / 'KharazmiServer.iss').read_text(encoding='utf-8-sig')
+    wizard = (script_dir / 'AdminWizard.ps1').read_text(encoding='utf-8-sig')
+    owners = (script_dir / 'tcp-owners.ps1').read_text(encoding='utf-8-sig')
+    assert 'Source: "tcp-owners.ps1"; DestDir: "{app}"' in installer
+    assert "Join-Path $PSScriptRoot 'tcp-owners.ps1'" in wizard
+    assert '[Kharazmi.TcpOwners]::ListeningOwners($port)' in wizard
+    assert 'Get-NetTCPConnection' not in wizard
+    assert 'GetExtendedTcpTable' in owners

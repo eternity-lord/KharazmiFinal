@@ -70,9 +70,20 @@ def main():
             with closing(sqlite3.connect(database)) as connection:
                 if not connection.execute('SELECT count(*) FROM schema_version').fetchone()[0]:
                     raise RuntimeError('Fresh schema missing')
+            # A failed fresh install at health-check has a DB and service but no
+            # firewall rule. The same installer retry follows the update path.
+            firewall = app / 'firewall.ps1'
+            if run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(firewall),
+                   '-Action', 'Remove', '-Port', str(port),
+                   '-ProgramPath', str(app / 'KharazmiServer' / 'KharazmiServer.exe')).returncode:
+                raise RuntimeError('Could not prepare interrupted-install firewall fixture')
             update = run(str(setup), *args)
             if update.returncode:
                 raise RuntimeError('Silent update failed')
+            rule = run('powershell.exe', '-NoProfile', '-Command',
+                       "$ErrorActionPreference = 'Stop'; (Get-NetFirewallRule -Name 'KharazmiServer').Profile")
+            if rule.returncode or rule.stdout.strip() != 'Private':
+                raise RuntimeError('Update did not restore the private firewall rule')
             if hashlib.sha256(config.read_bytes()).digest() != env_hash:
                 raise RuntimeError('Update modified the configuration')
             if not list((data / 'backups').glob('*.sqlite3')):
