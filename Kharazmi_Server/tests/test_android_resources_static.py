@@ -972,3 +972,15 @@ class TestReportZeroExplanationGuard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_installment_dialog_fields_match_material_components_theme():
+    root = ET.parse(os.path.join(RES_DIR, 'layout', 'dialog_create_installment.xml')).getroot()
+    id_attr = '{http://schemas.android.com/apk/res/android}id'
+    fields = {node.get(id_attr): node for node in root}
+    prefix = '@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox'
+    course = fields['@+id/tilInstallmentCourse']
+    assert course.get('style') == prefix + '.ExposedDropdownMenu'
+    assert course.find('com.google.android.material.textfield.MaterialAutoCompleteTextView').get(id_attr) == '@+id/actvInstallmentCourse'
+    assert fields['@+id/tilInstallmentAmount'].get('style') == prefix
+    assert fields['@+id/tilInstallmentDue'].get('style') == prefix
