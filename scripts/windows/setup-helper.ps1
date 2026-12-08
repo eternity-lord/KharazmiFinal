@@ -98,7 +98,7 @@ function Validate-ResumeConfig {
     $script:phase = 'resume-config-env'
     if (@($lines | Where-Object { $_ -ceq 'ENV=production' }).Count -ne 1) { throw 'Invalid environment.' }
     $script:phase = 'resume-config-database-path'
-    if (@($lines | Where-Object { $_ -ceq $expected }).Count -ne 1) { throw 'Invalid database path.' }
+    if (@($lines | Where-Object { $_ -ieq $expected }).Count -ne 1) { throw 'Invalid database path.' }
     $script:phase = 'resume-config-secret-present'
     if (@($lines | Where-Object { $_ -match '^JWT_SECRET_KEY=.+$' }).Count -ne 1) { throw 'Invalid secret.' }
     $script:phase = 'resume-config-database-count'

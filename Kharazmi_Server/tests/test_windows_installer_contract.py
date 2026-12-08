@@ -86,3 +86,10 @@ def test_recovery_acl_check_does_not_depend_on_powershell_module_lookup():
     section = script.split('function Check-PrivateAcl', 1)[1].split('function Validate-ResumeConfig', 1)[0]
     assert '$item.GetAccessControl()' in section
     assert 'Get-Acl' not in section
+
+
+def test_recovery_windows_database_path_comparison_is_case_insensitive():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    section = script.split('function Validate-ResumeConfig', 1)[1].split('function Read-Port', 1)[0]
+    assert "$_ -ieq $expected" in section
+    assert "$_ -ceq 'ENV=production'" in section
