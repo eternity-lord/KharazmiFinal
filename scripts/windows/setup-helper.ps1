@@ -116,6 +116,8 @@ function Read-Port {
     return $value
 }
 function Wait-Health([int]$serverPort) {
+    # GetExtendedTcpTable is loaded only in Finalize, after files are installed.
+    . (Join-Path $PSScriptRoot 'tcp-owners.ps1')
     $deadline = [DateTime]::UtcNow.AddSeconds(180)
     while ([DateTime]::UtcNow -lt $deadline) {
         try {
@@ -123,9 +125,8 @@ function Wait-Health([int]$serverPort) {
             if ($svc.Status -eq [ServiceProcess.ServiceControllerStatus]::Running) {
                 $response = Invoke-WebRequest -Uri ("http://127.0.0.1:{0}/_installer/health" -f $serverPort) -UseBasicParsing -TimeoutSec 2
                 if ($response.StatusCode -eq 200 -and $response.Content -match '"status"\s*:\s*"ok"') {
-                    $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $serverPort -ErrorAction Stop)
-                    foreach ($listener in $listeners) {
-                        $owner = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+                    foreach ($ownerPid in [Kharazmi.TcpOwners]::ListeningOwners($serverPort)) {
+                        $owner = Get-Process -Id $ownerPid -ErrorAction SilentlyContinue
                         if ($owner -and $owner.Path -and [IO.Path]::GetFullPath($owner.Path) -ieq [IO.Path]::GetFullPath($server)) { return }
                     }
                 }
@@ -201,10 +202,9 @@ try {
         Start-Service -Name $serviceName -ErrorAction Stop
         $phase = 'health-check'
         Wait-Health $chosenPort
-        if ($Update -eq 'false') {
-            $phase = 'private-firewall'
-            & (Join-Path $app 'firewall.ps1') -Action Ensure -Port $chosenPort -ProgramPath $server
-        }
+        # An interrupted fresh install can already have a DB but no firewall rule.
+        $phase = 'private-firewall'
+        & (Join-Path $app 'firewall.ps1') -Action Ensure -Port $chosenPort -ProgramPath $server
     } else {
         $svc = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
         if ($svc) {

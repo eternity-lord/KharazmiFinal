@@ -116,3 +116,15 @@ def test_update_repairs_private_firewall_after_interrupted_fresh_install():
     assert "$phase = 'private-firewall'" in section
     assert "-Action Ensure -Port $chosenPort -ProgramPath $server" in section
     assert "if ($Update -eq 'false')" not in section
+
+
+def test_installer_and_wizard_use_the_same_packaged_native_listener_lookup():
+    script_dir = ROOT / 'scripts/windows'
+    installer = (script_dir / 'KharazmiServer.iss').read_text(encoding='utf-8-sig')
+    wizard = (script_dir / 'AdminWizard.ps1').read_text(encoding='utf-8-sig')
+    owners = (script_dir / 'tcp-owners.ps1').read_text(encoding='utf-8-sig')
+    assert 'Source: "tcp-owners.ps1"; DestDir: "{app}"' in installer
+    assert "Join-Path $PSScriptRoot 'tcp-owners.ps1'" in wizard
+    assert '[Kharazmi.TcpOwners]::ListeningOwners($port)' in wizard
+    assert 'Get-NetTCPConnection' not in wizard
+    assert 'GetExtendedTcpTable' in owners

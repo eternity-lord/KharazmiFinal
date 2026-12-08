@@ -20,6 +20,7 @@ Source: "..\..\dist\KharazmiServer\*"; DestDir: "{app}\KharazmiServer"; Flags: i
 Source: "..\..\dist\KharazmiService.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "setup-helper.ps1"; Flags: dontcopy
 Source: "setup-helper.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "tcp-owners.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "AdminWizard.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ShowAddress.ps1"; DestDir: "{app}"; Flags: ignoreversion
