@@ -82,3 +82,26 @@ def test_data_directory_configuration_takes_precedence_over_inherited_environmen
     assert os.environ['JWT_SECRET_KEY'] == 'synthetic-file-key'
     assert os.environ['ENV'] == 'production'
     assert 'PORT' not in os.environ and 'KHARAZMI_BIND_ADDRESS' not in os.environ
+
+
+def test_launcher_accepts_persian_diagnostics_on_legacy_windows_stdio(tmp_path, monkeypatch):
+    import io
+    import sys
+
+    launcher = _launcher()
+    message = 'کلاس آزمایشی'
+    with (io.TextIOWrapper(io.BytesIO(), encoding='cp1252', errors='strict') as stdout,
+          io.TextIOWrapper(io.BytesIO(), encoding='cp1252', errors='strict') as stderr):
+        monkeypatch.setattr(sys, 'stdout', stdout)
+        monkeypatch.setattr(sys, 'stderr', stderr)
+        monkeypatch.setattr(launcher, '_configure', lambda _: tmp_path / 'synthetic.sqlite3')
+
+        def emit_diagnostics():
+            print(message)
+            print(message, file=sys.stderr)
+            return 0
+
+        monkeypatch.setattr(launcher, '_create_admin', emit_diagnostics)
+        assert launcher.main(['--data-dir', str(tmp_path), 'first-admin']) == 0
+        assert stdout.buffer.getvalue().decode('utf-8') == message + '\n'
+        assert stderr.buffer.getvalue().decode('utf-8') == message + '\n'
