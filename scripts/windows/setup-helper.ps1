@@ -84,8 +84,11 @@ function Check-PrivateAcl([string]$path) {
     }
 }
 function Validate-ResumeConfig {
+    $script:phase = 'resume-data-acl'
     Check-PrivateAcl $data
+    $script:phase = 'resume-config-acl'
     Check-PrivateAcl $config
+    $script:phase = 'resume-config-validation'
     $lines = @(Get-Content -LiteralPath $config -ErrorAction Stop)
     $expected = 'DATABASE_URL=sqlite:///' + $db.Replace('\','/')
     if (@($lines | Where-Object { $_ -ceq 'ENV=production' }).Count -ne 1 -or
@@ -95,6 +98,7 @@ function Validate-ResumeConfig {
         @($lines | Where-Object { $_ -match '^ENV=' }).Count -ne 1) {
         throw 'Existing configuration is not eligible for safe recovery.'
     }
+    $script:phase = 'resume-port-validation'
     Read-Port | Out-Null
 }
 function Read-Port {

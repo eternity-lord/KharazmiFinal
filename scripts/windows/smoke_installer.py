@@ -95,6 +95,7 @@ def main():
             if run('icacls.exe', str(recovery), '/inheritance:r', '/grant:r',
                    '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F').returncode:
                 raise RuntimeError('Could not secure synthetic recovery fixture')
+            (recovery / 'logs').mkdir()
             recovery_config = recovery / '.env'
             recovery_config.write_text('ENV=production\nDATABASE_URL=sqlite:///' +
                 (recovery / 'gaj_db.db').as_posix() + '\nJWT_SECRET_KEY=synthetic-recovery-key\nPORT=8000\n', encoding='utf-8')
@@ -104,6 +105,11 @@ def main():
                          '-Action', 'Prepare', '-DataDir', str(recovery), '-AppDir', str(app),
                          '-Update', 'false', '-Port', '8000', '-ResumeConfig')
             if result.returncode or hashlib.sha256(recovery_config.read_bytes()).digest() != before:
+                state = recovery / 'logs' / 'setup-state.log'
+                if state.is_file():
+                    for line in state.read_text(encoding='utf-8', errors='replace').splitlines()[-10:]:
+                        if line.startswith('Failed phase: ') and all(c.isalnum() or c in ' -:' for c in line):
+                            print(f'::error::{line}')
                 raise RuntimeError('Interrupted-install recovery failed or changed configuration')
             if (recovery / 'gaj_db.db').exists():
                 raise RuntimeError('Recovery unexpectedly created a database')
