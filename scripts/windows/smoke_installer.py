@@ -27,7 +27,8 @@ def main():
     if run('sc.exe', 'query', SERVICE).returncode == 0:
         raise RuntimeError('Refusing to touch an existing service')
     check = run('powershell.exe', '-NoProfile', '-Command',
-                "if (Get-NetFirewallRule -Name 'KharazmiServer' -ErrorAction SilentlyContinue) { exit 42 } else { exit 0 }")
+                "$ErrorActionPreference = 'Stop'; $p = New-Object -ComObject HNetCfg.FwPolicy2; "
+                "if ($p.Rules | Where-Object Name -eq 'Kharazmi Server (Private LAN)') { exit 42 }")
     if check.returncode != 0:
         raise RuntimeError('Refusing to alter an existing firewall rule')
     with tempfile.TemporaryDirectory(prefix='kharazmi-installer-ci-', ignore_cleanup_errors=True) as tmp:
@@ -81,8 +82,9 @@ def main():
             if update.returncode:
                 raise RuntimeError('Silent update failed')
             rule = run('powershell.exe', '-NoProfile', '-Command',
-                       "$ErrorActionPreference = 'Stop'; (Get-NetFirewallRule -Name 'KharazmiServer').Profile")
-            if rule.returncode or rule.stdout.strip() != 'Private':
+                       "$ErrorActionPreference = 'Stop'; $p = New-Object -ComObject HNetCfg.FwPolicy2; "
+                       "($p.Rules | Where-Object Name -eq 'Kharazmi Server (Private LAN)').Profiles")
+            if rule.returncode or rule.stdout.strip() != '2':
                 raise RuntimeError('Update did not restore the private firewall rule')
             if hashlib.sha256(config.read_bytes()).digest() != env_hash:
                 raise RuntimeError('Update modified the configuration')
