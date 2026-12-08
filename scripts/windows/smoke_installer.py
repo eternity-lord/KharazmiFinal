@@ -112,6 +112,18 @@ def main():
                     for line in state.read_text(encoding='utf-8', errors='replace').splitlines()[-10:]:
                         if line.startswith('Failed phase: ') and all(c.isalnum() or c in ' -:' for c in line):
                             print(f'::error::{line}')
+                # The disposable fixture contains only a synthetic database path;
+                # never print the other config lines or any password/secret.
+                for line in recovery_config.read_text(encoding='utf-8').splitlines():
+                    if line.startswith('DATABASE_URL='):
+                        print('::error::Synthetic fixture database URL: ' + line)
+                diag = ("$d=[IO.Path]::GetFullPath($args[0]).TrimEnd([char]92); "
+                        "$p=Join-Path $d 'gaj_db.db'; "
+                        "'DATABASE_URL=sqlite:///' + $p.Replace([char]92,[char]47)")
+                observed = run('powershell.exe', '-NoProfile', '-Command', diag, str(recovery))
+                for line in observed.stdout.splitlines():
+                    if line.startswith('DATABASE_URL='):
+                        print('::error::Synthetic expected database URL: ' + line)
                 raise RuntimeError('Interrupted-install recovery failed or changed configuration')
             if (recovery / 'gaj_db.db').exists():
                 raise RuntimeError('Recovery unexpectedly created a database')
