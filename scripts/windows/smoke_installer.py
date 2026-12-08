@@ -117,10 +117,11 @@ def main():
                 for line in recovery_config.read_text(encoding='utf-8').splitlines():
                     if line.startswith('DATABASE_URL='):
                         print('::error::Synthetic fixture database URL: ' + line)
-                diag = ("$d=[IO.Path]::GetFullPath($args[0]).TrimEnd([char]92); "
+                fixture_path = str(recovery).replace("'", "''")
+                diag = ("$d=[IO.Path]::GetFullPath('" + fixture_path + "').TrimEnd([char]92); "
                         "$p=Join-Path $d 'gaj_db.db'; "
                         "'DATABASE_URL=sqlite:///' + $p.Replace([char]92,[char]47)")
-                observed = run('powershell.exe', '-NoProfile', '-Command', diag, str(recovery))
+                observed = run('powershell.exe', '-NoProfile', '-Command', diag)
                 for line in observed.stdout.splitlines():
                     if line.startswith('DATABASE_URL='):
                         print('::error::Synthetic expected database URL: ' + line)
