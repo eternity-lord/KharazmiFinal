@@ -73,12 +73,16 @@ function Assert-SafeDataRoot {
     }
 }
 function Check-PrivateAcl([string]$path) {
+    $script:phase = 'resume-acl-stat'
     $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse point is not allowed.' }
+    $script:phase = 'resume-acl-read'
     $acl = Get-Acl -LiteralPath $path -ErrorAction Stop
     foreach ($entry in $acl.Access) {
         if ($entry.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow) {
+            $script:phase = 'resume-acl-translate'
             $sid = $entry.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+            $script:phase = 'resume-acl-rejected-identity'
             if ($sid -notin @('S-1-5-18', 'S-1-5-32-544')) { throw 'Unsafe existing configuration permissions.' }
         }
     }
