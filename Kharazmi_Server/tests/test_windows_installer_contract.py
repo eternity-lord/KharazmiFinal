@@ -43,3 +43,32 @@ def test_fresh_install_clears_preexisting_explicit_data_directory_acls():
     smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
     assert '*S-1-1-0:(OI)(CI)F' in smoke
     assert 'Unexpected data directory permissions' in smoke
+
+
+def test_register_service_logs_safe_numeric_native_failure_not_raw_output():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    assert "'Service registration Windows error: {0}' -f $serviceErrorCode" in script
+    assert 'WriteAllText($config' not in script
+    assert 'Service registration output: $serviceOutput' not in script
+
+
+def test_service_registration_handles_paths_with_spaces_without_native_shell_quoting():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
+    assert 'CreateServiceW' in script and 'OpenSCManagerW' in script
+    assert '[Kharazmi.NativeService]::Create' in script
+    assert "root / 'program files fixture'" in smoke
+    assert "root / 'data dir fixture'" in smoke
+
+
+def test_interrupted_fresh_install_can_resume_only_with_explicit_user_confirmation():
+    installer = (ROOT / 'scripts/windows/KharazmiServer.iss').read_text(encoding='utf-8-sig')
+    helper = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    assert 'ResumeConfig := False' in installer
+    assert 'if WizardSilent then' in installer
+    assert 'MB_YESNO or MB_DEFBUTTON2' in installer
+    assert "Params := Params + ' -ResumeConfig'" in installer
+    assert '[switch]$ResumeConfig' in helper
+    assert "Test-Path -LiteralPath $db" in helper
+    assert 'Check-PrivateAcl $config' in helper
+    assert 'Check-PrivateAcl $data' in helper

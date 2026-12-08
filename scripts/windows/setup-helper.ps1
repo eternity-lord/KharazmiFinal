@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory=$true)][string]$AppDir,
     [Parameter(Mandatory=$true)][ValidateSet('true','false')][string]$Update,
     [ValidateRange(1,65535)][int]$Port = 8000,
+    [switch]$ResumeConfig,
     [switch]$DeleteData
 )
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,40 @@ $serviceName = 'KharazmiServer'
 $server = Join-Path $app 'KharazmiServer\KharazmiServer.exe'
 $wrapper = Join-Path $app 'KharazmiService.exe'
 $phase = 'initial'
+$serviceErrorCode = 0
 
+function Register-ServerService([string]$binaryPath) {
+    # Use the Unicode service API directly: PowerShell 5.1's native command
+    # argument serialization can strip embedded quotes from paths with spaces.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace Kharazmi {
+    public static class NativeService {
+        [DllImport("advapi32.dll", EntryPoint="OpenSCManagerW", CharSet=CharSet.Unicode, SetLastError=true)]
+        private static extern IntPtr OpenSCManager(string machine, string database, uint access);
+        [DllImport("advapi32.dll", EntryPoint="CreateServiceW", CharSet=CharSet.Unicode, SetLastError=true)]
+        private static extern IntPtr CreateService(IntPtr manager, string name, string display, uint access,
+            uint type, uint start, uint control, string binary, string group, IntPtr tag,
+            string dependencies, string account, string password);
+        [DllImport("advapi32.dll", SetLastError=true)]
+        private static extern bool CloseServiceHandle(IntPtr handle);
+        public static int Create(string binary) {
+            IntPtr manager = OpenSCManager(null, null, 0x0002);
+            if (manager == IntPtr.Zero) return Marshal.GetLastWin32Error();
+            try {
+                IntPtr service = CreateService(manager, "KharazmiServer", "KharazmiServer", 0x0004,
+                    0x10, 0x02, 0x01, binary, null, IntPtr.Zero, null, null, null);
+                if (service == IntPtr.Zero) return Marshal.GetLastWin32Error();
+                CloseServiceHandle(service);
+                return 0;
+            } finally { CloseServiceHandle(manager); }
+        }
+    }
+}
+'@
+    return [Kharazmi.NativeService]::Create($binaryPath)
+}
 function Stop-Server {
     $svc = Get-Service -Name $serviceName -ErrorAction Stop
     if ($svc.Status -ne [ServiceProcess.ServiceControllerStatus]::Stopped) {
@@ -37,6 +71,31 @@ function Assert-SafeDataRoot {
     if ((Get-Item -LiteralPath $data -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
         throw 'Data directory may not be a reparse point.'
     }
+}
+function Check-PrivateAcl([string]$path) {
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse point is not allowed.' }
+    $acl = Get-Acl -LiteralPath $path -ErrorAction Stop
+    foreach ($entry in $acl.Access) {
+        if ($entry.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow) {
+            $sid = $entry.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+            if ($sid -notin @('S-1-5-18', 'S-1-5-32-544')) { throw 'Unsafe existing configuration permissions.' }
+        }
+    }
+}
+function Validate-ResumeConfig {
+    Check-PrivateAcl $data
+    Check-PrivateAcl $config
+    $lines = @(Get-Content -LiteralPath $config -ErrorAction Stop)
+    $expected = 'DATABASE_URL=sqlite:///' + $db.Replace('\','/')
+    if (@($lines | Where-Object { $_ -ceq 'ENV=production' }).Count -ne 1 -or
+        @($lines | Where-Object { $_ -ceq $expected }).Count -ne 1 -or
+        @($lines | Where-Object { $_ -match '^JWT_SECRET_KEY=.+$' }).Count -ne 1 -or
+        @($lines | Where-Object { $_ -match '^DATABASE_URL=' }).Count -ne 1 -or
+        @($lines | Where-Object { $_ -match '^ENV=' }).Count -ne 1) {
+        throw 'Existing configuration is not eligible for safe recovery.'
+    }
+    Read-Port | Out-Null
 }
 function Read-Port {
     $portLines = @(Get-Content -LiteralPath $config | Where-Object { $_ -match '^PORT=([0-9]{1,5})$' })
@@ -76,6 +135,15 @@ try {
             $phase = 'stop-existing-service'
             Stop-Server
         } else {
+            if ($ResumeConfig) {
+                if ((Test-Path -LiteralPath $db) -or -not (Test-Path -LiteralPath $config -PathType Leaf) -or
+                    (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
+                    throw 'Incomplete install cannot be resumed safely.'
+                }
+                $phase = 'validate-existing-config'
+                Validate-ResumeConfig
+                exit 0
+            }
             if ((Test-Path -LiteralPath $db) -or (Test-Path -LiteralPath $config) -or (Get-Service -Name $serviceName -ErrorAction SilentlyContinue)) {
                 throw 'Existing data, configuration or service prevents a fresh installation.'
             }
@@ -115,8 +183,8 @@ try {
         if ($Update -eq 'false') {
             $serviceCommand = '"' + $wrapper + '" --data-dir "' + $data + '"'
             $phase = 'register-service'
-            & sc.exe create $serviceName binPath= $serviceCommand start= auto | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw 'Could not register server service.' }
+            $serviceErrorCode = Register-ServerService $serviceCommand
+            if ($serviceErrorCode -ne 0) { throw 'Could not register server service.' }
         }
         $phase = 'start-service'
         Start-Service -Name $serviceName -ErrorAction Stop
@@ -154,7 +222,11 @@ try {
     try {
         $logDir = Join-Path $data 'logs'
         if (Test-Path -LiteralPath $logDir -PathType Container) {
-            [IO.File]::AppendAllText((Join-Path $logDir 'setup-state.log'), ("Failed phase: {0}`n" -f $phase))
+            $entry = "Failed phase: {0}`n" -f $phase
+            if ($phase -eq 'register-service' -and $serviceErrorCode -ne 0) {
+                $entry += ('Service registration Windows error: {0}' -f $serviceErrorCode) + "`n"
+            }
+            [IO.File]::AppendAllText((Join-Path $logDir 'setup-state.log'), $entry)
         }
     } catch { }
     [Console]::Error.WriteLine('Kharazmi setup operation failed. Check the service and backup directory.')
