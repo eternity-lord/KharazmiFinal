@@ -79,3 +79,10 @@ def test_synthetic_recovery_acl_is_prepared_like_real_fresh_data():
     section = smoke.split("recovery = root / 'recovery fixture'", 1)[1].split("recovery_config =", 1)[0]
     assert "str(recovery), '/reset'" in section
     assert section.index("str(recovery), '/reset'") < section.index("'/inheritance:r'")
+
+
+def test_recovery_acl_check_does_not_depend_on_powershell_module_lookup():
+    script = (ROOT / 'scripts/windows/setup-helper.ps1').read_text(encoding='utf-8-sig')
+    section = script.split('function Check-PrivateAcl', 1)[1].split('function Validate-ResumeConfig', 1)[0]
+    assert '$item.GetAccessControl()' in section
+    assert 'Get-Acl' not in section

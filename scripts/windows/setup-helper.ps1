@@ -77,7 +77,7 @@ function Check-PrivateAcl([string]$path) {
     $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Reparse point is not allowed.' }
     $script:phase = 'resume-acl-read'
-    $acl = Get-Acl -LiteralPath $path -ErrorAction Stop
+    $acl = $item.GetAccessControl()
     foreach ($entry in $acl.Access) {
         if ($entry.AccessControlType -eq [Security.AccessControl.AccessControlType]::Allow) {
             $script:phase = 'resume-acl-translate'
