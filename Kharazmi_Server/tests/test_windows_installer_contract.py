@@ -72,3 +72,10 @@ def test_interrupted_fresh_install_can_resume_only_with_explicit_user_confirmati
     assert "Test-Path -LiteralPath $db" in helper
     assert 'Check-PrivateAcl $config' in helper
     assert 'Check-PrivateAcl $data' in helper
+
+
+def test_synthetic_recovery_acl_is_prepared_like_real_fresh_data():
+    smoke = (ROOT / 'scripts/windows/smoke_installer.py').read_text(encoding='utf-8')
+    section = smoke.split("recovery = root / 'recovery fixture'", 1)[1].split("recovery_config =", 1)[0]
+    assert "str(recovery), '/reset'" in section
+    assert section.index("str(recovery), '/reset'") < section.index("'/inheritance:r'")

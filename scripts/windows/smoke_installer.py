@@ -92,6 +92,8 @@ def main():
             # or service. Explicit recovery must preserve the entire config.
             recovery = root / 'recovery fixture'
             recovery.mkdir()
+            if run('icacls.exe', str(recovery), '/reset').returncode:
+                raise RuntimeError('Could not reset synthetic recovery ACL')
             if run('icacls.exe', str(recovery), '/inheritance:r', '/grant:r',
                    '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F').returncode:
                 raise RuntimeError('Could not secure synthetic recovery fixture')
