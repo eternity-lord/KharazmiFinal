@@ -984,3 +984,8 @@ def test_installment_dialog_fields_match_material_components_theme():
     assert course.find('com.google.android.material.textfield.MaterialAutoCompleteTextView').get(id_attr) == '@+id/actvInstallmentCourse'
     assert fields['@+id/tilInstallmentAmount'].get('style') == prefix
     assert fields['@+id/tilInstallmentDue'].get('style') == prefix
+
+
+def test_teacher_registration_success_dialog_uses_submitted_mobile_as_username():
+    activity = _read(os.path.join(JAVA_DIR, 'com', 'example', 'kharazmiadmin', 'TeacherRegisterActivity.kt'))
+    assert 'getString(R.string.treg_sms_user, data.mobile)' in activity
