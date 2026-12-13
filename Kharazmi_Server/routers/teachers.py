@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import uuid
+from typing import cast
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -291,12 +292,15 @@ def get_my_classes(
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
 
     courses = q.order_by(desc(Course.id)).all()
-    active_session_counts: dict[int, int] = dict(
-        db.query(SessionLog.course_id, func.count(SessionLog.id))
-        .filter(SessionLog.is_deleted == False, SessionLog.course_id.in_(q.with_entities(Course.id)))
-        .group_by(SessionLog.course_id)
-        .all()
-    ) if courses else {}
+    active_session_counts: dict[int, int] = {}
+    if courses:
+        count_rows = cast(list[tuple[int, int]], (
+            db.query(SessionLog.course_id, func.count(SessionLog.id))
+            .filter(SessionLog.is_deleted == False, SessionLog.course_id.in_(q.with_entities(Course.id)))
+            .group_by(SessionLog.course_id)
+            .all()
+        ))
+        active_session_counts.update(count_rows)
     result = []
 
     for c in courses:
@@ -355,7 +359,7 @@ def get_my_classes(
                 "is_admin_approved": c.is_admin_approved,
                 "is_suspended": c.is_suspended if c.is_suspended is not None else False,
                 "students_preview": student_names,
-                "session_count": active_session_counts.get(c.id, 0),
+                "session_count": active_session_counts.get(cast(int, c.id), 0),
                 "bg_color": c.bg_color or "#FFFFFF",
                 "total_debt": total_debt,
                 "debt_to_teacher": debt_to_teacher,
