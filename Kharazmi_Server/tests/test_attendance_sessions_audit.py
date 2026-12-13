@@ -1784,3 +1784,27 @@ def test_price_revision_only_changes_new_sessions_and_honors_saved_mode_in_old_e
     assert session_row(db, next_session['session_id']).final_teacher_cost == 900
     assert wallets(db, 101) == (-960, -80, -1040)
     assert wallets(db, 102) == (-60, -80, -140)
+
+
+def test_only_class_owner_can_change_rate_without_changing_class_metadata(world, monkeypatch):
+    from routers import classes
+
+    def request(target=900, expected=60):
+        return classes.ClassUpdateInfoModel(teacher_rate={
+            'expected': {'per_student': expected}, 'replacement': {'fixed_total': target},
+        })
+
+    with pytest.raises(HTTPException) as not_owner:
+        classes.update_class_info(1, request(), db=world.db, sub_role='admin')
+    assert not_owner.value.status_code == 403
+    monkeypatch.setattr(classes, 'get_logged_in_teacher', lambda *_: world.teacher)
+    with pytest.raises(HTTPException) as too_high:
+        classes.update_class_info(1, request(target=5_000_001), db=world.db, sub_role='teacher')
+    assert too_high.value.status_code == 400
+    previous_title = world.course.title
+    with pytest.raises(HTTPException) as stale:
+        classes.update_class_info(1, request(expected=700), db=world.db, sub_role='teacher')
+    assert stale.value.status_code == 409
+    classes.update_class_info(1, request(), db=world.db, sub_role='teacher')
+    assert world.course.teacher_session_total == 900
+    assert world.course.teacher_session_price == 0 and world.course.title == previous_title
