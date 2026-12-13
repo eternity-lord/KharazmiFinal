@@ -989,3 +989,11 @@ def test_installment_dialog_fields_match_material_components_theme():
 def test_teacher_registration_success_dialog_uses_submitted_mobile_as_username():
     activity = _read(os.path.join(JAVA_DIR, 'com', 'example', 'kharazmiadmin', 'TeacherRegisterActivity.kt'))
     assert 'getString(R.string.treg_sms_user, data.mobile)' in activity
+
+
+def test_kharazmi_launcher_has_legacy_and_adaptive_icon_resources():
+    for name in ('ic_launcher', 'ic_launcher_round'):
+        assert os.path.isfile(os.path.join(RES_DIR, 'mipmap-mdpi', name + '.png'))
+        adaptive = ET.parse(os.path.join(RES_DIR, 'mipmap-anydpi-v26', name + '.xml')).getroot()
+        assert adaptive.tag == 'adaptive-icon'
+    assert os.path.isfile(os.path.join(RES_DIR, 'drawable-nodpi', 'ic_launcher_foreground.png'))
