@@ -54,20 +54,22 @@
 تست‌ها DB درون‌حافظه‌ای خودشان (StaticPool) و برای سناریوی race یک فایل SQLite در tmp_path می‌سازند.
 """
 import datetime
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, func, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Query, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import models
 from dependencies import reverse_session_financial_impacts
 from financial_calculations import (
+    calculate_enrollment_debt_breakdown,
     calculate_institute_session_revenue,
     calculate_teacher_session_revenue,
     calculate_total_turnover,
@@ -1961,3 +1963,110 @@ def test_admin_can_change_rates_and_correct_an_unpaid_session_across_classes(wor
     assert wallets(world.db, 103) == (-900, -40, -940)
     for action in ('teacher_course_rate_change', 'teacher_session_rate_correction'):
         assert world.db.query(models.ActivityLog).filter_by(action=action, admin_username=f'admin:{world.user.id}').count() > 0
+
+
+def test_correction_removing_teacher_only_charge_preserves_contractual_institute_debt(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    world.course.teacher_session_total = 700
+    world.course.rule_calc_absent = False
+    world.db.commit()
+    initial = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=TODAY_JALALI,
+        items=items((101, 'Present'), (102, 'Absent', True)), teacher_absence_ids=[102],
+    ), db=world.db, sub_role='admin')
+    assert wallets(world.db, 102) == (-350, 0, -350)
+    args = (world.db, 1, result['session_code'], 1)
+    preview = correct_session_teacher_share(*args, [])
+    assert correct_session_teacher_share(*args, [], confirmation=preview['confirmation'])['applied']
+    corrected = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (0, 0, 0)
+    assert corrected['debt_institute'] == initial['debt_institute'] == 1000
+    assert corrected['sessions_billed'] == 0 and corrected['contract_only'] is True
+    assert {charge.student_id for charge in active_charge_rows(world.db, result['session_id'])} == {101}
+    archived = world.db.query(models.Transaction).filter_by(
+        session_id=result['session_id'], student_id=102, type='session_charge',
+    ).one()
+    assert archived.is_deleted and (archived.share_teacher, archived.share_institute, archived.amount) == (350, 0, -350)
+    # Selecting the absence again must restore exactly one active charge.
+    preview = correct_session_teacher_share(*args, [102])
+    assert correct_session_teacher_share(*args, [102], confirmation=preview['confirmation'])['applied']
+    assert wallets(world.db, 102) == (-350, 0, -350)
+    assert len(active_charge_rows(world.db, result['session_id'])) == 2
+
+
+def test_delete_holds_write_lock_before_reading_charges_and_refunds_corrected_amount(file_world, monkeypatch):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    with file_world.factory() as db:
+        result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+            course_id=1, date=TODAY_JALALI, items=items((101, 'Present')),
+        ), db=db, sub_role='admin')
+        code = result['session_code']
+        db.get(models.Course, 1).teacher_session_total = 900
+        db.commit()
+        preview = correct_session_teacher_share(db, 1, code, 1, [])
+        assert correct_session_teacher_share(db, 1, code, 1, [], confirmation=preview['confirmation'])['applied']
+        assert wallets(db, 101) == (-900, -40, -940)
+        db.get(models.Course, 1).teacher_session_total = 1100
+        db.commit()
+        stale_preview = correct_session_teacher_share(db, 1, code, 1, [])
+
+    loaded = Event()
+    resume = Event()
+    original_all = Query.all
+
+    def pause_after_charge_read(query):
+        rows = original_all(query)
+        if query.session.info.get('pause_delete') and rows and isinstance(rows[0], models.Transaction):
+            loaded.set()
+            assert resume.wait(10)
+        return rows
+
+    monkeypatch.setattr(Query, 'all', pause_after_charge_read)
+
+    def delete_session():
+        with file_world.factory() as db:
+            db.info['pause_delete'] = True
+            return attendance.delete_session_endpoint(code, db=db, _='admin')
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(delete_session)
+        try:
+            assert loaded.wait(10)
+            # A competing write (including a confirmation) cannot overtake the refund.
+            connection = sqlite3.connect(file_world.db_path, timeout=0)
+            try:
+                with pytest.raises(sqlite3.OperationalError, match='database is locked'):
+                    connection.execute('BEGIN IMMEDIATE')
+            finally:
+                connection.close()
+        finally:
+            resume.set()
+        task.result(timeout=10)
+
+    with file_world.factory() as db:
+        with pytest.raises(HTTPException) as error:
+            correct_session_teacher_share(db, 1, code, 1, [], confirmation=stale_preview['confirmation'])
+        db.rollback()
+        assert error.value.status_code == 404
+        assert session_row(db, result['session_id']).is_deleted
+        assert active_charge_rows(db, result['session_id']) == []
+        assert wallets(db, 101) == (0, 0, 0)
+
+
+def test_correction_to_zero_teacher_share_keeps_active_institute_charge(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 0
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [])
+    preview = correct_session_teacher_share(*args)
+    assert correct_session_teacher_share(*args, confirmation=preview['confirmation'])['applied']
+    assert wallets(world.db, 101) == (0, -40, -40)
+    charge, = active_charge_rows(world.db, result['session_id'])
+    assert (charge.share_teacher, charge.share_institute, charge.amount) == (0, 40, -40)
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll1)
+    assert (report['debt_institute'], report['sessions_billed']) == (40, 1)

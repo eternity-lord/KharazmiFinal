@@ -823,9 +823,15 @@ def delete_session_endpoint(
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_access)
 ):
-    # FIX: Bug 14 - exclude archived SessionLog rows from this active view.
-    session = db.query(SessionLog).filter(SessionLog.is_deleted == False).filter(SessionLog.session_code == session_code).first()
+    active_session = db.query(SessionLog).filter(
+        SessionLog.is_deleted.is_(False), SessionLog.session_code == session_code,
+    )
+    # Acquire the write lock before reading settlement flags or refund amounts. Otherwise
+    # a concurrent rate correction can replace a charge after deletion reads its old value.
+    active_session.update({SessionLog.is_deleted: SessionLog.is_deleted}, synchronize_session=False)
+    session = active_session.populate_existing().first()
     if not session:
+        db.rollback()
         raise HTTPException(status_code=404, detail="جلسه مورد نظر یافت نشد")
 
     # FIX (audit-v2/critical-8-قدم۱): دقیقاً همان گیت settled ویرایش (H6-FOLLOWUP-2 + H8-gap) — جلسه‌ی
@@ -836,6 +842,7 @@ def delete_session_endpoint(
         Attendance.is_deleted == False,   # FIX (F-S2): ردیف آرشیوشده جلسه‌ی فعال را قفل نمی‌کند.
     ).first()
     if settled_exists or session.is_penalty_settled:
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail="این جلسه قبلاً با معلم تسویه شده و قابل حذف نیست؛ برای اصلاح، ابتدا با بخش مالی/تسویه هماهنگ کنید",

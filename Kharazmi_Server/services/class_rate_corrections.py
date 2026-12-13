@@ -134,6 +134,13 @@ def correct_session_teacher_share(
         student.sync_wallet_balance()
         transaction = active_charges.get(sid)
         updated_amount = change['new_amount']
+        institute_amount = old_institute.get(sid, 0)
+        if updated_amount == 0 and institute_amount == 0:
+            # Keep the original entry for audit, but don't count it as an active
+            # billed session or mask the enrollment's contractual institute debt.
+            if transaction is not None:
+                transaction.is_deleted = True
+            continue
         if transaction is None:
             branch = student.branch_id if student.branch_id is not None else course.branch_id
             if branch is None:
@@ -143,7 +150,7 @@ def correct_session_teacher_share(
                                       payment_method='System', share_institute=0)
             db.add(transaction)
         transaction.share_teacher = updated_amount
-        transaction.amount = -(updated_amount + old_institute.get(sid, 0))
+        transaction.amount = -(updated_amount + institute_amount)
         transaction.description = f'اصلاح سهم معلم جلسه: {updated_amount:,} تومان'
 
     selected = set(selected_absences or [])
