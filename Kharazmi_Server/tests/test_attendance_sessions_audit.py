@@ -1649,3 +1649,51 @@ def test_fixed_teacher_all_absent_can_settle_without_becoming_a_penalty(world):
     assert payout.amount == -601
     with pytest.raises(HTTPException):
         settle(world, [session.id])
+
+
+@pytest.mark.parametrize('auto', [True, False])
+def test_fixed_live_freezes_absences_without_billing_until_explicit_choice(world, auto):
+    import json
+
+    world.course.teacher_session_total = 601
+    live = models.LiveSession(course_id=1, teacher_id=1, status='LIVE',
+                              started_at_ts=1_780_000_000, live_roster=json.dumps({
+                                  '101': {'status': 'Present'},
+                                  '102': {'status': 'Absent', 'excused': True},
+                              }))
+    world.db.add(live)
+    world.db.commit()
+    if auto:
+        assert attendance.claim_live_session_for_finalize(world.db, live.id, auto=True)
+        world.db.refresh(live)
+        result = attendance.finalize_live_session(world.db, live)
+    else:
+        result = attendance.end_live_session(live.id, None, db=world.db, sub_role='admin')
+    assert result['pending_absences'][0]['student_id'] == 102
+    assert live.status == 'PENDING_TEACHER_SHARE'
+    assert world.db.query(models.SessionLog).count() == 0
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (0, 0, 0)
+    with pytest.raises(HTTPException):
+        attendance.save_live_status(live.id, attendance.LiveStatusSave(items={'102': {'status': 'Present'}}),
+                                    db=world.db, sub_role='admin')
+    with pytest.raises(HTTPException) as error:
+        attendance.end_live_session(live.id, attendance.LiveEndBody(teacher_absence_ids=[101]),
+                                    db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert live.status == 'PENDING_TEACHER_SHARE'
+    body = attendance.LiveEndBody(teacher_absence_ids=[102])
+    result = attendance.end_live_session(live.id, body, db=world.db, sub_role='admin')
+    assert live.status == 'ENDED'
+    assert result['ended_automatically'] is auto
+    session = session_row(world.db, result['session_id'])
+    assert session.date == attendance._existing_live_date_session(world.db, 1, live.started_at_ts)[0]
+    assert session.final_teacher_cost == 601
+    assert sum(t.share_teacher for t in active_charge_rows(world.db, session.id)) == 601
+    with pytest.raises(HTTPException):
+        attendance.end_live_session(live.id, body, db=world.db, sub_role='admin')
+    assert len(active_charge_rows(world.db, session.id)) == 2
+
+
+def test_attendance_http_route_has_no_internal_caller_parameter():
+    route = next(r for r in attendance.router.routes if r.path == '/attendance/submit_session')
+    assert '_system_caller' not in {field.name for field in route.dependant.query_params}
