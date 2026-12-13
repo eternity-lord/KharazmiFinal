@@ -171,10 +171,29 @@
                         />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.Input.Gold"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:hint="@string/aclass_teacher_session_total"
+                        app:startIconDrawable="@drawable/ic_history_24"
+                    >
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etTeacherSessionTotal"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:textColor="@color/text_primary"
+                            android:textStyle="bold"
+                            android:fontFeatureSettings="tnum"
+                        />
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="نکته: سهم آموزشگاه به صورت خودکار بر اساس تعداد شاگردان به این مبلغ اضافه می‌شود."
+                        android:text="@string/aclass_teacher_price_help"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                         android:layout_marginTop="6dp"
                     />

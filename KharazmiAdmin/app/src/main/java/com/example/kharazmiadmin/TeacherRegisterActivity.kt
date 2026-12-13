@@ -323,7 +323,7 @@ class TeacherRegisterActivity : BaseActivity() {
                         ${getString(R.string.treg_ok_msg)}
 
                         ${getString(R.string.treg_sms_title)}
-                        ${getString(R.string.treg_sms_user, nationalCodeStr)}
+                        ${getString(R.string.treg_sms_user, data.mobile)}
                         ${getString(R.string.treg_sms_pass, initialPassword)}
                         
                         ${getString(R.string.treg_warn_title)}

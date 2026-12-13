@@ -851,6 +851,7 @@
     <string name="cmgmt_suspend">تعلیق</string>
     <string name="cmgmt_suspend_error">خطا در تعلیق کلاس</string>
     <string name="cmgmt_bulk_btn_one">تعلیق کلاس‌های انتخاب‌شده (۱ کلاس)</string>
+    <string name="iset_physical_address_hint">آذربایجان غربی، خیابان سینما</string>
     <string name="iset_load_error">خطا در بارگذاری تنظیمات</string>
     <string name="iset_fill">لطفاً مقادیر نام، تلفن و آدرس را پر کنید</string>
     <string name="iset_warn_range">آستانه هشدار تسویه باید بین ۱ تا ۳۶۵۰ روز باشد</string>
@@ -961,6 +962,7 @@
     <string name="pcls_code_row">کد: %1$s</string>
     <string name="pcls_teacher_row">👨‍🏫 مدرس: %1$s</string>
     <string name="pcls_price_row">💰 شهریه: %1$s تومان</string>
+    <string name="pcls_fixed_price_row">سهم کل معلم در هر جلسه: %1$s تومان</string>
     <string name="pcls_sched_row">📅 برنامه: %1$s - ساعت %2$s</string>
     <string name="lclss_title_count">کلاس‌های در حال برگزاری (%1$s)</string>
     <string name="lclss_poll_error">خطا در دریافت وضعیت؛ صفحه هر ۱۵ ثانیه دوباره تلاش می‌کند.</string>
@@ -1525,6 +1527,15 @@
     <string name="arch_s_students_plain">دانش‌آموزان</string>
     <string name="pcls_schedule_unknown">برنامه کلاس مشخص نیست؛ بررسی تداخل ممکن نیست.</string>
     <string name="aclass_teacher_price_per_student">شهریه درخواستی معلم برای هر نفر در هر جلسه (تومان)</string>
+    <string name="aclass_teacher_session_total">سهم کل معلم به‌ازای هر جلسه (تومان، اختیاری)</string>
+    <string name="aclass_teacher_price_help">وارد کردن مبلغ اختیاری است؛ فقط یکی از دو مبلغ سهم معلم را پر کنید. سهم آموزشگاه جداگانه محاسبه می‌شود.</string>
+    <string name="aclass_teacher_price_choose_one">فقط یکی از دو مبلغ سهم معلم را وارد کنید.</string>
+    <string name="teacher_share_absences_title">سهم معلم برای دانش‌آموزان غایب</string>
+    <string name="teacher_share_absence_excused">غیبت موجه</string>
+    <string name="teacher_share_absence_unexcused">غیبت غیرموجه</string>
+    <string name="teacher_share_apply">تأیید انتخاب و ثبت جلسه</string>
+    <string name="teacher_share_live_pending">جلسهٔ پایان‌یافته در انتظار انتخاب سهم معلم</string>
+    <string name="teacher_share_continue">انتخاب غایبان</string>
     <string name="pcls_unscheduled_title">تأیید بدون برنامه مشخص</string>
     <string name="pcls_confirm_unscheduled">روز یا ساعت این کلاس مشخص نیست و تداخل زمان‌بندی آن بررسی نشده است. آیا با این آگاهی می‌خواهید تأیید کنید؟</string>
     <string name="installment_coverage">پرداخت‌شده: %1$s / باقی‌مانده: %2$s</string>

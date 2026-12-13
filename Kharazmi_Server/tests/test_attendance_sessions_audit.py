@@ -1550,3 +1550,206 @@ def test_fix_fs4_migration_autopatch_adds_is_deleted_to_legacy_attendances(tmp_p
     with engine.connect() as connection:
         assert sum(1 for r in connection.execute(text("PRAGMA table_info(attendances)")) if r[1] == "is_deleted") == 1
     engine.dispose()
+
+
+@pytest.mark.parametrize('present_ids,absent_ids,selected_ids,unexcused_count,expected', [
+    ([101], [102], [], 1, {101: 601}),
+    ([101], [102], [102], 1, {101: 301, 102: 300}),
+    ([101], [102], [102], 0, {101: 301, 102: 300}),
+    ([], [101, 102], [102], 2, {102: 601}),
+    ([], [101, 102], [], 2, {}),
+])
+def test_fixed_teacher_quote_never_changes_institute_shares(
+    world, present_ids, absent_ids, selected_ids, unexcused_count, expected,
+):
+    from financial_calculations import compute_session_shares
+
+    old = compute_session_shares(world.db, world.course, len(present_ids), unexcused_count)
+    # A fixed-price course with no independent legacy rate must not require a PricingTable row.
+    world.course.teacher_session_price = 0
+    fixed = compute_session_shares(
+        world.db, world.course, len(present_ids), unexcused_count,
+        fixed_teacher_total=601, present_ids=present_ids, absent_ids=absent_ids,
+        selected_absence_ids=selected_ids,
+    )
+    assert fixed['T_total'] == sum(expected.values())
+    assert fixed['fixed_teacher_by_student'] == expected
+    assert fixed['penalty_teacher_total'] == 0
+    for key in ('I_total', 'institute_share_per_student', 'institute_share_distribution', 'penalty_institute_total'):
+        assert fixed[key] == old[key]
+
+
+@pytest.mark.parametrize('total,prepaid', [(0, False), (601, True)])
+def test_fixed_teacher_quote_explicit_zero_or_prepaid_never_falls_back(world, total, prepaid):
+    from financial_calculations import compute_session_shares
+
+    world.course.rule_prepay_teacher = prepaid
+    fixed = compute_session_shares(
+        world.db, world.course, 1, 1,
+        fixed_teacher_total=total, present_ids=[101], absent_ids=[102], selected_absence_ids=[102],
+    )
+    assert fixed['T_total'] == 0
+    assert fixed['fixed_teacher_by_student'] == {101: 0, 102: 0}
+    assert fixed['penalty_teacher_total'] == 0
+    assert fixed['I_total'] == 40
+    assert fixed['penalty_institute_total'] == 40
+
+
+def fixed_input(world, roster, selected):
+    return AttendanceSubmitData(course_id=world.course.id, date=TODAY_JALALI,
+                                items=items(*roster), teacher_absence_ids=selected)
+
+
+@pytest.mark.parametrize('excused', [True, False])
+def test_fixed_teacher_billing_edit_and_reversal(world, excused):
+    world.course.teacher_session_total = 601
+    world.course.teacher_session_price = 0
+    world.db.commit()
+    roster = [(101, 'Present'), (102, 'Absent', excused)]
+    request = fixed_input(world, roster, [102])
+    result = attendance.submit_session_and_calculate(request, db=world.db, sub_role='admin')
+    session = session_row(world.db, result['session_id'])
+    assert session.final_teacher_cost == 601 and session.absent_penalty_teacher == 0
+    assert session.final_institute_share == 40 and session.absent_penalty_institute == (0 if excused else 40)
+    charges = active_charge_rows(world.db, session.id)
+    assert sum(t.share_teacher for t in charges) == 601
+    assert {t.share_teacher for t in charges} == {300, 301}
+    row = attendance_rows(world.db, session.id)[-1]
+    assert (row.status, row.excused, row.fixed_teacher_selected) == ('Absent', excused, True)
+
+    with pytest.raises(HTTPException) as error:
+        attendance.edit_past_session(result['session_code'], fixed_input(world, roster, [101]),
+                                     db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert sum(t.share_teacher for t in active_charge_rows(world.db, session.id)) == 601
+
+    attendance.edit_past_session(result['session_code'], fixed_input(world, roster, []),
+                                 db=world.db, sub_role='admin')
+    assert wallets(world.db, 101) == (-601, -40, -641)
+    assert wallets(world.db, 102) == ((0, 0, 0) if excused else (0, -40, -40))
+    assert attendance_rows(world.db, session.id)[-1].fixed_teacher_selected is False
+    delete(world, result['session_code'])
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (0, 0, 0)
+
+
+def test_fixed_teacher_all_absent_can_settle_without_becoming_a_penalty(world):
+    world.course.teacher_session_total = 601
+    world.db.commit()
+    roster = [(101, 'Absent', True), (102, 'Absent')]
+    with pytest.raises(HTTPException) as error:
+        attendance.submit_session_and_calculate(fixed_input(world, roster, None), db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert world.db.query(models.SessionLog).count() == 0
+    result = attendance.submit_session_and_calculate(fixed_input(world, roster, [101]),
+                                                     db=world.db, sub_role='admin')
+    session = session_row(world.db, result['session_id'])
+    assert (session.attendee_count, session.final_teacher_cost, session.absent_penalty_teacher) == (0, 601, 0)
+    settle(world, [session.id])
+    payout = world.db.query(models.Transaction).filter_by(type='settlement_payout').one()
+    assert payout.amount == -601
+    with pytest.raises(HTTPException):
+        settle(world, [session.id])
+
+
+@pytest.mark.parametrize('auto', [True, False])
+def test_fixed_live_freezes_absences_without_billing_until_explicit_choice(world, auto):
+    import json
+
+    world.course.teacher_session_total = 601
+    live = models.LiveSession(course_id=1, teacher_id=1, status='LIVE',
+                              started_at_ts=1_780_000_000, live_roster=json.dumps({
+                                  '101': {'status': 'Present'},
+                                  '102': {'status': 'Absent', 'excused': True},
+                              }))
+    world.db.add(live)
+    world.db.commit()
+    if auto:
+        assert attendance.claim_live_session_for_finalize(world.db, live.id, auto=True)
+        world.db.refresh(live)
+        result = attendance.finalize_live_session(world.db, live)
+    else:
+        result = attendance.end_live_session(live.id, None, db=world.db, sub_role='admin')
+    assert result['pending_absences'][0]['student_id'] == 102
+    assert live.status == 'PENDING_TEACHER_SHARE'
+    assert world.db.query(models.SessionLog).count() == 0
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (0, 0, 0)
+    with pytest.raises(HTTPException):
+        attendance.save_live_status(live.id, attendance.LiveStatusSave(items={'102': {'status': 'Present'}}),
+                                    db=world.db, sub_role='admin')
+    with pytest.raises(HTTPException) as error:
+        attendance.end_live_session(live.id, attendance.LiveEndBody(teacher_absence_ids=[101]),
+                                    db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert live.status == 'PENDING_TEACHER_SHARE'
+    body = attendance.LiveEndBody(teacher_absence_ids=[102])
+    result = attendance.end_live_session(live.id, body, db=world.db, sub_role='admin')
+    assert live.status == 'ENDED'
+    assert result['ended_automatically'] is auto
+    session = session_row(world.db, result['session_id'])
+    assert session.date == attendance._existing_live_date_session(world.db, 1, live.started_at_ts)[0]
+    assert session.final_teacher_cost == 601
+    assert sum(t.share_teacher for t in active_charge_rows(world.db, session.id)) == 601
+    with pytest.raises(HTTPException):
+        attendance.end_live_session(live.id, body, db=world.db, sub_role='admin')
+    assert len(active_charge_rows(world.db, session.id)) == 2
+
+
+def test_attendance_http_route_has_no_internal_caller_parameter():
+    route = next(r for r in attendance.router.routes if r.path == '/attendance/submit_session')
+    assert '_system_caller' not in {field.name for field in route.dependant.query_params}
+
+
+def test_fixed_live_concurrent_pending_confirmation_charges_only_once(file_world):
+    import json
+
+    with file_world.factory() as db:
+        db.get(models.Course, 1).teacher_session_total = 601
+        live = models.LiveSession(course_id=1, teacher_id=1, status='LIVE', started_at_ts=1_780_000_000,
+                                  live_roster=json.dumps({'101': {'status': 'Present'}, '102': {'status': 'Absent'}}))
+        db.add(live)
+        db.commit()
+        live_id = live.id
+        response = attendance.end_live_session(live_id, db=db, sub_role='admin')
+        assert response['needs_teacher_share'] is True
+    barrier = Barrier(2)
+
+    def confirm(_):
+        with file_world.factory() as db:
+            barrier.wait(timeout=10)
+            return _race_result(lambda: attendance.end_live_session(
+                live_id, attendance.LiveEndBody(teacher_absence_ids=[102]), db=db, sub_role='admin',
+            ))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(confirm, range(2)))
+    assert sorted(kind for kind, _ in results) == ['http', 'ok']
+    with file_world.factory() as db:
+        assert db.get(models.LiveSession, live_id).status == 'ENDED'
+        session = db.query(models.SessionLog).one()
+        assert sum(t.share_teacher for t in active_charge_rows(db, session.id)) == 601
+        assert sum(wallets(db, sid)[0] for sid in (101, 102)) == -601
+
+
+def test_fixed_live_pending_is_recoverable_by_owner_without_hiding_active_session(world, monkeypatch):
+    import json
+
+    monkeypatch.setattr(attendance, 'get_logged_in_teacher', lambda *_: world.teacher)
+    world.course.teacher_session_total = 600
+    roster = json.dumps({'101': {'status': 'Absent', 'excused': True}})
+    pending = models.LiveSession(course_id=1, teacher_id=1, status='PENDING_TEACHER_SHARE', live_roster=roster)
+    later = models.LiveSession(course_id=1, teacher_id=1, status='PENDING_TEACHER_SHARE', live_roster=roster)
+    active = models.LiveSession(course_id=2, teacher_id=1, status='LIVE', live_roster='{}')
+    world.db.add_all([pending, later, active])
+    world.db.commit()
+    args = {'db': world.db, 'sub_role': 'teacher', 'with_teacher_share': True}
+    assert attendance.get_current_live_session(**args)['live_session_id'] == active.id
+    one = attendance.get_current_live_session(**args, resume_id=pending.id)
+    assert one['live_session_id'] == pending.id
+    assert one['pending_absences'][0]['student_id'] == 101
+    active.status = 'ENDED'
+    world.db.commit()
+    assert attendance.get_current_live_session(**args)['live_session_id'] == pending.id
+    pending.status = 'ENDED'
+    world.db.commit()
+    assert attendance.get_current_live_session(**args)['live_session_id'] == later.id
+    assert attendance.get_current_live_session(db=world.db, sub_role='teacher') is None

@@ -599,7 +599,7 @@ class TestClassDetailFinanceFreshnessGuard(unittest.TestCase):
         # بیلد واقعی شکست خورد: SessionSubmitData فیلد classId ندارد (course_id دارد) ⇒ «Unresolved reference».
         # هر `data.<فیلد>` در این تابع باید فیلد واقعی SessionSubmitData باشد.
         fields = set(re.findall(r"val (\w+):", _kotlin_declaration(_kotlin_source("AppModels.kt"), "data class SessionSubmitData(")))
-        self.assertEqual(fields, {"course_id", "date", "items"})
+        self.assertEqual(fields, {"course_id", "date", "items", "teacher_absence_ids"})
         for used in set(re.findall(r"\bdata\.(\w+)", direct)):
             self.assertIn(used, fields, f"data.{used} در SessionSubmitData وجود ندارد ⇒ خطای کامپایل")
 
@@ -972,3 +972,43 @@ class TestReportZeroExplanationGuard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_installment_dialog_fields_match_material_components_theme():
+    root = ET.parse(os.path.join(RES_DIR, 'layout', 'dialog_create_installment.xml')).getroot()
+    id_attr = '{http://schemas.android.com/apk/res/android}id'
+    fields = {node.get(id_attr): node for node in root}
+    prefix = '@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox'
+    course = fields['@+id/tilInstallmentCourse']
+    assert course.get('style') == prefix + '.ExposedDropdownMenu'
+    assert course.find('com.google.android.material.textfield.MaterialAutoCompleteTextView').get(id_attr) == '@+id/actvInstallmentCourse'
+    assert fields['@+id/tilInstallmentAmount'].get('style') == prefix
+    assert fields['@+id/tilInstallmentDue'].get('style') == prefix
+
+
+def test_teacher_registration_success_dialog_uses_submitted_mobile_as_username():
+    activity = _read(os.path.join(JAVA_DIR, 'com', 'example', 'kharazmiadmin', 'TeacherRegisterActivity.kt'))
+    assert 'getString(R.string.treg_sms_user, data.mobile)' in activity
+
+
+def test_kharazmi_launcher_has_legacy_and_adaptive_icon_resources():
+    for name in ('ic_launcher', 'ic_launcher_round'):
+        assert os.path.isfile(os.path.join(RES_DIR, 'mipmap-mdpi', name + '.png'))
+        adaptive = ET.parse(os.path.join(RES_DIR, 'mipmap-anydpi-v26', name + '.xml')).getroot()
+        assert adaptive.tag == 'adaptive-icon'
+    assert os.path.isfile(os.path.join(RES_DIR, 'drawable-nodpi', 'ic_launcher_foreground.png'))
+
+
+def test_fixed_teacher_price_and_choices_survive_android_request_paths():
+    from pathlib import Path
+
+    src = Path(JAVA_DIR, 'com', 'example', 'kharazmiadmin')
+    form = Path(RES_DIR, 'layout', 'activity_add_class.xml').read_text(encoding='utf-8')
+    assert '@+id/etTeacherPrice' in form and '@+id/etTeacherSessionTotal' in form
+    activity = (src / 'AttendanceActivity.kt').read_text(encoding='utf-8')
+    assert 'teacher_absence_ids = data.teacher_absence_ids' in activity
+    assert 'item.teacher_absence_ids' in activity
+    live = (src / 'LiveClassActivity.kt').read_text(encoding='utf-8')
+    assert 'items = finalPayload?.items' in live
+    assert 'teacher_absence_ids = selectedIds' in live
+    assert 'cur.roster.orEmpty()' in live

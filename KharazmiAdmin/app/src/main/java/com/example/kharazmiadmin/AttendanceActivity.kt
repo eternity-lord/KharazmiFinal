@@ -40,7 +40,8 @@ data class SessionDetailsResponse(
     val teacher_name: String,
     val date: String,
     val attendee_count: Int,
-    val items: List<SessionItemDetails>
+    val items: List<SessionItemDetails>,
+    val teacher_session_total: Long? = null
 )
 
 data class SessionItemDetails(
@@ -48,7 +49,8 @@ data class SessionItemDetails(
     val name: String,
     val status: String,
     val excused: Boolean,
-    val student_code: Int?
+    val student_code: Int?,
+    val fixed_teacher_selected: Boolean? = null
 )
 
 internal fun isAlreadySubmittedConflict(code: Int, op: PendingAttendanceStore.Op): Boolean =
@@ -69,6 +71,8 @@ class AttendanceActivity : BaseActivity() {
     private val attendanceMap = HashMap<Int, String>() // ID -> Status
     private val excusedMap = HashMap<Int, Boolean>() // ID -> Excused Status (موجه / غیرموجه)
     private var studentList: List<StudentItem> = listOf()
+    private var isFixedTeacherShare = false
+    private var selectedAbsences: Set<Int> = emptySet()
     private lateinit var tvNetworkStatus: TextView
 
     // FIX C10-B2: guard against overlapping queue flushes (onResume can fire while one runs).
@@ -252,7 +256,8 @@ class AttendanceActivity : BaseActivity() {
         return try {
             val payload = SessionSubmitData(
                 item.courseId, item.date,
-                item.items.map { SessionItem(it.student_id, it.status, it.excused) }
+                item.items.map { SessionItem(it.student_id, it.status, it.excused) },
+                item.teacher_absence_ids
             )
             if (item.op == PendingAttendanceStore.Op.EDIT && item.targetSessionCode != null) {
                 apiSubmit.editSession(item.targetSessionCode, payload)
@@ -453,6 +458,8 @@ class AttendanceActivity : BaseActivity() {
             try {
                 val classResponse = apiDetails.getClassDetails(classId)
                 studentList = classResponse.students
+                isFixedTeacherShare = details.teacher_session_total != null || classResponse.course_info?.teacher_session_total != null
+                selectedAbsences = details.items.filter { it.fixed_teacher_selected == true }.map { it.student_id }.toSet()
 
                 // پر کردن وضعیت حضور غیاب‌های قدیمی
                 details.items.forEach { item ->
@@ -490,6 +497,8 @@ class AttendanceActivity : BaseActivity() {
                 // دریافت لیست دانش‌آموزان از API جزئیات کلاس
                 val response = apiDetails.getClassDetails(classId)
                 studentList = response.students
+                isFixedTeacherShare = response.course_info?.teacher_session_total != null
+                selectedAbsences = emptySet()
 
                 // پیش‌فرض همه حاضر و غیرموجه (putIfAbsent: مقادیر بازیابی‌شده از چرخش گوشی حفظ شود)
                 studentList.forEach {
@@ -630,7 +639,18 @@ class AttendanceActivity : BaseActivity() {
             return
         }
 
-        executeSessionSubmissionOnServer(data)
+        val names = studentList.associate { it.student_id to it.student_name }
+        val absences = items.filter { it.status == "Absent" }.map {
+            TeacherShareAbsence(it.student_id, names.getValue(it.student_id), it.excused)
+        }
+        if (isFixedTeacherShare && absences.isNotEmpty()) {
+            showTeacherShareAbsences(this, absences, selectedAbsences) { selected ->
+                selectedAbsences = selected.toSet()
+                executeSessionSubmissionOnServer(data.copy(teacher_absence_ids = selected))
+            }
+        } else {
+            executeSessionSubmissionOnServer(data)
+        }
     }
 
     private fun executeSessionSubmissionOnServer(data: SessionSubmitData) {
@@ -667,6 +687,7 @@ class AttendanceActivity : BaseActivity() {
                                     courseId = classId,
                                     className = intent.getStringExtra("TARGET_COURSE_NAME"),
                                     date = data.date,
+                                    teacher_absence_ids = data.teacher_absence_ids,
                                     items = data.items.map { PendingAttendanceStore.PendingStudent(it.student_id, it.status, it.excused) }
                                 )
                             )

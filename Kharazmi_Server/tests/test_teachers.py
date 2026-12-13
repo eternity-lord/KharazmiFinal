@@ -22,6 +22,7 @@ from models import (
 )
 from routers.teachers import (
     get_all_teachers,
+    get_my_classes,
     get_pending_settlement,
     get_settlement_history,
     get_teacher_full_profile,
@@ -90,6 +91,19 @@ class TestTeachersRouter(unittest.TestCase):
     def test_list_teachers(self):
         teachers = get_all_teachers(db=self.db, authorization="Bearer admin-token", sub_role="admin", skip=0, limit=None)
         self.assertTrue(len(teachers) >= 2)
+
+    def test_teacher_card_reports_only_active_sessions_of_own_class(self):
+        self.db.add(SessionLog(course_id=self.course_a.id, date='1405/06/03', is_deleted=True))
+        other = Course(title='Other fixture', code='200002', teacher_id=self.teacher_b.id)
+        self.db.add(other)
+        self.db.flush()
+        self.db.add(SessionLog(course_id=other.id, date='1405/06/02'))
+        self.db.commit()
+
+        cards = get_my_classes(self.teacher_a.id, authorization='Bearer teacher-a-token',
+                               db=self.db, sub_role='teacher')
+        self.assertEqual([card['id'] for card in cards], [self.course_a.id])
+        self.assertEqual(cards[0]['session_count'], 1)
 
     def test_full_profile_idor(self):
         # Teacher A can view own full profile

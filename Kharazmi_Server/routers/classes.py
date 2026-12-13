@@ -73,6 +73,8 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
         if not me:
             raise HTTPException(status_code=403, detail="فقط ادمین، منشی یا معلم می‌تواند کلاس تعریف کند")
         course.teacher_id = me.id
+        if course.teacher_session_total is not None and course.teacher_session_total > MAX_TEACHER_SESSION_PRICE:
+            raise HTTPException(status_code=400, detail=f"سهم کل معلم در هر جلسه نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد؛ برای نرخ بالاتر با ادمین هماهنگ کنید")
         if (course.teacher_session_price or 0) > MAX_TEACHER_SESSION_PRICE:
             raise HTTPException(status_code=400, detail=f"نرخ هر جلسه برای هر شاگرد نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد؛ برای نرخ بالاتر با ادمین هماهنگ کنید")
     from dependencies import get_current_user, get_next_sequence_value, resolve_creation_branch
@@ -88,6 +90,7 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
         branch_id = resolve_creation_branch(db, user=current_user, requested_branch_id=course.branch_id)
 
     course_data = course.model_dump()
+    course_data["teacher_session_price"] = course.teacher_session_price or 0
     course_data["code"] = next_code
     course_data["branch_id"] = branch_id
     # قرارداد legacy حفظ می‌شود: هر کلاس تازه تا تصمیم صریح approve در صف می‌ماند؛

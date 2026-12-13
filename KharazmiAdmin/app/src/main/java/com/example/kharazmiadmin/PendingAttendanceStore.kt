@@ -33,7 +33,8 @@ object PendingAttendanceStore {
         val tries: Int = 0,
         val status: Status = Status.PENDING,
         val lastError: String? = null,
-        val createdAt: Long = System.currentTimeMillis()
+        val createdAt: Long = System.currentTimeMillis(),
+        val teacher_absence_ids: List<Int>? = null
     )
 
     private const val FILE_NAME = "pending_attendance.json"

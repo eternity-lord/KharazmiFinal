@@ -63,6 +63,8 @@ class LiveClassActivity : BaseActivity() {
     // بعد از snapshot نهایی یا بعد از لغو روی سرور ننشیند.
     private val liveApiMutex = Mutex()
     private var endingLive = false
+    private var pendingAbsences: List<TeacherShareAbsence>? = null
+    private var fixedTeacherShare = false
     private val syncHandler = Handler(Looper.getMainLooper())
     private val syncRunnable = object : Runnable {
         override fun run() { pushSnapshot() }
@@ -96,7 +98,7 @@ class LiveClassActivity : BaseActivity() {
 
         // نبودن session برای کلاس انتخاب‌شده یعنی «آماده‌ی شروع»؛ هرگز start خودکار نیست.
         when {
-            liveSessionId > 0 -> activateLiveUi()
+            liveSessionId > 0 -> resolveCurrentLive()
             courseId > 0 -> showPreStartUi()
             else -> resolveCurrentLive()
         }
@@ -118,15 +120,16 @@ class LiveClassActivity : BaseActivity() {
         tvStartedAt.text = getString(R.string.lcls_not_started_hint)
     }
 
-    private fun activateLiveUi() {
+    private fun activateLiveUi(savedRoster: Map<String, LiveStatusEntry> = emptyMap(), newSession: Boolean = false) {
         btnStartLive.visibility = View.GONE
         btnEndLive.visibility = View.VISIBLE
+        btnEndLive.isEnabled = false
         btnCancelLive.visibility = View.VISIBLE
         rv.visibility = View.VISIBLE
         updateElapsed()
         handler.removeCallbacks(timerRunnable)
         handler.post(timerRunnable)
-        fetchStudents()
+        fetchStudents(savedRoster, newSession)
     }
 
     private fun startLive() {
@@ -139,7 +142,7 @@ class LiveClassActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     liveSessionId = response.liveSessionId
                     startedAtTs = response.startedAtTs ?: System.currentTimeMillis() / 1000
-                    activateLiveUi()
+                    activateLiveUi(newSession = true)
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -155,7 +158,7 @@ class LiveClassActivity : BaseActivity() {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val cur = api.getCurrentLive()
+                val cur = api.getCurrentLive(resumeId = liveSessionId.takeIf { it > 0 })
                 withContext(Dispatchers.Main) {
                     if (cur != null) {
                         courseId = cur.courseId
@@ -163,7 +166,11 @@ class LiveClassActivity : BaseActivity() {
                         classTitle = cur.classTitle
                         startedAtTs = cur.startedAtTs ?: startedAtTs
                         findViewById<TextView>(R.id.tvLiveTitle).text = getString(R.string.lcls_title_fallback, classTitle.ifEmpty { cur.courseCode })
-                        activateLiveUi()
+                        if (cur.status == PENDING_TEACHER_SHARE) {
+                            showPendingShare(cur.pending_absences.orEmpty())
+                        } else {
+                            activateLiveUi(cur.roster.orEmpty())
+                        }
                     } else {
                         Toast.makeText(this@LiveClassActivity, getString(R.string.lcls_none), Toast.LENGTH_SHORT).show()
                         finish()
@@ -180,25 +187,28 @@ class LiveClassActivity : BaseActivity() {
         }
     }
 
-    private fun fetchStudents() {
+    private fun fetchStudents(savedRoster: Map<String, LiveStatusEntry>, newSession: Boolean) {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val response = apiDetails.getClassDetails(courseId)
-                studentList = response.students
-                // پیش‌فرض: همه حاضر، غیرموجه
-                studentList.forEach {
-                    statusMap[it.student_id] = "Present"
-                    excusedMap[it.student_id] = false
-                }
                 withContext(Dispatchers.Main) {
+                    studentList = response.students
+                    fixedTeacherShare = response.course_info?.teacher_session_total != null
+                    studentList.forEach {
+                        val saved = savedRoster[it.student_id.toString()]
+                        statusMap[it.student_id] = saved?.status ?: "Present"
+                        excusedMap[it.student_id] = saved?.excused ?: false
+                    }
                     rv.adapter = LiveStudentAdapter(
                         studentList,
                         statusMap,
                         excusedMap,
                         onChanged = { scheduleSync() }
                     )
-                    pushSnapshot()
+                    btnEndLive.isEnabled = studentList.isNotEmpty()
+                    // A resume never overwrites the server's snapshot just because the UI loaded.
+                    if (newSession && studentList.isNotEmpty()) pushSnapshot()
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -319,23 +329,52 @@ class LiveClassActivity : BaseActivity() {
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.status_danger))
     }
 
-    private fun endLive() {
-        // ارسال snapshot و پایان باید در یک coroutine و به‌ترتیب انجام شوند؛
-        // pushSnapshot قبلاً fire-and-forget بود و end_live می‌توانست زودتر برسد
-        // و جلسه را با roster خالی، بدون محاسبه‌ی شهریه ببندد.
+    private fun showPendingShare(absences: List<TeacherShareAbsence>) {
+        pendingAbsences = absences
+        handler.removeCallbacks(timerRunnable)
+        syncHandler.removeCallbacks(syncRunnable)
+        btnStartLive.visibility = View.GONE
+        btnCancelLive.visibility = View.GONE
+        rv.visibility = View.GONE
+        tvLiveIndicator.text = getString(R.string.teacher_share_live_pending)
+        tvStartedAt.text = ""
+        btnEndLive.visibility = View.VISIBLE
+        btnEndLive.text = getString(R.string.teacher_share_continue)
+        btnEndLive.isEnabled = true
+        btnEndLive.setOnClickListener { promptPendingShare() }
+        promptPendingShare()
+    }
+
+    private fun promptPendingShare() {
+        val absences = pendingAbsences ?: return
+        if (endingLive) return
+        showTeacherShareAbsences(this, absences) { selected -> endLive(selected) }
+    }
+
+    private fun endLive(selectedIds: List<Int>? = null) {
+        if (endingLive) return
         endingLive = true
+        btnEndLive.isEnabled = false
+        btnCancelLive.isEnabled = false
         syncPending.set(false)
         syncHandler.removeCallbacks(syncRunnable)
-        val finalPayload = buildSnapshotPayload()
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
+        val finalPayload = if (pendingAbsences == null) buildSnapshotPayload() else null
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val res = liveApiMutex.withLock {
-                    api.saveLiveStatus(liveSessionId, finalPayload)
-                    api.endLive(liveSessionId, LiveEndPayload())
+                    // Keep the legacy flush; fixed-price classes send the final snapshot in the end request itself.
+                    if (!fixedTeacherShare && finalPayload != null) {
+                        api.saveLiveStatus(liveSessionId, finalPayload)
+                    }
+                    api.endLive(liveSessionId, LiveEndPayload(items = finalPayload?.items, teacher_absence_ids = selectedIds))
                 }
                 CacheManager.clearByPrefix(this@LiveClassActivity, "today_summary_teacher_")
                 withContext(Dispatchers.Main) {
+                    if (res.needs_teacher_share == true) {
+                        endingLive = false
+                        showPendingShare(res.pending_absences.orEmpty())
+                        return@withContext
+                    }
                     // FIX (گروه۱/آیتم۱): «جلسهٔ این تاریخ قبلاً ثبت شده» دیگر ۴۰۹ نیست؛ سرور کلاس
                     // زنده را بسته و پیام گویا فرستاده ⇒ همان پیام را نشان می‌دهیم، نه «سهم معلم: ۰»
                     // (که پیش‌تر معلم را گمراه می‌کرد) و نه خطای خام.
@@ -362,6 +401,8 @@ class LiveClassActivity : BaseActivity() {
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
                     endingLive = false
+                    btnEndLive.isEnabled = true
+                    btnCancelLive.isEnabled = true
                     Toast.makeText(this@LiveClassActivity, getString(R.string.lcls_end_error, e.message), Toast.LENGTH_SHORT).show()
                 }
             }

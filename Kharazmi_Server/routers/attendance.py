@@ -1,6 +1,7 @@
 import datetime
 import json
 import time as time_module
+from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
@@ -44,6 +45,7 @@ from schemas import (
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import session_submission
 from services.live_session import (
+    PENDING_TEACHER_SHARE,
     DuplicateSessionDate,
     _close_live_as_duplicate,
     _existing_live_date_session,
@@ -89,28 +91,19 @@ def _resolve_live_session_for_action(db: Session, identifier: int):
     )
 
 
-def finalize_live_session(db: Session, live: LiveSession) -> dict:
-    """
-    پایان‌دادن یک جلسه‌ی زنده و واگذاری محاسبه‌ی مالی به مسیر موجود.
-    فاقد هرگونه تغییر در محاسبه: فقط دیتای لحظه‌ای را وارد submit_session می‌کند.
-    """
-    course = db.query(Course).filter(Course.id == live.course_id).first()
-    if not course:
-        live.status = "ENDED"
-        live.end_time = _now_str()
-        live.ended_automatically = live.ended_automatically or False
-        db.commit()
-        return {"message": "جلسه پایان یافت (کلاس حذف شده بود)", "session_id": None, "session_code": None, "details": None}
-
+def _live_billing_roster(db: Session, live: LiveSession, course: Course) -> tuple[list[AttendanceItem], list[int], list[dict]]:
     # دیتای لحظه‌ای جمع‌شده تا همین لحظه
     roster = {}
     raw = live.live_roster or "{}"
     try:
         roster = json.loads(raw) if raw else {}
+        if not isinstance(roster, dict):
+            roster = {}
     except Exception:
         roster = {}
 
-    items = []
+    items: list[AttendanceItem] = []
+    absences: list[dict] = []
     skipped_ineligible = []
     for sid_str, entry in roster.items():
         if not isinstance(entry, dict):
@@ -150,6 +143,27 @@ def finalize_live_session(db: Session, live: LiveSession) -> dict:
                 excused=bool(entry.get("excused", False)),
             )
         )
+        if items[-1].status == "Absent":
+            absences.append({"student_id": sid, "name": display_name(student, "دانش‌آموز"),
+                             "excused": bool(items[-1].excused)})
+    return items, skipped_ineligible, absences
+
+
+def finalize_live_session(db: Session, live: LiveSession, *, teacher_absence_ids: list[int] | None = None) -> dict:
+    """
+    پایان‌دادن یک جلسه‌ی زنده و واگذاری محاسبه‌ی مالی به مسیر موجود.
+    فاقد هرگونه تغییر در محاسبه: فقط دیتای لحظه‌ای را وارد submit_session می‌کند.
+    """
+    course = db.query(Course).filter(Course.id == live.course_id).first()
+    if not course:
+        live.status = "ENDED"
+        live.end_time = _now_str()
+        live.ended_automatically = live.ended_automatically or False
+        db.commit()
+        return {"message": "جلسه پایان یافت (کلاس حذف شده بود)", "session_id": None, "session_code": None, "details": None}
+
+    course_id = cast(int, course.id)
+    items, skipped_ineligible, absences = _live_billing_roster(db, live, course)
 
     # FIX F-C6(a): راستر خالی = صفر حاضر (نه همه حاضر) — fallback قبلیِ «همه حاضر» کل کلاس را شارژ می‌کرد.
     # FIX (F-S3): اما جلسه‌ی بدون هیچ ردیف مجاز **ساخته نمی‌شود** (هم‌سیاست با ثبت دستی): کلاس زنده
@@ -160,9 +174,9 @@ def finalize_live_session(db: Session, live: LiveSession) -> dict:
     # FIX (گروه۱/آیتم۱): همان گارد یکتاییِ ثبت دستی، با تاریخ کانونیکال شمسی.
     # این pre-check علاوه بر ایندکس/گارد مسیر submit، خطای duplicate را پیش از هر
     # محاسبه یا تغییر کیف به یک پاسخ قابل‌مدیریت برای end_live تبدیل می‌کند.
-    _canon_date, _existing = _existing_live_date_session(db, course.id, live.started_at_ts)
+    _canon_date, _existing = _existing_live_date_session(db, course_id, live.started_at_ts)
     if _existing is not None:
-        raise DuplicateSessionDate(course.id, _canon_date, _existing.id, _existing.session_code)
+        raise DuplicateSessionDate(course_id, _canon_date, _existing.id, _existing.session_code)
 
     if not items:
         live.status = "ENDED"
@@ -175,7 +189,14 @@ def finalize_live_session(db: Session, live: LiveSession) -> dict:
             "details": {"skipped_student_ids": skipped_ineligible},
         }
 
-    data = AttendanceSubmitData(course_id=course.id, date=date_str, items=items)
+    if course.teacher_session_total is not None and absences and teacher_absence_ids is None:
+        live.status = PENDING_TEACHER_SHARE
+        live.end_time = live.end_time or _now_str()
+        db.commit()
+        return {"pending_absences": absences, "needs_teacher_share": True}
+
+    data = AttendanceSubmitData(course_id=course_id, date=date_str, items=items,
+                                teacher_absence_ids=teacher_absence_ids)
 
     # فراخوانی مسیر موجود ثبت جلسه (بدون تغییر منطق مالی)
     result = submit_session_and_calculate(data=data, db=db, _system_caller="live_system")
@@ -186,11 +207,10 @@ def finalize_live_session(db: Session, live: LiveSession) -> dict:
         s = db.query(SessionLog).filter(SessionLog.is_deleted == False).filter(SessionLog.id == result["session_id"]).first()
         if s:
             s.start_time = datetime.datetime.fromtimestamp(start_ts).strftime("%H:%M")
-            s.end_time = datetime.datetime.utcnow().strftime("%H:%M")
-            db.commit()
+            s.end_time = str(live.end_time)[-5:] if live.end_time else datetime.datetime.utcnow().strftime("%H:%M")
 
     live.status = "ENDED"
-    live.end_time = _now_str()
+    live.end_time = live.end_time or _now_str()
     db.commit()
     return result
 
@@ -205,6 +225,8 @@ class LiveStatusSave(BaseModel):
 
 
 class LiveEndBody(BaseModel):
+    teacher_absence_ids: list[int] | None = None
+    items: dict[int, LiveRosterEntry] | None = None
     date: str | None = None  # اختیاری؛ در غیر این صورت تاریخ شروع جلسه به‌کار می‌رود
 
 
@@ -292,7 +314,8 @@ def end_live_session(
     # FIX F-C6(c): تسخیر اتمیک LIVE→FINALIZING — مشترک با ورکر auto-end (الگوی H8-P4).
     # فقط یکی از دو مسیرِ هم‌زمان (دستی/ورکر) finalize را اجرا می‌کند؛ بازنده rowcount صفر
     # می‌گیرد (همان پیام «از قبل بسته شده»). finalize در انتها وضعیت را ENDED می‌کند.
-    if not claim_live_session_for_finalize(db, live_id):
+    from_pending = live.status == PENDING_TEACHER_SHARE
+    if not claim_live_session_for_finalize(db, live_id, from_pending=from_pending):
         db.rollback()
         raise HTTPException(status_code=400, detail="این جلسه از قبل بسته شده است")
     db.refresh(live)  # UPDATE خام آبجکت را stale کرد؛ finalize باید وضعیت تازه ببیند.
@@ -301,7 +324,17 @@ def end_live_session(
     # گرفته می‌شود و فقط برای سازگاری کلاینت‌های قدیمی در امضا مانده است.
 
     try:
-        result = finalize_live_session(db, live)
+        if not from_pending and body is not None and body.items is not None:
+            if not body.items:
+                raise HTTPException(422, "لیست حضور و غیاب جلسه خالی است")
+            try:
+                live.live_roster = json.dumps({
+                    sid: {"status": validate_attendance_status(entry.status), "excused": entry.excused}
+                    for sid, entry in body.items.items()
+                })
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+        result = finalize_live_session(db, live, teacher_absence_ids=body.teacher_absence_ids if body else None)
     except Exception as exc:
         # finalize و submit در یک تراکنش هستند؛ هر خطا ابتدا rollback می‌شود تا
         # اثر مالی نیمه‌کاره باقی نماند. 409های مسیر ثبت جلسه فقط وقتی duplicate
@@ -327,15 +360,14 @@ def end_live_session(
         if duplicate is not None:
             return _close_live_as_duplicate(db, live_id, duplicate)
 
-        # شکست قابل‌اصلاح: جلسه‌ی زنده باید برای retry به LIVE برگردد.
-        db.query(LiveSession).filter(LiveSession.id == live_id).update(
-            {LiveSession.status: "LIVE"}, synchronize_session=False
-        )
-        db.commit()
+        # Rollback already restores the original status and roster, even for a pending confirmation.
         raise
 
     return {
-        "message": "جلسه‌ی زنده پایان یافت و محاسبات مالی انجام شد.",
+        "message": ("انتخاب سهم معلم برای غایبان لازم است" if result.get("needs_teacher_share")
+                    else "جلسه‌ی زنده پایان یافت و محاسبات مالی انجام شد."),
+        "needs_teacher_share": result.get("needs_teacher_share", False),
+        "pending_absences": result.get("pending_absences"),
         "live_session_id": live.id,
         "ended_automatically": live.ended_automatically,
         "session_id": result.get("session_id"),
@@ -440,7 +472,11 @@ def save_live_status(
                 "status": _status,
                 "excused": bool(entry.get("excused", False)),
             }
-    live.live_roster = json.dumps(existing, ensure_ascii=False)
+    updated = (db.query(LiveSession).filter(LiveSession.id == live.id, LiveSession.status == "LIVE")
+               .update({LiveSession.live_roster: json.dumps(existing, ensure_ascii=False)}, synchronize_session=False))
+    if updated != 1:
+        db.rollback()
+        raise HTTPException(409, "جلسه‌ی زنده دیگر فعال نیست")
     db.commit()
 
     return {"message": "وضعیت لحظه‌ای ذخیره شد.", "count": len(existing)}
@@ -451,6 +487,8 @@ def get_current_live_session(
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
+    with_teacher_share: bool = False,
+    resume_id: int | None = None,
 ):
     """جلسه‌ی زنده‌ی فعلیِ معلمِ لاگین‌شده (برای رزومه/تایمر در داشبورد معلم)."""
     if sub_role in ("admin", "secretary"):
@@ -458,16 +496,32 @@ def get_current_live_session(
     logged = get_logged_in_teacher(db, authorization)
     if not logged:
         return None
-    live = (
-        db.query(LiveSession)
-        .filter(LiveSession.teacher_id == logged.id, LiveSession.status == "LIVE")
-        .order_by(desc(LiveSession.id))
-        .first()
-    )
+    sessions = db.query(LiveSession).filter(LiveSession.teacher_id == logged.id)
+    if with_teacher_share:
+        sessions = sessions.join(Course, Course.id == LiveSession.course_id).filter(Course.teacher_id == logged.id)
+        if resume_id is not None:
+            sessions = sessions.filter(LiveSession.id == resume_id)
+    live = sessions.filter(LiveSession.status == "LIVE").order_by(desc(LiveSession.id)).first()
+    if not live and with_teacher_share:
+        live = sessions.filter(LiveSession.status == PENDING_TEACHER_SHARE).order_by(LiveSession.id).first()
     if not live:
         return None
     course = db.query(Course).filter(Course.id == live.course_id).first()
+    if with_teacher_share and (course is None or course.teacher_id != logged.id):
+        return None
+    extras: dict[str, Any] = {}
+    if with_teacher_share and course is not None:
+        if live.status == PENDING_TEACHER_SHARE:
+            _, _, absences = _live_billing_roster(db, live, course)
+            extras = {"pending_absences": absences}
+        else:
+            try:
+                roster = json.loads(str(live.live_roster or "{}"))
+            except ValueError:
+                roster = {}
+            extras = {"roster": roster if isinstance(roster, dict) else {}}
     return {
+        **extras,
         "live_session_id": live.id,
         "course_id": live.course_id,
         "class_title": course.title if course else "",
@@ -525,6 +579,11 @@ def get_class_attendance(req: AttendanceLogRequest, db: Session = Depends(get_db
 
 
 @router.post("/attendance/submit_session")
+def submit_attendance_http(data: AttendanceSubmitData, db: Session = Depends(get_db),
+                           authorization: str | None = Header(None), sub_role: str = Depends(check_user_login)):
+    return submit_session_and_calculate(data, db, authorization, sub_role)
+
+
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
     sub_role: str = Depends(check_user_login), _system_caller: str | None = None
@@ -694,6 +753,7 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
             "name": st_name,
             "status": a.status,
             "excused": a.excused,
+            "fixed_teacher_selected": a.fixed_teacher_selected,
             "student_code": student.student_code if student else None
         })
 
@@ -706,6 +766,7 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
         "teacher_name": t_name,
         "date": session.date,
         "attendee_count": session.attendee_count,
+        "teacher_session_total": course.teacher_session_total if course else None,
         "items": items
     }
 
@@ -839,6 +900,8 @@ def qr_student_check_in(
     if existing_att and existing_att.status in ["Present", "Late"]:
         raise HTTPException(status_code=400, detail="حضور شما قبلاً در این جلسه ثبت شده است")
 
+    if db.query(Course.id).filter(Course.id == sess.course_id, Course.teacher_session_total.isnot(None)).first():
+        raise HTTPException(409, "برای اصلاح فهرست مشمولان سهم معلم، معلم باید جلسهٔ ثبت‌شده را ویرایش کند")
     if existing_att:
         existing_att.status = "Present"
     else:
