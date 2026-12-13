@@ -991,6 +991,18 @@ def settle_teacher_sessions(
 
     # FIX H8-P4 (anti-double-click): آپدیت مشروط به‌جای with_for_update (که روی SQLite بی‌اثر است).
     # فقط سطرهای هنوز-تسویه‌نشده فلیپ می‌خورند؛ مغایرت rowcount یعنی ریکوئست موازی همین‌الان تسویه‌شان کرد.
+    # Rate corrections can change the payout after this request read the sessions.
+    # Claim each quoted share before touching billed flags or committing the payout.
+    for session in sorted(sessions, key=lambda item: item.id):
+        confirmed = db.query(SessionLog).filter(
+            SessionLog.id == session.id, SessionLog.is_deleted.is_(False),
+            SessionLog.teacher_rate_snapshot == session.teacher_rate_snapshot,
+            SessionLog.final_teacher_cost == session.final_teacher_cost,
+            SessionLog.absent_penalty_teacher == session.absent_penalty_teacher,
+        ).update({SessionLog.teacher_rate_snapshot: SessionLog.teacher_rate_snapshot}, synchronize_session=False)
+        if confirmed != 1:
+            db.rollback()
+            raise HTTPException(409, "مبلغ جلسه هم‌زمان تغییر کرده است؛ صفحه را دوباره بارگیری کنید")
     expected_rows = len(attendances)
     updated_rows = (
         db.query(Attendance)

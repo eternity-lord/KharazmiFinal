@@ -29,6 +29,20 @@ interface ClassDetailActionsApi {
     @PUT("classes/update_info/{course_id}")
     suspend fun updateClassInfo(@Path("course_id") courseId: Int, @Body data: ClassUpdateInfo): SimpleResponse
 
+    @POST("attendance/{course_id}/session/{session_code}/teacher_rate_correction")
+    suspend fun correctTeacherRate(
+        @Path("course_id") courseId: Int,
+        @Path("session_code") sessionCode: Int,
+        @Body request: TeacherRateCorrectionRequest
+    ): TeacherRateCorrectionPreview
+
     @PUT("classes/update")
     suspend fun updateClass(@Query("course_id") courseId: Int, @Body data: AdminClassUpdateRequest): SimpleResponse
 }
+
+data class TeacherRateCorrectionRequest(val selected_absences: List<Int>?, val confirmation: String? = null)
+data class TeacherRateChargeDifference(val student_id: Int, val old_amount: Long, val new_amount: Long)
+data class TeacherRateCorrectionPreview(
+    val old_total: Long, val new_total: Long, val charges: List<TeacherRateChargeDifference>,
+    val confirmation: String, val applied: Boolean
+)

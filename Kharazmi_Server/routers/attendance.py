@@ -4,7 +4,7 @@ import time as time_module
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -44,6 +44,7 @@ from schemas import (
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import session_submission
+from services.class_rate_corrections import correct_session_teacher_share
 from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
     PENDING_TEACHER_SHARE,
@@ -636,6 +637,7 @@ def get_history(req: HistoryRequest, db: Session = Depends(get_db), authorizatio
         result.append(
             {
                 "session_id": s.id,
+                "session_code": s.session_code,
                 "date": s.date,
                 "attendees": s.attendee_count,
                 "cost_per_student": s.cost_per_student,
@@ -777,6 +779,26 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
         "teacher_rate_mode": ("fixed" if session_rate.fixed_total is not None else "per_student") if session_rate else None,
         "items": items
     }
+
+class TeacherRateCorrectionBody(BaseModel):
+    selected_absences: list[int] | None = None
+    confirmation: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+@router.post("/attendance/{course_id}/session/{session_code}/teacher_rate_correction")
+def correct_teacher_rate(course_id: int, session_code: int, data: TeacherRateCorrectionBody,
+                         db: Session = Depends(get_db), authorization: str | None = Header(None),
+                         sub_role: str = Depends(check_user_login)):
+    owner = get_logged_in_teacher(db, authorization) if sub_role == "teacher" else None
+    if owner is None:
+        raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند مبلغ جلسهٔ قبلی را اصلاح کند")
+    try:
+        return correct_session_teacher_share(db, course_id, session_code, int(owner.id), data.selected_absences,
+                                             confirmation=data.confirmation)
+    except Exception:
+        db.rollback()
+        raise
+
 
 @router.put("/attendance/session/{session_code}")
 def edit_past_session(

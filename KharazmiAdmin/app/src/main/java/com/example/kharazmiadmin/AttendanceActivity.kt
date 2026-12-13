@@ -41,7 +41,8 @@ data class SessionDetailsResponse(
     val date: String,
     val attendee_count: Int,
     val items: List<SessionItemDetails>,
-    val teacher_session_total: Long? = null
+    val teacher_session_total: Long? = null,
+    val teacher_rate_mode: String? = null
 )
 
 data class SessionItemDetails(
@@ -458,7 +459,11 @@ class AttendanceActivity : BaseActivity() {
             try {
                 val classResponse = apiDetails.getClassDetails(classId)
                 studentList = classResponse.students
-                isFixedTeacherShare = details.teacher_session_total != null || classResponse.course_info?.teacher_session_total != null
+                isFixedTeacherShare = when (details.teacher_rate_mode) {
+                    "fixed" -> true
+                    "per_student" -> false
+                    else -> details.teacher_session_total != null || classResponse.course_info?.teacher_session_total != null
+                }
                 selectedAbsences = details.items.filter { it.fixed_teacher_selected == true }.map { it.student_id }.toSet()
 
                 // پر کردن وضعیت حضور غیاب‌های قدیمی

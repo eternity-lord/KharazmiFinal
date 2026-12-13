@@ -198,7 +198,8 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
                 "discount_amount": discount_amt
             }
         )
-    return {"course_info": course, "students": students_list}
+    return {"course_info": course, "students": students_list,
+            "teacher_rate_editor_available": sub_role == "teacher" and not course.is_suspended}
 
 
 @router.post("/classes/{course_id}/suspend")

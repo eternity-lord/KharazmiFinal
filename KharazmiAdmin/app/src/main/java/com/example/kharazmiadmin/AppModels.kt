@@ -5,7 +5,7 @@ import com.google.gson.annotations.SerializedName
 // ==========================================
 // 1. عمومی و پاسخ‌های ساده
 // ==========================================
-data class SimpleResponse(val message: String, val price_warning: String? = null) // FIX (audit-v2/blind-approve-2c): هشدار مبلغ؛ غایب=Gson→null و همه مصرف‌کننده‌های قبلی سالم
+data class SimpleResponse(val message: String, val price_warning: String? = null, val teacher_rate_updated: Boolean? = null) // FIX (audit-v2/blind-approve-2c): هشدار مبلغ؛ غایب=Gson→null و همه مصرف‌کننده‌های قبلی سالم
 
 // پاسخ اختصاصی برای تعلیق
 data class SuspendResponse(val message: String, val is_suspended: Boolean)
@@ -139,8 +139,11 @@ data class PendingClassItem(
     val schedule_check_available: Boolean? = null
 )
 
-data class ClassPricingInfo(val teacher_session_total: Long? = null)
-data class ClassDetailsResponse(val students: List<StudentItem>, val course_info: ClassPricingInfo? = null)
+data class ClassPricingInfo(val teacher_session_total: Long? = null, val teacher_session_price: Long? = null)
+data class ClassDetailsResponse(
+    val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
+    val teacher_rate_editor_available: Boolean? = null
+)
 
 // FIX(archive): آرشیو کلاس‌های حذف‌شده پاسخ متفاوتی از «کلاس‌های در انتظار» دارد
 // (teacher_price/days/time/base_institute_share در آرشیو نیست و title/code می‌توانند null باشند؛

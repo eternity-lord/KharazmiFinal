@@ -1852,3 +1852,46 @@ def test_teacher_rate_correction_refuses_paid_or_settled_session(world, protecte
         correct_session_teacher_share(world.db, 1, result['session_code'], 1, [])
     assert error.value.status_code == 409
     assert wallets(world.db, 101) == (-60, -40, -100)
+
+
+def test_teacher_rate_correction_confirmation_rechecks_new_payment(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 900
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [])
+    preview = correct_session_teacher_share(*args)
+    world.db.add(models.Transaction(student_id=101, amount=20, type='deposit', target_wallet='teacher'))
+    world.db.commit()
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    world.db.rollback()
+    assert error.value.status_code == 409
+    assert wallets(world.db, 101) == (-60, -40, -100)
+
+
+def test_teacher_rate_correction_concurrent_confirmation_applies_once(file_world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    with file_world.factory() as db:
+        result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+            course_id=1, date=TODAY_JALALI, items=items((101, 'Present')),
+        ), db=db, sub_role='admin')
+        db.get(models.Course, 1).teacher_session_total = 900
+        db.commit()
+        code = result['session_code']
+        confirmation = correct_session_teacher_share(db, 1, code, 1, [])['confirmation']
+    barrier = Barrier(2)
+
+    def confirm(_):
+        with file_world.factory() as db:
+            barrier.wait(timeout=10)
+            return _race_result(lambda: correct_session_teacher_share(db, 1, code, 1, [], confirmation=confirmation))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(confirm, range(2)))
+    assert sorted(kind for kind, _ in results) == ['http', 'ok']
+    with file_world.factory() as db:
+        assert wallets(db, 101) == (-900, -40, -940)
+        assert db.query(models.ActivityLog).filter_by(action='teacher_session_rate_correction').count() == 1

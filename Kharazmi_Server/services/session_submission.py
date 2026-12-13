@@ -444,6 +444,21 @@ def edit_past_session(
         print("💡 تعداد حاضرین صفر است: هیچ هزینه‌ای کسر نمی‌شود.")
 
     # همه‌ی اعتبارسنجی‌ها و محاسبات پاس شد؛ حالا اثر مالی قبلی برگردانده می‌شود.
+    # Lock the quoted rate and totals before reversing. A concurrent correction or payout
+    # must not be overwritten by an edit that was based on a previous financial snapshot.
+    quoted_state = db.query(SessionLog).filter(
+        SessionLog.id == session.id, SessionLog.is_deleted.is_(False),
+        SessionLog.teacher_rate_snapshot == session.teacher_rate_snapshot,
+        SessionLog.final_teacher_cost == session.final_teacher_cost,
+        SessionLog.absent_penalty_teacher == session.absent_penalty_teacher,
+        SessionLog.is_penalty_settled.is_not(True),
+    ).update({SessionLog.teacher_rate_snapshot: SessionLog.teacher_rate_snapshot}, synchronize_session=False)
+    if quoted_state != 1 or db.query(Attendance.id).filter(
+        Attendance.session_id == session.id, Attendance.is_deleted.is_(False), Attendance.is_billed.is_(True),
+    ).first():
+        db.rollback()
+        raise HTTPException(409, "وضعیت مالی جلسه هم‌زمان تغییر کرده است؛ دوباره صفحه را باز کنید")
+
     from dependencies import reverse_session_financial_impacts
     # FIX (audit-v2/#14): تک‌تراکنش — reverse بدون کامیت داخلی (مثل delete)؛ تنها کامیت، نهاییِ پایین است.
     reverse_session_financial_impacts(session.id, db, commit=False)

@@ -8,7 +8,7 @@ from typing import cast
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from models import Course, LiveSession, SessionLog
+from models import ActivityLog, Course, LiveSession, SessionLog
 from services.live_session import PENDING_TEACHER_SHARE
 
 
@@ -119,3 +119,5 @@ def change_course_teacher_rate(db: Session, course_id: int, expected: TeacherRat
                                  LiveSession.status.in_(('LIVE', PENDING_TEACHER_SHARE)),
                                  LiveSession.teacher_rate_snapshot.is_(None)).update(
         {LiveSession.teacher_rate_snapshot: current.serialize()}, synchronize_session='fetch')
+    db.add(ActivityLog(action='teacher_course_rate_change', admin_username=f'teacher:{owner_id}', target_id=course_id,
+                       details=json.dumps({'before': current.serialize(), 'after': new.serialize(), 'effective': today.isoformat()})))
