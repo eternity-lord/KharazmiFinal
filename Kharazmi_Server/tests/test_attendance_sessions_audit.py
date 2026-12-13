@@ -1753,3 +1753,34 @@ def test_fixed_live_pending_is_recoverable_by_owner_without_hiding_active_sessio
     world.db.commit()
     assert attendance.get_current_live_session(**args)['live_session_id'] == later.id
     assert attendance.get_current_live_session(db=world.db, sub_role='teacher') is None
+
+
+def test_price_revision_only_changes_new_sessions_and_honors_saved_mode_in_old_edit(world):
+    import json
+    from datetime import date
+
+    from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
+    from today_summary import parse_project_date
+
+    first = submit(world, items((101, 'Present'), (102, 'Absent')))
+    db = world.db
+    # Tie the effective date to the fixture rather than waiting for the calendar.
+    change_day = parse_project_date(OTHER_JALALI)
+    assert isinstance(change_day, date)
+    change_course_teacher_rate(db, 1, TeacherRate(per_student=60), TeacherRate(fixed_total=900), change_day)
+    db.commit()
+    assert wallets(db, 101) == (-60, -40, -100)
+    assert wallets(db, 102) == (-60, -40, -100)
+
+    edit(world, first['session_code'], items((101, 'Present'), (102, 'Absent')))
+    assert session_row(db, first['session_id']).final_teacher_cost == 60
+    details = attendance.get_session_details(first['session_code'], db=db, sub_role='admin')
+    assert details['teacher_session_total'] is None
+    assert json.loads(session_row(db, first['session_id']).teacher_rate_snapshot) == [60, None]
+
+    request = AttendanceSubmitData(course_id=1, date=OTHER_JALALI, items=items((101, 'Present'), (102, 'Absent')),
+                                   teacher_absence_ids=[])
+    next_session = attendance.submit_session_and_calculate(request, db=db, sub_role='admin')
+    assert session_row(db, next_session['session_id']).final_teacher_cost == 900
+    assert wallets(db, 101) == (-960, -80, -1040)
+    assert wallets(db, 102) == (-60, -80, -140)
