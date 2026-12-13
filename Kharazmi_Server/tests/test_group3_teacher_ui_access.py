@@ -388,3 +388,14 @@ class TestItem14TeacherInsideClassAdminActions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_teacher_delete_displays_server_reason_and_keeps_profile_open():
+    source = kt("TeacherProfileActivity.kt")
+    body = function_body(source, "performDeleteTeacher")
+    success, failure = body.split("catch (e: Exception)", 1)
+    assert "finish()" in success and "finish()" not in failure
+    assert ".setMessage(teacherDeleteErrorMessage(e))" in failure
+    handler = function_body(source, "teacherDeleteErrorMessage")
+    assert "errorBody()" in handler and 'opt("detail") as? String' in handler
+    assert "R.string.tprof_del_http_error" in handler

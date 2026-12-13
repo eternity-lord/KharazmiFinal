@@ -466,7 +466,9 @@
     <string name="tprof_suspend_error">خطا در تعلیق معلم</string>
     <string name="tprof_del_title">تأیید حذف</string>
     <string name="tprof_del_msg">آیا از حذف این معلم اطمینان دارید؟ این عمل قابل بازگشت نیست.</string>
-    <string name="tprof_del_error">خطا در حذف معلم: %1$s</string>
+    <string name="tprof_del_failed_title">حذف معلم انجام نشد</string>
+    <string name="tprof_del_http_error">سرور درخواست حذف را انجام نداد (کد %1$d).</string>
+    <string name="tprof_del_unavailable">نتیجهٔ حذف مشخص نیست. اتصال به سرور و وضعیت معلم را بررسی کنید.</string>
     <string name="tprof_class_code">کد: %1$s</string>
     <string name="tprof_suspended">معلق</string>
     <string name="tprof_pending2">در انتظار تایید</string>
