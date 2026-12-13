@@ -1550,3 +1550,46 @@ def test_fix_fs4_migration_autopatch_adds_is_deleted_to_legacy_attendances(tmp_p
     with engine.connect() as connection:
         assert sum(1 for r in connection.execute(text("PRAGMA table_info(attendances)")) if r[1] == "is_deleted") == 1
     engine.dispose()
+
+
+@pytest.mark.parametrize('present_ids,absent_ids,selected_ids,unexcused_count,expected', [
+    ([101], [102], [], 1, {101: 601}),
+    ([101], [102], [102], 1, {101: 301, 102: 300}),
+    ([101], [102], [102], 0, {101: 301, 102: 300}),
+    ([], [101, 102], [102], 2, {102: 601}),
+    ([], [101, 102], [], 2, {}),
+])
+def test_fixed_teacher_quote_never_changes_institute_shares(
+    world, present_ids, absent_ids, selected_ids, unexcused_count, expected,
+):
+    from financial_calculations import compute_session_shares
+
+    old = compute_session_shares(world.db, world.course, len(present_ids), unexcused_count)
+    # A fixed-price course with no independent legacy rate must not require a PricingTable row.
+    world.course.teacher_session_price = 0
+    fixed = compute_session_shares(
+        world.db, world.course, len(present_ids), unexcused_count,
+        fixed_teacher_total=601, present_ids=present_ids, absent_ids=absent_ids,
+        selected_absence_ids=selected_ids,
+    )
+    assert fixed['T_total'] == sum(expected.values())
+    assert fixed['fixed_teacher_by_student'] == expected
+    assert fixed['penalty_teacher_total'] == 0
+    for key in ('I_total', 'institute_share_per_student', 'institute_share_distribution', 'penalty_institute_total'):
+        assert fixed[key] == old[key]
+
+
+@pytest.mark.parametrize('total,prepaid', [(0, False), (601, True)])
+def test_fixed_teacher_quote_explicit_zero_or_prepaid_never_falls_back(world, total, prepaid):
+    from financial_calculations import compute_session_shares
+
+    world.course.rule_prepay_teacher = prepaid
+    fixed = compute_session_shares(
+        world.db, world.course, 1, 1,
+        fixed_teacher_total=total, present_ids=[101], absent_ids=[102], selected_absence_ids=[102],
+    )
+    assert fixed['T_total'] == 0
+    assert fixed['fixed_teacher_by_student'] == {101: 0, 102: 0}
+    assert fixed['penalty_teacher_total'] == 0
+    assert fixed['I_total'] == 40
+    assert fixed['penalty_institute_total'] == 40
