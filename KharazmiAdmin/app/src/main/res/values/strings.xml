@@ -851,6 +851,7 @@
     <string name="cmgmt_suspend">تعلیق</string>
     <string name="cmgmt_suspend_error">خطا در تعلیق کلاس</string>
     <string name="cmgmt_bulk_btn_one">تعلیق کلاس‌های انتخاب‌شده (۱ کلاس)</string>
+    <string name="iset_physical_address_hint">آذربایجان غربی، خیابان سینما</string>
     <string name="iset_load_error">خطا در بارگذاری تنظیمات</string>
     <string name="iset_fill">لطفاً مقادیر نام، تلفن و آدرس را پر کنید</string>
     <string name="iset_warn_range">آستانه هشدار تسویه باید بین ۱ تا ۳۶۵۰ روز باشد</string>

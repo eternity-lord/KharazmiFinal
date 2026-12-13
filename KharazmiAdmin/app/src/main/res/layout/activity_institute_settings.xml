@@ -131,7 +131,8 @@
                         style="@style/Widget.Kharazmi.Input.Gold"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="آدرس فیزیکی">
+                        android:hint="آدرس فیزیکی"
+                        app:helperText="@string/iset_physical_address_hint">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etAddress"
                             android:layout_width="match_parent"
