@@ -668,7 +668,11 @@ def allocate_fixed_teacher_session(
 MAX_TEACHER_SESSION_PRICE = 5_000_000
 
 
-def compute_session_shares(db: Session, course, present_count: int, absent_unexcused_count: int, rotation_seed: str = "") -> dict:
+def compute_session_shares(
+    db: Session, course, present_count: int, absent_unexcused_count: int, rotation_seed: str = "",
+    *, fixed_teacher_total: int | None = None, present_ids: list[int] | None = None,
+    absent_ids: list[int] | None = None, selected_absence_ids: list[int] | None = None,
+) -> dict:
     """محاسبه‌ی متمرکز سهم جلسه.
 
     ورودی: نشست دیتابیس، آبجکت کلاس، تعداد حاضرین، تعداد غایبین غیرموجه مشمول جریمه.
@@ -682,6 +686,21 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
     - H6(A2): جریمه‌ها فقط «محاسبه» می‌شوند؛ انباشت مقدار واقعیِ شارژشده در
       ستون‌های SessionLog بر عهده‌ی حلقه‌ی فراخوان است.
     """
+    fixed_by_student = None
+    if fixed_teacher_total is not None:
+        if present_ids is None or absent_ids is None or len(present_ids) != present_count:
+            raise ValueError("Fixed teacher session requires a matching roster.")
+        if selected_absence_ids is None and absent_ids:
+            raise ValueError("Fixed teacher session requires an explicit absence decision.")
+        if fixed_teacher_total < 0:
+            raise ValueError("Invalid fixed teacher session amount.")
+        fixed_by_student = allocate_fixed_teacher_session(
+            0 if course.rule_prepay_teacher else fixed_teacher_total,
+            present_ids, absent_ids, selected_absence_ids or [], rotation_seed,
+        )
+    fixed_total = sum(fixed_by_student.values()) if fixed_by_student else 0
+    fixed_average = fixed_total // len(fixed_by_student) if fixed_by_student else 0
+
     result = {
         "category": None,  # FIX L13: بدون حدس پیش‌فرض؛ مقطع واقعی پایین تعیین می‌شود.
         "N_capped": 0,
@@ -696,6 +715,8 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
         "penalty_teacher_total": 0,
         "penalty_institute_total": 0,
     }
+    if fixed_by_student is not None:
+        result["fixed_teacher_by_student"] = fixed_by_student
     if not present_count or present_count <= 0:
         # FIX F1-A: جلسه‌ی تماماً-غایب — جریمه بر مبنای U (تعداد غایب غیرموجه)، نه present.
         # T_total/I_total صفر می‌مانند (تدریس نشده = شهریه‌ی قراردادی ندارد) ولی base_sرانه‌ی
@@ -710,7 +731,7 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
             result["N_capped"] = _n_cap_t
             result["N_capped_institute"] = _n_cap_i
             # معلم: نرخ کلاس، وگرنه fallback به PricingTable با N بر مبنای U.
-            if course.rule_prepay_teacher:
+            if fixed_by_student is not None or course.rule_prepay_teacher:
                 _pen_base_t = 0
             else:
                 _unit = course.teacher_session_price or 0
@@ -759,6 +780,12 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
                 "penalty_teacher_total": int(_u) * int(_pen_base_t),
                 "penalty_institute_total": int(_u) * int(_pen_base_i),
             })
+        if fixed_by_student is not None:
+            result.update({
+                "T_total": fixed_total,
+                "teacher_share_per_student": fixed_average,
+                "total_cost_per_student": fixed_average + result["institute_share_per_student"],
+            })
         return result
 
     # FIX L13: مقطع از روی لیست ثابت با تطبیق دقیق (نه substring) — مقادیر ناشناخته (از جمله
@@ -782,7 +809,10 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
     result["N_capped_institute"] = N_capped_institute
 
     # الف) سهم مربی — H5: اولویت با نرخ ثبت‌شده روی خود کلاس
-    if course.rule_prepay_teacher:
+    if fixed_by_student is not None:
+        T_total, base_t = fixed_total, fixed_average
+        teacher_dist = [fixed_by_student[sid] for sid in (present_ids or [])]
+    elif course.rule_prepay_teacher:
         T_total, base_t, teacher_dist = 0, 0, [0] * present_count
     else:
         unit_price = course.teacher_session_price or 0
@@ -832,7 +862,7 @@ def compute_session_shares(db: Session, course, present_count: int, absent_unexc
         "teacher_share_distribution": [int(x) for x in teacher_dist],
         "institute_share_distribution": [int(x) for x in institute_dist],
         "total_cost_per_student": int(base_t) + int(base_i),
-        "penalty_teacher_total": int(unexcused) * int(base_t),
+        "penalty_teacher_total": 0 if fixed_by_student is not None else int(unexcused) * int(base_t),
         "penalty_institute_total": int(unexcused) * int(base_i),
     })
     return result
