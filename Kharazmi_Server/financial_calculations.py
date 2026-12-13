@@ -639,6 +639,27 @@ def _distribute_remainder(base: int, remainder: int, count: int, seed: str, salt
     return [base + (1 if (idx - start) % count < remainder else 0) for idx in range(count)]
 
 
+def allocate_fixed_teacher_session(
+    amount: int,
+    present_ids: list[int],
+    absent_ids: list[int],
+    selected_absence_ids: list[int],
+    rotation_seed: str = "",
+) -> dict[int, int]:
+    """Split a teacher-only total; callers validate roster membership before billing."""
+    present, absent, selected = set(present_ids), set(absent_ids), set(selected_absence_ids)
+    if amount < 0 or len(present) != len(present_ids) or len(absent) != len(absent_ids):
+        raise ValueError("Invalid fixed teacher session amount or roster.")
+    if present & absent or len(selected) != len(selected_absence_ids) or not selected <= absent:
+        raise ValueError("Invalid fixed teacher session absence selection.")
+    recipients = sorted(present | selected)
+    if not recipients:
+        return {}
+    base, remainder = divmod(amount, len(recipients))
+    distribution = _distribute_remainder(base, remainder, len(recipients), rotation_seed, "t-fixed")
+    return dict(zip(recipients, distribution, strict=True))
+
+
 # FIX (audit-v2/blind-approve): سقف نرخ هر-شاگرد-هر-جلسه در ثبت کلاس توسط خود معلم.
 # مبنا: teacher_session_price واحد سرانه است (پایین: T_total = price × present) و seed واقعی
 # ۵۰۰٬۰۰۰ است؛ پس ۵٬۰۰۰٬۰۰۰ (۱۰ برابر) اشتباه تایپی/سوءاستفاده (مثل ۹۹۹٬۹۹۹٬۹۹۹) را می‌گیرد
