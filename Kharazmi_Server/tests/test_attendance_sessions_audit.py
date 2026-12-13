@@ -1593,3 +1593,59 @@ def test_fixed_teacher_quote_explicit_zero_or_prepaid_never_falls_back(world, to
     assert fixed['penalty_teacher_total'] == 0
     assert fixed['I_total'] == 40
     assert fixed['penalty_institute_total'] == 40
+
+
+def fixed_input(world, roster, selected):
+    return AttendanceSubmitData(course_id=world.course.id, date=TODAY_JALALI,
+                                items=items(*roster), teacher_absence_ids=selected)
+
+
+@pytest.mark.parametrize('excused', [True, False])
+def test_fixed_teacher_billing_edit_and_reversal(world, excused):
+    world.course.teacher_session_total = 601
+    world.course.teacher_session_price = 0
+    world.db.commit()
+    roster = [(101, 'Present'), (102, 'Absent', excused)]
+    request = fixed_input(world, roster, [102])
+    result = attendance.submit_session_and_calculate(request, db=world.db, sub_role='admin')
+    session = session_row(world.db, result['session_id'])
+    assert session.final_teacher_cost == 601 and session.absent_penalty_teacher == 0
+    assert session.final_institute_share == 40 and session.absent_penalty_institute == (0 if excused else 40)
+    charges = active_charge_rows(world.db, session.id)
+    assert sum(t.share_teacher for t in charges) == 601
+    assert {t.share_teacher for t in charges} == {300, 301}
+    row = attendance_rows(world.db, session.id)[-1]
+    assert (row.status, row.excused, row.fixed_teacher_selected) == ('Absent', excused, True)
+
+    with pytest.raises(HTTPException) as error:
+        attendance.edit_past_session(result['session_code'], fixed_input(world, roster, [101]),
+                                     db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert sum(t.share_teacher for t in active_charge_rows(world.db, session.id)) == 601
+
+    attendance.edit_past_session(result['session_code'], fixed_input(world, roster, []),
+                                 db=world.db, sub_role='admin')
+    assert wallets(world.db, 101) == (-601, -40, -641)
+    assert wallets(world.db, 102) == ((0, 0, 0) if excused else (0, -40, -40))
+    assert attendance_rows(world.db, session.id)[-1].fixed_teacher_selected is False
+    delete(world, result['session_code'])
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (0, 0, 0)
+
+
+def test_fixed_teacher_all_absent_can_settle_without_becoming_a_penalty(world):
+    world.course.teacher_session_total = 601
+    world.db.commit()
+    roster = [(101, 'Absent', True), (102, 'Absent')]
+    with pytest.raises(HTTPException) as error:
+        attendance.submit_session_and_calculate(fixed_input(world, roster, None), db=world.db, sub_role='admin')
+    assert error.value.status_code == 422
+    assert world.db.query(models.SessionLog).count() == 0
+    result = attendance.submit_session_and_calculate(fixed_input(world, roster, [101]),
+                                                     db=world.db, sub_role='admin')
+    session = session_row(world.db, result['session_id'])
+    assert (session.attendee_count, session.final_teacher_cost, session.absent_penalty_teacher) == (0, 601, 0)
+    settle(world, [session.id])
+    payout = world.db.query(models.Transaction).filter_by(type='teacher_payout').one()
+    assert payout.amount == -601
+    with pytest.raises(HTTPException):
+        settle(world, [session.id])
