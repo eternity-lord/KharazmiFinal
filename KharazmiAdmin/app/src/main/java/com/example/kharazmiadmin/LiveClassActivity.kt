@@ -64,6 +64,7 @@ class LiveClassActivity : BaseActivity() {
     private val liveApiMutex = Mutex()
     private var endingLive = false
     private var pendingAbsences: List<TeacherShareAbsence>? = null
+    private var fixedTeacherShare = false
     private val syncHandler = Handler(Looper.getMainLooper())
     private val syncRunnable = object : Runnable {
         override fun run() { pushSnapshot() }
@@ -193,6 +194,7 @@ class LiveClassActivity : BaseActivity() {
                 val response = apiDetails.getClassDetails(courseId)
                 withContext(Dispatchers.Main) {
                     studentList = response.students
+                    fixedTeacherShare = response.course_info?.teacher_session_total != null
                     studentList.forEach {
                         val saved = savedRoster[it.student_id.toString()]
                         statusMap[it.student_id] = saved?.status ?: "Present"
@@ -360,6 +362,10 @@ class LiveClassActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val res = liveApiMutex.withLock {
+                    // Keep the legacy flush; fixed-price classes send the final snapshot in the end request itself.
+                    if (!fixedTeacherShare && finalPayload != null) {
+                        api.saveLiveStatus(liveSessionId, finalPayload)
+                    }
                     api.endLive(liveSessionId, LiveEndPayload(items = finalPayload?.items, teacher_absence_ids = selectedIds))
                 }
                 CacheManager.clearByPrefix(this@LiveClassActivity, "today_summary_teacher_")
