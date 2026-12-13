@@ -76,7 +76,14 @@ from financial_calculations import (
 )
 from routers import attendance, finance, teachers
 from routers.attendance import QrCheckInRequest
-from schemas import AttendanceItem, AttendanceSubmitData, HistoryRequest, SettleRequest, StudentAttendanceHistoryRequest
+from schemas import (
+    AttendanceItem,
+    AttendanceSubmitData,
+    FinanceSubmitData,
+    HistoryRequest,
+    SettleRequest,
+    StudentAttendanceHistoryRequest,
+)
 from today_summary import gregorian_to_jalali
 
 TOKEN = "att-admin-token"
@@ -2070,3 +2077,52 @@ def test_correction_to_zero_teacher_share_keeps_active_institute_charge(world):
     assert (charge.share_teacher, charge.share_institute, charge.amount) == (0, 40, -40)
     report = calculate_enrollment_debt_breakdown(world.db, world.enroll1)
     assert (report['debt_institute'], report['sessions_billed']) == (40, 1)
+
+
+def test_corrected_older_session_is_paid_first_and_refund_and_settlement_stay_consistent(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    world.course.teacher_session_total = 700
+    world.course.rule_calc_absent = False
+    world.db.commit()
+    older = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=TODAY_JALALI, items=items((101, 'Present'), (102, 'Absent')), teacher_absence_ids=[],
+    ), db=world.db, sub_role='admin')
+    newer = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=OTHER_JALALI, items=items((102, 'Present')), teacher_absence_ids=[],
+    ), db=world.db, sub_role='admin')
+    # Exercise legacy mixed calendars as well as a charge appended to an older session.
+    newer_charge, = active_charge_rows(world.db, newer['session_id'])
+    newer_charge.date = OTHER_JALALI
+    world.course.teacher_session_total = 90
+    world.db.commit()
+    args = (world.db, 1, older['session_code'], 1, [102])
+    quote = correct_session_teacher_share(*args)
+    assert correct_session_teacher_share(*args, confirmation=quote['confirmation'])['applied']
+    assert wallets(world.db, 102) == (-745, -40, -785)
+    assert calculate_teacher_session_revenue(world.db, 1, RANGE_START, RANGE_END) == 790
+    assert calculate_institute_session_revenue(world.db, RANGE_START, RANGE_END) == 80
+
+    payment = finance.submit_payment(FinanceSubmitData(
+        student_id=102, amount=50, target_wallet='teacher', description='پرداخت تستی',
+        payment_method='نقدی', date=OTHER_JALALI, enrollment_id=world.enroll2.id,
+    ), db=world.db, _='admin', authorization=f'Bearer {TOKEN}')
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (-695, -40, -735)
+    assert (report['debt_teacher'], report['debt_institute'], report['session_unit_teacher']) == (695, 40, 700)
+    assert [(item['session_id'], item['remaining_teacher']) for item in report['unpaid_session_items']] == [
+        (newer['session_id'], 695),
+    ]
+
+    finance.refund_transaction(payment['receipt_id'], db=world.db, _='admin', authorization=f'Bearer {TOKEN}')
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (-745, -40, -785)
+    assert [(item['session_id'], item['remaining_teacher']) for item in report['unpaid_session_items']] == [
+        (older['session_id'], 45), (newer['session_id'], 700),
+    ]
+    assert settle(world, [older['session_id']])['total_amount'] == 90
+    payout = world.db.query(models.Transaction).filter_by(type='settlement_payout').one()
+    assert payout.amount == -90
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(*args)
+    assert error.value.status_code == 409

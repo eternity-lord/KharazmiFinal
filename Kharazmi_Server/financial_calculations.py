@@ -1,4 +1,5 @@
 import hashlib
+from datetime import date
 from typing import Any
 
 from fastapi import HTTPException
@@ -559,7 +560,11 @@ def _session_breakdown(db, enrollment, charges, paid_teacher, paid_institute) ->
     ``debt_institute`` است، پس هیچ عدد جدیدی بدهی را تغییر نمی‌دهد؛ فقط آن را به جلسه‌ها می‌شکند.
     """
     info = _empty_session_breakdown()
-    charge_rows = list(charges or [])
+    # A correction can append a new charge to an older session. Use the session
+    # date copied onto the charge, not insertion order, for display and FIFO.
+    # Undated legacy charges fall back to the incoming order (transaction ID)
+    # and are treated as prior balances before dated sessions.
+    charge_rows = sorted(charges or [], key=lambda row: _parse_loose(row.date) or date.min)
     rem_paid_t = int(paid_teacher or 0)
     rem_paid_i = int(paid_institute or 0)
     items = []
