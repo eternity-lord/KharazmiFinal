@@ -291,7 +291,7 @@ def get_my_classes(
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
 
     courses = q.order_by(desc(Course.id)).all()
-    active_session_counts = dict(
+    active_session_counts: dict[int, int] = dict(
         db.query(SessionLog.course_id, func.count(SessionLog.id))
         .filter(SessionLog.is_deleted == False, SessionLog.course_id.in_(q.with_entities(Course.id)))
         .group_by(SessionLog.course_id)
