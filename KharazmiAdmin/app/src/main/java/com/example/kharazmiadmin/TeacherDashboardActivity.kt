@@ -33,7 +33,9 @@ data class TeacherClassItem(
     val debt_to_teacher: Long = 0,
     val debt_to_institute: Long = 0,
     val unpaid_sessions: Int? = null,
-    val sessions_billed: Int? = null
+    val sessions_billed: Int? = null,
+    val session_count: Int? = null,
+    val teacher_name: String? = null
 )
 
 data class TeacherPendingClassItem(
@@ -521,6 +523,10 @@ class TeacherClassAdapter(
         val title: TextView = v.findViewById(R.id.tvClassTitle)
         val code: TextView = v.findViewById(R.id.tvClassCode)
         val sub: TextView = v.findViewById(R.id.tvTeacherName)
+        val grade: TextView = v.findViewById(R.id.chipGradeLevel)
+        val sessionCount: TextView = v.findViewById(R.id.chipSessionCount)
+        val topStudents: View = v.findViewById(R.id.ll_top_students)
+        val topStudentNames: TextView = v.findViewById(R.id.tvTopStudents)
         val status: TextView = v.findViewById(R.id.tvStatus)
         val tvTeacherDebt: TextView = v.findViewById(R.id.tvTeacherDebt)
         val tvInstituteDebt: TextView = v.findViewById(R.id.tvInstituteDebt)
@@ -564,20 +570,24 @@ class TeacherClassAdapter(
         if (item.is_suspended) {
             holder.status.text = holder.itemView.context.getString(R.string.tdash_suspended)
             holder.status.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_danger))
-            holder.sub.text = item.grade_level?.trim().orEmpty()
             holder.itemView.alpha = 0.5f
         } else if (item.is_admin_approved) {
             holder.status.text = holder.itemView.context.getString(R.string.tdash_active)
             holder.status.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_success))
-            holder.sub.text = item.grade_level?.trim().orEmpty()
             holder.itemView.alpha = 1.0f
         } else {
             holder.status.text = holder.itemView.context.getString(R.string.tdash_pending)
             holder.status.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_warning))
-            holder.sub.text = item.grade_level?.trim().orEmpty()
             holder.itemView.alpha = 1.0f
         }
-        holder.sub.visibility = if (holder.sub.text.isNullOrEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        val context = holder.itemView.context
+        holder.sub.text = context.getString(R.string.cmgmt_teacher_row,
+            item.teacher_name?.trim()?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.cmgmt_unknown))
+        holder.sub.visibility = View.VISIBLE
+        holder.grade.text = item.grade_level?.trim().orEmpty()
+        holder.grade.visibility = if (holder.grade.text.isNullOrEmpty()) View.GONE else View.VISIBLE
+        holder.sessionCount.text = item.session_count?.let { context.getString(R.string.cmgmt_sessions_row, it) }.orEmpty()
+        holder.sessionCount.visibility = if (item.session_count == null) View.GONE else View.VISIBLE
 
         // اعداد مالی از همان endpoint کلاس‌ها می‌آیند و در بنر معلم هم صریح bind می‌شوند.
         holder.tvTeacherDebt.text = String.format("%,d", item.debt_to_teacher)
@@ -593,26 +603,17 @@ class TeacherClassAdapter(
         holder.btnRegisterInvoice.visibility =
             if (isAdminUser) android.view.View.VISIBLE else android.view.View.GONE
 
-        // --- Student Preview Logic ---
+        val preview = item.students_preview.orEmpty().take(10)
+        holder.topStudents.visibility = if (preview.isEmpty()) View.GONE else View.VISIBLE
+        holder.topStudentNames.text = preview.joinToString("\n") { context.getString(R.string.common_bullet_row, it) }
         holder.llStudentPreview.removeAllViews()
-
-        if (!item.students_preview.isNullOrEmpty()) {
-            item.students_preview.forEach { name ->
-                val tv = TextView(holder.itemView.context)
-                tv.text = holder.itemView.context.getString(R.string.common_bullet_row, name)
-                tv.textSize = 12f
-                tv.setTextColor(UiColors.resolve(holder.itemView.context, R.color.text_secondary)) // Gray color
-                tv.setPadding(0, 4, 0, 4)
-                holder.llStudentPreview.addView(tv)
-            }
-        } else {
-            val tv = TextView(holder.itemView.context)
-            tv.text = holder.itemView.context.getString(R.string.tdash_no_students)
-            tv.textSize = 10f
-            tv.setTextColor(UiColors.resolve(holder.itemView.context, R.color.text_secondary))
-            holder.llStudentPreview.addView(tv)
+        holder.llStudentPreview.visibility = if (preview.isEmpty()) View.VISIBLE else View.GONE
+        if (preview.isEmpty()) {
+            val emptyLabel = TextView(context)
+            emptyLabel.text = context.getString(R.string.cmgmt_no_students)
+            emptyLabel.setTextColor(UiColors.resolve(context, R.color.text_secondary))
+            holder.llStudentPreview.addView(emptyLabel)
         }
-        // -----------------------------
 
         holder.itemView.setOnClickListener { onClick(item) }
     }

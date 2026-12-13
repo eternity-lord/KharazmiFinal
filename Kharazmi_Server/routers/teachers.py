@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, func, or_
 from sqlalchemy.orm import Session
 
 import models
@@ -291,13 +291,19 @@ def get_my_classes(
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
 
     courses = q.order_by(desc(Course.id)).all()
+    active_session_counts = dict(
+        db.query(SessionLog.course_id, func.count(SessionLog.id))
+        .filter(SessionLog.is_deleted == False, SessionLog.course_id.in_(q.with_entities(Course.id)))
+        .group_by(SessionLog.course_id)
+        .all()
+    ) if courses else {}
     result = []
 
     for c in courses:
-        # 2. Get Top 3 Students for Preview
+        # Use the same preview limit as the admin class card.
         enrollments = (
             # FIX: Bug 13 - exclude archived Enrollment rows from this active view.
-            db.query(Enrollment).filter(Enrollment.is_deleted == False).filter(Enrollment.course_id == c.id).limit(3).all()
+            db.query(Enrollment).filter(Enrollment.is_deleted == False).filter(Enrollment.course_id == c.id).limit(10).all()
         )
         student_names = []
 
@@ -348,7 +354,8 @@ def get_my_classes(
                 "grade_level": c.grade_level,
                 "is_admin_approved": c.is_admin_approved,
                 "is_suspended": c.is_suspended if c.is_suspended is not None else False,
-                "students_preview": student_names,  # <--- CRITICAL NEW FIELD
+                "students_preview": student_names,
+                "session_count": active_session_counts.get(c.id, 0),
                 "bg_color": c.bg_color or "#FFFFFF",
                 "total_debt": total_debt,
                 "debt_to_teacher": debt_to_teacher,
