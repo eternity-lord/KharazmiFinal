@@ -582,8 +582,9 @@ class TeacherClassAdapter(
             holder.itemView.alpha = 1.0f
         }
         val context = holder.itemView.context
-        holder.sub.text = context.getString(R.string.cmgmt_teacher_row,
-            item.teacher_name?.trim()?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.cmgmt_unknown))
+        val teacherName: String = item.teacher_name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: context.getString(R.string.cmgmt_unknown)
+        holder.sub.text = context.getString(R.string.cmgmt_teacher_row, teacherName)
         holder.sub.visibility = View.VISIBLE
         holder.grade.text = item.grade_level?.trim().orEmpty()
         holder.grade.visibility = if (holder.grade.text.isNullOrEmpty()) View.GONE else View.VISIBLE
