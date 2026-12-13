@@ -290,6 +290,8 @@ def _build_migrations() -> list[Migration]:
         items.append((f'number_{table}_{column}', _number_patch(table, column, sequence, initial, condition)))
     items.append(('number_remittances', _number_remittances))
     items.append(('payment_operation_tables', _create_payment_operation_tables))
+    items.append(('column_courses_teacher_session_total', _column_patch('courses', 'teacher_session_total', 'BIGINT', None)))
+    items.append(('column_attendances_fixed_teacher_selected', _column_patch('attendances', 'fixed_teacher_selected', 'BOOLEAN', None)))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 

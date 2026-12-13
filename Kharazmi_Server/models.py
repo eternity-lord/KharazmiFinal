@@ -209,6 +209,7 @@ class Course(Base):
     # 💰 قیمت‌گذاری جدید
     # معلم تعیین میکند برای هر جلسه چقدر میخواهد (تومان)
     teacher_session_price = Column(BigInteger, default=0)
+    teacher_session_total = Column(BigInteger, nullable=True)
 
     bg_color = Column(String, default="#FFFFFF")
 
@@ -427,6 +428,7 @@ class Attendance(Base):
     # آیا این جلسه در تسویه‌حساب معلم لحاظ شده؟ (فقط settle_teacher_sessions آن را True می‌کند)
     is_billed = Column(Boolean, default=False)
     excused = Column(Boolean, default=False)
+    fixed_teacher_selected = Column(Boolean, nullable=True)
 
     # Timeline N+1 fix: relationships for joinedload
     session = relationship("SessionLog", foreign_keys=[session_id], lazy="select")

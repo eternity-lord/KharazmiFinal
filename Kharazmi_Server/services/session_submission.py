@@ -43,6 +43,25 @@ from schemas import AttendanceSubmitData
 from services.live_session import _upsert_attendance_row, _verify_live_course_teacher
 
 
+def _quote_session(db: Session, course: Course, data: AttendanceSubmitData, present_count: int,
+                   absent_unexcused_count: int) -> dict:
+    seed = f"{course.id}:{data.date}"
+    if course.teacher_session_total is None:
+        if data.teacher_absence_ids:
+            raise HTTPException(422, "انتخاب سهم غایبان فقط برای کلاس با مبلغ کل جلسه است")
+        return compute_session_shares(db, course, present_count, absent_unexcused_count, seed)
+    try:
+        return compute_session_shares(
+            db, course, present_count, absent_unexcused_count, seed,
+            fixed_teacher_total=int(course.teacher_session_total),
+            present_ids=[item.student_id for item in data.items if item.status in ("Present", "Late")],
+            absent_ids=[item.student_id for item in data.items if item.status == "Absent"],
+            selected_absence_ids=data.teacher_absence_ids,
+        )
+    except ValueError as exc:
+        raise HTTPException(422, "انتخاب سهم معلم برای دانش‌آموزان غایب را بررسی کنید") from exc
+
+
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
     sub_role: str = Depends(check_user_login), _system_caller: str | None = None
@@ -113,8 +132,8 @@ def submit_session_and_calculate(
 
     # FIX: H5/H6 - محاسبه‌ی یکتا از تابع مشترک (قدم ۱ و ۲)؛ قبل از ساخت جلسه تا خطا، نیم‌کاره نماند.
     # FIX L2: seed چرخش = (کلاس، تاریخ) — هر جلسه آفست متفاوتی می‌گیرد.
-    shares = compute_session_shares(db, course, present_count, absent_unexcused_count,
-                                    rotation_seed=f"{course.id}:{data.date}")
+    shares = _quote_session(db, course, data, present_count, absent_unexcused_count)
+    fixed_by_student: dict[int, int] | None = shares.get("fixed_teacher_by_student")
     teacher_share_per_student = shares["teacher_share_per_student"]
     institute_share_per_student = shares["institute_share_per_student"]
     teacher_share_distribution = shares["teacher_share_distribution"]
@@ -183,7 +202,11 @@ def submit_session_and_calculate(
         # FIX (F-S2): upsert — ردیف آرشیوشده‌ی همین (جلسه، دانش‌آموز) احیا می‌شود نه INSERT تازه.
         # called for its side effect (the row is upserted/revived); the returned
         # Attendance object is not needed by the charging logic below.
-        _upsert_attendance_row(db, session.id, item.student_id, item.status, excused_val)
+        att = _upsert_attendance_row(db, session.id, item.student_id, item.status, excused_val)
+        if fixed_by_student is not None and item.status == "Absent":
+            att.fixed_teacher_selected = item.student_id in fixed_by_student
+        else:
+            att.fixed_teacher_selected = None
 
         # تعیین وضعیت کسر وجه: حاضرین و غایبین غیرموجه (اگر جریمه غیبت فعال باشد)
         should_charge = False
@@ -196,7 +219,8 @@ def submit_session_and_calculate(
             else:
                 print("💡 دانش‌آموز دارای غیبت موجه یا جریمه‌ی غیرفعال کلاس: کسر وجه صورت نمی‌گیرد")  # FIX L1: بدون PII.
 
-        if should_charge:
+        selected_absence = fixed_by_student is not None and item.status == "Absent" and item.student_id in fixed_by_student
+        if should_charge or selected_absence:
             curr_w_t = st.wallet_teacher if st.wallet_teacher is not None else 0
             curr_w_i = st.wallet_institute if st.wallet_institute is not None else 0
 
@@ -213,11 +237,14 @@ def submit_session_and_calculate(
                 )
                 charge_index += 1
             else:
-                inst_share_value = institute_share_per_student
-                teacher_share_value = teacher_share_per_student
-                # FIX: H6(A2) - انباشت جریمه‌ی واقعی در ستون‌های جدا (نه داخل final_*).
+                inst_share_value = institute_share_per_student if should_charge else 0
+                teacher_share_value = teacher_share_per_student if fixed_by_student is None else 0
+                # In fixed mode the selected student's payment is part of the total, not a penalty.
                 session.absent_penalty_teacher += teacher_share_value
                 session.absent_penalty_institute += inst_share_value
+            if fixed_by_student is not None:
+                teacher_share_value = fixed_by_student.get(item.student_id, 0)
+
 
             # عملیات کسر از کیف پول‌ها
             st.wallet_teacher = curr_w_t - teacher_share_value
@@ -246,7 +273,7 @@ def submit_session_and_calculate(
                     type="session_charge",
                     share_teacher=teacher_share_value,
                     share_institute=inst_share_value,
-                    description=f"هزینه جلسه - {'حاضر' if item.status in ['Present', 'Late'] else 'غایب غیرموجه'} (معلم: {teacher_share_value}، آموزشگاه: {inst_share_value})",
+                    description=f"هزینه جلسه - {'حاضر' if item.status in ['Present', 'Late'] else ('غایب موجه' if excused_val else 'غایب غیرموجه')} (معلم: {teacher_share_value}، آموزشگاه: {inst_share_value})",
                 )
             )
 
@@ -375,7 +402,7 @@ def edit_past_session(
     for _bi in data.items:
         _exc = getattr(_bi, "excused", False) or False
         _should = _bi.status in ["Present", "Late"] or (_bi.status == "Absent" and course.rule_calc_absent and not _exc)
-        if not _should:
+        if not _should and not (course.teacher_session_total is not None and _bi.student_id in (data.teacher_absence_ids or [])):
             continue
         _bst = db.query(Student).filter(Student.id == _bi.student_id, Student.is_deleted == False).first()
         if _bst is None:
@@ -394,8 +421,8 @@ def edit_past_session(
 
     # FIX: H5/H6 - محاسبه‌ی یکتا از تابع مشترک (قدم ۱ و ۲)؛ قبل از reverse تا خطا، نیم‌کاره نماند.
     # FIX L2: seed چرخش = (کلاس، تاریخ) — هر جلسه آفست متفاوتی می‌گیرد.
-    shares = compute_session_shares(db, course, present_count, absent_unexcused_count,
-                                    rotation_seed=f"{course.id}:{data.date}")
+    shares = _quote_session(db, course, data, present_count, absent_unexcused_count)
+    fixed_by_student: dict[int, int] | None = shares.get("fixed_teacher_by_student")
     teacher_share_per_student = shares["teacher_share_per_student"]
     institute_share_per_student = shares["institute_share_per_student"]
     teacher_share_distribution = shares["teacher_share_distribution"]
@@ -442,7 +469,11 @@ def edit_past_session(
         # FIX (F-S2): upsert — ردیف آرشیوشده‌ی همین (جلسه، دانش‌آموز) احیا می‌شود نه INSERT تازه.
         # called for its side effect (the row is upserted/revived); the returned
         # Attendance object is not needed by the charging logic below.
-        _upsert_attendance_row(db, session.id, item.student_id, item.status, excused_val)
+        att = _upsert_attendance_row(db, session.id, item.student_id, item.status, excused_val)
+        if fixed_by_student is not None and item.status == "Absent":
+            att.fixed_teacher_selected = item.student_id in fixed_by_student
+        else:
+            att.fixed_teacher_selected = None
 
         should_charge = False
         if item.status in ["Present", "Late"] or (
@@ -450,7 +481,8 @@ def edit_past_session(
         ):
             should_charge = True
 
-        if should_charge:
+        selected_absence = fixed_by_student is not None and item.status == "Absent" and item.student_id in fixed_by_student
+        if should_charge or selected_absence:
             curr_w_t = st.wallet_teacher if st.wallet_teacher is not None else 0
             curr_w_i = st.wallet_institute if st.wallet_institute is not None else 0
 
@@ -467,11 +499,14 @@ def edit_past_session(
                 )
                 charge_index += 1
             else:
-                inst_share_value = institute_share_per_student
-                teacher_share_value = teacher_share_per_student
-                # FIX: H6(A2) - انباشت جریمه‌ی واقعی در ستون‌های جدا (نه داخل final_*).
+                inst_share_value = institute_share_per_student if should_charge else 0
+                teacher_share_value = teacher_share_per_student if fixed_by_student is None else 0
+                # In fixed mode the selected student's payment is part of the total, not a penalty.
                 session.absent_penalty_teacher += teacher_share_value
                 session.absent_penalty_institute += inst_share_value
+            if fixed_by_student is not None:
+                teacher_share_value = fixed_by_student.get(item.student_id, 0)
+
 
             st.wallet_teacher = curr_w_t - teacher_share_value
             st.wallet_institute = curr_w_i - inst_share_value
@@ -501,7 +536,7 @@ def edit_past_session(
                     type="session_charge",
                     share_teacher=teacher_share_value,
                     share_institute=inst_share_value,
-                    description=f"هزینه جلسه - {'حاضر' if item.status in ['Present', 'Late'] else 'غایب غیرموجه'} (معلم: {teacher_share_value}، آموزشگاه: {inst_share_value})",
+                    description=f"هزینه جلسه - {'حاضر' if item.status in ['Present', 'Late'] else ('غایب موجه' if excused_val else 'غایب غیرموجه')} (معلم: {teacher_share_value}، آموزشگاه: {inst_share_value})",
                 )
             )
 

@@ -67,7 +67,8 @@ class CourseCreate(BaseModel):
     class_type: str = "خصوصی"
     days_of_week: str = "نامشخص"
     class_time: str = "نامشخص"
-    teacher_session_price: int = Field(ge=0)  # FIX: Bug 22 - a session price cannot be negative.
+    teacher_session_price: int | None = Field(default=None, ge=0, le=2**63 - 1)
+    teacher_session_total: int | None = Field(default=None, ge=0, le=2**63 - 1)
     capacity: int | None = Field(default=None, gt=0)
     rule_prepay_institute: bool = False
     rule_prepay_teacher: bool = False
@@ -75,6 +76,12 @@ class CourseCreate(BaseModel):
     bg_color: str = "#FFFFFF"
     # FIX(branch): اختیاری — اگر ارسال نشود، سیاست resolve_creation_branch تصمیم می‌گیرد.
     branch_id: int | None = None
+
+    @model_validator(mode="after")
+    def _one_teacher_price_mode(self):
+        if self.teacher_session_price is not None and self.teacher_session_total is not None:
+            raise ValueError("فقط یکی از دو مبلغ سهم معلم را وارد کنید")
+        return self
 
 class InstallmentCreate(BaseModel):
     # FIX (F-T1/F-T2): همان اعتبارسنجی مرکزی مسیر مستقل قسط — مبلغ صحیح مثبت + تاریخ شمسی موجود.
@@ -185,6 +192,7 @@ class AttendanceSubmitData(BaseModel):
     # FIX (F-S3): جلسه‌ی بی‌محتوا ممنوع — پیش‌تر items=[] یک SessionLog می‌ساخت و تاریخ کلاس را
     # قفل می‌کرد (ثبت واقعی بعدی ۴۰۹ می‌گرفت). مرز HTTP ⇒ ۴۲۲ (رفتار استاندارد FastAPI).
     items: list[AttendanceItem] = Field(min_length=1)
+    teacher_absence_ids: list[int] | None = None
 
 class SmsSendRequest(BaseModel):
     target_group: str

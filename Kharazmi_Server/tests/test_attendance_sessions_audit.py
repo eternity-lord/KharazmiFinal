@@ -1645,7 +1645,7 @@ def test_fixed_teacher_all_absent_can_settle_without_becoming_a_penalty(world):
     session = session_row(world.db, result['session_id'])
     assert (session.attendee_count, session.final_teacher_cost, session.absent_penalty_teacher) == (0, 601, 0)
     settle(world, [session.id])
-    payout = world.db.query(models.Transaction).filter_by(type='teacher_payout').one()
+    payout = world.db.query(models.Transaction).filter_by(type='settlement_payout').one()
     assert payout.amount == -601
     with pytest.raises(HTTPException):
         settle(world, [session.id])

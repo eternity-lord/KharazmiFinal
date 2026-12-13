@@ -694,6 +694,7 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
             "name": st_name,
             "status": a.status,
             "excused": a.excused,
+            "fixed_teacher_selected": a.fixed_teacher_selected,
             "student_code": student.student_code if student else None
         })
 
@@ -706,6 +707,7 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
         "teacher_name": t_name,
         "date": session.date,
         "attendee_count": session.attendee_count,
+        "teacher_session_total": course.teacher_session_total if course else None,
         "items": items
     }
 

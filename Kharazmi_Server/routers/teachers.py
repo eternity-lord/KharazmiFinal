@@ -855,7 +855,7 @@ def get_pending_settlement(
             Attendance.session_id.in_(session_ids),
             Attendance.is_billed == False,
             Attendance.is_deleted == False,   # FIX (F-S2)
-            Attendance.status.in_(["Present", "Late"])
+            or_(Attendance.status.in_(["Present", "Late"]), Attendance.fixed_teacher_selected == True)
         )
         .all()
     )
@@ -881,7 +881,8 @@ def get_pending_settlement(
                 "present_count": 0,
                 "penalty_only": False
             }
-        pending_sessions[sess.id]["present_count"] += 1
+        if att.status in ("Present", "Late"):
+            pending_sessions[sess.id]["present_count"] += 1
 
     # FIX H8-gap/follow-up: جلسات تماماً-غایب با جریمه‌ی باز هم طلب‌اند (همان منطق دوشاخه‌ی settle) —
     # با پرچم penalty_only تا در UI با شهریه‌ی عادی اشتباه نشود (حاضر صفر، مبلغ فقط جریمه).
@@ -955,7 +956,7 @@ def settle_teacher_sessions(
             Attendance.session_id.in_(session_ids),
             Attendance.is_billed == False,
             Attendance.is_deleted == False,   # FIX (F-S2)
-            Attendance.status.in_(["Present", "Late"])
+            or_(Attendance.status.in_(["Present", "Late"]), Attendance.fixed_teacher_selected == True)
         ).distinct().all()
     }
     penalty_open_ids = {
@@ -972,7 +973,7 @@ def settle_teacher_sessions(
             Attendance.session_id.in_(session_ids),
             Attendance.is_billed == False,
             Attendance.is_deleted == False,   # FIX (F-S2)
-            Attendance.status.in_(["Present", "Late"])
+            or_(Attendance.status.in_(["Present", "Late"]), Attendance.fixed_teacher_selected == True)
         )
         .all()
     )
@@ -997,7 +998,7 @@ def settle_teacher_sessions(
             Attendance.session_id.in_(session_ids),
             Attendance.is_billed == False,
             Attendance.is_deleted == False,   # FIX (F-S2)
-            Attendance.status.in_(["Present", "Late"])
+            or_(Attendance.status.in_(["Present", "Late"]), Attendance.fixed_teacher_selected == True)
         )
         .update({Attendance.is_billed: True}, synchronize_session=False)
     )
