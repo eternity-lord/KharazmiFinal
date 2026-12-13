@@ -193,7 +193,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="نکته: سهم آموزشگاه به صورت خودکار بر اساس تعداد شاگردان به این مبلغ اضافه می‌شود."
+                        android:text="@string/aclass_teacher_price_help"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                         android:layout_marginTop="6dp"
                     />

@@ -1728,3 +1728,28 @@ def test_fixed_live_concurrent_pending_confirmation_charges_only_once(file_world
         session = db.query(models.SessionLog).one()
         assert sum(t.share_teacher for t in active_charge_rows(db, session.id)) == 601
         assert sum(wallets(db, sid)[0] for sid in (101, 102)) == -601
+
+
+def test_fixed_live_pending_is_recoverable_by_owner_without_hiding_active_session(world, monkeypatch):
+    import json
+
+    monkeypatch.setattr(attendance, 'get_logged_in_teacher', lambda *_: world.teacher)
+    world.course.teacher_session_total = 600
+    roster = json.dumps({'101': {'status': 'Absent', 'excused': True}})
+    pending = models.LiveSession(course_id=1, teacher_id=1, status='PENDING_TEACHER_SHARE', live_roster=roster)
+    later = models.LiveSession(course_id=1, teacher_id=1, status='PENDING_TEACHER_SHARE', live_roster=roster)
+    active = models.LiveSession(course_id=2, teacher_id=1, status='LIVE', live_roster='{}')
+    world.db.add_all([pending, later, active])
+    world.db.commit()
+    args = dict(db=world.db, sub_role='teacher', with_teacher_share=True)
+    assert attendance.get_current_live_session(**args)['live_session_id'] == active.id
+    one = attendance.get_current_live_session(**args, resume_id=pending.id)
+    assert one['live_session_id'] == pending.id
+    assert one['pending_absences'][0]['student_id'] == 101
+    active.status = 'ENDED'
+    world.db.commit()
+    assert attendance.get_current_live_session(**args)['live_session_id'] == pending.id
+    pending.status = 'ENDED'
+    world.db.commit()
+    assert attendance.get_current_live_session(**args)['live_session_id'] == later.id
+    assert attendance.get_current_live_session(db=world.db, sub_role='teacher') is None
