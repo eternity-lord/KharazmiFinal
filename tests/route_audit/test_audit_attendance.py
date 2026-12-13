@@ -15,6 +15,7 @@ ATTENDANCE_ROUTES = [
     ("PUT", "/attendance/session/{session_code}"),
     ("POST", "/attendance/student_history"),
     ("POST", "/attendance/submit_session"),
+    ("POST", "/attendance/{course_id}/session/{session_code}/teacher_rate_correction"),
     ("POST", "/attendance/{course_id}/start_live"),
     ("POST", "/attendance/{session_id}/cancel_live"),
     ("POST", "/attendance/{session_id}/end_live"),
@@ -253,3 +254,13 @@ def test_deleting_a_settled_session_is_a_conflict_without_side_effects(client, a
     assert db.query(models.Attendance).filter(models.Attendance.session_id == session.id).count() == before_attendance
     assert {row.id for row in db.query(models.Transaction).filter(models.Transaction.session_id == session.id).all()} == before_session_transactions
     assert db.query(models.Attendance).filter(models.Attendance.session_id == session.id, models.Attendance.is_billed == True).count() == 2
+
+
+def test_rate_correction_route_requires_admin_or_owner_and_protects_paid_history(client, auth_headers):
+    path = '/attendance/1/session/5001/teacher_rate_correction'
+    for role in ('secretary', 'student'):
+        result = client.post(path, json={}, headers=auth_headers[role])
+        assert result.status_code == 403
+    for role in ('admin', 'teacher'):
+        paid = client.post(path, json={}, headers=auth_headers[role])
+        assert paid.status_code == 409

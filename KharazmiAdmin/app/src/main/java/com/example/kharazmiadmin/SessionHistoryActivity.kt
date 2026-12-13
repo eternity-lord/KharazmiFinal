@@ -23,7 +23,8 @@ data class SessionHistoryItem(
     val attendees: Int, val cost_per_student: Long, val total_cost: Long,
     val status: String? = "Finished",
     val start_time: String? = null,
-    val end_time: String? = null
+    val end_time: String? = null,
+    val session_code: Int? = null
 )
 
 

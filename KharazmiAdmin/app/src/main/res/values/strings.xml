@@ -1550,4 +1550,21 @@
     <string name="class_finance_transactions">تراکنش‌های اخیر این کلاس</string>
     <string name="class_finance_no_transactions">تراکنشی برای این کلاس ثبت نشده است.</string>
     <string name="class_finance_transaction_row">%1$s — %2$s تومان\n%3$s (%4$s)\n</string>
+    <string name="class_rate_title">تغییر نرخ کلاس</string>
+    <string name="class_rate_active_fixed">روش فعلی: سهم ثابت به‌ازای هر جلسه</string>
+    <string name="class_rate_active_per_student">روش فعلی: سهم معلم به‌ازای هر نفر</string>
+    <string name="class_rate_save_future">ثبت برای جلسات بعدی</string>
+    <string name="class_rate_future_note">فقط یکی از دو مبلغ را وارد کنید. این تغییر جلسات ثبت‌شده و کلاس زنده‌ای را که قبلاً شروع شده است تغییر نمی‌دهد.</string>
+    <string name="class_rate_unavailable">ویرایش نرخ این کلاس در دسترس نیست.</string>
+    <string name="class_rate_save_error">نرخ ذخیره نشد. مبلغ و اتصال به سرور را بررسی کنید.</string>
+    <string name="class_rate_stale">نرخ تغییر کرده است. این پنجره را ببندید و دوباره باز کنید.</string>
+    <string name="class_rate_correct_previous">اصلاح جلسهٔ قبلی</string>
+    <string name="class_rate_correct_at_saved_rate">انتخاب یک جلسه برای اصلاح با نرخ ذخیره‌شدهٔ کلاس</string>
+    <string name="class_rate_no_previous">جلسه‌ای برای اصلاح پیدا نشد.</string>
+    <string name="class_rate_session_choice">%1$s — کد جلسه: %2$s</string>
+    <string name="class_rate_preview_title">پیش‌نمایش اصلاح سهم معلم</string>
+    <string name="class_rate_compare">سهم قبلی: %1$s تومان\nسهم جدید: %2$s تومان\nاختلاف: %3$s تومان\nسهم آموزشگاه تغییر نمی‌کند.</string>
+    <string name="class_rate_student_change">%1$s: %2$s ← %3$s تومان</string>
+    <string name="class_rate_confirm_correction">تأیید اصلاح همین جلسه</string>
+    <string name="class_rate_correction_done">سهم معلم در همین جلسه اصلاح شد.</string>
 </resources>

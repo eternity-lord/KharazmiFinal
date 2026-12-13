@@ -1,6 +1,7 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 
 internal const val PENDING_TEACHER_SHARE = "PENDING_TEACHER_SHARE"
@@ -11,6 +12,7 @@ internal fun showTeacherShareAbsences(
     context: Context,
     absences: List<TeacherShareAbsence>,
     previouslySelected: Set<Int> = emptySet(),
+    @StringRes positiveLabel: Int = R.string.teacher_share_apply,
     onConfirm: (List<Int>) -> Unit
 ) {
     val labels = absences.map {
@@ -21,7 +23,7 @@ internal fun showTeacherShareAbsences(
     AlertDialog.Builder(context)
         .setTitle(R.string.teacher_share_absences_title)
         .setMultiChoiceItems(labels, checked) { _, index, selected -> checked[index] = selected }
-        .setPositiveButton(R.string.teacher_share_apply) { _, _ ->
+        .setPositiveButton(positiveLabel) { _, _ ->
             onConfirm(absences.filterIndexed { index, _ -> checked[index] }.map { it.student_id })
         }
         .setNegativeButton(android.R.string.cancel, null)

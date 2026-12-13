@@ -155,7 +155,11 @@ interface ClassDetailApi {
 data class DeleteClassRequest(val forgive_session_charges: Boolean)
 
 
-data class ClassUpdateInfo(val title: String, val grade_level: String? = null)
+data class TeacherRateFields(val per_student: Long? = null, val fixed_total: Long? = null)
+data class TeacherRateChangeFields(val expected: TeacherRateFields, val replacement: TeacherRateFields)
+data class ClassUpdateInfo(
+    val title: String? = null, val grade_level: String? = null, val teacher_rate: TeacherRateChangeFields? = null
+)
 
 class ClassDetailActivity : BaseActivity() {
 
@@ -239,6 +243,11 @@ class ClassDetailActivity : BaseActivity() {
         // همان چک نقش موجود پروژه: `UserCreds` → `USER_SUB_ROLE` (showDeleteClassDialog:334).
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
+        val btnRate = findViewById<Button>(R.id.btnChangeTeacherRate)
+        if (subRole == "teacher" || subRole == "admin") {
+            btnRate.visibility = View.VISIBLE
+            btnRate.setOnClickListener { openTeacherRateEditor(btnRate) }
+        }
         val btnSuspendAction = findViewById<Button>(R.id.btnSuspendAction)
         if (subRole == "admin") {
             btnSuspendAction.setOnClickListener {
@@ -345,6 +354,207 @@ class ClassDetailActivity : BaseActivity() {
             }
             .setNegativeButton(getString(R.string.common_cancel), null)
             .show()
+    }
+
+    private fun openTeacherRateEditor(button: Button) {
+        button.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val retrofit = RetrofitClient.getInstance(this@ClassDetailActivity)
+                val details = withContext(Dispatchers.IO) {
+                    retrofit.create(InvoiceApi::class.java).getClassDetails(classId)
+                }
+                val pricing = details.course_info
+                if (details.teacher_rate_editor_available != true || pricing == null) {
+                    Toast.makeText(this@ClassDetailActivity, R.string.class_rate_unavailable, Toast.LENGTH_LONG).show()
+                } else {
+                    val initial = if (pricing.teacher_session_total != null) {
+                        TeacherRateFields(fixed_total = pricing.teacher_session_total)
+                    } else {
+                        TeacherRateFields(per_student = pricing.teacher_session_price ?: 0L)
+                    }
+                    showTeacherRateEditor(initial, retrofit.create(ClassDetailActionsApi::class.java))
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Toast.makeText(this@ClassDetailActivity, R.string.class_rate_unavailable, Toast.LENGTH_LONG).show()
+            } finally {
+                button.isEnabled = true
+            }
+        }
+    }
+
+    private fun showTeacherRateEditor(initial: TeacherRateFields, api: ClassDetailActionsApi) {
+        val view = layoutInflater.inflate(R.layout.dialog_change_teacher_rate, null)
+        val perStudent = view.findViewById<android.widget.EditText>(R.id.etClassRatePerStudent)
+        val total = view.findViewById<android.widget.EditText>(R.id.etClassRateFixedTotal)
+        // These are editable numbers; format without group separators so they can be parsed on save.
+        val editableAmount = java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).apply {
+            isGroupingUsed = false
+        }
+        perStudent.setText(initial.per_student?.let { editableAmount.format(it) }.orEmpty())
+        total.setText(initial.fixed_total?.let { editableAmount.format(it) }.orEmpty())
+        view.findViewById<TextView>(R.id.tvClassRateMode).setText(
+            if (initial.fixed_total != null) R.string.class_rate_active_fixed else R.string.class_rate_active_per_student
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.class_rate_title)
+            .setView(view)
+            .setPositiveButton(R.string.class_rate_save_future, null)
+            .setNeutralButton(R.string.class_rate_correct_previous) { _, _ -> pickSessionForRateCorrection(initial, api) }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        save.setOnClickListener {
+            val perText = perStudent.text.toString().trim()
+            val totalText = total.text.toString().trim()
+            if (perText.isEmpty() == totalText.isEmpty()) {
+                total.error = getString(R.string.aclass_teacher_price_choose_one)
+                return@setOnClickListener
+            }
+            val perPrice = InputValidation.nonNegativeAmount(perText)
+            val totalPrice = InputValidation.nonNegativeAmount(totalText)
+            val replacement = TeacherRateFields(perPrice, totalPrice)
+            if (perPrice == null && totalPrice == null) {
+                (if (totalText.isEmpty()) perStudent else total).error = getString(R.string.aclass_price_error)
+                return@setOnClickListener
+            }
+            save.isEnabled = false
+            lifecycleScope.launch {
+                try {
+                    val result = withContext(Dispatchers.IO) {
+                        api.updateClassInfo(classId, ClassUpdateInfo(teacher_rate = TeacherRateChangeFields(initial, replacement)))
+                    }
+                    if (result.teacher_rate_updated == true) {
+                        dialog.dismiss()
+                        Toast.makeText(this@ClassDetailActivity, result.message, Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this@ClassDetailActivity, R.string.class_rate_unavailable, Toast.LENGTH_LONG).show()
+                    }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    val error = if (e is retrofit2.HttpException && e.code() == 409) R.string.class_rate_stale else R.string.class_rate_save_error
+                    Toast.makeText(this@ClassDetailActivity, error, Toast.LENGTH_LONG).show()
+                } finally {
+                    save.isEnabled = true
+                }
+            }
+        }
+    }
+
+    private fun pickSessionForRateCorrection(rate: TeacherRateFields, api: ClassDetailActionsApi) {
+        lifecycleScope.launch {
+            try {
+                val retrofit = RetrofitClient.getInstance(this@ClassDetailActivity)
+                val sessions = withContext(Dispatchers.IO) {
+                    retrofit.create(HistoryApi::class.java).getHistory(HistoryRequest(classId))
+                }.filter { it.session_code != null }
+                if (sessions.isEmpty()) {
+                    Toast.makeText(this@ClassDetailActivity, R.string.class_rate_no_previous, Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                val labels = sessions.map {
+                    val code: String = it.session_code.toString()
+                    val date: String = it.date
+                    getString(R.string.class_rate_session_choice, date, code)
+                }.toTypedArray()
+                AlertDialog.Builder(this@ClassDetailActivity)
+                    .setTitle(R.string.class_rate_correct_at_saved_rate)
+                    .setItems(labels) { _, index ->
+                        sessions[index].session_code?.let { code -> loadCorrectionSession(code, rate, api) }
+                    }
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .show()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                showRateCorrectionError(e)
+            }
+        }
+    }
+
+    private fun loadCorrectionSession(code: Int, rate: TeacherRateFields, api: ClassDetailActionsApi) {
+        lifecycleScope.launch {
+            try {
+                val details = withContext(Dispatchers.IO) {
+                    RetrofitClient.getInstance(this@ClassDetailActivity).create(AttendanceSubmitApi::class.java).getSessionDetails(code)
+                }
+                val absences = details.items.filter { it.status == "Absent" }.map {
+                    TeacherShareAbsence(it.student_id, it.name, it.excused)
+                }
+                if (rate.fixed_total != null && absences.isNotEmpty()) {
+                    showTeacherShareAbsences(this@ClassDetailActivity, absences,
+                        details.items.filter { it.fixed_teacher_selected == true }.map { it.student_id }.toSet(),
+                        positiveLabel = R.string.class_rate_preview_title) { selected ->
+                        previewTeacherRateCorrection(code, details, api, TeacherRateCorrectionRequest(selected))
+                    }
+                } else {
+                    previewTeacherRateCorrection(code, details, api, TeacherRateCorrectionRequest(null))
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                showRateCorrectionError(e)
+            }
+        }
+    }
+
+    private fun previewTeacherRateCorrection(
+        code: Int, details: SessionDetailsResponse, api: ClassDetailActionsApi, request: TeacherRateCorrectionRequest
+    ) {
+        lifecycleScope.launch {
+            try {
+                val preview = withContext(Dispatchers.IO) { api.correctTeacherRate(classId, code, request) }
+                val format = java.text.NumberFormat.getIntegerInstance()
+                val previous: String = format.format(preview.old_total)
+                val next: String = format.format(preview.new_total)
+                val delta: String = format.format(preview.new_total - preview.old_total)
+                val names = details.items.associate { it.student_id to it.name }
+                val breakdown = preview.charges.filter { it.old_amount != it.new_amount }.joinToString("\n") {
+                    val name: String = names[it.student_id].orEmpty()
+                    val old: String = format.format(it.old_amount)
+                    val new: String = format.format(it.new_amount)
+                    getString(R.string.class_rate_student_change, name, old, new)
+                }
+                val summary = getString(R.string.class_rate_compare, previous, next, delta)
+                AlertDialog.Builder(this@ClassDetailActivity)
+                    .setTitle(R.string.class_rate_preview_title)
+                    .setMessage(listOf(summary, breakdown).filter { it.isNotBlank() }.joinToString("\n\n"))
+                    .setPositiveButton(R.string.class_rate_confirm_correction) { _, _ ->
+                        applyTeacherRateCorrection(code, api, request.copy(confirmation = preview.confirmation))
+                    }
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .show()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                showRateCorrectionError(e)
+            }
+        }
+    }
+
+    private fun applyTeacherRateCorrection(code: Int, api: ClassDetailActionsApi, request: TeacherRateCorrectionRequest) {
+        lifecycleScope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) { api.correctTeacherRate(classId, code, request) }
+                if (response.applied) {
+                    CacheManager.clearByPrefix(this@ClassDetailActivity, "class_report_$classId")
+                    CacheManager.clearByPrefix(this@ClassDetailActivity, "class_students_full_$classId")
+                    Toast.makeText(this@ClassDetailActivity, R.string.class_rate_correction_done, Toast.LENGTH_LONG).show()
+                    fetchData()
+                    fetchStudentsFullData()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                showRateCorrectionError(e)
+            }
+        }
+    }
+
+    private fun showRateCorrectionError(e: Exception) {
+        val server = (e as? retrofit2.HttpException)?.let { error ->
+            if (error.code() in setOf(403, 404, 409, 422)) runCatching {
+                error.response()?.errorBody()?.string()?.let { body -> org.json.JSONObject(body).opt("detail") as? String }
+            }.getOrNull() else null
+        }
+        Toast.makeText(this, server ?: getString(R.string.class_rate_save_error), Toast.LENGTH_LONG).show()
     }
 
     private fun updateClassInfoOnServer(newTitle: String) {

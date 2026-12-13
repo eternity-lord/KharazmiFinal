@@ -1,4 +1,5 @@
 import hashlib
+from datetime import date
 from typing import Any
 
 from fastapi import HTTPException
@@ -559,7 +560,11 @@ def _session_breakdown(db, enrollment, charges, paid_teacher, paid_institute) ->
     ``debt_institute`` است، پس هیچ عدد جدیدی بدهی را تغییر نمی‌دهد؛ فقط آن را به جلسه‌ها می‌شکند.
     """
     info = _empty_session_breakdown()
-    charge_rows = list(charges or [])
+    # A correction can append a new charge to an older session. Use the session
+    # date copied onto the charge, not insertion order, for display and FIFO.
+    # Undated legacy charges fall back to the incoming order (transaction ID)
+    # and are treated as prior balances before dated sessions.
+    charge_rows = sorted(charges or [], key=lambda row: _parse_loose(row.date) or date.min)
     rem_paid_t = int(paid_teacher or 0)
     rem_paid_i = int(paid_institute or 0)
     items = []
@@ -671,7 +676,8 @@ MAX_TEACHER_SESSION_PRICE = 5_000_000
 
 def compute_session_shares(
     db: Session, course, present_count: int, absent_unexcused_count: int, rotation_seed: str = "",
-    *, fixed_teacher_total: int | None = None, present_ids: list[int] | None = None,
+    *, fixed_teacher_total: int | None = None, teacher_unit_price: int | None = None,
+    present_ids: list[int] | None = None,
     absent_ids: list[int] | None = None, selected_absence_ids: list[int] | None = None,
 ) -> dict:
     """محاسبه‌ی متمرکز سهم جلسه.
@@ -689,6 +695,7 @@ def compute_session_shares(
     - حالت مبلغ ثابت فقط با ورودی صریح فعال می‌شود. `fixed_teacher_by_student`
       سهم هر مشمول (حاضر یا غایب منتخب) است و هیچ جریمهٔ جداگانهٔ معلم ندارد.
     """
+    session_unit_price = teacher_unit_price if teacher_unit_price is not None else course.teacher_session_price or 0
     fixed_by_student = None
     if fixed_teacher_total is not None:
         if present_ids is None or absent_ids is None or len(present_ids) != present_count:
@@ -737,7 +744,7 @@ def compute_session_shares(
             if fixed_by_student is not None or course.rule_prepay_teacher:
                 _pen_base_t = 0
             else:
-                _unit = course.teacher_session_price or 0
+                _unit = session_unit_price
                 if _unit > 0:
                     _pen_base_t = _unit
                 else:
@@ -818,7 +825,7 @@ def compute_session_shares(
     elif course.rule_prepay_teacher:
         T_total, base_t, teacher_dist = 0, 0, [0] * present_count
     else:
-        unit_price = course.teacher_session_price or 0
+        unit_price = session_unit_price
         if unit_price > 0:
             T_total = unit_price * present_count
         else:

@@ -4,7 +4,7 @@ import time as time_module
 from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -13,6 +13,7 @@ from dependencies import (
     check_admin_access,
     check_user_login,
     display_name,
+    get_current_user,
     get_db,
     get_logged_in_teacher,
     get_session_parent,
@@ -44,6 +45,8 @@ from schemas import (
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import session_submission
+from services.class_rate_corrections import correct_session_teacher_share
+from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
     PENDING_TEACHER_SHARE,
     DuplicateSessionDate,
@@ -189,7 +192,8 @@ def finalize_live_session(db: Session, live: LiveSession, *, teacher_absence_ids
             "details": {"skipped_student_ids": skipped_ineligible},
         }
 
-    if course.teacher_session_total is not None and absences and teacher_absence_ids is None:
+    rate = teacher_rate_for_session(course, datetime.datetime.fromtimestamp(start_ts).date(), live.teacher_rate_snapshot)
+    if rate.fixed_total is not None and absences and teacher_absence_ids is None:
         live.status = PENDING_TEACHER_SHARE
         live.end_time = live.end_time or _now_str()
         db.commit()
@@ -199,7 +203,7 @@ def finalize_live_session(db: Session, live: LiveSession, *, teacher_absence_ids
                                 teacher_absence_ids=teacher_absence_ids)
 
     # فراخوانی مسیر موجود ثبت جلسه (بدون تغییر منطق مالی)
-    result = submit_session_and_calculate(data=data, db=db, _system_caller="live_system")
+    result = submit_session_and_calculate(data=data, db=db, _system_caller="live_system", _teacher_rate=rate)
 
     # ثبت زمان واقعی روی SessionLog برای نمایش در تاریخچه
     if result and result.get("session_id"):
@@ -270,6 +274,7 @@ def start_live_session(
         started_at_ts=now_ts,
         ended_automatically=False,
         live_roster="{}",
+        teacher_rate_snapshot=current_teacher_rate(course).serialize(),
     )
     db.add(live)
     db.commit()
@@ -586,7 +591,8 @@ def submit_attendance_http(data: AttendanceSubmitData, db: Session = Depends(get
 
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
-    sub_role: str = Depends(check_user_login), _system_caller: str | None = None
+    sub_role: str = Depends(check_user_login), _system_caller: str | None = None,
+    *, _teacher_rate: TeacherRate | None = None
 ):
     # REFAC(P3b): بدنهٔ ۲۴۳ خطیِ دامنه (ثبت SessionLog، سهم‌ها، شارژ کیف پول،
     # جریمهٔ غیبت، تراکنش‌ها و اعلان‌ها) به `services/session_submission.py` رفت.
@@ -597,7 +603,7 @@ def submit_session_and_calculate(
     # استفاده می‌کند؛ پس `routers.attendance.submit_session_and_calculate` باید
     # همچنان همان قرارداد را داشته باشد.
     return session_submission.submit_session_and_calculate(
-        data, db, authorization, sub_role, _system_caller
+        data, db, authorization, sub_role, _system_caller, _teacher_rate=_teacher_rate
     )
 
 
@@ -632,6 +638,7 @@ def get_history(req: HistoryRequest, db: Session = Depends(get_db), authorizatio
         result.append(
             {
                 "session_id": s.id,
+                "session_code": s.session_code,
                 "date": s.date,
                 "attendees": s.attendee_count,
                 "cost_per_student": s.cost_per_student,
@@ -741,6 +748,9 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
     if course and course.teacher:
         t_name = display_name(course.teacher, "نامشخص")
 
+    from today_summary import parse_project_date
+    session_day = parse_project_date(cast(str | None, session.date))
+    session_rate = teacher_rate_for_session(course, session_day or datetime.date.today(), session.teacher_rate_snapshot) if course else None
     atts = db.query(Attendance).filter(
         Attendance.session_id == session.id, Attendance.is_deleted == False,  # FIX (F-S2)
     ).all()
@@ -766,9 +776,32 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
         "teacher_name": t_name,
         "date": session.date,
         "attendee_count": session.attendee_count,
-        "teacher_session_total": course.teacher_session_total if course else None,
+        "teacher_session_total": session_rate.fixed_total if session_rate else None,
+        "teacher_rate_mode": ("fixed" if session_rate.fixed_total is not None else "per_student") if session_rate else None,
         "items": items
     }
+
+class TeacherRateCorrectionBody(BaseModel):
+    selected_absences: list[int] | None = None
+    confirmation: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+@router.post("/attendance/{course_id}/session/{session_code}/teacher_rate_correction")
+def correct_teacher_rate(course_id: int, session_code: int, data: TeacherRateCorrectionBody,
+                         db: Session = Depends(get_db), authorization: str | None = Header(None),
+                         sub_role: str = Depends(check_user_login)):
+    owner = get_logged_in_teacher(db, authorization) if sub_role == "teacher" else None
+    admin_user_id = int(get_current_user(authorization, db).id) if sub_role == "admin" else None
+    if owner is None and admin_user_id is None:
+        raise HTTPException(403, "اصلاح مبلغ جلسه فقط برای مدیر یا معلمِ مالک کلاس مجاز است")
+    try:
+        return correct_session_teacher_share(db, course_id, session_code, int(owner.id) if owner else None,
+                                             data.selected_absences, confirmation=data.confirmation,
+                                             admin_user_id=admin_user_id)
+    except Exception:
+        db.rollback()
+        raise
+
 
 @router.put("/attendance/session/{session_code}")
 def edit_past_session(
@@ -790,9 +823,15 @@ def delete_session_endpoint(
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_access)
 ):
-    # FIX: Bug 14 - exclude archived SessionLog rows from this active view.
-    session = db.query(SessionLog).filter(SessionLog.is_deleted == False).filter(SessionLog.session_code == session_code).first()
+    active_session = db.query(SessionLog).filter(
+        SessionLog.is_deleted.is_(False), SessionLog.session_code == session_code,
+    )
+    # Acquire the write lock before reading settlement flags or refund amounts. Otherwise
+    # a concurrent rate correction can replace a charge after deletion reads its old value.
+    active_session.update({SessionLog.is_deleted: SessionLog.is_deleted}, synchronize_session=False)
+    session = active_session.populate_existing().first()
     if not session:
+        db.rollback()
         raise HTTPException(status_code=404, detail="جلسه مورد نظر یافت نشد")
 
     # FIX (audit-v2/critical-8-قدم۱): دقیقاً همان گیت settled ویرایش (H6-FOLLOWUP-2 + H8-gap) — جلسه‌ی
@@ -803,6 +842,7 @@ def delete_session_endpoint(
         Attendance.is_deleted == False,   # FIX (F-S2): ردیف آرشیوشده جلسه‌ی فعال را قفل نمی‌کند.
     ).first()
     if settled_exists or session.is_penalty_settled:
+        db.rollback()
         raise HTTPException(
             status_code=409,
             detail="این جلسه قبلاً با معلم تسویه شده و قابل حذف نیست؛ برای اصلاح، ابتدا با بخش مالی/تسویه هماهنگ کنید",
@@ -900,7 +940,10 @@ def qr_student_check_in(
     if existing_att and existing_att.status in ["Present", "Late"]:
         raise HTTPException(status_code=400, detail="حضور شما قبلاً در این جلسه ثبت شده است")
 
-    if db.query(Course.id).filter(Course.id == sess.course_id, Course.teacher_session_total.isnot(None)).first():
+    session_course = db.query(Course).filter(Course.id == sess.course_id).first()
+    if session_course is not None and teacher_rate_for_session(
+        session_course, datetime.datetime.utcnow().date(), sess.teacher_rate_snapshot,
+    ).fixed_total is not None:
         raise HTTPException(409, "برای اصلاح فهرست مشمولان سهم معلم، معلم باید جلسهٔ ثبت‌شده را ویرایش کند")
     if existing_att:
         existing_att.status = "Present"

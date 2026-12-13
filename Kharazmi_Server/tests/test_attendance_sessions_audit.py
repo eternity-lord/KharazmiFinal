@@ -54,27 +54,36 @@
 تست‌ها DB درون‌حافظه‌ای خودشان (StaticPool) و برای سناریوی race یک فایل SQLite در tmp_path می‌سازند.
 """
 import datetime
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from threading import Barrier, Event
 from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, func, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Query, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import models
 from dependencies import reverse_session_financial_impacts
 from financial_calculations import (
+    calculate_enrollment_debt_breakdown,
     calculate_institute_session_revenue,
     calculate_teacher_session_revenue,
     calculate_total_turnover,
 )
 from routers import attendance, finance, teachers
 from routers.attendance import QrCheckInRequest
-from schemas import AttendanceItem, AttendanceSubmitData, HistoryRequest, SettleRequest, StudentAttendanceHistoryRequest
+from schemas import (
+    AttendanceItem,
+    AttendanceSubmitData,
+    FinanceSubmitData,
+    HistoryRequest,
+    SettleRequest,
+    StudentAttendanceHistoryRequest,
+)
 from today_summary import gregorian_to_jalali
 
 TOKEN = "att-admin-token"
@@ -1753,3 +1762,367 @@ def test_fixed_live_pending_is_recoverable_by_owner_without_hiding_active_sessio
     world.db.commit()
     assert attendance.get_current_live_session(**args)['live_session_id'] == later.id
     assert attendance.get_current_live_session(db=world.db, sub_role='teacher') is None
+
+
+def test_price_revision_only_changes_new_sessions_and_honors_saved_mode_in_old_edit(world):
+    import json
+    from datetime import date
+
+    from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
+    from today_summary import parse_project_date
+
+    first = submit(world, items((101, 'Present'), (102, 'Absent')))
+    db = world.db
+    # Tie the effective date to the fixture rather than waiting for the calendar.
+    change_day = parse_project_date(OTHER_JALALI)
+    assert isinstance(change_day, date)
+    change_course_teacher_rate(db, 1, TeacherRate(per_student=60), TeacherRate(fixed_total=900), change_day)
+    db.commit()
+    assert wallets(db, 101) == (-60, -40, -100)
+    assert wallets(db, 102) == (-60, -40, -100)
+
+    edit(world, first['session_code'], items((101, 'Present'), (102, 'Absent')))
+    assert session_row(db, first['session_id']).final_teacher_cost == 60
+    details = attendance.get_session_details(first['session_code'], db=db, sub_role='admin')
+    assert details['teacher_session_total'] is None
+    assert json.loads(session_row(db, first['session_id']).teacher_rate_snapshot) == [60, None]
+
+    request = AttendanceSubmitData(course_id=1, date=OTHER_JALALI, items=items((101, 'Present'), (102, 'Absent')),
+                                   teacher_absence_ids=[])
+    next_session = attendance.submit_session_and_calculate(request, db=db, sub_role='admin')
+    assert session_row(db, next_session['session_id']).final_teacher_cost == 900
+    assert wallets(db, 101) == (-960, -80, -1040)
+    assert wallets(db, 102) == (-60, -80, -140)
+
+
+def test_teacher_can_only_change_own_class_rate_without_changing_class_metadata(world, monkeypatch):
+    from routers import classes
+
+    def request(target=900, expected=60):
+        return classes.ClassUpdateInfoModel(teacher_rate={
+            'expected': {'per_student': expected}, 'replacement': {'fixed_total': target},
+        })
+
+    with pytest.raises(HTTPException) as secretary:
+        classes.update_class_info(1, request(), db=world.db, sub_role='secretary')
+    assert secretary.value.status_code == 403
+    monkeypatch.setattr(classes, 'get_logged_in_teacher', lambda *_: world.teacher)
+    world.course2.teacher_id = None
+    world.db.commit()
+    with pytest.raises(HTTPException) as not_owner:
+        classes.update_class_info(2, request(), db=world.db, sub_role='teacher')
+    assert not_owner.value.status_code == 403
+    with pytest.raises(HTTPException) as too_high:
+        classes.update_class_info(1, request(target=5_000_001), db=world.db, sub_role='teacher')
+    assert too_high.value.status_code == 400
+    previous_title = world.course.title
+    with pytest.raises(HTTPException) as stale:
+        classes.update_class_info(1, request(expected=700), db=world.db, sub_role='teacher')
+    assert stale.value.status_code == 409
+    classes.update_class_info(1, request(), db=world.db, sub_role='teacher')
+    assert world.course.teacher_session_total == 900
+    assert world.course.teacher_session_price == 0 and world.course.title == previous_title
+
+
+def test_teacher_rate_correction_preview_then_apply_changes_only_teacher_wallets(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present'), (102, 'Absent')))
+    world.course.teacher_session_total = 800
+    world.db.query(models.InstituteShare).one().count_1 = 999
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [102])
+    preview = correct_session_teacher_share(*args)
+    assert (preview['old_total'], preview['new_total']) == (120, 800)
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (-60, -40, -100)
+    updated = correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    assert updated['applied'] is True
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (-400, -40, -440)
+    assert len(active_charge_rows(world.db, result['session_id'])) == 2
+    log = session_row(world.db, result['session_id'])
+    assert (log.final_teacher_cost, log.absent_penalty_teacher) == (800, 0)
+    assert (log.final_institute_share, log.absent_penalty_institute) == (40, 40)
+    assert attendance_rows(world.db, log.id)[-1].status == 'Absent'
+    assert attendance_rows(world.db, log.id)[-1].fixed_teacher_selected is True
+    with pytest.raises(HTTPException) as retry:
+        correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    assert retry.value.status_code == 409
+
+
+@pytest.mark.parametrize('protected', ['payment', 'settlement'])
+def test_teacher_rate_correction_refuses_paid_or_settled_session(world, protected):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 900
+    if protected == 'payment':
+        world.db.add(models.Transaction(student_id=101, course_id=1, amount=20, type='deposit',
+                                        target_wallet='teacher', date=TODAY_JALALI))
+        world.db.commit()
+    else:
+        world.db.commit()
+        settle(world, [result['session_id']])
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(world.db, 1, result['session_code'], 1, [])
+    assert error.value.status_code == 409
+    assert wallets(world.db, 101) == (-60, -40, -100)
+
+
+def test_teacher_rate_correction_confirmation_rechecks_new_payment(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 900
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [])
+    preview = correct_session_teacher_share(*args)
+    world.db.add(models.Transaction(student_id=101, amount=20, type='deposit', target_wallet='teacher'))
+    world.db.commit()
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    world.db.rollback()
+    assert error.value.status_code == 409
+    assert wallets(world.db, 101) == (-60, -40, -100)
+
+
+def test_teacher_rate_correction_concurrent_confirmation_applies_once(file_world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    with file_world.factory() as db:
+        result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+            course_id=1, date=TODAY_JALALI, items=items((101, 'Present')),
+        ), db=db, sub_role='admin')
+        db.get(models.Course, 1).teacher_session_total = 900
+        db.commit()
+        code = result['session_code']
+        confirmation = correct_session_teacher_share(db, 1, code, 1, [])['confirmation']
+    barrier = Barrier(2)
+
+    def confirm(_):
+        with file_world.factory() as db:
+            barrier.wait(timeout=10)
+            return _race_result(lambda: correct_session_teacher_share(db, 1, code, 1, [], confirmation=confirmation))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(confirm, range(2)))
+    assert sorted(kind for kind, _ in results) == ['http', 'ok']
+    with file_world.factory() as db:
+        assert wallets(db, 101) == (-900, -40, -940)
+        assert db.query(models.ActivityLog).filter_by(action='teacher_session_rate_correction').count() == 1
+
+
+@pytest.mark.parametrize('before_fixed', [True, False])
+def test_live_session_started_before_rate_change_keeps_its_own_mode(world, before_fixed):
+    import datetime
+
+    from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
+
+    previous = TeacherRate(fixed_total=700) if before_fixed else TeacherRate(per_student=60)
+    replacement = TeacherRate(per_student=90) if before_fixed else TeacherRate(fixed_total=900)
+    if before_fixed:
+        world.course.teacher_session_total = 700
+        world.course.teacher_session_price = 0
+        world.db.commit()
+    result = attendance.start_live_session(1, db=world.db, sub_role='admin')
+    live_id = result['live_session_id']
+    snapshot = attendance.LiveStatusSave(items={'101': {'status': 'Present'}, '102': {'status': 'Absent', 'excused': True}})
+    attendance.save_live_status(live_id, snapshot, db=world.db, sub_role='admin')
+    change_course_teacher_rate(world.db, 1, previous, replacement, datetime.date.today())
+    world.db.commit()
+    finished = attendance.end_live_session(live_id, db=world.db, sub_role='admin')
+    if before_fixed:
+        assert finished['needs_teacher_share'] is True
+        with_absence = attendance.LiveEndBody(teacher_absence_ids=[102])
+        finished = attendance.end_live_session(live_id, with_absence, db=world.db, sub_role='admin')
+    else:
+        assert finished['needs_teacher_share'] is False
+    session = session_row(world.db, finished['session_id'])
+    assert session.final_teacher_cost == (700 if before_fixed else 60)
+    assert session.teacher_rate_snapshot == previous.serialize()
+
+
+def test_admin_can_change_rates_and_correct_an_unpaid_session_across_classes(world):
+    from routers import classes
+
+    headers = {'db': world.db, 'authorization': f'Bearer {TOKEN}', 'sub_role': 'admin'}
+    world.db.add(models.Teacher(id=2, teacher_code=102, first_name='آزمایشی', mobile='09129999102', branch_id=1))
+    world.db.flush()
+    world.course2.teacher_id = 2
+    world.db.commit()
+    previous = {course.id: course.teacher_id for course in (world.course, world.course2)}
+    assert len(set(previous.values())) == 2
+    original = submit(world, items((103, 'Present')), course_id=2)
+    request = classes.ClassUpdateInfoModel(teacher_rate={
+        'expected': {'per_student': 60}, 'replacement': {'fixed_total': 900},
+    })
+    for course_id in previous:
+        assert classes.get_class_details(course_id, **headers)['teacher_rate_editor_available'] is True
+        assert classes.update_class_info(course_id, request, **headers)['teacher_rate_updated'] is True
+        assert world.db.get(models.Course, course_id).teacher_id == previous[course_id]
+    assert wallets(world.db, 103) == (-60, -40, -100)
+    preview = attendance.correct_teacher_rate(2, original['session_code'], attendance.TeacherRateCorrectionBody(), **headers)
+    assert (preview['old_total'], preview['new_total']) == (60, 900)
+    assert wallets(world.db, 103) == (-60, -40, -100)
+    applied = attendance.correct_teacher_rate(2, original['session_code'], attendance.TeacherRateCorrectionBody(
+        confirmation=preview['confirmation'],
+    ), **headers)
+    assert applied['applied'] is True
+    assert wallets(world.db, 103) == (-900, -40, -940)
+    for action in ('teacher_course_rate_change', 'teacher_session_rate_correction'):
+        assert world.db.query(models.ActivityLog).filter_by(action=action, admin_username=f'admin:{world.user.id}').count() > 0
+
+
+def test_correction_removing_teacher_only_charge_preserves_contractual_institute_debt(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    world.course.teacher_session_total = 700
+    world.course.rule_calc_absent = False
+    world.db.commit()
+    initial = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=TODAY_JALALI,
+        items=items((101, 'Present'), (102, 'Absent', True)), teacher_absence_ids=[102],
+    ), db=world.db, sub_role='admin')
+    assert wallets(world.db, 102) == (-350, 0, -350)
+    args = (world.db, 1, result['session_code'], 1)
+    preview = correct_session_teacher_share(*args, [])
+    assert correct_session_teacher_share(*args, [], confirmation=preview['confirmation'])['applied']
+    corrected = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (0, 0, 0)
+    assert corrected['debt_institute'] == initial['debt_institute'] == 1000
+    assert corrected['sessions_billed'] == 0 and corrected['contract_only'] is True
+    assert {charge.student_id for charge in active_charge_rows(world.db, result['session_id'])} == {101}
+    archived = world.db.query(models.Transaction).filter_by(
+        session_id=result['session_id'], student_id=102, type='session_charge',
+    ).one()
+    assert archived.is_deleted and (archived.share_teacher, archived.share_institute, archived.amount) == (350, 0, -350)
+    # Selecting the absence again must restore exactly one active charge.
+    preview = correct_session_teacher_share(*args, [102])
+    assert correct_session_teacher_share(*args, [102], confirmation=preview['confirmation'])['applied']
+    assert wallets(world.db, 102) == (-350, 0, -350)
+    assert len(active_charge_rows(world.db, result['session_id'])) == 2
+
+
+def test_delete_holds_write_lock_before_reading_charges_and_refunds_corrected_amount(file_world, monkeypatch):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    with file_world.factory() as db:
+        result = attendance.submit_session_and_calculate(AttendanceSubmitData(
+            course_id=1, date=TODAY_JALALI, items=items((101, 'Present')),
+        ), db=db, sub_role='admin')
+        code = result['session_code']
+        db.get(models.Course, 1).teacher_session_total = 900
+        db.commit()
+        preview = correct_session_teacher_share(db, 1, code, 1, [])
+        assert correct_session_teacher_share(db, 1, code, 1, [], confirmation=preview['confirmation'])['applied']
+        assert wallets(db, 101) == (-900, -40, -940)
+        db.get(models.Course, 1).teacher_session_total = 1100
+        db.commit()
+        stale_preview = correct_session_teacher_share(db, 1, code, 1, [])
+
+    loaded = Event()
+    resume = Event()
+    original_all = Query.all
+
+    def pause_after_charge_read(query):
+        rows = original_all(query)
+        if query.session.info.get('pause_delete') and rows and isinstance(rows[0], models.Transaction):
+            loaded.set()
+            assert resume.wait(10)
+        return rows
+
+    monkeypatch.setattr(Query, 'all', pause_after_charge_read)
+
+    def delete_session():
+        with file_world.factory() as db:
+            db.info['pause_delete'] = True
+            return attendance.delete_session_endpoint(code, db=db, _='admin')
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(delete_session)
+        try:
+            assert loaded.wait(10)
+            # A competing write (including a confirmation) cannot overtake the refund.
+            connection = sqlite3.connect(file_world.db_path, timeout=0)
+            try:
+                with pytest.raises(sqlite3.OperationalError, match='database is locked'):
+                    connection.execute('BEGIN IMMEDIATE')
+            finally:
+                connection.close()
+        finally:
+            resume.set()
+        task.result(timeout=10)
+
+    with file_world.factory() as db:
+        with pytest.raises(HTTPException) as error:
+            correct_session_teacher_share(db, 1, code, 1, [], confirmation=stale_preview['confirmation'])
+        db.rollback()
+        assert error.value.status_code == 404
+        assert session_row(db, result['session_id']).is_deleted
+        assert active_charge_rows(db, result['session_id']) == []
+        assert wallets(db, 101) == (0, 0, 0)
+
+
+def test_correction_to_zero_teacher_share_keeps_active_institute_charge(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 0
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [])
+    preview = correct_session_teacher_share(*args)
+    assert correct_session_teacher_share(*args, confirmation=preview['confirmation'])['applied']
+    assert wallets(world.db, 101) == (0, -40, -40)
+    charge, = active_charge_rows(world.db, result['session_id'])
+    assert (charge.share_teacher, charge.share_institute, charge.amount) == (0, 40, -40)
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll1)
+    assert (report['debt_institute'], report['sessions_billed']) == (40, 1)
+
+
+def test_corrected_older_session_is_paid_first_and_refund_and_settlement_stay_consistent(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    world.course.teacher_session_total = 700
+    world.course.rule_calc_absent = False
+    world.db.commit()
+    older = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=TODAY_JALALI, items=items((101, 'Present'), (102, 'Absent')), teacher_absence_ids=[],
+    ), db=world.db, sub_role='admin')
+    newer = attendance.submit_session_and_calculate(AttendanceSubmitData(
+        course_id=1, date=OTHER_JALALI, items=items((102, 'Present')), teacher_absence_ids=[],
+    ), db=world.db, sub_role='admin')
+    # Exercise legacy mixed calendars as well as a charge appended to an older session.
+    newer_charge, = active_charge_rows(world.db, newer['session_id'])
+    newer_charge.date = OTHER_JALALI
+    world.course.teacher_session_total = 90
+    world.db.commit()
+    args = (world.db, 1, older['session_code'], 1, [102])
+    quote = correct_session_teacher_share(*args)
+    assert correct_session_teacher_share(*args, confirmation=quote['confirmation'])['applied']
+    assert wallets(world.db, 102) == (-745, -40, -785)
+    assert calculate_teacher_session_revenue(world.db, 1, RANGE_START, RANGE_END) == 790
+    assert calculate_institute_session_revenue(world.db, RANGE_START, RANGE_END) == 80
+
+    payment = finance.submit_payment(FinanceSubmitData(
+        student_id=102, amount=50, target_wallet='teacher', description='پرداخت تستی',
+        payment_method='نقدی', date=OTHER_JALALI, enrollment_id=world.enroll2.id,
+    ), db=world.db, _='admin', authorization=f'Bearer {TOKEN}')
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (-695, -40, -735)
+    assert (report['debt_teacher'], report['debt_institute'], report['session_unit_teacher']) == (695, 40, 700)
+    assert [(item['session_id'], item['remaining_teacher']) for item in report['unpaid_session_items']] == [
+        (newer['session_id'], 695),
+    ]
+
+    finance.refund_transaction(payment['receipt_id'], db=world.db, _='admin', authorization=f'Bearer {TOKEN}')
+    report = calculate_enrollment_debt_breakdown(world.db, world.enroll2)
+    assert wallets(world.db, 102) == (-745, -40, -785)
+    assert [(item['session_id'], item['remaining_teacher']) for item in report['unpaid_session_items']] == [
+        (older['session_id'], 45), (newer['session_id'], 700),
+    ]
+    assert settle(world, [older['session_id']])['total_amount'] == 90
+    payout = world.db.query(models.Transaction).filter_by(type='settlement_payout').one()
+    assert payout.amount == -90
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(*args)
+    assert error.value.status_code == 409

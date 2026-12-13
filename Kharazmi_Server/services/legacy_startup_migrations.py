@@ -260,6 +260,14 @@ def _create_payment_operation_tables(conn: Connection) -> int:
     return 2
 
 
+def _add_teacher_rate_history(conn: Connection) -> int:
+    return sum(_column_patch(table, name, 'TEXT', None)(conn) for table, name in (
+        ('courses', 'teacher_rate_history'),
+        ('session_logs', 'teacher_rate_snapshot'),
+        ('live_sessions', 'teacher_rate_snapshot'),
+    ))
+
+
 def _build_migrations() -> list[Migration]:
     items: list[tuple[str, Callable[[Connection], int]]] = [('users_sub_role', _role_patch)]
     special = [
@@ -292,6 +300,7 @@ def _build_migrations() -> list[Migration]:
     items.append(('payment_operation_tables', _create_payment_operation_tables))
     items.append(('column_courses_teacher_session_total', _column_patch('courses', 'teacher_session_total', 'BIGINT', None)))
     items.append(('column_attendances_fixed_teacher_selected', _column_patch('attendances', 'fixed_teacher_selected', 'BOOLEAN', None)))
+    items.append(('teacher_rate_history_and_snapshots', _add_teacher_rate_history))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 
