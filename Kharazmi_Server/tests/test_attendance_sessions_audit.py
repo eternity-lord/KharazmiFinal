@@ -1895,3 +1895,33 @@ def test_teacher_rate_correction_concurrent_confirmation_applies_once(file_world
     with file_world.factory() as db:
         assert wallets(db, 101) == (-900, -40, -940)
         assert db.query(models.ActivityLog).filter_by(action='teacher_session_rate_correction').count() == 1
+
+
+@pytest.mark.parametrize('before_fixed', [True, False])
+def test_live_session_started_before_rate_change_keeps_its_own_mode(world, before_fixed):
+    import datetime
+
+    from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
+
+    previous = TeacherRate(fixed_total=700) if before_fixed else TeacherRate(per_student=60)
+    replacement = TeacherRate(per_student=90) if before_fixed else TeacherRate(fixed_total=900)
+    if before_fixed:
+        world.course.teacher_session_total = 700
+        world.course.teacher_session_price = 0
+        world.db.commit()
+    result = attendance.start_live_session(1, db=world.db, sub_role='admin')
+    live_id = result['live_session_id']
+    snapshot = attendance.LiveStatusSave(items={'101': {'status': 'Present'}, '102': {'status': 'Absent', 'excused': True}})
+    attendance.save_live_status(live_id, snapshot, db=world.db, sub_role='admin')
+    change_course_teacher_rate(world.db, 1, previous, replacement, datetime.date.today())
+    world.db.commit()
+    finished = attendance.end_live_session(live_id, db=world.db, sub_role='admin')
+    if before_fixed:
+        assert finished['needs_teacher_share'] is True
+        with_absence = attendance.LiveEndBody(teacher_absence_ids=[102])
+        finished = attendance.end_live_session(live_id, with_absence, db=world.db, sub_role='admin')
+    else:
+        assert finished['needs_teacher_share'] is False
+    session = session_row(world.db, finished['session_id'])
+    assert session.final_teacher_cost == (700 if before_fixed else 60)
+    assert session.teacher_rate_snapshot == previous.serialize()
