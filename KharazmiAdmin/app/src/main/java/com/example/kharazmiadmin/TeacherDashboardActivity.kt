@@ -587,7 +587,7 @@ class TeacherClassAdapter(
         holder.sub.visibility = View.VISIBLE
         holder.grade.text = item.grade_level?.trim().orEmpty()
         holder.grade.visibility = if (holder.grade.text.isNullOrEmpty()) View.GONE else View.VISIBLE
-        holder.sessionCount.text = item.session_count?.let { context.getString(R.string.cmgmt_sessions_row, it) }.orEmpty()
+        holder.sessionCount.text = item.session_count?.let { context.getString(R.string.cmgmt_sessions_row, it.toString()) }.orEmpty()
         holder.sessionCount.visibility = if (item.session_count == null) View.GONE else View.VISIBLE
 
         // اعداد مالی از همان endpoint کلاس‌ها می‌آیند و در بنر معلم هم صریح bind می‌شوند.
@@ -611,7 +611,7 @@ class TeacherClassAdapter(
         holder.llStudentPreview.visibility = if (preview.isEmpty()) View.VISIBLE else View.GONE
         if (preview.isEmpty()) {
             val emptyLabel = TextView(context)
-            emptyLabel.text = context.getString(R.string.cmgmt_no_students)
+            emptyLabel.text = context.getString(R.string.tdash_no_students)
             emptyLabel.setTextColor(UiColors.resolve(context, R.color.text_secondary))
             holder.llStudentPreview.addView(emptyLabel)
         }
