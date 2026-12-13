@@ -1,4 +1,5 @@
 import hashlib
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import or_
@@ -685,6 +686,8 @@ def compute_session_shares(
       present_count>0 و سطری نبود، HTTPException واضح.
     - H6(A2): جریمه‌ها فقط «محاسبه» می‌شوند؛ انباشت مقدار واقعیِ شارژشده در
       ستون‌های SessionLog بر عهده‌ی حلقه‌ی فراخوان است.
+    - حالت مبلغ ثابت فقط با ورودی صریح فعال می‌شود. `fixed_teacher_by_student`
+      سهم هر مشمول (حاضر یا غایب منتخب) است و هیچ جریمهٔ جداگانهٔ معلم ندارد.
     """
     fixed_by_student = None
     if fixed_teacher_total is not None:
@@ -701,7 +704,7 @@ def compute_session_shares(
     fixed_total = sum(fixed_by_student.values()) if fixed_by_student else 0
     fixed_average = fixed_total // len(fixed_by_student) if fixed_by_student else 0
 
-    result = {
+    result: dict[str, Any] = {
         "category": None,  # FIX L13: بدون حدس پیش‌فرض؛ مقطع واقعی پایین تعیین می‌شود.
         "N_capped": 0,
         "N_capped_institute": 0,
