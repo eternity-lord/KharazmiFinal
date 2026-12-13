@@ -1741,7 +1741,7 @@ def test_fixed_live_pending_is_recoverable_by_owner_without_hiding_active_sessio
     active = models.LiveSession(course_id=2, teacher_id=1, status='LIVE', live_roster='{}')
     world.db.add_all([pending, later, active])
     world.db.commit()
-    args = dict(db=world.db, sub_role='teacher', with_teacher_share=True)
+    args = {'db': world.db, 'sub_role': 'teacher', 'with_teacher_share': True}
     assert attendance.get_current_live_session(**args)['live_session_id'] == active.id
     one = attendance.get_current_live_session(**args, resume_id=pending.id)
     assert one['live_session_id'] == pending.id
