@@ -89,7 +89,7 @@ def teacher_rate_for_session(course: Course, day: date, snapshot: str | None = N
 
 
 def change_course_teacher_rate(db: Session, course_id: int, expected: TeacherRate, new: TeacherRate,
-                               today: date, *, owner_id: int | None = None) -> None:
+                               today: date, *, owner_id: int | None = None, admin_user_id: int | None = None) -> None:
     """Update a course and snapshot already registered/in-progress sessions in one transaction."""
     course = db.query(Course).filter(Course.id == course_id, Course.is_deleted.is_(False)).first()
     if course is None:
@@ -119,5 +119,6 @@ def change_course_teacher_rate(db: Session, course_id: int, expected: TeacherRat
                                  LiveSession.status.in_(('LIVE', PENDING_TEACHER_SHARE)),
                                  LiveSession.teacher_rate_snapshot.is_(None)).update(
         {LiveSession.teacher_rate_snapshot: current.serialize()}, synchronize_session='fetch')
-    db.add(ActivityLog(action='teacher_course_rate_change', admin_username=f'teacher:{owner_id}', target_id=course_id,
+    actor = f'admin:{admin_user_id}' if admin_user_id is not None else f'teacher:{owner_id}' if owner_id is not None else 'system'
+    db.add(ActivityLog(action='teacher_course_rate_change', admin_username=actor, target_id=course_id,
                        details=json.dumps({'before': current.serialize(), 'after': new.serialize(), 'effective': today.isoformat()})))

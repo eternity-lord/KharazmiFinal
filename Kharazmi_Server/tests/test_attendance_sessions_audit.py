@@ -1936,7 +1936,12 @@ def test_admin_can_change_rates_and_correct_an_unpaid_session_across_classes(wor
     from routers import classes
 
     headers = {'db': world.db, 'authorization': f'Bearer {TOKEN}', 'sub_role': 'admin'}
+    world.db.add(models.Teacher(id=2, teacher_code=102, first_name='آزمایشی', mobile='09129999102', branch_id=1))
+    world.db.flush()
+    world.course2.teacher_id = 2
+    world.db.commit()
     previous = {course.id: course.teacher_id for course in (world.course, world.course2)}
+    assert len(set(previous.values())) == 2
     original = submit(world, items((103, 'Present')), course_id=2)
     request = classes.ClassUpdateInfoModel(teacher_rate={
         'expected': {'per_student': 60}, 'replacement': {'fixed_total': 900},

@@ -244,7 +244,7 @@ class ClassDetailActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         val btnRate = findViewById<Button>(R.id.btnChangeTeacherRate)
-        if (subRole == "teacher") {
+        if (subRole == "teacher" || subRole == "admin") {
             btnRate.visibility = View.VISIBLE
             btnRate.setOnClickListener { openTeacherRateEditor(btnRate) }
         }

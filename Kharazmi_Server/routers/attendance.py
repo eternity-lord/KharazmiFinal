@@ -13,6 +13,7 @@ from dependencies import (
     check_admin_access,
     check_user_login,
     display_name,
+    get_current_user,
     get_db,
     get_logged_in_teacher,
     get_session_parent,
@@ -790,11 +791,13 @@ def correct_teacher_rate(course_id: int, session_code: int, data: TeacherRateCor
                          db: Session = Depends(get_db), authorization: str | None = Header(None),
                          sub_role: str = Depends(check_user_login)):
     owner = get_logged_in_teacher(db, authorization) if sub_role == "teacher" else None
-    if owner is None:
-        raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند مبلغ جلسهٔ قبلی را اصلاح کند")
+    admin_user_id = int(get_current_user(authorization, db).id) if sub_role == "admin" else None
+    if owner is None and admin_user_id is None:
+        raise HTTPException(403, "اصلاح مبلغ جلسه فقط برای مدیر یا معلمِ مالک کلاس مجاز است")
     try:
-        return correct_session_teacher_share(db, course_id, session_code, int(owner.id), data.selected_absences,
-                                             confirmation=data.confirmation)
+        return correct_session_teacher_share(db, course_id, session_code, int(owner.id) if owner else None,
+                                             data.selected_absences, confirmation=data.confirmation,
+                                             admin_user_id=admin_user_id)
     except Exception:
         db.rollback()
         raise

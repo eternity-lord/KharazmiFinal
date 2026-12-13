@@ -14,23 +14,29 @@ from services.class_teacher_rates import current_teacher_rate
 
 
 def correct_session_teacher_share(
-    db: Session, course_id: int, session_code: int, owner_id: int,
-    selected_absences: list[int] | None, *, confirmation: str | None = None,
+    db: Session, course_id: int, session_code: int, owner_id: int | None,
+    selected_absences: list[int] | None, *, confirmation: str | None = None, admin_user_id: int | None = None,
 ) -> dict[str, Any]:
     """A confirmation applies only to the exact unpaid snapshot that was previewed."""
+    if (owner_id is None) == (admin_user_id is None):
+        raise HTTPException(403, 'اصلاح مبلغ جلسه فقط برای مدیر یا معلمِ مالک کلاس مجاز است')
+    actor = f'admin:{admin_user_id}' if admin_user_id is not None else f'teacher:{owner_id}'
     if confirmation is not None:
         if db.get_bind().dialect.name != 'sqlite':
             raise HTTPException(409, 'اصلاح تراکنش قبلی در این نوع پایگاه‌داده فعال نیست')
         # Claim a write lock *before* checking any receipt, settlement or wallet. SQLite
         # serializes this with deposits and payouts, without changing session data.
-        owned_course: Select[tuple[Any]] = select(Course.id).where(Course.id == course_id, Course.teacher_id == owner_id,
-                                               Course.is_deleted.is_(False), Course.is_suspended.is_(False))
-        db.query(SessionLog).filter(SessionLog.session_code == session_code, SessionLog.course_id.in_(owned_course),
+        permitted_course: Select[tuple[Any]] = select(Course.id).where(
+            Course.id == course_id, Course.is_deleted.is_(False), Course.is_suspended.is_(False),
+        )
+        if owner_id is not None:
+            permitted_course = permitted_course.where(Course.teacher_id == owner_id)
+        db.query(SessionLog).filter(SessionLog.session_code == session_code, SessionLog.course_id.in_(permitted_course),
                                     SessionLog.is_deleted.is_(False)).update(
             {SessionLog.teacher_rate_snapshot: SessionLog.teacher_rate_snapshot}, synchronize_session=False)
     course = db.query(Course).filter(Course.id == course_id, Course.is_deleted.is_(False)).populate_existing().first()
-    if course is None or course.teacher_id != owner_id or course.is_suspended:
-        raise HTTPException(403, 'فقط معلمِ مالک کلاس فعال می‌تواند مبلغ جلسهٔ قبلی را اصلاح کند')
+    if course is None or course.is_suspended or (owner_id is not None and course.teacher_id != owner_id):
+        raise HTTPException(403, 'اصلاح مبلغ جلسه فقط برای مدیر یا معلمِ مالک کلاس فعال مجاز است')
     session = db.query(SessionLog).filter(SessionLog.course_id == course_id, SessionLog.session_code == session_code,
                                           SessionLog.is_deleted.is_(False)).populate_existing().first()
     if session is None:
@@ -103,7 +109,7 @@ def correct_session_teacher_share(
     changes = [{
         'student_id': sid, 'old_amount': old_by_student.get(sid, 0), 'new_amount': new_by_student.get(sid, 0),
     } for sid in student_ids]
-    state = [course_id, session_code, owner_id, session.date, session.teacher_rate_snapshot, course.teacher_rate_history,
+    state = [course_id, session_code, actor, session.date, session.teacher_rate_snapshot, course.teacher_rate_history,
              rate.serialize(), sorted(selected_absences or []), [(r.student_id, r.status, r.excused) for r in rows],
              [(t.id, t.amount, t.share_teacher, t.share_institute) for t in charges], changes]
     digest = hashlib.sha256(json.dumps(state, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -150,7 +156,7 @@ def correct_session_teacher_share(
                       else int(session.absent_penalty_institute or 0) // max(1, len(unexcused)))
     session.cost_per_student = quote['teacher_share_per_student'] + institute_unit
     session.teacher_rate_snapshot = rate.serialize()
-    db.add(ActivityLog(admin_username=f'teacher:{owner_id}', action='teacher_session_rate_correction',
+    db.add(ActivityLog(admin_username=actor, action='teacher_session_rate_correction',
                        target_id=session.id, details=json.dumps({'changes': changes, 'preview': digest})))
     db.commit()
     response['applied'] = True

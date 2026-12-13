@@ -13,6 +13,7 @@ from dependencies import (
     check_admin_secretary_or_teacher_access,
     check_user_login,
     display_name,
+    get_current_user,
     get_db,
     get_enrollment_tuition_and_discount,
     get_logged_in_teacher,
@@ -78,7 +79,7 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
             raise HTTPException(status_code=400, detail=f"سهم کل معلم در هر جلسه نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد؛ برای نرخ بالاتر با ادمین هماهنگ کنید")
         if (course.teacher_session_price or 0) > MAX_TEACHER_SESSION_PRICE:
             raise HTTPException(status_code=400, detail=f"نرخ هر جلسه برای هر شاگرد نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد؛ برای نرخ بالاتر با ادمین هماهنگ کنید")
-    from dependencies import get_current_user, get_next_sequence_value, resolve_creation_branch
+    from dependencies import get_next_sequence_value, resolve_creation_branch
     next_code = str(get_next_sequence_value(db, "class", 100001))
 
     # FIX(branch): کلاس جدید باید branch معتبر داشته باشد — سیاست مرکزی resolve_creation_branch:
@@ -199,7 +200,7 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
             }
         )
     return {"course_info": course, "students": students_list,
-            "teacher_rate_editor_available": sub_role == "teacher" and not course.is_suspended}
+            "teacher_rate_editor_available": sub_role in ("admin", "teacher") and not course.is_suspended}
 
 
 @router.post("/classes/{course_id}/suspend")
@@ -589,11 +590,16 @@ def update_class_info(
         raise HTTPException(status_code=404, detail="کلاس یافت نشد")
 
     if data.teacher_rate is not None:
-        if sub_role != "teacher":
-            raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد")
-        owner = get_logged_in_teacher(db, authorization)
-        if not owner or owner.id != course.teacher_id:
-            raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد")
+        owner_id = admin_user_id = None
+        if sub_role == "admin":
+            admin_user_id = int(get_current_user(authorization, db).id)
+        elif sub_role == "teacher":
+            owner = get_logged_in_teacher(db, authorization)
+            if not owner or owner.id != course.teacher_id:
+                raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد")
+            owner_id = int(owner.id)
+        else:
+            raise HTTPException(403, "تغییر نرخ فقط برای مدیر یا معلمِ مالک کلاس مجاز است")
         if data.title is not None or data.grade_level is not None:
             raise HTTPException(422, "تغییر نرخ را جداگانه ثبت کنید")
         if course.is_suspended:
@@ -602,7 +608,8 @@ def update_class_info(
         replacement = data.teacher_rate.replacement.to_rate()
         if (replacement.fixed_total or replacement.per_student or 0) > MAX_TEACHER_SESSION_PRICE:
             raise HTTPException(400, f"مبلغ سهم معلم نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد")
-        change_course_teacher_rate(db, course_id, expected, replacement, datetime.date.today(), owner_id=int(owner.id))
+        change_course_teacher_rate(db, course_id, expected, replacement, datetime.date.today(),
+                                   owner_id=owner_id, admin_user_id=admin_user_id)
         db.commit()
         return {"message": "نرخ جدید فقط برای جلسات بعدی ثبت شد.", "teacher_rate_updated": True}
 
