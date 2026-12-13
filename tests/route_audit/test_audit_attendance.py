@@ -256,10 +256,11 @@ def test_deleting_a_settled_session_is_a_conflict_without_side_effects(client, a
     assert db.query(models.Attendance).filter(models.Attendance.session_id == session.id, models.Attendance.is_billed == True).count() == 2
 
 
-def test_teacher_rate_correction_route_denies_non_teachers_and_protects_paid_history(client, auth_headers):
+def test_rate_correction_route_requires_admin_or_owner_and_protects_paid_history(client, auth_headers):
     path = '/attendance/1/session/5001/teacher_rate_correction'
-    for role in ('admin', 'student'):
+    for role in ('secretary', 'student'):
         result = client.post(path, json={}, headers=auth_headers[role])
         assert result.status_code == 403
-    paid = client.post(path, json={}, headers=auth_headers['teacher'])
-    assert paid.status_code == 409
+    for role in ('admin', 'teacher'):
+        paid = client.post(path, json={}, headers=auth_headers[role])
+        assert paid.status_code == 409

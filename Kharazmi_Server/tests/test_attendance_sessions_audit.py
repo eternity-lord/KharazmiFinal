@@ -1786,7 +1786,7 @@ def test_price_revision_only_changes_new_sessions_and_honors_saved_mode_in_old_e
     assert wallets(db, 102) == (-60, -80, -140)
 
 
-def test_only_class_owner_can_change_rate_without_changing_class_metadata(world, monkeypatch):
+def test_teacher_can_only_change_own_class_rate_without_changing_class_metadata(world, monkeypatch):
     from routers import classes
 
     def request(target=900, expected=60):
@@ -1794,10 +1794,15 @@ def test_only_class_owner_can_change_rate_without_changing_class_metadata(world,
             'expected': {'per_student': expected}, 'replacement': {'fixed_total': target},
         })
 
-    with pytest.raises(HTTPException) as not_owner:
-        classes.update_class_info(1, request(), db=world.db, sub_role='admin')
-    assert not_owner.value.status_code == 403
+    with pytest.raises(HTTPException) as secretary:
+        classes.update_class_info(1, request(), db=world.db, sub_role='secretary')
+    assert secretary.value.status_code == 403
     monkeypatch.setattr(classes, 'get_logged_in_teacher', lambda *_: world.teacher)
+    world.course2.teacher_id = None
+    world.db.commit()
+    with pytest.raises(HTTPException) as not_owner:
+        classes.update_class_info(2, request(), db=world.db, sub_role='teacher')
+    assert not_owner.value.status_code == 403
     with pytest.raises(HTTPException) as too_high:
         classes.update_class_info(1, request(target=5_000_001), db=world.db, sub_role='teacher')
     assert too_high.value.status_code == 400
@@ -1925,3 +1930,29 @@ def test_live_session_started_before_rate_change_keeps_its_own_mode(world, befor
     session = session_row(world.db, finished['session_id'])
     assert session.final_teacher_cost == (700 if before_fixed else 60)
     assert session.teacher_rate_snapshot == previous.serialize()
+
+
+def test_admin_can_change_rates_and_correct_an_unpaid_session_across_classes(world):
+    from routers import classes
+
+    headers = {'db': world.db, 'authorization': f'Bearer {TOKEN}', 'sub_role': 'admin'}
+    previous = {course.id: course.teacher_id for course in (world.course, world.course2)}
+    original = submit(world, items((103, 'Present')), course_id=2)
+    request = classes.ClassUpdateInfoModel(teacher_rate={
+        'expected': {'per_student': 60}, 'replacement': {'fixed_total': 900},
+    })
+    for course_id in previous:
+        assert classes.get_class_details(course_id, **headers)['teacher_rate_editor_available'] is True
+        assert classes.update_class_info(course_id, request, **headers)['teacher_rate_updated'] is True
+        assert world.db.get(models.Course, course_id).teacher_id == previous[course_id]
+    assert wallets(world.db, 103) == (-60, -40, -100)
+    preview = attendance.correct_teacher_rate(2, original['session_code'], attendance.TeacherRateCorrectionBody(), **headers)
+    assert (preview['old_total'], preview['new_total']) == (60, 900)
+    assert wallets(world.db, 103) == (-60, -40, -100)
+    applied = attendance.correct_teacher_rate(2, original['session_code'], attendance.TeacherRateCorrectionBody(
+        confirmation=preview['confirmation'],
+    ), **headers)
+    assert applied['applied'] is True
+    assert wallets(world.db, 103) == (-900, -40, -940)
+    for action in ('teacher_course_rate_change', 'teacher_session_rate_correction'):
+        assert world.db.query(models.ActivityLog).filter_by(action=action, admin_username=f'admin:{world.user.id}').count() > 0
