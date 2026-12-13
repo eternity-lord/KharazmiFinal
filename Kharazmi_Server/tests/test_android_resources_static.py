@@ -599,7 +599,7 @@ class TestClassDetailFinanceFreshnessGuard(unittest.TestCase):
         # بیلد واقعی شکست خورد: SessionSubmitData فیلد classId ندارد (course_id دارد) ⇒ «Unresolved reference».
         # هر `data.<فیلد>` در این تابع باید فیلد واقعی SessionSubmitData باشد.
         fields = set(re.findall(r"val (\w+):", _kotlin_declaration(_kotlin_source("AppModels.kt"), "data class SessionSubmitData(")))
-        self.assertEqual(fields, {"course_id", "date", "items"})
+        self.assertEqual(fields, {"course_id", "date", "items", "teacher_absence_ids"})
         for used in set(re.findall(r"\bdata\.(\w+)", direct)):
             self.assertIn(used, fields, f"data.{used} در SessionSubmitData وجود ندارد ⇒ خطای کامپایل")
 

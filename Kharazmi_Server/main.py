@@ -743,10 +743,6 @@ def _live_auto_end_worker():
                             except Exception:
                                 print("Live worker warning: finalize failed")
                                 db.rollback()
-                                db.query(LiveSession).filter(LiveSession.id == live.id).update(
-                                    {LiveSession.status: "LIVE"}, synchronize_session=False
-                                )
-                                db.commit()
                 finally:
                     db.close()
             except Exception:

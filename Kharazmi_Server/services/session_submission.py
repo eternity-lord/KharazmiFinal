@@ -295,7 +295,10 @@ def submit_session_and_calculate(
 
     # FIX: H6(C2) - backstop یکتایی (session_id, student_id) در سطح دیتابیس.
     try:
-        db.commit()
+        if _system_caller == "live_system":
+            db.flush()  # Finalization commits the live state and the wallet changes together.
+        else:
+            db.commit()
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="رکورد تکراری حضور/غیاب برای این جلسه ثبت شده است")

@@ -83,7 +83,11 @@ def _upsert_attendance_row(db: Session, session_id: int, student_id: int, status
     return row
 
 
-def claim_live_session_for_finalize(db: Session, session_id: int, auto: bool = False) -> bool:
+PENDING_TEACHER_SHARE = "PENDING_TEACHER_SHARE"
+
+
+def claim_live_session_for_finalize(db: Session, session_id: int, auto: bool = False,
+                                    *, from_pending: bool = False) -> bool:
     """FIX F-C6(c): تسخیر اتمیک جلسه‌ی زنده برای finalize — مشترک بین مسیر دستی و ورکر auto-end.
     الگوی UPDATE مشروط (H8-P4): فقط یکی از دو مسیرِ هم‌زمان LIVE→FINALIZING را می‌گیرد؛ بازنده
     rowcount صفر می‌گیرد و نباید finalize را اجرا کند. بدون کامیت — finalize در همان تراکنش
@@ -93,7 +97,7 @@ def claim_live_session_for_finalize(db: Session, session_id: int, auto: bool = F
         values[LiveSession.ended_automatically] = True
     claimed_rows = (
         db.query(LiveSession)
-        .filter(LiveSession.id == session_id, LiveSession.status == "LIVE")
+        .filter(LiveSession.id == session_id, LiveSession.status == (PENDING_TEACHER_SHARE if from_pending else "LIVE"))
         .update(values, synchronize_session=False)
     )
     db.flush()

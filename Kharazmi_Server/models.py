@@ -27,7 +27,7 @@ from sqlalchemy import (
 # FIX(SQLAlchemy 2.0): مسیر `sqlalchemy.ext.declarative` منسوخ است (MovedIn20Warning)؛
 # شکلِ معتبر در 2.0 همان `sqlalchemy.orm.declarative_base` است — رفتار یکسان.
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import declarative_base, relationship, sessionmaker
+from sqlalchemy.orm import Mapped, declarative_base, mapped_column, relationship, sessionmaker
 
 # بارگذاری متغیرهای محیطی از فایل .env
 dotenv_path = os.path.join(os.path.dirname(__file__), ".env")
@@ -209,7 +209,7 @@ class Course(Base):
     # 💰 قیمت‌گذاری جدید
     # معلم تعیین میکند برای هر جلسه چقدر میخواهد (تومان)
     teacher_session_price = Column(BigInteger, default=0)
-    teacher_session_total = Column(BigInteger, nullable=True)
+    teacher_session_total: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     bg_color = Column(String, default="#FFFFFF")
 
@@ -428,7 +428,7 @@ class Attendance(Base):
     # آیا این جلسه در تسویه‌حساب معلم لحاظ شده؟ (فقط settle_teacher_sessions آن را True می‌کند)
     is_billed = Column(Boolean, default=False)
     excused = Column(Boolean, default=False)
-    fixed_teacher_selected = Column(Boolean, nullable=True)
+    fixed_teacher_selected: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
     # Timeline N+1 fix: relationships for joinedload
     session = relationship("SessionLog", foreign_keys=[session_id], lazy="select")
