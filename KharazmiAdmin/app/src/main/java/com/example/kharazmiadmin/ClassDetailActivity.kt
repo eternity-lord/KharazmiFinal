@@ -388,8 +388,12 @@ class ClassDetailActivity : BaseActivity() {
         val view = layoutInflater.inflate(R.layout.dialog_change_teacher_rate, null)
         val perStudent = view.findViewById<android.widget.EditText>(R.id.etClassRatePerStudent)
         val total = view.findViewById<android.widget.EditText>(R.id.etClassRateFixedTotal)
-        perStudent.setText(initial.per_student?.toString().orEmpty())
-        total.setText(initial.fixed_total?.toString().orEmpty())
+        // These are editable numbers; format without group separators so they can be parsed on save.
+        val editableAmount = java.text.NumberFormat.getIntegerInstance(java.util.Locale.ROOT).apply {
+            isGroupingUsed = false
+        }
+        perStudent.setText(initial.per_student?.let { editableAmount.format(it) }.orEmpty())
+        total.setText(initial.fixed_total?.let { editableAmount.format(it) }.orEmpty())
         view.findViewById<TextView>(R.id.tvClassRateMode).setText(
             if (initial.fixed_total != null) R.string.class_rate_active_fixed else R.string.class_rate_active_per_student
         )
@@ -479,7 +483,8 @@ class ClassDetailActivity : BaseActivity() {
                 }
                 if (rate.fixed_total != null && absences.isNotEmpty()) {
                     showTeacherShareAbsences(this@ClassDetailActivity, absences,
-                        details.items.filter { it.fixed_teacher_selected == true }.map { it.student_id }.toSet()) { selected ->
+                        details.items.filter { it.fixed_teacher_selected == true }.map { it.student_id }.toSet(),
+                        positiveLabel = R.string.class_rate_preview_title) { selected ->
                         previewTeacherRateCorrection(code, details, api, TeacherRateCorrectionRequest(selected))
                     }
                 } else {
