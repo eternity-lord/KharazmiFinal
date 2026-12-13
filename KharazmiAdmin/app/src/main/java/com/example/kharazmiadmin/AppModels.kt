@@ -109,7 +109,8 @@ data class ClassSubmitData(
     val gender_type: String,
     val days_of_week: String,
     val class_time: String,
-    val teacher_session_price: Long,
+    val teacher_session_price: Long?,
+    val teacher_session_total: Long? = null,
     val bg_color: String,
     val is_admin_created: Boolean = false
 )
@@ -121,6 +122,7 @@ data class PendingClassItem(
     val title: String? = null,
     val teacher_name: String? = null,
     val teacher_price: Long? = null,
+    val teacher_session_total: Long? = null,
     val days: String? = null,
     val time: String? = null,
     val base_institute_share: Long? = null,
@@ -137,7 +139,8 @@ data class PendingClassItem(
     val schedule_check_available: Boolean? = null
 )
 
-data class ClassDetailsResponse(val students: List<StudentItem>)
+data class ClassPricingInfo(val teacher_session_total: Long? = null)
+data class ClassDetailsResponse(val students: List<StudentItem>, val course_info: ClassPricingInfo? = null)
 
 // FIX(archive): آرشیو کلاس‌های حذف‌شده پاسخ متفاوتی از «کلاس‌های در انتظار» دارد
 // (teacher_price/days/time/base_institute_share در آرشیو نیست و title/code می‌توانند null باشند؛
@@ -341,7 +344,10 @@ data class BulkEnrollmentResponse(
 // 7. حضور و غیاب (Attendance)
 // ==========================================
 
-data class SessionSubmitData(val course_id: Int, val date: String, val items: List<SessionItem>)
+data class SessionSubmitData(
+    val course_id: Int, val date: String, val items: List<SessionItem>,
+    val teacher_absence_ids: List<Int>? = null
+)
 data class SessionItem(val student_id: Int, val status: String, val excused: Boolean = false)
 data class SessionResponse(
     val message: String, 
@@ -888,6 +894,8 @@ data class LiveEndResponse(
     // FIX (گروه۱/آیتم۱): وقتی جلسهٔ این کلاس در این تاریخ از قبل ثبت شده باشد، سرور کلاس زنده را
     // می‌بندد و به‌جای ۴۰۹ این پرچم + شناسهٔ جلسهٔ موجود را می‌دهد. همه اختیاری با پیش‌فرض ⇒
     // پاسخ سرور قدیمی هم همان‌طور که بود پارس می‌شود (قرارداد نشکسته).
+    val needs_teacher_share: Boolean? = null,
+    val pending_absences: List<TeacherShareAbsence>? = null,
     @SerializedName("duplicate_date") val duplicateDate: Boolean? = null,
     @SerializedName("existing_session_id") val existingSessionId: Int? = null,
     @SerializedName("existing_session_code") val existingSessionCode: Int? = null,
@@ -910,7 +918,9 @@ data class LiveCurrentResponse(
     val status: String,
     @SerializedName("start_time") val startTime: String?,
     @SerializedName("started_at_ts") val startedAtTs: Long?,
-    @SerializedName("max_minutes") val maxMinutes: Int? = null
+    @SerializedName("max_minutes") val maxMinutes: Int? = null,
+    val roster: Map<String, LiveStatusEntry>? = null,
+    val pending_absences: List<TeacherShareAbsence>? = null
 )
 
 // آیتم لیست کلاس‌های زنده برای ادمین/منشی

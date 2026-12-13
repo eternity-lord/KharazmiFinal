@@ -724,6 +724,7 @@ def _live_auto_end_worker():
                                 continue
                             print("Live worker finalize count=1")
                             try:
+                                db.refresh(live)  # Use the last snapshot committed before the successful claim.
                                 finalize_live_session(db, live)
                             except DuplicateSessionDate:
                                 # FIX (گروه۱/آیتم۱): جلسهٔ این تاریخ قبلاً ثبت شده ⇒ retry بی‌معناست.

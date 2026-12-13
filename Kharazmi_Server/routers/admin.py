@@ -548,6 +548,7 @@ def get_pending_classes(db: Session = Depends(get_db), authorization: str | None
                 "teacher_id": c.teacher_id,
                 "teacher_name": t_name,  # اندروید: teacher_name
                 "teacher_price": c.teacher_session_price,  # اندروید: teacher_price (در دیتابیس teacher_session_price است)
+                "teacher_session_total": c.teacher_session_total,
                 "days": c.days_of_week,  # اندروید: days (در دیتابیس days_of_week است)
                 "days_of_week": c.days_of_week,
                 "time": c.class_time,  # اندروید: time (در دیتابیس class_time است)
@@ -597,7 +598,9 @@ def approve_class(course_id: int, db: Session = Depends(get_db), _: str = Depend
     # موقع ثبت). مسدود نکردیم: کلاس VIP مشروع هم می‌تواند بالای سقف باشد و 400 فلو تأیید اپ را
     # می‌شکست؛ ادمین با دیدن مبلغ واقعی (قدم 2b) + این هشدار، آگاهانه تأیید می‌کند.
     _price_warning = None
-    if (c.teacher_session_price or 0) > MAX_TEACHER_SESSION_PRICE:
+    if c.teacher_session_total is not None and c.teacher_session_total > MAX_TEACHER_SESSION_PRICE:
+        _price_warning = f"⚠️ سهم کل معلم ({c.teacher_session_total:,} تومان) بالاتر از سقف معمول جلسه ({MAX_TEACHER_SESSION_PRICE:,} تومان) است"
+    elif (c.teacher_session_price or 0) > MAX_TEACHER_SESSION_PRICE:
         _price_warning = f"⚠️ نرخ هر جلسه ({c.teacher_session_price:,} تومان برای هر شاگرد) بالاتر از سقف معمول ({MAX_TEACHER_SESSION_PRICE:,} تومان) است؛ اگر اشتباه تایپی است قبل از برگزاری جلسه اصلاح کنید"
     return {"message": "تایید شد", "price_warning": _price_warning, "schedule_check_available": schedule_check_available}
 

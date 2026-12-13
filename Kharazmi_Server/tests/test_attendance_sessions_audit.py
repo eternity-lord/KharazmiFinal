@@ -1697,3 +1697,34 @@ def test_fixed_live_freezes_absences_without_billing_until_explicit_choice(world
 def test_attendance_http_route_has_no_internal_caller_parameter():
     route = next(r for r in attendance.router.routes if r.path == '/attendance/submit_session')
     assert '_system_caller' not in {field.name for field in route.dependant.query_params}
+
+
+def test_fixed_live_concurrent_pending_confirmation_charges_only_once(file_world):
+    import json
+
+    with file_world.factory() as db:
+        db.get(models.Course, 1).teacher_session_total = 601
+        live = models.LiveSession(course_id=1, teacher_id=1, status='LIVE', started_at_ts=1_780_000_000,
+                                  live_roster=json.dumps({'101': {'status': 'Present'}, '102': {'status': 'Absent'}}))
+        db.add(live)
+        db.commit()
+        live_id = live.id
+        response = attendance.end_live_session(live_id, db=db, sub_role='admin')
+        assert response['needs_teacher_share'] is True
+    barrier = Barrier(2)
+
+    def confirm(_):
+        with file_world.factory() as db:
+            barrier.wait(timeout=10)
+            return _race_result(lambda: attendance.end_live_session(
+                live_id, attendance.LiveEndBody(teacher_absence_ids=[102]), db=db, sub_role='admin',
+            ))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(confirm, range(2)))
+    assert sorted(kind for kind, _ in results) == ['http', 'ok']
+    with file_world.factory() as db:
+        assert db.get(models.LiveSession, live_id).status == 'ENDED'
+        session = db.query(models.SessionLog).one()
+        assert sum(t.share_teacher for t in active_charge_rows(db, session.id)) == 601
+        assert sum(wallets(db, sid)[0] for sid in (101, 102)) == -601

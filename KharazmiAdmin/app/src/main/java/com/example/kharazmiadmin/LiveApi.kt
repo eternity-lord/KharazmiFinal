@@ -36,7 +36,10 @@ interface LiveApi {
 
     // جلسه‌ی زنده‌ی فعلیِ معلمِ لاگین‌شده (برای رزومه/تایمر)
     @retrofit2.http.GET("attendance/live/current")
-    suspend fun getCurrentLive(): LiveCurrentResponse?
+    suspend fun getCurrentLive(
+        @retrofit2.http.Query("with_teacher_share") withTeacherShare: Boolean = true,
+        @retrofit2.http.Query("resume_id") resumeId: Int? = null
+    ): LiveCurrentResponse?
 
     // --- ادمین/منشی ---
     // لیست کلاس‌های زنده
@@ -62,5 +65,7 @@ data class LiveStatusEntry(
 
 // بدنه‌ی پایان کلاس زنده (اختیاری — تاریخ سفارشی)
 data class LiveEndPayload(
-    val date: String? = null
+    val date: String? = null,
+    val items: Map<String, LiveStatusEntry>? = null,
+    val teacher_absence_ids: List<Int>? = null
 )

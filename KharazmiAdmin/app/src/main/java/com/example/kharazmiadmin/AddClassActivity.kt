@@ -113,17 +113,29 @@ class AddClassActivity : BaseActivity() {
 
     private fun submitClass() {
         val title = findViewById<TextInputEditText>(R.id.etClassTitle).text.toString()
-        val priceStr = findViewById<TextInputEditText>(R.id.etTeacherPrice).text.toString()
+        val perStudentField = findViewById<TextInputEditText>(R.id.etTeacherPrice)
+        val totalField = findViewById<TextInputEditText>(R.id.etTeacherSessionTotal)
+        val priceStr = perStudentField.text.toString().trim()
+        val totalStr = totalField.text.toString().trim()
 
-        if (title.isEmpty() || selectedTeacherId == -1 || priceStr.isEmpty()) {
+        if (title.isEmpty() || selectedTeacherId == -1) {
             Toast.makeText(this, getString(R.string.aclass_fill_error), Toast.LENGTH_SHORT).show()
             return
         }
 
         // FIX: Bug 22 - reject negatives, malformed numbers and overflow without NumberFormatException.
         val price = InputValidation.nonNegativeAmount(priceStr)
-        if (price == null) {
-            findViewById<TextInputEditText>(R.id.etTeacherPrice).error = getString(R.string.aclass_price_error)
+        val total = InputValidation.nonNegativeAmount(totalStr)
+        if (priceStr.isNotEmpty() && totalStr.isNotEmpty()) {
+            totalField.error = getString(R.string.aclass_teacher_price_choose_one)
+            return
+        }
+        if (priceStr.isNotEmpty() && price == null) {
+            perStudentField.error = getString(R.string.aclass_price_error)
+            return
+        }
+        if (totalStr.isNotEmpty() && total == null) {
+            totalField.error = getString(R.string.aclass_price_error)
             return
         }
 
@@ -137,6 +149,7 @@ class AddClassActivity : BaseActivity() {
             days_of_week = "نامشخص",
             class_time = "نامشخص",
             teacher_session_price = price,
+            teacher_session_total = total,
             bg_color = selectedColor,
             is_admin_created = isAdminMode
         )

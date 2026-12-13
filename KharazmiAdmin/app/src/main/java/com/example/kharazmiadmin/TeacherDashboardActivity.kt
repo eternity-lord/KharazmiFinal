@@ -337,7 +337,10 @@ class TeacherDashboardActivity : BaseActivity() {
                     }
                 }
 
-                if (cur != null) {
+                if (cur?.status == PENDING_TEACHER_SHARE) {
+                    tvTitle.text = getString(R.string.teacher_share_live_pending)
+                    tvSub.text = cur.classTitle
+                } else if (cur != null) {
                     tvTitle.text = getString(R.string.tdash_banner_live, cur.classTitle.ifEmpty { getString(R.string.tdash_class_fallback) })
                     tvSub.text = getString(R.string.tdash_banner_back)
                 } else {
