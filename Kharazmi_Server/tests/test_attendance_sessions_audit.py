@@ -1808,3 +1808,47 @@ def test_only_class_owner_can_change_rate_without_changing_class_metadata(world,
     classes.update_class_info(1, request(), db=world.db, sub_role='teacher')
     assert world.course.teacher_session_total == 900
     assert world.course.teacher_session_price == 0 and world.course.title == previous_title
+
+
+def test_teacher_rate_correction_preview_then_apply_changes_only_teacher_wallets(world):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present'), (102, 'Absent')))
+    world.course.teacher_session_total = 800
+    world.db.query(models.InstituteShare).one().count_1 = 999
+    world.db.commit()
+    args = (world.db, 1, result['session_code'], 1, [102])
+    preview = correct_session_teacher_share(*args)
+    assert (preview['old_total'], preview['new_total']) == (120, 800)
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (-60, -40, -100)
+    updated = correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    assert updated['applied'] is True
+    assert wallets(world.db, 101) == wallets(world.db, 102) == (-400, -40, -440)
+    assert len(active_charge_rows(world.db, result['session_id'])) == 2
+    log = session_row(world.db, result['session_id'])
+    assert (log.final_teacher_cost, log.absent_penalty_teacher) == (800, 0)
+    assert (log.final_institute_share, log.absent_penalty_institute) == (40, 40)
+    assert attendance_rows(world.db, log.id)[-1].status == 'Absent'
+    assert attendance_rows(world.db, log.id)[-1].fixed_teacher_selected is True
+    with pytest.raises(HTTPException) as retry:
+        correct_session_teacher_share(*args, confirmation=preview['confirmation'])
+    assert retry.value.status_code == 409
+
+
+@pytest.mark.parametrize('protected', ['payment', 'settlement'])
+def test_teacher_rate_correction_refuses_paid_or_settled_session(world, protected):
+    from services.class_rate_corrections import correct_session_teacher_share
+
+    result = submit(world, items((101, 'Present')))
+    world.course.teacher_session_total = 900
+    if protected == 'payment':
+        world.db.add(models.Transaction(student_id=101, course_id=1, amount=20, type='deposit',
+                                        target_wallet='teacher', date=TODAY_JALALI))
+        world.db.commit()
+    else:
+        world.db.commit()
+        settle(world, [result['session_id']])
+    with pytest.raises(HTTPException) as error:
+        correct_session_teacher_share(world.db, 1, result['session_code'], 1, [])
+    assert error.value.status_code == 409
+    assert wallets(world.db, 101) == (-60, -40, -100)
