@@ -40,20 +40,22 @@ from schemas import AttendanceSubmitData
 
 # آجرهای مشترک، از همان لایهٔ سرویس (نه از روتر) گرفته می‌شوند؛ `routers/attendance.py`
 # هم همین نام‌ها را بازصادرات می‌کند تا مسیرهای قدیمی دست‌نخورده بمانند.
+from services.class_teacher_rates import TeacherRate, teacher_rate_for_session
 from services.live_session import _upsert_attendance_row, _verify_live_course_teacher
 
 
 def _quote_session(db: Session, course: Course, data: AttendanceSubmitData, present_count: int,
-                   absent_unexcused_count: int) -> dict:
+                   absent_unexcused_count: int, rate: TeacherRate) -> dict:
     seed = f"{course.id}:{data.date}"
-    if course.teacher_session_total is None:
+    if rate.fixed_total is None:
         if data.teacher_absence_ids:
             raise HTTPException(422, "انتخاب سهم غایبان فقط برای کلاس با مبلغ کل جلسه است")
-        return compute_session_shares(db, course, present_count, absent_unexcused_count, seed)
+        return compute_session_shares(db, course, present_count, absent_unexcused_count, seed,
+                                      teacher_unit_price=rate.per_student)
     try:
         return compute_session_shares(
             db, course, present_count, absent_unexcused_count, seed,
-            fixed_teacher_total=int(course.teacher_session_total),
+            fixed_teacher_total=rate.fixed_total,
             present_ids=[item.student_id for item in data.items if item.status in ("Present", "Late")],
             absent_ids=[item.student_id for item in data.items if item.status == "Absent"],
             selected_absence_ids=data.teacher_absence_ids,
@@ -64,7 +66,8 @@ def _quote_session(db: Session, course: Course, data: AttendanceSubmitData, pres
 
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
-    sub_role: str = Depends(check_user_login), _system_caller: str | None = None
+    sub_role: str = Depends(check_user_login), _system_caller: str | None = None,
+    *, _teacher_rate: TeacherRate | None = None
 ):
     print(f"--- شروع ثبت جلسه برای کلاس {data.course_id} ---")  # Log
 
@@ -132,7 +135,8 @@ def submit_session_and_calculate(
 
     # FIX: H5/H6 - محاسبه‌ی یکتا از تابع مشترک (قدم ۱ و ۲)؛ قبل از ساخت جلسه تا خطا، نیم‌کاره نماند.
     # FIX L2: seed چرخش = (کلاس، تاریخ) — هر جلسه آفست متفاوتی می‌گیرد.
-    shares = _quote_session(db, course, data, present_count, absent_unexcused_count)
+    rate = _teacher_rate or teacher_rate_for_session(course, _sday)
+    shares = _quote_session(db, course, data, present_count, absent_unexcused_count, rate)
     fixed_by_student: dict[int, int] | None = shares.get("fixed_teacher_by_student")
     teacher_share_per_student = shares["teacher_share_per_student"]
     institute_share_per_student = shares["institute_share_per_student"]
@@ -153,6 +157,7 @@ def submit_session_and_calculate(
         date=data.date,
         session_code=next_code,
         final_teacher_cost=final_teacher_income,
+        teacher_rate_snapshot=rate.serialize(),
         final_institute_share=final_institute_income,
         # FIX: H6(A2) - جریمه جدا از مبالغ قراردادی؛ در حلقه‌ی پایین انباشته می‌شود.
         absent_penalty_teacher=0,
@@ -400,12 +405,14 @@ def edit_past_session(
     # FIX (F-S4): وضعیت نامعتبر قبل از reverse/شارژ رد شود.
     validate_session_item_statuses(data.items)
 
+    rate = teacher_rate_for_session(course, _sday, session.teacher_rate_snapshot)
+
     # FIX H19-F2: پیش‌گشت شعبه (hoist چک H7 از داخل حلقه) — قبل از reverse مخرب.
     # شرط عین حلقه‌ی اصلی: فقط آیتم‌های «شاگرد موجود + باید شارژ شود» چک می‌شوند.
     for _bi in data.items:
         _exc = getattr(_bi, "excused", False) or False
         _should = _bi.status in ["Present", "Late"] or (_bi.status == "Absent" and course.rule_calc_absent and not _exc)
-        if not _should and not (course.teacher_session_total is not None and _bi.student_id in (data.teacher_absence_ids or [])):
+        if not _should and not (rate.fixed_total is not None and _bi.student_id in (data.teacher_absence_ids or [])):
             continue
         _bst = db.query(Student).filter(Student.id == _bi.student_id, Student.is_deleted == False).first()
         if _bst is None:
@@ -424,7 +431,7 @@ def edit_past_session(
 
     # FIX: H5/H6 - محاسبه‌ی یکتا از تابع مشترک (قدم ۱ و ۲)؛ قبل از reverse تا خطا، نیم‌کاره نماند.
     # FIX L2: seed چرخش = (کلاس، تاریخ) — هر جلسه آفست متفاوتی می‌گیرد.
-    shares = _quote_session(db, course, data, present_count, absent_unexcused_count)
+    shares = _quote_session(db, course, data, present_count, absent_unexcused_count, rate)
     fixed_by_student: dict[int, int] | None = shares.get("fixed_teacher_by_student")
     teacher_share_per_student = shares["teacher_share_per_student"]
     institute_share_per_student = shares["institute_share_per_student"]
@@ -443,6 +450,7 @@ def edit_past_session(
 
     session.date = data.date
     session.final_teacher_cost = final_teacher_income
+    session.teacher_rate_snapshot = rate.serialize()
     session.final_institute_share = final_institute_income
     # FIX: H6(A2) - ریست جریمه (اثر قبلی reverse شد)؛ در حلقه‌ی پایین دوباره انباشته می‌شود.
     session.absent_penalty_teacher = 0

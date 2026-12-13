@@ -3,6 +3,13 @@ import json
 from dataclasses import dataclass
 from datetime import date
 from itertools import pairwise
+from typing import cast
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from models import Course, LiveSession, SessionLog
+from services.live_session import PENDING_TEACHER_SHARE
 
 
 @dataclass(frozen=True)
@@ -65,3 +72,48 @@ class RateTimeline:
         if any(previous[0] >= current[0] for previous, current in pairwise(entries)):
             raise ValueError('Invalid teacher rate history order')
         return cls(initial, entries)
+
+
+def current_teacher_rate(course: Course) -> TeacherRate:
+    if course.teacher_session_total is not None:
+        return TeacherRate(fixed_total=course.teacher_session_total)
+    return TeacherRate(per_student=cast(int | None, course.teacher_session_price) or 0)
+
+
+def teacher_rate_for_session(course: Course, day: date, snapshot: str | None = None) -> TeacherRate:
+    if snapshot is not None:
+        return TeacherRate.deserialize(snapshot)
+    if course.teacher_rate_history is None:
+        return current_teacher_rate(course)
+    return RateTimeline.deserialize(course.teacher_rate_history).on(day)
+
+
+def change_course_teacher_rate(db: Session, course_id: int, expected: TeacherRate, new: TeacherRate,
+                               today: date) -> None:
+    """Update a course and snapshot already registered/in-progress sessions in one transaction."""
+    course = db.query(Course).filter(Course.id == course_id, Course.is_deleted.is_(False)).first()
+    if course is None:
+        raise HTTPException(404, 'کلاس یافت نشد')
+    current = current_teacher_rate(course)
+    if current != expected:
+        raise HTTPException(409, 'نرخ کلاس تغییر کرده است؛ صفحه را دوباره باز کنید')
+    if new == current:
+        return
+    history = course.teacher_rate_history
+    timeline = RateTimeline.deserialize(history) if history is not None else RateTimeline(initial=current)
+    next_timeline = timeline.schedule(today, new)
+    changed = db.query(Course).filter(
+        Course.id == course_id, Course.is_deleted.is_(False), Course.is_suspended.is_(False),
+        Course.teacher_rate_history == history, Course.teacher_id == course.teacher_id,
+    ).update({Course.teacher_rate_history: next_timeline.serialize(),
+              Course.teacher_session_price: new.per_student or 0, Course.teacher_session_total: new.fixed_total},
+             synchronize_session='fetch')
+    if changed != 1:
+        raise HTTPException(409, 'نرخ کلاس هم‌زمان تغییر کرده است؛ دوباره تلاش کنید')
+    db.query(SessionLog).filter(SessionLog.course_id == course_id, SessionLog.is_deleted.is_(False),
+                                SessionLog.teacher_rate_snapshot.is_(None)).update(
+        {SessionLog.teacher_rate_snapshot: current.serialize()}, synchronize_session='fetch')
+    db.query(LiveSession).filter(LiveSession.course_id == course_id,
+                                 LiveSession.status.in_(('LIVE', PENDING_TEACHER_SHARE)),
+                                 LiveSession.teacher_rate_snapshot.is_(None)).update(
+        {LiveSession.teacher_rate_snapshot: current.serialize()}, synchronize_session='fetch')

@@ -210,6 +210,7 @@ class Course(Base):
     # معلم تعیین میکند برای هر جلسه چقدر میخواهد (تومان)
     teacher_session_price = Column(BigInteger, default=0)
     teacher_session_total: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    teacher_rate_history: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     bg_color = Column(String, default="#FFFFFF")
 
@@ -363,6 +364,7 @@ class SessionLog(Base):
 
     # ذخیره قیمت‌ها در لحظه برگزاری (Snapshot)
     # چون ممکن است تعرفه‌ها در آینده تغییر کند، قیمت این جلسه باید ثابت بماند
+    teacher_rate_snapshot: Mapped[str | None] = mapped_column(Text, nullable=True)
     final_teacher_cost = Column(BigInteger, default=0)  # پولی که به معلم میرسد
     final_institute_share = Column(BigInteger, default=0)  # سهم آموزشگاه برای این جلسه
     cost_per_student = Column(BigInteger, default=0)  # هزینه‌ای که از هر دانش‌آموز کسر شد
@@ -401,6 +403,7 @@ class LiveSession(Base):
     # وضعیت لحظه‌ای حاضرین: JSON بر حسب student_id -> {status, excused}
     # از این داده برای پایان جلسه استفاده می‌شود (بدون تغییر منطق مالی).
     live_roster = Column(Text, nullable=True)
+    teacher_rate_snapshot: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 # ==========================================

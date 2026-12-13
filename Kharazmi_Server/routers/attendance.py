@@ -44,6 +44,7 @@ from schemas import (
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import session_submission
+from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
     PENDING_TEACHER_SHARE,
     DuplicateSessionDate,
@@ -189,7 +190,8 @@ def finalize_live_session(db: Session, live: LiveSession, *, teacher_absence_ids
             "details": {"skipped_student_ids": skipped_ineligible},
         }
 
-    if course.teacher_session_total is not None and absences and teacher_absence_ids is None:
+    rate = teacher_rate_for_session(course, datetime.datetime.fromtimestamp(start_ts).date(), live.teacher_rate_snapshot)
+    if rate.fixed_total is not None and absences and teacher_absence_ids is None:
         live.status = PENDING_TEACHER_SHARE
         live.end_time = live.end_time or _now_str()
         db.commit()
@@ -199,7 +201,7 @@ def finalize_live_session(db: Session, live: LiveSession, *, teacher_absence_ids
                                 teacher_absence_ids=teacher_absence_ids)
 
     # فراخوانی مسیر موجود ثبت جلسه (بدون تغییر منطق مالی)
-    result = submit_session_and_calculate(data=data, db=db, _system_caller="live_system")
+    result = submit_session_and_calculate(data=data, db=db, _system_caller="live_system", _teacher_rate=rate)
 
     # ثبت زمان واقعی روی SessionLog برای نمایش در تاریخچه
     if result and result.get("session_id"):
@@ -270,6 +272,7 @@ def start_live_session(
         started_at_ts=now_ts,
         ended_automatically=False,
         live_roster="{}",
+        teacher_rate_snapshot=current_teacher_rate(course).serialize(),
     )
     db.add(live)
     db.commit()
@@ -586,7 +589,8 @@ def submit_attendance_http(data: AttendanceSubmitData, db: Session = Depends(get
 
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
-    sub_role: str = Depends(check_user_login), _system_caller: str | None = None
+    sub_role: str = Depends(check_user_login), _system_caller: str | None = None,
+    *, _teacher_rate: TeacherRate | None = None
 ):
     # REFAC(P3b): بدنهٔ ۲۴۳ خطیِ دامنه (ثبت SessionLog، سهم‌ها، شارژ کیف پول،
     # جریمهٔ غیبت، تراکنش‌ها و اعلان‌ها) به `services/session_submission.py` رفت.
@@ -597,7 +601,7 @@ def submit_session_and_calculate(
     # استفاده می‌کند؛ پس `routers.attendance.submit_session_and_calculate` باید
     # همچنان همان قرارداد را داشته باشد.
     return session_submission.submit_session_and_calculate(
-        data, db, authorization, sub_role, _system_caller
+        data, db, authorization, sub_role, _system_caller, _teacher_rate=_teacher_rate
     )
 
 
@@ -741,6 +745,9 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
     if course and course.teacher:
         t_name = display_name(course.teacher, "نامشخص")
 
+    from today_summary import parse_project_date
+    session_day = parse_project_date(cast(str | None, session.date))
+    session_rate = teacher_rate_for_session(course, session_day or datetime.date.today(), session.teacher_rate_snapshot) if course else None
     atts = db.query(Attendance).filter(
         Attendance.session_id == session.id, Attendance.is_deleted == False,  # FIX (F-S2)
     ).all()
@@ -766,7 +773,8 @@ def get_session_details(session_code: int, db: Session = Depends(get_db), author
         "teacher_name": t_name,
         "date": session.date,
         "attendee_count": session.attendee_count,
-        "teacher_session_total": course.teacher_session_total if course else None,
+        "teacher_session_total": session_rate.fixed_total if session_rate else None,
+        "teacher_rate_mode": ("fixed" if session_rate.fixed_total is not None else "per_student") if session_rate else None,
         "items": items
     }
 
@@ -900,7 +908,10 @@ def qr_student_check_in(
     if existing_att and existing_att.status in ["Present", "Late"]:
         raise HTTPException(status_code=400, detail="حضور شما قبلاً در این جلسه ثبت شده است")
 
-    if db.query(Course.id).filter(Course.id == sess.course_id, Course.teacher_session_total.isnot(None)).first():
+    session_course = db.query(Course).filter(Course.id == sess.course_id).first()
+    if session_course is not None and teacher_rate_for_session(
+        session_course, datetime.datetime.utcnow().date(), sess.teacher_rate_snapshot,
+    ).fixed_total is not None:
         raise HTTPException(409, "برای اصلاح فهرست مشمولان سهم معلم، معلم باید جلسهٔ ثبت‌شده را ویرایش کند")
     if existing_att:
         existing_att.status = "Present"
