@@ -89,11 +89,13 @@ def teacher_rate_for_session(course: Course, day: date, snapshot: str | None = N
 
 
 def change_course_teacher_rate(db: Session, course_id: int, expected: TeacherRate, new: TeacherRate,
-                               today: date) -> None:
+                               today: date, *, owner_id: int | None = None) -> None:
     """Update a course and snapshot already registered/in-progress sessions in one transaction."""
     course = db.query(Course).filter(Course.id == course_id, Course.is_deleted.is_(False)).first()
     if course is None:
         raise HTTPException(404, 'کلاس یافت نشد')
+    if owner_id is not None and course.teacher_id != owner_id:
+        raise HTTPException(403, 'فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد')
     current = current_teacher_rate(course)
     if current != expected:
         raise HTTPException(409, 'نرخ کلاس تغییر کرده است؛ صفحه را دوباره باز کنید')

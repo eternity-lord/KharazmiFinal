@@ -2,7 +2,7 @@ import datetime
 import json
 
 from fastapi import APIRouter, Depends, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
@@ -51,6 +51,7 @@ from services.class_lifecycle import (
     _build_class_deletion_snapshot,
     _record_class_decision,
 )
+from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
 from services.scheduling import (
     approval_schedule_conflicts,
     check_scheduling_conflicts,
@@ -541,9 +542,26 @@ def reject_class_deletion(request_id: int, data: DeletionDecisionRequest, db: Se
     return {"message": "درخواست حذف رد شد؛ کلاس دست نخورده باقی ماند."}
 
 
+class TeacherRateInput(BaseModel):
+    per_student: int | None = Field(default=None, ge=0, le=2**63 - 1, strict=True)
+    fixed_total: int | None = Field(default=None, ge=0, le=2**63 - 1, strict=True)
+
+    def to_rate(self) -> TeacherRate:
+        try:
+            return TeacherRate(per_student=self.per_student, fixed_total=self.fixed_total)
+        except ValueError as exc:
+            raise HTTPException(422, 'فقط یکی از دو مبلغ سهم معلم را وارد کنید') from exc
+
+
+class TeacherRateChangeInput(BaseModel):
+    expected: TeacherRateInput
+    replacement: TeacherRateInput
+
+
 class ClassUpdateInfoModel(BaseModel):
     title: str | None = None
     grade_level: str | None = None
+    teacher_rate: TeacherRateChangeInput | None = None
 
 # FIX (grade-289/srv): لیست معتبر مقاطع = همان لیست L13 در financial_calculations.py
 # (ابتدایی/راهنمایی/دبیرستان + معادل‌ها) به‌علاوه‌ی مقادیر مشروعِ غیرتعرفه‌ای که مسیر ساخت
@@ -568,6 +586,24 @@ def update_class_info(
     course = db.query(Course).filter(Course.id == course_id, Course.is_deleted == False).first()
     if not course:
         raise HTTPException(status_code=404, detail="کلاس یافت نشد")
+
+    if data.teacher_rate is not None:
+        if sub_role != "teacher":
+            raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد")
+        owner = get_logged_in_teacher(db, authorization)
+        if not owner or owner.id != course.teacher_id:
+            raise HTTPException(403, "فقط معلمِ مالک کلاس می‌تواند نرخ را تغییر دهد")
+        if data.title is not None or data.grade_level is not None:
+            raise HTTPException(422, "تغییر نرخ را جداگانه ثبت کنید")
+        if course.is_suspended:
+            raise HTTPException(403, "کلاس معلق است")
+        expected = data.teacher_rate.expected.to_rate()
+        replacement = data.teacher_rate.replacement.to_rate()
+        if (replacement.fixed_total or replacement.per_student or 0) > MAX_TEACHER_SESSION_PRICE:
+            raise HTTPException(400, f"مبلغ سهم معلم نمی‌تواند بیشتر از {MAX_TEACHER_SESSION_PRICE:,} تومان باشد")
+        change_course_teacher_rate(db, course_id, expected, replacement, datetime.date.today(), owner_id=int(owner.id))
+        db.commit()
+        return {"message": "نرخ جدید فقط برای جلسات بعدی ثبت شد.", "teacher_rate_updated": True}
 
     # FIX (audit-v2/H-caller): فقط ادمین/منشی یا معلمِ مالکِ همین کلاس — قبلاً هر لاگینی
     # (حتی شاگرد) عنوان و grade_level هر کلاسی را عوض می‌کرد. معلمِ مالک عمداً مجاز است چون
