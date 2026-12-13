@@ -997,3 +997,18 @@ def test_kharazmi_launcher_has_legacy_and_adaptive_icon_resources():
         adaptive = ET.parse(os.path.join(RES_DIR, 'mipmap-anydpi-v26', name + '.xml')).getroot()
         assert adaptive.tag == 'adaptive-icon'
     assert os.path.isfile(os.path.join(RES_DIR, 'drawable-nodpi', 'ic_launcher_foreground.png'))
+
+
+def test_fixed_teacher_price_and_choices_survive_android_request_paths():
+    from pathlib import Path
+
+    src = Path(JAVA_DIR, 'com', 'example', 'kharazmiadmin')
+    form = Path(RES_DIR, 'layout', 'activity_add_class.xml').read_text(encoding='utf-8')
+    assert '@+id/etTeacherPrice' in form and '@+id/etTeacherSessionTotal' in form
+    activity = (src / 'AttendanceActivity.kt').read_text(encoding='utf-8')
+    assert 'teacher_absence_ids = data.teacher_absence_ids' in activity
+    assert 'item.teacher_absence_ids' in activity
+    live = (src / 'LiveClassActivity.kt').read_text(encoding='utf-8')
+    assert 'items = finalPayload?.items' in live
+    assert 'teacher_absence_ids = selectedIds' in live
+    assert 'cur.roster.orEmpty()' in live
