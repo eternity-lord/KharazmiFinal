@@ -233,10 +233,10 @@ class PendingClassAdapter(
         holder.teacher.text = holder.itemView.context.getString(R.string.pcls_teacher_row, item.teacher_name?.takeIf { it.isNotBlank() } ?: "نامشخص")
         val total: Long? = item.teacher_session_total
         holder.price.text = if (total != null) {
-            val formattedTotal: String = String.format("%,d", total)
+            val formattedTotal: String = String.format(java.util.Locale.getDefault(), "%,d", total)
             holder.itemView.context.getString(R.string.pcls_fixed_price_row, formattedTotal)
         } else {
-            holder.itemView.context.getString(R.string.pcls_price_row, String.format("%,d", item.teacher_price ?: 0L))
+            holder.itemView.context.getString(R.string.pcls_price_row, String.format(java.util.Locale.getDefault(), "%,d", item.teacher_price ?: 0L))
         }
         holder.schedule.text = holder.itemView.context.getString(R.string.pcls_sched_row, item.days ?: "روز نامشخص", item.time ?: "ساعت نامشخص")
         val conflictIds = item.conflict_course_ids.orEmpty()
