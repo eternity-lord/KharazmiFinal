@@ -646,12 +646,28 @@ class TeacherProfileActivity : BaseActivity() {
 
                 finish()
             } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                Toast.makeText(this@TeacherProfileActivity, getString(R.string.tprof_del_error, e.message), Toast.LENGTH_LONG).show()
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                AlertDialog.Builder(this@TeacherProfileActivity)
+                    .setTitle(R.string.tprof_del_failed_title)
+                    .setMessage(teacherDeleteErrorMessage(e))
+                    .setPositiveButton(R.string.common_ok, null)
+                    .show()
                 android.util.Log.e("TeacherProfileActivity", "performDeleteTeacher failed", e)
             }
         }
+    }
+
+    private fun teacherDeleteErrorMessage(error: Exception): String {
+        if (error !is HttpException) return getString(R.string.tprof_del_unavailable)
+        if (error.code() in 400..499) {
+            val detail = runCatching {
+                error.response()?.errorBody()?.string()?.let { body ->
+                    org.json.JSONObject(body).opt("detail") as? String
+                }
+            }.getOrNull()?.trim()
+            if (!detail.isNullOrEmpty()) return detail
+        }
+        return getString(R.string.tprof_del_http_error, error.code())
     }
 }
 
