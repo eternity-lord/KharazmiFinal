@@ -1124,3 +1124,18 @@ class TestClassManagementSearch(unittest.TestCase):
         tree = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_management.xml"))
         android = "{http://schemas.android.com/apk/res/android}"
         self.assertTrue(any(node.get(android + "hint") == "@string/cmgmt_search_hint" for node in tree.iter()))
+
+
+def test_transaction_tabs_filter_counts_totals_and_both_exports_together():
+    source = _kotlin_source("TransactionManageActivity.kt")
+    assert "if (this == PAYMENTS) amount > 0 else amount < 0" in source
+    assert "private var direction = Direction.PAYMENTS" in source
+    render = _kotlin_function_body(source, "private fun renderTransactions(")
+    assert "matches.filter { direction.includes(it.amount) }" in render
+    assert "matches.count { item.includes(it.amount) }" in render
+    assert "currentList.sumOf { it.amount }" in render
+    assert "currentList.map" in _kotlin_function_body(source, "private fun printCurrentPdf(")
+    excel = _kotlin_function_body(source, "private fun exportCurrentExcel(")
+    assert 'appendQueryParameter("direction", direction.exportKey)' in excel
+    assert 'appliedSearch?.let { endpoint.appendQueryParameter("search", it) }' in excel
+    assert 'expectedHeader = "X-Transaction-Direction" to direction.exportKey' in excel

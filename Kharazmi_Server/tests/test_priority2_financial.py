@@ -299,6 +299,41 @@ def test_transaction_excel_excludes_inactive_amounts(ledger):
     assert 900 not in values and 800 not in values
 
 
+@pytest.mark.parametrize(("direction", "title", "amounts"), [
+    ("payments", "پرداختی‌ها", [100]),
+    ("deductions", "برداشت‌ها و هزینه‌ها", [-7, -50]),
+])
+def test_transaction_tabs_and_excel_share_search_and_sign(ledger, direction, title, amounts):
+    normalized = "یادداشت پرداخت %_ مشترک"
+    payment = receipt(ledger, description=normalized, remittance_number=100007)
+    receipt(ledger, amount=-50, type="session_charge", description=normalized)
+    receipt(ledger, amount=-7, type="reversal", description=normalized)
+    receipt(ledger, amount=0, description=normalized)
+    receipt(ledger, amount=599, description="یادداشت پرداخت 12 مشترک")
+    receipt(ledger, amount=-900, description=normalized, is_deleted=True)
+    receipt(ledger, amount=800, description=normalized, is_reversed=True)
+    ledger.db.commit()
+
+    by_number = admin.get_all_transactions(search="100007", db=ledger.db, _="admin")
+    assert [(row["id"], row["remittance_number"], row["target_wallet"]) for row in by_number] == [(payment.id, 100007, "institute")]
+    filtered = admin.get_all_transactions(search=" %_ ", db=ledger.db, _="admin")
+    assert [row["amount"] for row in filtered] == [0, -7, -50, 100]
+    response = admin.get_transactions_excel(search=" %_ ", direction=direction, db=ledger.db, _="admin")
+    assert response.headers["X-Transaction-Direction"] == direction
+
+    async def collect():
+        return b"".join([chunk async for chunk in response.body_iterator])
+
+    with io.BytesIO(asyncio.run(collect())) as content:
+        workbook = load_workbook(content, read_only=True, data_only=True)
+        try:
+            assert workbook.active.title == title
+            rows = list(workbook.active.values)[1:]
+            assert [row[3] for row in rows] == amounts
+        finally:
+            workbook.close()
+
+
 # FIX: Bug 13 - cancel only this enrollment and retain all audit links.
 # تصمیم محصولی: وجه واقعی نزد شاگرد می‌ماند (اعتبار)؛ فقط شارژ جلسات مصرفی برمی‌گردد.
 def test_delete_enrollment_preserves_links_installments_and_other_enrollment(ledger):

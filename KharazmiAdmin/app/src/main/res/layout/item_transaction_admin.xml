@@ -60,6 +60,14 @@
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"/>
 
                 <TextView
+                    android:id="@+id/tvTransactionKind"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_2xs"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    android:textStyle="bold" />
+
+                <TextView
                     android:id="@+id/tvTransactionPaymentMethod"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

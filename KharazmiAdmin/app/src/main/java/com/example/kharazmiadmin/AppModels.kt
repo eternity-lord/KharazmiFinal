@@ -459,9 +459,10 @@ data class TransactionFullItem(
     val amount: Long,
     val date: String,
     val description: String?,
-    val type: String,
+    val type: String?,
     val remittance_number: Int? = null,
-    val payment_method: String? = null
+    val payment_method: String? = null,
+    val target_wallet: String? = null
 )
 
 data class TransactionUpdateData(

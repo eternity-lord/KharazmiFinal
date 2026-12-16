@@ -216,6 +216,17 @@ def test_admin_exports_and_credentials_validation(client, auth_headers, db):
     db.commit()
 
 
+def test_transaction_excel_direction_contract(client, auth_headers):
+    path = "/admin/transactions/list/excel"
+    headers = auth_headers["admin"]
+    for direction in ("payments", "deductions"):
+        response = client.get(path, headers=headers, params={"direction": direction})
+        assert response.status_code == 200
+        assert response.headers["X-Transaction-Direction"] == direction
+    assert client.get(path, headers=headers, params={"direction": "all"}).status_code == 422
+    assert client.get(path, headers=auth_headers["teacher"], params={"direction": "payments"}).status_code == 403
+
+
 def test_admin_single_class_approval_rejects_schedule_conflict_without_write(client, auth_headers, db):
     import models
     headers = auth_headers["admin"]

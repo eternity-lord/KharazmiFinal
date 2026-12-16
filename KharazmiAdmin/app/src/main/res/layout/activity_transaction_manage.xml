@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ====================================================================================
-     PHASE 2 — activity_transaction_manage (مدیریت و اصلاح حواله‌ها)
-     شناسه‌های حفظ‌شده: tvHeaderTitle / cardReportFilter / btnExportExcel / btnExportPdf /
-                        rvReport / tvTotalSum
-     توجه درباره درخواست‌های UX: سرور در این اندپوینت فقط ردیف‌های فعال را برمی‌گرداند و
-     فیلد type در مدل اندروید bind نشده است؛ پس «جست‌وجو»، «چیپ نوع تراکنش» و
-     «وضعیت حذف‌شده/برگشتی» بدون تغییر کد Kotlin قابل افزودن نیستند (نیازمند منطق جدید).
-     کاهش خطر اشتباه با: تاکید روی مبلغ، تفکیک رنگی/آیکونی سه اکشن و یادداشت ایمنی انجام شده.
-     ==================================================================================== -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -51,12 +42,33 @@
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- کادر مخفی و بی‌استفاده صرفاً جهت عدم ارور نال پوینتر کد اکتیویتی (بدون تغییر) -->
-    <View
-        android:id="@+id/cardReportFilter"
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/transactionTabs"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:visibility="gone"/>
+        android:layout_height="wrap_content"
+        app:tabGravity="fill"
+        app:tabIndicatorColor="@color/ds_accent"
+        app:tabSelectedTextColor="@color/ds_accent"
+        app:tabTextColor="@color/ds_text_primary" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Kharazmi.DS.Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal"
+        android:layout_marginEnd="@dimen/spacing_normal"
+        android:layout_marginTop="@dimen/spacing_snug"
+        android:hint="@string/txn_search_hint"
+        app:endIconMode="clear_text">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etTransactionSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:maxLength="100" />
+    </com.google.android.material.textfield.TextInputLayout>
 
     <!-- خروجی‌ها: اکشن‌های ثانویه -->
     <LinearLayout
@@ -110,6 +122,16 @@
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
         android:drawablePadding="@dimen/spacing_xs"/>
 
+    <TextView
+        android:id="@+id/tvTransactionStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="@dimen/spacing_small"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+        android:visibility="gone" />
+
     <!-- لیست تراکنش‌ها -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReport"
@@ -146,12 +168,13 @@
                 app:tint="@color/ds_accent"/>
 
             <TextView
+                android:id="@+id/tvTransactionTotalLabel"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/spacing_snug"
                 android:layout_marginEnd="@dimen/spacing_small"
-                android:text="@string/ds_txn_sum_label"
+                android:text="@string/txn_total_payments"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"/>
 
             <TextView

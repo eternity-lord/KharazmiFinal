@@ -5,10 +5,11 @@ import os
 import re
 import secrets  # FIX H12: پسورد تصادفی امن (الگوی C12)
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel
-from sqlalchemy import desc, func, or_
+from sqlalchemy import String, cast, desc, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 import models
@@ -662,27 +663,41 @@ from services import class_archive, class_restore, student_profile, transaction_
 from services.branch_scope import get_user_branch_filter
 
 
+def _transaction_listing(db: Session, search: str | None, *, include_orphans: bool = False):
+    query = (
+        db.query(Transaction)
+        .join(Student, isouter=include_orphans)
+        .filter(Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False))
+        .order_by(desc(Transaction.id))
+    )
+    term = (search or "").strip()
+    if term:
+        query = query.filter(or_(
+            Student.first_name.icontains(term, autoescape=True),
+            Student.last_name.icontains(term, autoescape=True),
+            (func.coalesce(Student.first_name, "") + " " + func.coalesce(Student.last_name, "")).icontains(term, autoescape=True),
+            Student.national_code.icontains(term, autoescape=True),
+            Transaction.description.icontains(term, autoescape=True),
+            cast(Transaction.remittance_number, String).icontains(term, autoescape=True),
+        ))
+    return query
+
+
 @router.get("/admin/transactions/list/excel")
-def get_transactions_excel(search: str | None = None, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    q = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).outerjoin(Student).order_by(desc(Transaction.id))
-
-    if search:
-        search_fmt = f"%{search}%"
-        q = q.filter(
-            or_(
-                Student.first_name.ilike(search_fmt),
-                Student.last_name.ilike(search_fmt),
-                Student.national_code.ilike(search_fmt),
-                Transaction.description.ilike(search_fmt),
-            )
-        )
-
-    trans_list = q.all()
+def get_transactions_excel(
+    search: str | None = None, db: Session = Depends(get_db), _: str = Depends(check_admin_access),
+    direction: Literal["payments", "deductions"] | None = None,
+):
+    query = _transaction_listing(db, search, include_orphans=direction is None)
+    if direction == "payments":
+        query = query.filter(Transaction.amount > 0)
+    elif direction == "deductions":
+        query = query.filter(Transaction.amount < 0)
+    trans_list = query.all()
 
     wb = Workbook()
     ws = wb.active
-    ws.title = "گزارش تراکنش‌های مالی"
+    ws.title = {"payments": "پرداختی‌ها", "deductions": "برداشت‌ها و هزینه‌ها"}.get(direction or "", "گزارش تراکنش‌های مالی")
     ws.views.sheetView[0].rightToLeft = True
 
     headers = ["شناسه", "نام دانش‌آموز", "کلاس", "مبلغ (تومان)", "روش پرداخت", "کد پیگیری", "تاریخ", "دریافت‌کننده", "کیف پول هدف", "سهم معلم", "سهم آموزشگاه", "توضیحات"]
@@ -739,10 +754,13 @@ def get_transactions_excel(search: str | None = None, db: Session = Depends(get_
     wb.save(stream)
     stream.seek(0)
 
+    download_headers = {"Content-Disposition": "attachment; filename=transactions_report.xlsx"}
+    if direction is not None:
+        download_headers["X-Transaction-Direction"] = direction
     return StreamingResponse(
         stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": "attachment; filename=transactions_report.xlsx"}
+        headers=download_headers,
     )
 
 
@@ -754,21 +772,7 @@ def get_transactions_excel(search: str | None = None, db: Session = Depends(get_
 
 @router.get("/admin/transactions/list")
 def get_all_transactions(search: str | None = None, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    q = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).join(Student).order_by(desc(Transaction.id))
-
-    if search:
-        search_fmt = f"%{search}%"
-        q = q.filter(
-            or_(
-                Student.first_name.ilike(search_fmt),
-                Student.last_name.ilike(search_fmt),
-                Student.national_code.ilike(search_fmt),
-                Transaction.description.ilike(search_fmt),
-            )
-        )
-
-    trans_list = q.all()
+    trans_list = _transaction_listing(db, search).all()
 
     # مپ کردن دستی برای ارسال نام کلاس و دانش‌آموز
     result = []
@@ -786,6 +790,8 @@ def get_all_transactions(search: str | None = None, db: Session = Depends(get_db
                 "date": t.date,
                 "description": t.description,
                 "payment_method": t.payment_method,
+                "target_wallet": t.target_wallet,
+                "remittance_number": t.remittance_number,
                 "type": t.type,
             }
         )

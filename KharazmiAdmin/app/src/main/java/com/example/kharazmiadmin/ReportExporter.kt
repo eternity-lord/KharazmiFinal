@@ -15,17 +15,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.ResponseBody
+import retrofit2.HttpException
+import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Streaming
 import retrofit2.http.Url
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 
 // کلاینت دانلود فایل رتروفیت
 interface DownloadApi {
     @Streaming
     @GET
-    suspend fun downloadFile(@Url url: String): ResponseBody
+    suspend fun downloadFile(@Url url: String): Response<ResponseBody>
 }
 
 object ReportExporter {
@@ -111,7 +114,8 @@ object ReportExporter {
         onStart: () -> Unit,
         onComplete: () -> Unit,
         onError: (String) -> Unit,
-        mimeType: String = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        mimeType: String = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        expectedHeader: Pair<String, String>? = null,
     ) {
         // FIX: Bug 19 - never create an unowned background job from a UI helper.
         val owner = context as? LifecycleOwner
@@ -127,12 +131,20 @@ object ReportExporter {
         // FIX: Bug 19 - export is cancelled with the screen that requested it.
         owner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val responseBody = api.downloadFile(endpointUrl)
+                val response = api.downloadFile(endpointUrl)
+                if (!response.isSuccessful) {
+                    response.errorBody()?.close()
+                    throw HttpException(response)
+                }
+                val responseBody = response.body() ?: throw IOException(context.getString(R.string.rexp_server_error))
                 
                 // ذخیره فیزیکی فایل در پوشه بیرونی امن اپلیکیشن
                 val destinationFile = File(context.getExternalFilesDir(null), fileName)
                 // FIX: Bug 19 - cooperate with cancellation and close streams on cancellation/errors.
                 responseBody.use { body ->
+                    if (expectedHeader != null && response.headers()[expectedHeader.first] != expectedHeader.second) {
+                        throw IOException(context.getString(R.string.txn_filtered_export_upgrade))
+                    }
                     body.byteStream().use { inputStream ->
                         FileOutputStream(destinationFile).use { outputStream ->
                             val buffer = ByteArray(4096)

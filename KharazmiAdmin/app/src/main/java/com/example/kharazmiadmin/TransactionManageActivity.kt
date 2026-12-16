@@ -1,8 +1,10 @@
 package com.example.kharazmiadmin
 
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,114 +12,172 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.text.htmlEncode
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import retrofit2.http.Body
-import retrofit2.http.DELETE
-import retrofit2.http.GET
-import retrofit2.http.PUT
-import retrofit2.http.Path
-import retrofit2.http.Query
-
 
 class TransactionManageActivity : BaseActivity() {
 
+    private enum class Direction(val exportKey: String, val label: Int, val totalLabel: Int) {
+        PAYMENTS("payments", R.string.txn_tab_payments, R.string.txn_total_payments),
+        DEDUCTIONS("deductions", R.string.txn_tab_deductions, R.string.txn_total_deductions);
+
+        fun includes(amount: Long): Boolean = if (this == PAYMENTS) amount > 0 else amount < 0
+    }
+
     private lateinit var rv: RecyclerView
     private lateinit var api: TransactionApi
+    private lateinit var tabs: TabLayout
+    private lateinit var search: TextInputEditText
+    private lateinit var status: TextView
+    private lateinit var totalLabel: TextView
+    private lateinit var totalAmount: TextView
+    private lateinit var exportExcel: MaterialButton
+    private lateinit var exportPdf: MaterialButton
+    private var direction = Direction.PAYMENTS
+    private var matches: List<TransactionFullItem> = emptyList()
     private var currentList: List<TransactionFullItem> = emptyList()
+    private var appliedSearch: String? = null
+    private var loadJob: Job? = null
+    private var loaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_transaction_manage)
-
-        // تغییر تایتل تولبار
-        findViewById<TextView>(R.id.tvHeaderTitle)?.text = getString(R.string.txn_title)
-
-        // مخفی کردن بخش فیلتر گزارش (چون برای این صفحه نیاز نیست)
-        findViewById<View>(R.id.cardReportFilter)?.visibility = View.GONE
-
         rv = findViewById(R.id.rvReport)
         rv.layoutManager = LinearLayoutManager(this)
-
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(TransactionApi::class.java)
-
-        // دکمه خروجی Excel تراکنش‌ها
-        findViewById<MaterialButton>(R.id.btnExportExcel).setOnClickListener {
-            ReportExporter.exportToExcel(
-                context = this,
-                endpointUrl = "admin/transactions/list/excel",
-                fileName = "transactions_report.xlsx",
-                onStart = {
-                    Toast.makeText(this, getString(R.string.txn_excel_start), Toast.LENGTH_SHORT).show()
-                },
-                onComplete = {
-                    Toast.makeText(this, getString(R.string.txn_excel_done), Toast.LENGTH_SHORT).show()
-                },
-                onError = { errorMsg ->
-                    Toast.makeText(this, getString(R.string.txn_excel_error, errorMsg), Toast.LENGTH_LONG).show()
-                }
-            )
-        }
-
-        // دکمه چاپ PDF تراکنش‌ها
-        findViewById<MaterialButton>(R.id.btnExportPdf).setOnClickListener {
-            if (currentList.isEmpty()) {
-                Toast.makeText(this, getString(R.string.txn_print_empty), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+        api = RetrofitClient.getInstance(this).create(TransactionApi::class.java)
+        search = findViewById(R.id.etTransactionSearch)
+        status = findViewById(R.id.tvTransactionStatus)
+        totalLabel = findViewById(R.id.tvTransactionTotalLabel)
+        totalAmount = findViewById(R.id.tvTotalSum)
+        exportExcel = findViewById(R.id.btnExportExcel)
+        exportPdf = findViewById(R.id.btnExportPdf)
+        tabs = findViewById(R.id.transactionTabs)
+        direction = Direction.entries.getOrElse(savedInstanceState?.getInt("transaction_tab") ?: 0) { Direction.PAYMENTS }
+        for (item in Direction.entries) tabs.addTab(tabs.newTab().setText(item.label), item == direction)
+        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                direction = Direction.entries[tab.position]
+                renderTransactions()
+                if (currentList.isNotEmpty()) rv.scrollToPosition(0)
             }
-
-            val headers = listOf(getString(R.string.common_id), getString(R.string.classes_students), getString(R.string.txn_th_class), getString(R.string.txn_th_amount), getString(R.string.txn_th_date), getString(R.string.txn_th_desc))
-            val rows = currentList.map { item ->
-                listOf(
-                    item.id.toString(),
-                    item.student_name,
-                    item.course_name,
-                    String.format("%,d", item.amount),
-                    item.date,
-                    item.description ?: "---"
-                )
-            }
-
-            ReportExporter.printPdfReport(
-                context = this,
-                title = getString(R.string.txn_report_title),
-                headers = headers,
-                rows = rows
-            )
-        }
-
-        loadData(null)
+            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+            override fun onTabReselected(tab: TabLayout.Tab) = Unit
+        })
+        exportExcel.setOnClickListener { exportCurrentExcel() }
+        exportPdf.setOnClickListener { printCurrentPdf() }
+        search.doAfterTextChanged { loadData(debounce = true) }
+        loadData()
     }
 
-    private fun loadData(query: String?) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val list = api.getTransactions(query)
-                currentList = list
-                
-                // محاسبه مجموع مبالغ تراکنش‌ها
-                var totalSum: Long = 0
-                list.forEach { totalSum += it.amount }
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("transaction_tab", direction.ordinal)
+        super.onSaveInstanceState(outState)
+    }
 
-                withContext(Dispatchers.Main) {
-                    rv.adapter = TransManageAdapter(list)
-                    findViewById<TextView>(R.id.tvTotalSum)?.text = getString(R.string.common_toman_format, totalSum)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TransactionManageActivity, getString(R.string.common_list_error), Toast.LENGTH_SHORT).show()
-                }
+    private fun exportCurrentExcel() {
+        if (currentList.isEmpty()) return
+        val endpoint = Uri.parse("admin/transactions/list/excel").buildUpon()
+            .appendQueryParameter("direction", direction.exportKey)
+        appliedSearch?.let { endpoint.appendQueryParameter("search", it) }
+        ReportExporter.exportToExcel(
+            context = this,
+            endpointUrl = endpoint.build().toString(),
+            fileName = "transactions_${direction.exportKey}_${System.currentTimeMillis()}.xlsx",
+            expectedHeader = "X-Transaction-Direction" to direction.exportKey,
+            onStart = { Toast.makeText(this, R.string.txn_excel_start, Toast.LENGTH_SHORT).show() },
+            onComplete = { Toast.makeText(this, R.string.txn_excel_done, Toast.LENGTH_SHORT).show() },
+            onError = { message -> Toast.makeText(this, getString(R.string.txn_excel_error, message), Toast.LENGTH_LONG).show() }
+        )
+    }
+
+    private fun printCurrentPdf() {
+        if (currentList.isEmpty()) return
+        val headers = listOf(R.string.txn_th_reference, R.string.classes_students, R.string.txn_th_class,
+            R.string.txn_th_kind, R.string.txn_th_amount, R.string.txn_th_method, R.string.txn_th_date, R.string.txn_th_desc)
+        val rows = currentList.map { item ->
+            listOf(item.remittance_number?.toString() ?: "—", item.student_name, item.course_name,
+                transactionKind(item), signedAmount(item.amount), item.payment_method ?: "—", item.date,
+                item.description ?: "—").map { it.htmlEncode() }
+        }
+        ReportExporter.printPdfReport(this, getString(R.string.txn_report_filtered, getString(direction.label)),
+            headers.map { getString(it) }, rows)
+    }
+
+    private fun loadData(debounce: Boolean = false) {
+        loadJob?.cancel()
+        val query = search.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        loaded = false
+        matches = emptyList()
+        status.setText(R.string.txn_loading)
+        status.isVisible = true
+        renderTransactions()
+        loadJob = lifecycleScope.launch {
+            try {
+                if (debounce) delay(300)
+                val result = api.getTransactions(query)
+                ensureActive()
+                matches = result
+                appliedSearch = query
+                loaded = true
+                renderTransactions()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                ensureActive()
+                status.setText(R.string.common_list_error)
             }
         }
+    }
+
+    private fun renderTransactions() {
+        currentList = matches.filter { direction.includes(it.amount) }
+        Direction.entries.forEach { item ->
+            val name = getString(item.label)
+            tabs.getTabAt(item.ordinal)?.text = if (loaded)
+                getString(R.string.txn_tab_count, name, matches.count { item.includes(it.amount) }) else name
+        }
+        rv.adapter = TransManageAdapter(currentList)
+        totalLabel.setText(direction.totalLabel)
+        totalAmount.text = if (loaded) getString(R.string.common_toman_format, currentList.sumOf { it.amount })
+            else getString(R.string.ds_value_placeholder)
+        exportExcel.isEnabled = currentList.isNotEmpty()
+        exportPdf.isEnabled = currentList.isNotEmpty()
+        if (loaded) {
+            status.setText(R.string.txn_empty)
+            status.isVisible = currentList.isEmpty()
+        }
+    }
+
+    private fun signedAmount(amount: Long): String = String.format("%+,d", amount)
+
+    private fun transactionKind(item: TransactionFullItem): String {
+        val kind = getString(when (item.type) {
+            "session_charge" -> R.string.txn_kind_session
+            "reversal" -> R.string.txn_kind_refund
+            "settlement_payout" -> R.string.txn_kind_settlement
+            else -> if (item.amount > 0) R.string.txn_kind_payment else R.string.txn_kind_deduction
+        })
+        val wallet = when (item.target_wallet) {
+            "teacher" -> getString(R.string.invoice_wallet_teacher)
+            "institute" -> getString(R.string.invoice_wallet_institute)
+            else -> null
+        }
+        return if (wallet == null) kind else getString(R.string.txn_kind_wallet, kind, wallet)
     }
 
     // آداپتور داخلی
@@ -128,6 +188,7 @@ class TransactionManageActivity : BaseActivity() {
             val tvCourse: TextView = v.findViewById(R.id.tvCourseName)
             val tvAmount: TextView = v.findViewById(R.id.tvAmount)
             val tvDate: TextView = v.findViewById(R.id.tvDate)
+            val tvKind: TextView = v.findViewById(R.id.tvTransactionKind)
             val tvPaymentMethod: TextView = v.findViewById(R.id.tvTransactionPaymentMethod)
 
             val btnDelete: MaterialButton = v.findViewById(R.id.btnDelete)
@@ -145,7 +206,8 @@ class TransactionManageActivity : BaseActivity() {
             val remittanceStr = if (item.remittance_number != null) getString(R.string.txn_remit_row, item.remittance_number) else ""
             holder.tvName.text = "${item.student_name}$remittanceStr"
             holder.tvCourse.text = getString(R.string.txn_course_row, item.course_name, item.description ?: "")
-            holder.tvAmount.text = getString(R.string.txn_amount_row, String.format("%,d", item.amount))
+            holder.tvAmount.text = getString(R.string.txn_amount_row, signedAmount(item.amount))
+            holder.tvKind.text = transactionKind(item)
             holder.tvDate.text = item.date
             val method = item.payment_method?.takeIf { it.isNotBlank() }
             holder.tvPaymentMethod.text = method?.let { getString(R.string.receipt_payment_method, it) }
@@ -153,16 +215,14 @@ class TransactionManageActivity : BaseActivity() {
 
             val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
             val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
-            if (subRole == "secretary") {
-                holder.btnDelete.visibility = View.GONE
-                holder.btnEdit.visibility = View.GONE
-            }
+            holder.btnDelete.isVisible = subRole != "secretary"
+            holder.btnEdit.isVisible = subRole != "secretary"
 
             // 1. حذف
             holder.btnDelete.setOnClickListener {
                 AlertDialog.Builder(this@TransactionManageActivity)
                     .setTitle(getString(R.string.txn_del_title))
-                    .setMessage(getString(R.string.txn_del_msg))
+                    .setMessage(if (item.amount < 0) R.string.txn_remove_deduction_msg else R.string.txn_del_msg)
                     .setPositiveButton(getString(R.string.action_delete)) { _, _ -> deleteItem(item.id) }
                     .setNegativeButton(getString(R.string.common_cancel), null)
                     .show()
@@ -195,7 +255,7 @@ class TransactionManageActivity : BaseActivity() {
                 val res = api.deleteTransaction(id)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@TransactionManageActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_SHORT).show()
-                    loadData(null) // رفرش لیست
+                    loadData() // رفرش لیست
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -209,7 +269,7 @@ class TransactionManageActivity : BaseActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_ip_input, null)
         val etInput = view.findViewById<EditText>(R.id.etIpInput)
         etInput.hint = getString(R.string.txn_amount_hint)
-        etInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        etInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
         etInput.setText(item.amount.toString())
 
         AlertDialog.Builder(this)
@@ -218,7 +278,7 @@ class TransactionManageActivity : BaseActivity() {
             .setPositiveButton(getString(R.string.action_save)) { _, _ ->
                 val newAmount = etInput.text.toString().toLongOrNull()
                 if (newAmount != null) {
-                    updateItem(item.id, item.student_name, item.course_name, newAmount, item.description ?: "", item.date)
+                    updateItem(item.id, newAmount, item.description ?: "", item.date)
                 }
             }
             .show()
@@ -241,7 +301,7 @@ class TransactionManageActivity : BaseActivity() {
                         putExtra("IS_MODIFIED", true)
                     }
                     startActivity(intent)
-                    loadData(null)
+                    loadData()
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
