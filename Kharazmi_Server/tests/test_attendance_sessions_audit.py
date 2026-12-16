@@ -2126,3 +2126,107 @@ def test_corrected_older_session_is_paid_first_and_refund_and_settlement_stay_co
     with pytest.raises(HTTPException) as error:
         correct_session_teacher_share(*args)
     assert error.value.status_code == 409
+
+
+@pytest.fixture
+def session_delete_client(world):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    world.db.add_all([
+        models.User(id=2, username=world.teacher.mobile, password="unused", role="teacher", sub_role="teacher", branch_id=1),
+        models.User(id=3, username="09120000102", password="unused", role="teacher", sub_role="teacher", branch_id=1),
+        models.Teacher(id=2, teacher_code=102, mobile="09120000102", branch_id=1),
+        models.User(id=4, username="att-secretary", password="unused", role="admin", sub_role="secretary", branch_id=1),
+    ])
+    world.db.flush()
+    world.db.add_all([
+        models.UserSession(user_id=2, teacher_id=world.teacher.id, token="delete-owner-token", created_at=datetime.datetime.now()),
+        models.UserSession(user_id=3, teacher_id=2, token="delete-other-token", created_at=datetime.datetime.now()),
+        models.UserSession(user_id=4, token="delete-secretary-token", created_at=datetime.datetime.now()),
+    ])
+    world.db.commit()
+    app = FastAPI()
+    app.include_router(attendance.router)
+    app.dependency_overrides[attendance.get_db] = lambda: world.db
+    with TestClient(app) as client:
+        yield client
+
+
+def test_whole_session_teacher_request_then_admin_approval(session_delete_client, world):
+    client = session_delete_client
+    admin = {"Authorization": f"Bearer {TOKEN}"}
+    owner = {"Authorization": "Bearer delete-owner-token"}
+    unrelated = {"Authorization": "Bearer delete-other-token"}
+    secretary = {"Authorization": "Bearer delete-secretary-token"}
+    first = submit(world, items((101, "Present"), (102, "Present")))
+    second = submit(world, items((101, "Present")), OTHER_JALALI)
+    first_id, second_id = first["session_id"], second["session_id"]
+    path = f"/attendance/classes/1/sessions/{first_id}/delete"
+    queue = "/admin/session_deletion_requests"
+    opts = "/attendance/classes/1/deletable_sessions"
+    assert client.get(opts).status_code == 401
+    for headers in (unrelated, secretary):
+        assert client.get(opts, headers=headers).status_code == 403
+        assert client.post(path, headers=headers).status_code == 403
+    assert client.post(f"/attendance/classes/2/sessions/{first_id}/delete", headers=owner).status_code == 404
+    assert client.delete(f"/attendance/session/{first['session_code']}", headers=owner).status_code == 403
+    listing = client.get(opts, headers=owner).json()
+    assert listing["can_delete_directly"] is False
+    assert [(item["session_id"], item["date"]) for item in listing["sessions"]] == [(second_id, OTHER_JALALI), (first_id, TODAY_JALALI)]
+    assert client.get(opts, headers=admin).json()["can_delete_directly"] is True
+    assert client.post(path, headers=owner).json()["status"] == "pending"
+    assert client.post(path, headers=owner).status_code == 409
+    assert client.get(opts, headers=owner).json()["sessions"][1]["pending"] is True
+    assert session_row(world.db, first_id).is_deleted is False
+    assert_invariant(world.db, 101, expected=(-120, -80, -200))
+    assert_invariant(world.db, 102, expected=(-60, -40, -100))
+    assert client.get(queue, headers=owner).status_code == 403
+    pending = client.get(queue, headers=admin).json()
+    assert len(pending) == 1 and pending[0]["session_code"] == first["session_code"]
+    decision = f"{queue}/{pending[0]['request_id']}/decision"
+    assert client.post(decision, headers=owner, json={"approve": True}).status_code == 403
+    response = client.post(decision, headers=admin, json={"approve": True})
+    assert response.status_code == 200, response.text
+    world.db.expire_all()
+    record = world.db.get(models.SessionDeletionRequest, pending[0]["request_id"])
+    assert (record.status, record.requester_user_id, record.decided_by_user_id) == ("approved", 2, 1)
+    assert client.post(decision, headers=admin, json={"approve": True}).status_code == 409
+    assert client.get(queue, headers=admin).json() == []
+    assert [item["session_id"] for item in client.get(opts, headers=owner).json()["sessions"]] == [second_id]
+    assert session_row(world.db, first_id).is_deleted is True
+    for model in (models.Attendance, models.Transaction):
+        rows = world.db.query(model).filter_by(session_id=first_id).all()
+        assert len(rows) == 2 and all(row.is_deleted for row in rows)
+    assert_invariant(world.db, 101, expected=(-60, -40, -100))
+    assert_invariant(world.db, 102, expected=(0, 0, 0))
+
+
+def test_session_delete_rejection_settlement_and_direct_admin_flow(session_delete_client, world):
+    client = session_delete_client
+    admin = {"Authorization": f"Bearer {TOKEN}"}
+    owner = {"Authorization": "Bearer delete-owner-token"}
+    queue = "/admin/session_deletion_requests"
+    first = submit(world, items((101, "Present")))
+    url = f"/attendance/classes/1/sessions/{first['session_id']}/delete"
+    assert client.post(url, headers=owner).status_code == 200
+    rid = client.get(queue, headers=admin).json()[0]["request_id"]
+    assert client.post(f"{queue}/{rid}/decision", headers=admin, json={"approve": False}).status_code == 200
+    assert session_row(world.db, first["session_id"]).is_deleted is False
+    assert client.post(url, headers=owner).status_code == 200
+    rid = client.get(queue, headers=admin).json()[0]["request_id"]
+    settle(world, [first["session_id"]])
+    assert client.post(f"{queue}/{rid}/decision", headers=admin, json={"approve": True}).status_code == 409
+    assert client.get(queue, headers=admin).json()[0]["request_id"] == rid
+    assert client.post(url, headers=admin).status_code == 409
+    assert session_row(world.db, first["session_id"]).is_deleted is False
+    # Legacy sessions that have no public session code must also be deletable by row id.
+    legacy = models.SessionLog(course_id=1, date=OTHER_JALALI)
+    world.db.add(legacy)
+    world.db.commit()
+    legacy_url = f"/attendance/classes/1/sessions/{legacy.id}/delete"
+    assert client.post(legacy_url, headers=owner).json()["status"] == "pending"
+    assert client.post(legacy_url, headers=admin).json()["status"] == "deleted"
+    assert client.post(legacy_url, headers=admin).status_code == 404
+    assert len(client.get(queue, headers=admin).json()) == 1  # settled request remains reviewable
+    assert session_row(world.db, legacy.id).is_deleted is True

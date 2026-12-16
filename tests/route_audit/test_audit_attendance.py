@@ -4,6 +4,10 @@ from __future__ import annotations
 from .clock import FIXED_NOW
 
 ATTENDANCE_ROUTES = [
+    ("GET", "/admin/session_deletion_requests"),
+    ("POST", "/admin/session_deletion_requests/{request_id}/decision"),
+    ("GET", "/attendance/classes/{course_id}/deletable_sessions"),
+    ("POST", "/attendance/classes/{course_id}/sessions/{session_id}/delete"),
     ("GET", "/admin/live_sessions"),
     ("GET", "/admin/live_sessions/{session_id}/roster"),
     ("POST", "/attendance/get"),
@@ -27,6 +31,25 @@ ROUTE_IDS = [f"{method} {path}" for method, path in ATTENDANCE_ROUTES]
 def test_attendance_route_inventory_is_explicit(client):
     paths = {(path, method.upper()) for path, operations in client.app.openapi()["paths"].items() for method in operations}
     assert [(m, p) for m, p in ATTENDANCE_ROUTES if (p, m.upper()) not in paths] == []
+
+
+def test_session_removal_contract_lists_only_class_sessions_and_protects_admin_queue(client, auth_headers):
+    admin, teacher = auth_headers["admin"], auth_headers["teacher"]
+    path = "/attendance/classes/1/deletable_sessions"
+    for headers, can_delete in ((admin, True), (teacher, False)):
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["can_delete_directly"] is can_delete
+        assert any(row["session_code"] == 5001 and row["date"] == "1405/06/10" for row in response.json()["sessions"])
+    assert client.get(path, headers=auth_headers["secretary"]).status_code == 403
+    queue = "/admin/session_deletion_requests"
+    assert client.get(queue, headers=admin).json() == []
+    assert client.get(queue, headers=teacher).status_code == 403
+    decision = f"{queue}/99999/decision"
+    assert client.post(decision, headers=teacher, json={"approve": True}).status_code == 403
+    assert client.post(decision, headers=admin, json={"approve": True}).status_code == 404
+    assert client.post(decision, headers=admin, json={"approve": "true"}).status_code == 422
+    assert client.post("/attendance/classes/1/sessions/99999/delete", headers=admin).status_code == 404
 
 
 def test_session_details_and_class_attendance_have_values(client, auth_headers):

@@ -1139,3 +1139,20 @@ def test_transaction_tabs_filter_counts_totals_and_both_exports_together():
     assert 'appendQueryParameter("direction", direction.exportKey)' in excel
     assert 'appliedSearch?.let { endpoint.appendQueryParameter("search", it) }' in excel
     assert 'expectedHeader = "X-Transaction-Direction" to direction.exportKey' in excel
+
+
+
+def test_whole_session_deletion_is_under_attendance_and_uses_server_role_and_refresh():
+    layout = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_detail.xml"))
+    attr = "{http://schemas.android.com/apk/res/android}id"
+    group = next(node for node in layout.iter() if any(child.get(attr) == "@+id/btnGoToAttendance" for child in node))
+    ids = [node.get(attr) for node in group]
+    assert ids[ids.index("@+id/btnGoToAttendance") + 1] == "@+id/btnDeleteAttendanceSession"
+    source = _kotlin_source("SessionDeletionDialogs.kt")
+    assert "options.can_delete_directly" in source
+    assert "session.session_code, session.date" in source
+    assert 'result.status == "deleted"' in source
+    assert "SessionDeletionDecision(approve)" in source
+    detail = _kotlin_source("ClassDetailActivity.kt")
+    assert "pickSession(classId, deleteAttendance) {\n                    fetchData()\n                    fetchStudentsFullData()" in detail
+    assert "pickPendingRequest(button)" in _kotlin_source("DeletionRequestsActivity.kt")

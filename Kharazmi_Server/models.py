@@ -1006,6 +1006,23 @@ class ClassDeletionRequest(Base):
     decided_at = Column(DateTime, nullable=True)
 
 
+class SessionDeletionRequest(Base):  # type: ignore[valid-type,misc]
+    """Approval history for whole, recorded class sessions (not individual attendance rows)."""
+    __tablename__ = "session_deletion_requests"
+    __table_args__ = (
+        Index("uq_session_deletion_pending", "session_id", unique=True,
+              sqlite_where=text("status = 'pending'"), postgresql_where=text("status = 'pending'")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("session_logs.id"), index=True)
+    requester_teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id"))
+    requester_user_id: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String, default="pending")
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now)
+    decided_at: Mapped[datetime.datetime | None] = mapped_column(DateTime)
+    decided_by_user_id: Mapped[int | None] = mapped_column(Integer)
+
+
 # ==========================================
 # 15. ردگیری تغییرات مالی (Financial Audit Trail) - جدید 🆕
 # ==========================================

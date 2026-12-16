@@ -243,6 +243,16 @@ class ClassDetailActivity : BaseActivity() {
         // همان چک نقش موجود پروژه: `UserCreds` → `USER_SUB_ROLE` (showDeleteClassDialog:334).
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
+        val deleteAttendance = findViewById<Button>(R.id.btnDeleteAttendanceSession)
+        if (subRole == "admin" || subRole == "teacher") {
+            deleteAttendance.visibility = View.VISIBLE
+            deleteAttendance.setOnClickListener {
+                SessionDeletionDialogs(this).pickSession(classId, deleteAttendance) {
+                    fetchData()
+                    fetchStudentsFullData()
+                }
+            }
+        }
         val btnRate = findViewById<Button>(R.id.btnChangeTeacherRate)
         if (subRole == "teacher" || subRole == "admin") {
             btnRate.visibility = View.VISIBLE

@@ -126,6 +126,20 @@
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDeleteAttendanceSession"
+                            style="@style/Widget.Kharazmi.Button.Gold"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/spacing_normal"
+                            android:text="@string/session_delete_action"
+                            android:textColor="@color/text_on_gold"
+                            android:visibility="gone"
+                            app:backgroundTint="@color/gold_primary"
+                            app:icon="@drawable/ic_ds_delete_24"
+                            app:iconTint="@color/text_on_gold"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnClassSetupAction"
                             style="@style/Widget.Kharazmi.Button.Gold"
                             android:layout_width="match_parent"

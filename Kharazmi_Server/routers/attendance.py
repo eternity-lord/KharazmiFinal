@@ -44,7 +44,7 @@ from schemas import (
 # و تست‌ها هم `attendance.finalize_live_session` را صدا می‌زنند؛ پس همهٔ مسیرهای قبلی
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
-from services import session_submission
+from services import session_deletions, session_submission
 from services.class_rate_corrections import correct_session_teacher_share
 from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
@@ -821,42 +821,44 @@ def edit_past_session(
 def delete_session_endpoint(
     session_code: int,
     db: Session = Depends(get_db),
-    _: str = Depends(check_admin_access)
+    _: str = Depends(check_admin_access),
+    authorization: str | None = Header(None),
 ):
-    active_session = db.query(SessionLog).filter(
-        SessionLog.is_deleted.is_(False), SessionLog.session_code == session_code,
-    )
-    # Acquire the write lock before reading settlement flags or refund amounts. Otherwise
-    # a concurrent rate correction can replace a charge after deletion reads its old value.
-    active_session.update({SessionLog.is_deleted: SessionLog.is_deleted}, synchronize_session=False)
-    session = active_session.populate_existing().first()
-    if not session:
-        db.rollback()
-        raise HTTPException(status_code=404, detail="جلسه مورد نظر یافت نشد")
+    return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
 
-    # FIX (audit-v2/critical-8-قدم۱): دقیقاً همان گیت settled ویرایش (H6-FOLLOWUP-2 + H8-gap) — جلسه‌ی
-    # تسویه‌شده قابل حذف نیست (پول رفته + payout/رد Settlement). قبل از reverse مخرب.
-    settled_exists = db.query(Attendance.id).filter(
-        Attendance.session_id == session.id,
-        Attendance.is_billed == True,
-        Attendance.is_deleted == False,   # FIX (F-S2): ردیف آرشیوشده جلسه‌ی فعال را قفل نمی‌کند.
-    ).first()
-    if settled_exists or session.is_penalty_settled:
-        db.rollback()
-        raise HTTPException(
-            status_code=409,
-            detail="این جلسه قبلاً با معلم تسویه شده و قابل حذف نیست؛ برای اصلاح، ابتدا با بخش مالی/تسویه هماهنگ کنید",
-        )
 
-    from dependencies import reverse_session_financial_impacts
-    # FIX (audit-v2/critical-8-قدم۲): اتمیک با is_deleted پایین (تک‌کامیت انتهای تابع) — دیگر پنجره‌ی
-    # «کرش وسط = جلسه‌ی فعال بدون شارژ/حضور» وجود ندارد. edit عمداً دست‌نخورده (پیش‌فرض True).
-    reverse_session_financial_impacts(session.id, db, commit=False)
+@router.get("/attendance/classes/{course_id}/deletable_sessions")
+def list_session_deletion_options(
+    course_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None),
+    role: str = Depends(check_user_login),
+):
+    return session_deletions.list_options(db, course_id, role, authorization)
 
-    # FIX: Bug 14 - archived financial rows still reference this session; retain the parent row too.
-    session.is_deleted = True
-    db.commit()
-    return {"message": "جلسه با موفقیت حذف گردید و ترازها اصلاح شدند."}
+
+@router.post("/attendance/classes/{course_id}/sessions/{session_id}/delete")
+def delete_or_request_session(
+    course_id: int, session_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None),
+    role: str = Depends(check_user_login),
+):
+    return session_deletions.delete_or_request(db, course_id, session_id, role, authorization)
+
+
+@router.get("/admin/session_deletion_requests")
+def list_session_deletion_requests(db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
+    return session_deletions.list_pending(db)
+
+
+class SessionDeletionDecision(BaseModel):
+    approve: bool = Field(strict=True)
+
+
+@router.post("/admin/session_deletion_requests/{request_id}/decision")
+def decide_session_deletion(
+    request_id: int, decision: SessionDeletionDecision, db: Session = Depends(get_db),
+    authorization: str | None = Header(None), _: str = Depends(check_admin_access),
+):
+    return session_deletions.decide(db, request_id, decision.approve, authorization)
+
 
 # FIX H18-interim: شمارنده‌ی حافظه‌ای ضد brute-force برای qr_check-in (۵ تلاش / ۵ دقیقه / شاگرد).
 # عمداً جدول LoginAttempt (H14) استفاده نشد: آن جدول معنای «تلاش لاگین» دارد و این اندپوینت
