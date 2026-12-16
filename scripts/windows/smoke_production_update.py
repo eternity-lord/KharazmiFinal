@@ -10,7 +10,6 @@ from pathlib import Path
 
 from smoke_installer import SERVICE, run
 
-
 FIXTURE = (937001, 'Upgrade Fixture', 'Synthetic', 350_000, 100_000)
 
 
@@ -27,7 +26,7 @@ def main() -> None:
     if os.name != 'nt' or os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('This test needs a clean Windows GitHub Actions runner')
     previous, update = (Path(value).resolve(strict=True) for value in sys.argv[1:])
-    data = Path(os.environ['ProgramData']) / 'KharazmiServer'
+    data = Path(os.environ['PROGRAMDATA']) / 'KharazmiServer'
     if data.exists() or run('sc.exe', 'query', SERVICE).returncode == 0:
         raise RuntimeError('Refusing to test over an existing data directory or service')
     config, database = data / '.env', data / 'gaj_db.db'
