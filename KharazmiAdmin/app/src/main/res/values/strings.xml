@@ -692,7 +692,7 @@
     <string name="txn_tab_count">%1$s (%2$d)</string>
     <string name="txn_total_payments">جمع پرداختی‌های نمایش‌داده‌شده</string>
     <string name="txn_total_deductions">جمع مبالغ کسرشده</string>
-    <string name="txn_search_hint">نام دانش‌آموز، شماره حواله یا توضیحات</string>
+    <string name="txn_search_hint">نام، فامیل، کد ملی یا شماره حواله</string>
     <string name="txn_loading">در حال دریافت تراکنش‌ها…</string>
     <string name="txn_empty">در این بخش تراکنشی پیدا نشد.</string>
     <string name="txn_report_filtered">گزارش تراکنش‌ها — %1$s</string>
@@ -707,6 +707,12 @@
     <string name="txn_filtered_export_upgrade">برای خروجی اکسلِ این بخش، ابتدا سرور را به‌روزرسانی کنید.</string>
     <string name="txn_th_reference">شماره حواله</string>
     <string name="txn_remove_deduction_msg">آیا می‌خواهید این تراکنش منفی را حذف کنید؟ قبل از تأیید، مبلغ و نوع تراکنش را بررسی کنید.</string>
+    <string name="txn_dashboard_shortcut">مدیریت و حذف حواله</string>
+    <string name="txn_teacher_title">حذف حوالهٔ سهم معلم</string>
+    <string name="txn_identity_hint">نام، نام خانوادگی یا کد ملی دانش‌آموز</string>
+    <string name="txn_teacher_search_prompt">برای یافتن حوالهٔ سهم خود، نام، نام خانوادگی یا کد ملی دانش‌آموز را وارد کنید.</string>
+    <string name="txn_removal_label">%1$s · حوالهٔ %2$s · %3$s تومان</string>
+    <string name="txn_reverse_warning">این حواله از فهرست فعال خارج می‌شود و اثر آن بر کیف پول و اقساط برمی‌گردد. این کار انتقال بانکی انجام نمی‌دهد.</string>
     <string name="txn_title">مدیریت و اصلاح حواله‌ها</string>
     <string name="txn_excel_start">شروع دانلود خروجی Excel تراکنش‌ها...</string>
     <string name="txn_excel_done">دانلود اکسل تراکنش‌ها با موفقیت انجام شد</string>
@@ -1392,7 +1398,7 @@
     <!-- تکمیل کلیدهای فاز ۲ (چیدمان‌های مالی) -->
     <string name="ds_profile_content_loading">در حال دریافت اطلاعات…</string>
     <string name="ds_inv_page_title">صدور فیش و ثبت حواله</string>
-    <string name="ds_inv_search_hint">نام دانش‌آموز، کلاس یا کدملی…</string>
+    <string name="ds_inv_search_hint">نام، نام خانوادگی، کد ملی یا نام کلاس</string>
     <string name="ds_inv_desc_hint">توضیحات (بابت…)</string>
     <string name="ds_inv_wallet_both">هر دو</string>
     <string name="ds_inv_pay_card">کارتخوان</string>

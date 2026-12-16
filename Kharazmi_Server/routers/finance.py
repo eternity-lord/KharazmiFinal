@@ -334,7 +334,7 @@ def get_student_class_status(student_id: int, course_id: int | None = None, cour
 
 from fastapi.responses import HTMLResponse
 
-from services import finance_reports, payments
+from services import finance_reports, payments, remittance_management
 from services.jalali_time import _jalali_now_str
 from services.payments import PAYMENT_GATEWAY_ENABLED
 
@@ -500,6 +500,22 @@ def mock_payment_page(
 
 # --- ۶. استرداد وجه و برگشت دادن تراکنش‌ها (Refund / Reversal) ---
 # به جای حذف فیزیکی رکوردها (Traceability کامل) تراکنش برگشتی صادر و بالانس اصلاح می‌شود.
+@router.get("/finance/teacher/remittances")
+def list_teacher_remittances(
+    search: str | None = None, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return remittance_management.list_teacher_remittances(db, role, authorization, search)
+
+
+@router.delete("/finance/remittances/{transaction_id}")
+def remove_remittance(
+    transaction_id: int, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return remittance_management.remove_remittance(db, transaction_id, role, authorization)
+
+
 @router.post("/finance/transaction/{transaction_id}/refund")
 def refund_transaction(
     transaction_id: int,

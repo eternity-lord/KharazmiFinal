@@ -52,6 +52,7 @@
         app:tabTextColor="@color/ds_text_primary" />
 
     <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/transactionSearchInput"
         style="@style/Widget.Kharazmi.DS.Input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -72,6 +73,7 @@
 
     <!-- خروجی‌ها: اکشن‌های ثانویه -->
     <LinearLayout
+        android:id="@+id/transactionExports"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"

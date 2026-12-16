@@ -893,6 +893,32 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/menu_remittance_management"
+                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dash_card_min_height"
+                    android:layout_margin="@dimen/dash_grid_gutter"
+                    app:layout_columnWeight="1"
+                    app:strokeColor="@color/ds_card_stroke_success">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_margin="@dimen/spacing_xs"
+                        android:drawablePadding="@dimen/spacing_xs"
+                        android:gravity="center"
+                        android:text="@string/txn_dashboard_shortcut"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                        android:textStyle="bold"
+                        app:drawableTopCompat="@drawable/ic_ds_delete_24"
+                        app:drawableTint="@color/ds_group_finance" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- ─────────── گروه ۴: آموزشی (آبی) ─────────── -->
                 <TextView
                     style="@style/Widget.Kharazmi.DS.SectionHeader"

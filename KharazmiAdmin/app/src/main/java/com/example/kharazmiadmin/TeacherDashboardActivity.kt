@@ -144,6 +144,11 @@ class TeacherDashboardActivity : BaseActivity() {
         }
         // ============================================================
 
+        findViewById<MaterialCardView>(R.id.cardTeacherRemittances).apply {
+            visibility = if (userRole == "teacher" || subRole == "teacher") android.view.View.VISIBLE else android.view.View.GONE
+            setOnClickListener { startActivity(Intent(this@TeacherDashboardActivity, TransactionManageActivity::class.java)) }
+        }
+
         // 5. صف کلاس‌های منتظر تأیید: بنر فقط اطلاع‌رسانی نیست و جزئیات وضعیت را باز می‌کند.
         findViewById<MaterialCardView>(R.id.cardPendingApproval).setOnClickListener {
             if (pendingApprovalItems.isEmpty()) fetchPendingClasses()

@@ -661,6 +661,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from services import class_archive, class_restore, student_profile, transaction_admin
 from services.branch_scope import get_user_branch_filter
+from services.student_search import normalize_search, student_identity_matches
 
 
 def _transaction_listing(db: Session, search: str | None, *, include_orphans: bool = False):
@@ -670,13 +671,10 @@ def _transaction_listing(db: Session, search: str | None, *, include_orphans: bo
         .filter(Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False))
         .order_by(desc(Transaction.id))
     )
-    term = (search or "").strip()
+    term = normalize_search(search or "")
     if term:
         query = query.filter(or_(
-            Student.first_name.icontains(term, autoescape=True),
-            Student.last_name.icontains(term, autoescape=True),
-            (func.coalesce(Student.first_name, "") + " " + func.coalesce(Student.last_name, "")).icontains(term, autoescape=True),
-            Student.national_code.icontains(term, autoescape=True),
+            student_identity_matches(term),
             Transaction.description.icontains(term, autoescape=True),
             cast(Transaction.remittance_number, String).icontains(term, autoescape=True),
         ))

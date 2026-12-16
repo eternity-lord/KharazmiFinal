@@ -16,6 +16,12 @@ interface TransactionApi {
     @GET("admin/transactions/list")
     suspend fun getTransactions(@Query("search") search: String?): List<TransactionFullItem>
 
+    @GET("finance/teacher/remittances")
+    suspend fun getTeacherRemittances(@Query("search") search: String): List<TransactionFullItem>
+
+    @DELETE("finance/remittances/{id}")
+    suspend fun removeRemittance(@Path("id") id: Int): SimpleResponse
+
     @DELETE("admin/transactions/{id}")
     suspend fun deleteTransaction(@Path("id") id: Int): SimpleResponse
 

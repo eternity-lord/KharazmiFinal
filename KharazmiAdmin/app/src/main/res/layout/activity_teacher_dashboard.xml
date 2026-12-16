@@ -405,6 +405,31 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardTeacherRemittances"
+                    style="@style/Widget.Kharazmi.Card.Gold"
+                    android:layout_width="0dp"
+                    android:layout_height="140dp"
+                    android:layout_columnWeight="1"
+                    android:layout_margin="4dp"
+                    app:cardCornerRadius="18dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                >
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_margin="@dimen/spacing_xs"
+                        android:drawablePadding="@dimen/spacing_xs"
+                        android:gravity="center"
+                        android:text="@string/txn_teacher_title"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                        android:textStyle="bold"
+                        app:drawableTopCompat="@drawable/ic_ds_delete_24"
+                        app:drawableTint="@color/gold_primary" />
+                </com.google.android.material.card.MaterialCardView>
+
                 <!-- ۵. کلاس های ناقص -->
                 <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView

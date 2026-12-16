@@ -28,6 +28,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import retrofit2.HttpException
 import java.util.Locale
 
 class TransactionManageActivity : BaseActivity() {
@@ -54,10 +56,23 @@ class TransactionManageActivity : BaseActivity() {
     private var appliedSearch: String? = null
     private var loadJob: Job? = null
     private var loaded = false
+    private var teacherMode = false
+    private var canManage = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_transaction_manage)
+        val creds = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+        val role = creds.getString("USER_ROLE", "")
+        val subRole = creds.getString("USER_SUB_ROLE", "")
+        teacherMode = role == "teacher" || subRole == "teacher"
+        canManage = subRole == "admin" && !teacherMode
+        if (teacherMode) {
+            findViewById<TextView>(R.id.tvHeaderTitle).setText(R.string.txn_teacher_title)
+            findViewById<View>(R.id.transactionExports).isVisible = false
+            findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.transactionSearchInput)
+                .hint = getString(R.string.txn_identity_hint)
+        }
         rv = findViewById(R.id.rvReport)
         rv.layoutManager = LinearLayoutManager(this)
         api = RetrofitClient.getInstance(this).create(TransactionApi::class.java)
@@ -68,7 +83,10 @@ class TransactionManageActivity : BaseActivity() {
         exportExcel = findViewById(R.id.btnExportExcel)
         exportPdf = findViewById(R.id.btnExportPdf)
         tabs = findViewById(R.id.transactionTabs)
-        direction = Direction.entries.getOrElse(savedInstanceState?.getInt("transaction_tab") ?: 0) { Direction.PAYMENTS }
+        tabs.isVisible = !teacherMode
+        if (!teacherMode) {
+            direction = Direction.entries.getOrElse(savedInstanceState?.getInt("transaction_tab") ?: 0) { Direction.PAYMENTS }
+        }
         for (item in Direction.entries) tabs.addTab(tabs.newTab().setText(item.label), item == direction)
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
@@ -127,10 +145,14 @@ class TransactionManageActivity : BaseActivity() {
         status.setText(R.string.txn_loading)
         status.isVisible = true
         renderTransactions()
+        if (teacherMode && query == null) {
+            status.setText(R.string.txn_teacher_search_prompt)
+            return
+        }
         loadJob = lifecycleScope.launch {
             try {
                 if (debounce) delay(300)
-                val result = api.getTransactions(query)
+                val result = if (teacherMode) api.getTeacherRemittances(requireNotNull(query)) else api.getTransactions(query)
                 ensureActive()
                 matches = result
                 appliedSearch = query
@@ -214,18 +236,24 @@ class TransactionManageActivity : BaseActivity() {
             holder.tvPaymentMethod.text = method?.let { getString(R.string.receipt_payment_method, it) }
             holder.tvPaymentMethod.visibility = if (method == null) View.GONE else View.VISIBLE
 
-            val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-            val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
-            holder.btnDelete.isVisible = subRole != "secretary"
-            holder.btnEdit.isVisible = subRole != "secretary"
+            holder.btnDelete.isVisible = canManage || teacherMode
+            holder.btnEdit.isVisible = canManage
+            holder.btnPrint.isVisible = !teacherMode
 
-            // 1. حذف
             holder.btnDelete.setOnClickListener {
+                val revert = teacherMode || (item.amount > 0 && item.type in listOf("deposit", "enrollment_payment"))
+                val label = getString(R.string.txn_removal_label, item.student_name,
+                    item.remittance_number?.toString() ?: item.id.toString(), signedAmount(item.amount))
+                val warning = when {
+                    revert -> R.string.txn_reverse_warning
+                    item.amount < 0 -> R.string.txn_remove_deduction_msg
+                    else -> R.string.txn_del_msg
+                }
                 AlertDialog.Builder(this@TransactionManageActivity)
-                    .setTitle(getString(R.string.txn_del_title))
-                    .setMessage(if (item.amount < 0) R.string.txn_remove_deduction_msg else R.string.txn_del_msg)
-                    .setPositiveButton(getString(R.string.action_delete)) { _, _ -> deleteItem(item.id) }
-                    .setNegativeButton(getString(R.string.common_cancel), null)
+                    .setTitle(R.string.txn_del_title)
+                    .setMessage("$label\n\n${getString(warning)}")
+                    .setPositiveButton(R.string.action_delete) { _, _ -> deleteItem(item.id, revert) }
+                    .setNegativeButton(R.string.common_cancel, null)
                     .show()
             }
 
@@ -249,11 +277,11 @@ class TransactionManageActivity : BaseActivity() {
         }
     }
 
-    private fun deleteItem(id: Int) {
+    private fun deleteItem(id: Int, revert: Boolean) {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val res = api.deleteTransaction(id)
+                val res = if (revert) api.removeRemittance(id) else api.deleteTransaction(id)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@TransactionManageActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_SHORT).show()
                     loadData() // رفرش لیست
@@ -261,7 +289,12 @@ class TransactionManageActivity : BaseActivity() {
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) { Toast.makeText(this@TransactionManageActivity, getString(R.string.txn_del_error), Toast.LENGTH_SHORT).show() }
+                val detail = if (e is HttpException) runCatching {
+                    JSONObject(e.response()?.errorBody()?.string().orEmpty()).opt("detail") as? String
+                }.getOrNull() else null
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@TransactionManageActivity, detail ?: getString(R.string.txn_del_error), Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }

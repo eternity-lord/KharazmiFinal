@@ -304,6 +304,11 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, ReportActivity::class.java))
         }
 
+        findViewById<View>(R.id.menu_remittance_management).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, TransactionManageActivity::class.java)) }
+        }
+
         // ۱۱. نمرات کلاسی
         findViewById<View>(R.id.menu_11_grades).setOnClickListener {
             startActivity(Intent(this, SubmitGradeActivity::class.java))
@@ -681,7 +686,7 @@ class MainActivity : BaseActivity() {
             R.id.menu_1_dashboard, R.id.menu_2_register, R.id.menu_3_students, R.id.menu_4_teachers,
             R.id.menu_class_registration, R.id.menu_class_attendance, R.id.menu_people_archive,
             R.id.menu_5_management, R.id.menu_6_reports, R.id.menu_7_sms, R.id.menu_8_settings,
-            R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_11_grades, R.id.menu_12_sessions,
+            R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_remittance_management, R.id.menu_11_grades, R.id.menu_12_sessions,
             R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard
         )
         menuIds.forEachIndexed { index, id ->
