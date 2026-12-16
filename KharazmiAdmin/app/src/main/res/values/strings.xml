@@ -711,12 +711,10 @@
     <string name="txn_excel_start">شروع دانلود خروجی Excel تراکنش‌ها...</string>
     <string name="txn_excel_done">دانلود اکسل تراکنش‌ها با موفقیت انجام شد</string>
     <string name="txn_excel_error">خطا در دانلود اکسل: %1$s</string>
-    <string name="txn_print_empty">تراکنشی برای چاپ وجود ندارد</string>
     <string name="txn_th_class">کلاس</string>
     <string name="txn_th_amount">مبلغ (تومان)</string>
     <string name="txn_th_date">تاریخ</string>
     <string name="txn_th_desc">توضیحات</string>
-    <string name="txn_report_title">گزارش تراکنش‌های مالی</string>
     <string name="txn_remit_row">" (حواله: %1$s)"</string>
     <string name="txn_course_row">بابت: %1$s (%2$s)</string>
     <string name="txn_amount_row">%1$s تومان</string>
@@ -1361,7 +1359,6 @@
     <!-- مدیریت تراکنش‌ها -->
     <string name="ds_txn_excel">خروجی Excel</string>
     <string name="ds_txn_pdf">چاپ PDF</string>
-    <string name="ds_txn_sum_label">جمع کل تراکنش‌های نمایش‌داده‌شده</string>
     <string name="ds_txn_safety_note">پیش از ویرایش یا حذف، مبلغ و شماره حواله را با رسید کاغذی مقایسه کنید.</string>
     <string name="ds_txn_amount_label">مبلغ تراکنش</string>
     <string name="ds_txn_print">چاپ</string>

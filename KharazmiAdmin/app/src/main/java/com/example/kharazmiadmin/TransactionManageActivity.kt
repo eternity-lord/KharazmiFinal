@@ -2,7 +2,6 @@ package com.example.kharazmiadmin
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
@@ -12,6 +11,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.net.toUri
 import androidx.core.text.htmlEncode
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class TransactionManageActivity : BaseActivity() {
 
@@ -91,7 +92,7 @@ class TransactionManageActivity : BaseActivity() {
 
     private fun exportCurrentExcel() {
         if (currentList.isEmpty()) return
-        val endpoint = Uri.parse("admin/transactions/list/excel").buildUpon()
+        val endpoint = "admin/transactions/list/excel".toUri().buildUpon()
             .appendQueryParameter("direction", direction.exportKey)
         appliedSearch?.let { endpoint.appendQueryParameter("search", it) }
         ReportExporter.exportToExcel(
@@ -163,7 +164,7 @@ class TransactionManageActivity : BaseActivity() {
         }
     }
 
-    private fun signedAmount(amount: Long): String = String.format("%+,d", amount)
+    private fun signedAmount(amount: Long): String = String.format(Locale.getDefault(), "%+,d", amount)
 
     private fun transactionKind(item: TransactionFullItem): String {
         val kind = getString(when (item.type) {
