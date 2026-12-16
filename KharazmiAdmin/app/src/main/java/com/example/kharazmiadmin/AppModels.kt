@@ -311,7 +311,8 @@ data class AddStudentToClassData(
     val receiver: String,
     val discount_type: String = "none",
     val discount_value: Int = 0,
-    val installments: List<InstallmentCreate>? = null
+    val installments: List<InstallmentCreate>? = null,
+    val without_base_tuition: Boolean = false
 )
 
 data class AddStudentResponse(val message: String, val enrollment_id: Int)
@@ -327,7 +328,8 @@ data class BulkEnrollmentData(
     val receiver: String,
     val discount_type: String = "none",
     val discount_value: Int = 0,
-    val installments: List<InstallmentCreate>? = null
+    val installments: List<InstallmentCreate>? = null,
+    val without_base_tuition: Boolean = false
 )
 
 data class BulkEnrollmentRejected(
@@ -530,7 +532,8 @@ data class FinanceResponse(
     val receipt_id: Int,
     val new_balance_teacher: Long,
     val new_balance_institute: Long,
-    val duplicate: Boolean = false  // FIX (audit-v2/idempotency): true یعنی replay شد و پرداخت تکراری ثبت نشد
+    val duplicate: Boolean = false,
+    val receipt_ids: List<Int>? = null
 )
 
 // ==========================================

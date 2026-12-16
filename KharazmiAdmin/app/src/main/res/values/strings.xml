@@ -1345,7 +1345,7 @@
     <string name="ds_inv_method_label">روش پرداخت</string>
     <string name="ds_inv_submit">تأیید و ثبت نهایی</string>
     <string name="ds_inv_confirm_note">قبل از ثبت نهایی، پنجره خلاصه (مبلغ، سهم‌ها و روش پرداخت) نمایش داده می‌شود و پس از تأیید، رسید صادر می‌گردد.</string>
-    <string name="ds_inv_sign_note">علامت + یعنی مبلغ قابل پرداخت (بدهی) و علامت − یعنی اعتبار کیف پول.</string>
+    <string name="ds_inv_sign_note">علامت − یعنی مبلغ قابل پرداخت (بدهی) و علامت + یعنی اعتبار کیف پول.</string>
 
     <!-- مدیریت تراکنش‌ها -->
     <string name="ds_txn_excel">خروجی Excel</string>
@@ -1569,4 +1569,34 @@
     <string name="class_rate_student_change">%1$s: %2$s ← %3$s تومان</string>
     <string name="class_rate_confirm_correction">تأیید اصلاح همین جلسه</string>
     <string name="class_rate_correction_done">سهم معلم در همین جلسه اصلاح شد.</string>
+    <string name="csetup_tuition_zero">شهریهٔ ثبت‌نام: ۰ تومان</string>
+    <string name="csetup_search_hint">نام یا کد ملی دانش‌آموز</string>
+    <string name="csetup_search_minimum">برای جست‌وجو حداقل دو حرف یا رقم وارد کنید.</string>
+    <string name="csetup_search_loading">در حال جست‌وجو…</string>
+    <string name="csetup_review_selection">دیدن انتخاب‌ها</string>
+    <string name="csetup_back_to_search">بازگشت به جست‌وجو</string>
+    <string name="csetup_add_selected">افزودن %1$d دانش‌آموز</string>
+    <string name="ds_main_menu_class_registration">ثبت نام کلاس</string>
+    <string name="ds_main_menu_class_attendance">حضور و غیاب</string>
+    <string name="invoice_split_total">جمع پرداخت: %1$s تومان</string>
+    <string name="invoice_loading_dues">در حال دریافت سهم معلم و آموزشگاه؛ کمی صبر کنید.</string>
+    <string name="receipt_payment_success">ثبت حواله با موفقیت انجام شد!</string>
+    <string name="receipt_attendance_success">فیش حضور و غیاب</string>
+    <string name="receipt_settlement_success">تسویه‌حساب معلم ثبت شد</string>
+    <string name="receipt_settlement_number">شمارهٔ تسویه‌حساب: %1$s</string>
+    <string name="receipt_record_id">شناسهٔ ثبت: %1$s</string>
+    <string name="receipt_remittance_number">شمارهٔ حواله: %1$s</string>
+    <string name="receipt_payment_method">روش پرداخت: %1$s</string>
+    <string name="receipt_reversed">این حواله برگشت خورده است.</string>
+    <string name="receipt_pdf_save_open">ذخیره و باز کردن PDF</string>
+    <string name="receipt_pdf_saved_downloads">فایل PDF در دانلودها ذخیره شد.</string>
+    <string name="receipt_pdf_saved">فایل PDF ذخیره شد.</string>
+    <string name="receipt_pdf_preview">نمایش PDF</string>
+    <string name="receipt_pdf_previous">صفحهٔ قبل</string>
+    <string name="receipt_pdf_next">صفحهٔ بعد</string>
+    <string name="receipt_pdf_page">صفحهٔ %1$d از %2$d</string>
+    <string name="receipt_pdf_saved_cannot_open">فایل PDF ذخیره شد، اما باز نشد. آن را از برنامهٔ فایل‌ها باز کنید.</string>
+    <string name="receipt_pdf_save_failed">ذخیرهٔ PDF انجام نشد. دوباره تلاش کنید.</string>
+    <string name="invoice_class_lookup_failed">ثبت‌نام این کلاس تأیید نشد. دوباره همین کلاس را انتخاب کنید.</string>
+    <string name="receipt_remittance_title">رسید حواله</string>
 </resources>

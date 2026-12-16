@@ -108,6 +108,7 @@ class EnrollmentCreate(BaseModel):
     # می‌شد (خطای عمومی برای کاربر). این ناسازگاری با مسیر `register_and_enroll` هم بود که همان
     # مقدار را `Optional[int] = 0` می‌پذیرد. پیام خطای منفی فارسی و گویا است (۴۲۲ مثل قبل).
     total_tuition: int
+    without_base_tuition: bool = False
     paid_amount: int = Field(ge=0)  # FIX: Bug 22 - zero means no initial payment; negatives are invalid.
     payment_method: str
     receiver: str
@@ -137,6 +138,7 @@ class BulkEnrollmentCreate(BaseModel):
     register_date: str
     shift: str
     total_tuition: int
+    without_base_tuition: bool = False
     paid_amount: int = Field(ge=0)
     payment_method: str
     receiver: str

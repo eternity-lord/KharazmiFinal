@@ -775,7 +775,7 @@ class TestInvoicePerClassSessionsGuard(unittest.TestCase):
         for token in ("invoice_lbl_teacher", "invoice_lbl_sessions", "invoice_lbl_paid_to", "invoice_lbl_remaining", "htmlEncode"):
             self.assertIn(token, html)
         self.assertIn("receiptHtmlExtraRows()", _kotlin_function_body(self.invoice, "private fun printReceiptClientSide("))
-        pdf = _kotlin_function_body(self.invoice, "private fun generatePdfClientSide(")
+        pdf = _kotlin_function_body(self.invoice, "private fun receiptDetailLines(")
         for token in ("invoice_pdf_teacher", "invoice_pdf_sessions", "invoice_pdf_paid_to"):
             self.assertIn(token, pdf)
 
@@ -1012,3 +1012,60 @@ def test_fixed_teacher_price_and_choices_survive_android_request_paths():
     assert 'items = finalPayload?.items' in live
     assert 'teacher_absence_ids = selectedIds' in live
     assert 'cur.roster.orEmpty()' in live
+
+
+class TestPendingAndroidUpdates(unittest.TestCase):
+    def test_receipts_show_details_and_share_save_and_open_action(self):
+        for file, signature in (
+            ("InvoiceActivity.kt", "private fun showRemittanceSuccessDialog("),
+            ("TeacherProfileActivity.kt", "private fun performSettlement("),
+            ("AttendanceActivity.kt", "private fun showAttendancePrintDialog("),
+        ):
+            body = _kotlin_function_body(_kotlin_source(file), signature)
+            self.assertIn("tvReceiptDetails", body)
+            self.assertIn("receiptPdf.bind", body)
+        exporter = _kotlin_source("ReceiptPdfAction.kt")
+        for token in ("MediaStore.Downloads.EXTERNAL_CONTENT_URI", "CreateDocument(PDF_TYPE)",
+                      "FLAG_GRANT_READ_URI_PERMISSION", "PdfRenderer(fd)"):
+            self.assertIn(token, exporter)
+        self.assertNotIn("FLAG_GRANT_WRITE_URI_PERMISSION", exporter)
+        self.assertLess(exporter.index("saveToDownloads(fileName, pdf)"), exporter.index("openSavedDocument(uri, true)"))
+        invoice = _kotlin_source("InvoiceActivity.kt")
+        self.assertIn("additionalIds = res.receipt_ids.orEmpty()", invoice)
+        self.assertIn("listOf(receipt) + additional", invoice)
+
+    def test_invoice_uses_class_dues_not_total_and_submits_the_explicit_split(self):
+        invoice = _kotlin_source("InvoiceActivity.kt")
+        sources = _kotlin_function_body(invoice, "private fun applyClassDueAmounts(")
+        self.assertIn("status.due_to_teacher to status.due_to_institute", sources)
+        self.assertNotIn("remaining_tuition", sources)
+        wallet = _kotlin_function_body(invoice, "private fun applyWalletAmounts(")
+        self.assertIn('R.id.rbWalletInstitute -> institute to ""', wallet)
+        self.assertIn("R.id.rbWalletBoth -> teacher to institute", wallet)
+        self.assertIn('else -> teacher to ""', wallet)
+        self.assertIn("applyClassDueAmounts()", _kotlin_function_body(invoice, "private fun recomputeAmountsFromSessions("))
+        self.assertIn("currentAmounts == lastAutomaticAmounts", invoice)
+        self.assertIn("amount = totalForDisplay", invoice)
+        self.assertIn("amount_teacher = amountTeacher", invoice)
+        self.assertIn("amount_institute = amountInstitute", invoice)
+        self.assertIn('status.due_to_teacher > 0) "−"', invoice)
+        self.assertIn('status.due_to_institute > 0) "−"', invoice)
+
+    def test_dashboard_shortcuts_match_teacher_card_and_launch_admin_destinations(self):
+        root = ET.parse(os.path.join(RES_DIR, "layout", "activity_main.xml")).getroot()
+        android = "{http://schemas.android.com/apk/res/android}"
+        app = "{http://schemas.android.com/apk/res-auto}"
+        grid = next(node for node in root.iter()
+                    if any(child.get(android + "id") == "@+id/menu_4_teachers" for child in node))
+        cards = list(grid)
+        idx = next(i for i, card in enumerate(cards) if card.get(android + "id") == "@+id/menu_4_teachers")
+        for offset, suffix in ((1, "registration"), (2, "attendance")):
+            card = cards[idx + offset]
+            self.assertEqual(card.get(android + "id"), f"@+id/menu_class_{suffix}")
+            self.assertEqual(card.get("style"), cards[idx].get("style"))
+            self.assertEqual(card.get(app + "layout_columnWeight"), "1")
+            self.assertEqual(card.get(android + "visibility"), "gone")
+        main = _kotlin_source("MainActivity.kt").split("val registerClass =", 1)[1].split("R.id.menu_5_management", 1)[0]
+        self.assertIn('if (subRole == "admin")', main)
+        self.assertIn('AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) }', main)
+        self.assertIn("ClassManagementActivity::class.java", main)

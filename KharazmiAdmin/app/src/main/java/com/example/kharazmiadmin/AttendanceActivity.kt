@@ -59,6 +59,8 @@ internal fun isAlreadySubmittedConflict(code: Int, op: PendingAttendanceStore.Op
 
 class AttendanceActivity : BaseActivity() {
 
+    private val receiptPdf = ReceiptPdfAction(this)
+
     private var classId: Int = -1
     private var mode: String = "NEW_SESSION" // "NEW_SESSION" or "EDIT_SESSION"
     private var targetSessionCode: Int = -1
@@ -740,7 +742,7 @@ class AttendanceActivity : BaseActivity() {
                 val settings = settingsApi.getSettings()
 
                 withContext(Dispatchers.Main) {
-                    val codeVal = res.session_code ?: 100001
+                    val codeVal = res.session_code?.toString() ?: "—"
                     val instAddress = settings.address
                     val instPhone = settings.phone
                     val instFooter = settings.footer_text ?: getString(R.string.common_thanks)
@@ -842,8 +844,9 @@ class AttendanceActivity : BaseActivity() {
                         .setCancelable(false)
                         .create()
 
-                    dialogView.findViewById<TextView>(R.id.tvSuccessMessage).text = 
-                        getString(R.string.attendance_receipt_ok, codeVal, String.format("%,d", res.details?.teacher_share ?: 0), String.format("%,d", res.details?.institute_share ?: 0))
+                    val sessionSummary = getString(R.string.attendance_receipt_ok, codeVal,
+                        String.format(java.util.Locale.getDefault(), "%,d", res.details?.teacher_share ?: 0), String.format(java.util.Locale.getDefault(), "%,d", res.details?.institute_share ?: 0))
+                    dialogView.findViewById<TextView>(R.id.tvSuccessMessage).text = sessionSummary
                     dialogView.findViewById<TextView>(R.id.tvSuccessMessage).gravity = android.view.Gravity.CENTER
 
                     // دکمه ثبت مجدد نیازی نیست
@@ -858,67 +861,23 @@ class AttendanceActivity : BaseActivity() {
                         printManager.print("Kharazmi_Attendance_Session_$codeVal", printAdapter, android.print.PrintAttributes.Builder().build())
                     }
 
-                    val btnSavePdf = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSaveAsPdf)
-                    btnSavePdf.text = getString(R.string.attendance_save_pdf)
-                    btnSavePdf.setOnClickListener {
-                        val pdfDocument = android.graphics.pdf.PdfDocument()
-                        val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(280, 500, 1).create()
-                        val page = pdfDocument.startPage(pageInfo)
-                        val canvas = page.canvas
-                        val paint = android.graphics.Paint()
-
-                        canvas.drawColor(android.graphics.Color.WHITE)
-                        paint.color = android.graphics.Color.BLACK
-                        paint.textSize = 12f
-                        paint.textAlign = android.graphics.Paint.Align.CENTER
-                        canvas.drawText(getString(R.string.attendance_pdf_title), 280f / 2, 30f, paint)
-
-                        paint.textSize = 8f
-                        canvas.drawText(getString(R.string.attendance_pdf_teacher, teacherName, classCode), 280f / 2, 50f, paint)
-                        canvas.drawText(getString(R.string.attendance_pdf_session, codeVal), 280f / 2, 65f, paint)
-
-                        canvas.drawLine(10f, 75f, 270f, 75f, paint)
-
-                        paint.textSize = 9f
-                        paint.textAlign = android.graphics.Paint.Align.RIGHT
-                        var startY = 100f
-                        val lineHeight = 20f
-
-                        canvas.drawText(getString(R.string.attendance_pdf_debt, String.format("%,d", totalDebtTeacher), String.format("%,d", totalDebtInstitute)), 260f, startY, paint)
-                        startY += lineHeight
-                        canvas.drawText(getString(R.string.attendance_pdf_paid, String.format("%,d", totalPaidTeacher), String.format("%,d", totalPaidInstitute)), 260f, startY, paint)
-                        
-                        startY += 15f
-                        canvas.drawText(getString(R.string.attendance_pdf_list), 260f, startY, paint)
-                        startY += 15f
-
-                        paint.textSize = 8f
-                        studentsFull.students.forEach { s ->
-                            val debtT = s.debt_teacher
-                            val debtI = s.debt_institute
-                            canvas.drawText(getString(R.string.attendance_pdf_row, s.student_name, debtT, debtI, s.paid_teacher, s.paid_institute), 260f, startY, paint)
-                            startY += 15f
-                        }
-
-                        canvas.drawLine(10f, startY + 10f, 270f, startY + 10f, paint)
-                        paint.color = android.graphics.Color.BLACK
-                        paint.textAlign = android.graphics.Paint.Align.CENTER
-                        canvas.drawText(instFooter, 280f / 2, startY + 30f, paint)
-
-                        pdfDocument.finishPage(page)
-
-                        val fileName = "Attendance_Session_$codeVal.pdf"
-                        val file = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), fileName)
-                        try {
-                            pdfDocument.writeTo(java.io.FileOutputStream(file))
-                            Toast.makeText(this@AttendanceActivity, getString(R.string.attendance_pdf_saved, fileName), Toast.LENGTH_LONG).show()
-                        } catch (e: Exception) {
-                            // FIX: Bug 19 - cancellation is not a network/UI error.
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            Toast.makeText(this@AttendanceActivity, getString(R.string.attendance_pdf_error, e.message), Toast.LENGTH_LONG).show()
-                        } finally {
-                            pdfDocument.close()
-                        }
+                    val details = listOf(
+                        getString(R.string.attendance_pdf_teacher, teacherName, classCode),
+                        getString(R.string.attendance_pdf_debt, String.format(java.util.Locale.getDefault(), "%,d", totalDebtTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalDebtInstitute)),
+                        getString(R.string.attendance_pdf_paid, String.format(java.util.Locale.getDefault(), "%,d", totalPaidTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalPaidInstitute)),
+                    )
+                    dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).setText(R.string.receipt_attendance_success)
+                    dialogView.findViewById<TextView>(R.id.tvReceiptDetails).apply {
+                        text = details.joinToString("\n")
+                        visibility = View.VISIBLE
+                    }
+                    val btnSavePdf = dialogView.findViewById<MaterialButton>(R.id.btnSaveAsPdf)
+                    receiptPdf.bind(btnSavePdf, "Attendance_Session_${res.session_code ?: res.session_id}.pdf") {
+                        listOf(settings.name, getString(R.string.attendance_pdf_title), sessionSummary) + details +
+                            listOf("", getString(R.string.attendance_pdf_list)) + studentsFull.students.map { s ->
+                                getString(R.string.attendance_pdf_row, s.student_name, s.debt_teacher,
+                                    s.debt_institute, s.paid_teacher, s.paid_institute)
+                            } + listOf("", instFooter)
                     }
 
                     val btnClose = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnClose)

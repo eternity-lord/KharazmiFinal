@@ -448,6 +448,15 @@
                             android:fontFeatureSettings="tnum"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <TextView
+                        android:id="@+id/tvSplitPaymentTotal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                        android:textColor="@color/ds_accent"
+                        android:visibility="gone" />
+
                     <!-- روش پرداخت -->
                     <TextView
                         android:layout_width="match_parent"

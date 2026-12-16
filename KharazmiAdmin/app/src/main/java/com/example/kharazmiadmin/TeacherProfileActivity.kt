@@ -36,6 +36,8 @@ data class SettlementEditRequest(val total_amount: Long? = null, val reason: Str
 
 class TeacherProfileActivity : BaseActivity() {
 
+    private val receiptPdf = ReceiptPdfAction(this)
+
     private var teacherId: Int = -1
     private var teacherMobile: String = ""
     private lateinit var rvClasses: RecyclerView
@@ -529,12 +531,22 @@ class TeacherProfileActivity : BaseActivity() {
                         .setView(dialogView)
                         .create()
 
-                    dialogView.findViewById<TextView>(R.id.tvSuccessMessage).text = 
-                        getString(R.string.tprof_receipt, res.settlement_id, String.format(Locale("en", "US"), "%,d", res.total_amount), res.session_count)
-                    dialogView.findViewById<TextView>(R.id.tvSuccessMessage).gravity = android.view.Gravity.CENTER
-
-                    dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPrintRemittance).visibility = View.GONE
-                    dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSaveAsPdf).visibility = View.GONE
+                    val title = getString(R.string.receipt_settlement_success)
+                    val details = listOf(
+                        getString(R.string.invoice_pdf_teacher, findViewById<TextView>(R.id.tvTeacherName).text.toString()),
+                        getString(R.string.receipt_settlement_number, res.settlement_id.toString()),
+                        getString(R.string.invoice_pdf_amount, String.format(Locale.getDefault(), "%,d", res.total_amount)),
+                        getString(R.string.invoice_pdf_sessions, res.session_count.toString()),
+                    )
+                    dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).text = title
+                    dialogView.findViewById<TextView>(R.id.tvSuccessMessage).visibility = View.GONE
+                    dialogView.findViewById<TextView>(R.id.tvReceiptDetails).apply {
+                        text = details.joinToString("\n")
+                        visibility = View.VISIBLE
+                    }
+                    dialogView.findViewById<MaterialButton>(R.id.btnPrintRemittance).visibility = View.GONE
+                    receiptPdf.bind(dialogView.findViewById<MaterialButton>(R.id.btnSaveAsPdf),
+                        "Teacher_Settlement_${res.settlement_id}.pdf") { listOf(title, "") + details }
                     // FIX (گروه۳/آیتم۱۰): این پاپ‌آپ لی‌اوت مشترک «ثبت حواله» را inflate می‌کند،
                     // ولی اینجا **تسویهٔ حساب معلم** است نه پرداخت دانش‌آموز ⇒ دکمهٔ
                     // «ثبت مجدد برای دانش‌آموز دیگر» بی‌معنا بود (و در این مسیر listener هم نداشت ⇒

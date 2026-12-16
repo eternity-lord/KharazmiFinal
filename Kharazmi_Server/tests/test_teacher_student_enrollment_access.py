@@ -215,5 +215,44 @@ class TeacherEnrollmentWorld(unittest.TestCase):
         self.assertEqual(self.enrollments(), [])
 
 
+    def _assert_class_setup_zero(self, bulk):
+        legacy = self.client.post("/enrollments/add", json=self.enroll_payload(72, paid=400_000), headers=hdr("tok-admin"))
+        self.assertEqual(legacy.status_code, 200, legacy.text)
+        existing_id = legacy.json()["enrollment_id"]
+        payload = self.enroll_payload(71) | {"without_base_tuition": True}
+        path = "/enrollments/add_bulk" if bulk else "/enrollments/add"
+        if bulk:
+            payload["student_ids"] = [payload.pop("student_id")]
+        reply = self.client.post(path, json=payload, headers=hdr("tok-admin"))
+        self.assertEqual(reply.status_code, 200, reply.text)
+        if bulk:
+            self.assertEqual(reply.json()["added_student_ids"], [41])
+        self.db.expire_all()
+        row = self.db.query(models.Enrollment).filter_by(course_id=71).one()
+        self.assertEqual((row.total_tuition, row.total_paid), (0, 0))
+        prior = self.db.get(models.Enrollment, existing_id)
+        self.assertEqual((prior.total_tuition, prior.total_paid), (1_000_000, 400_000))
+        receipt = self.db.query(models.Transaction).one()
+        self.assertEqual((receipt.enrollment_id, receipt.amount), (existing_id, 400_000))
+        self.assertEqual(self.db.get(models.Student, 41).wallet_institute, 400_000)
+        self.assertEqual(self.db.query(models.Installment).count(), 0)
+
+    def test_new_class_setup_enrollment_forces_zero_only_for_that_request(self):
+        self._assert_class_setup_zero(bulk=False)
+
+    def test_bulk_class_setup_enrollment_keeps_existing_payment_records(self):
+        self._assert_class_setup_zero(bulk=True)
+
+    def test_zero_base_mode_rejects_conflicting_monetary_fields(self):
+        for override in ({"paid_amount": 100}, {"discount_type": "fixed", "discount_value": 100},
+                         {"installments": [{"amount": 100, "due_date": "1405/07/01"}]}):
+            with self.subTest(override=override):
+                payload = self.enroll_payload(71) | {"without_base_tuition": True} | override
+                response = self.client.post("/enrollments/add", json=payload, headers=hdr("tok-admin"))
+                self.assertEqual(response.status_code, 400, response.text)
+                self.assertEqual(self.enrollments(), [])
+                self.assertEqual(self.db.query(models.Transaction).count(), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

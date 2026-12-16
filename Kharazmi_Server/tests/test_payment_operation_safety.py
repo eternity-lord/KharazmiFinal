@@ -276,3 +276,20 @@ def test_failure_after_installment_update_rolls_back_everything(tmp_path):
             assert check.execute(text('SELECT total_paid FROM enrollments WHERE student_id=101')).scalar_one() == 0
             assert check.execute(text('SELECT wallet_institute FROM students WHERE id=101')).scalar_one() == 0
     engine.dispose()
+
+
+
+def test_split_invoice_total_posts_explicit_shares_only_once(tmp_path):
+    engine = make_engine(f'sqlite:///{tmp_path / "invoice_split.sqlite3"}')
+    with sessionmaker(bind=engine, expire_on_commit=False)() as db:
+        seed_world(db)
+        data = _data(target_wallet='both', amount=450_000, amount_teacher=350_000, amount_institute=100_000)
+        result = _pay(db, data)
+        retry = _pay(db, data)
+        assert retry['duplicate'] and retry['receipt_ids'] == result['receipt_ids']
+        receipts = db.query(models.Transaction).filter_by(type='deposit').all()
+        assert {row.target_wallet: row.amount for row in receipts} == {'teacher': 350_000, 'institute': 100_000}
+        student = db.get(models.Student, 101)
+        db.refresh(student)
+        assert (student.wallet_teacher, student.wallet_institute, student.wallet_balance) == (350_000, 100_000, 450_000)
+    engine.dispose()

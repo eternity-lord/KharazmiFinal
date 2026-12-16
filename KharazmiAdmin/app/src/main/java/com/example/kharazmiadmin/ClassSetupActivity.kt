@@ -1,14 +1,13 @@
 package com.example.kharazmiadmin
 
 import android.content.Intent
+import android.content.DialogInterface
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
+import android.view.WindowManager
+import android.widget.ScrollView
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
@@ -18,10 +17,17 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.content.Context
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.http.Body
@@ -61,8 +67,6 @@ class ClassSetupActivity : BaseActivity() {
     private var className: String = ""
 
     // FIX(search): نتایج آخرین جست‌وجو — کلیک handler از id واقعی API استفاده می‌کند (نه parse متن)
-    private var searchResults: List<StudentSearchItem> = emptyList()
-    private var searchRequestSeq = 0
     private lateinit var rv: RecyclerView
     private lateinit var api: ClassSetupNetworkApi
     private lateinit var listApi: ClassListApi
@@ -200,234 +204,108 @@ class ClassSetupActivity : BaseActivity() {
 
     private fun showAddDialog() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_search_student, null)
-        val acSearch = view.findViewById<AutoCompleteTextView>(R.id.acStudentSearch)
-        val tvInfo = view.findViewById<TextView>(R.id.tvSelectedInfo)
-        val multiSelectContainer = view.findViewById<LinearLayout>(R.id.llStudentMultiSelect)
-        val bulkSelectionSummary = view.findViewById<TextView>(R.id.tvBulkSelectionSummary)
-        val selectedStudentIds = linkedSetOf<Int>()
-
-        // فیلدهای جدید تخفیف و شهریه پایه
-        val etBaseTuition = view.findViewById<EditText>(R.id.etBaseTuition)
-        val acDiscountType = view.findViewById<AutoCompleteTextView>(R.id.acDiscountType)
-        val etDiscountValue = view.findViewById<EditText>(R.id.etDiscountValue)
-        val tvFinalTuitionPreview = view.findViewById<TextView>(R.id.tvFinalTuitionPreview)
-
-        var selectedId = -1
-
-        // تنظیم گزینه‌های نوع تخفیف
-        val discountTypes = arrayOf("بدون تخفیف", "درصدی", "مبلغ ثابت")
-        val discountAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, discountTypes)
-        acDiscountType.setAdapter(discountAdapter)
-        acDiscountType.setText("بدون تخفیف", false)
-
-        // فرمول پیش‌نمایش لحظه‌ای شهریه نهایی
-        val updatePreview = {
-            val baseTuitionStr = etBaseTuition.text.toString().trim()
-            val baseTuition = baseTuitionStr.toIntOrNull()
-
-            if (baseTuition == null || baseTuitionStr.isEmpty()) {
-                tvFinalTuitionPreview.text = getString(R.string.csetup_preview_dash)
-            } else {
-                val dType = when (acDiscountType.text.toString()) {
-                    "درصدی" -> "percentage"
-                    "مبلغ ثابت" -> "fixed"
-                    else -> "none"
-                }
-                val dVal = etDiscountValue.text.toString().toIntOrNull() ?: 0
-
-                val discountAmt = when (dType) {
-                    "percentage" -> (baseTuition * dVal) / 100
-                    "fixed" -> dVal
-                    else -> 0
-                }
-                val finalTuition = Math.max(0, baseTuition - discountAmt)
-                tvFinalTuitionPreview.text = getString(R.string.sreg_tuition_preview, String.format(Locale("en", "US"), "%,d", finalTuition))
-            }
-        }
-
-        etBaseTuition.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { updatePreview() }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-
-        etDiscountValue.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { updatePreview() }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-
-        acDiscountType.setOnItemClickListener { _, _, _, _ ->
-            updatePreview()
-        }
-
-        // سرچ زنده دانش‌آموز
-        // FIX(search): debounce 300ms — تا تایپ آرام نشود request نمی‌رود (قبلاً برای هر کاراکتر)
-        var pendingSearch: Runnable? = null
-        acSearch.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                val q = s.toString().trim()
-                pendingSearch?.let { view.removeCallbacks(it) }
-                if (q.length >= 2) {
-                    val captured = q
-                    val runnable = Runnable {
-                        searchServer(captured, acSearch, multiSelectContainer, selectedStudentIds, bulkSelectionSummary)
-                    }
-                    pendingSearch = runnable
-                    view.postDelayed(runnable, 300L)
-                }
-            }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-
-        acSearch.setOnItemClickListener { _, _, position, _ ->
-            // FIX(search): id واقعی از response API — parse شکننده از متن نمایشی حذف شد
-            val item = searchResults.getOrNull(position) ?: return@setOnItemClickListener
-            selectedId = item.id
-            tvInfo.text = "${item.name} (${item.id})"
-        }
-
-        val cbSplitInstallments = view.findViewById<CheckBox>(R.id.cbSplitInstallments)
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.csetup_search_title))
+        val input = view.findViewById<EditText>(R.id.etClassStudentSearch)
+        val searchBox = view.findViewById<View>(R.id.tilClassStudentSearch)
+        val choices = view.findViewById<LinearLayout>(R.id.llStudentMultiSelect)
+        val scroll = view.findViewById<ScrollView>(R.id.svClassStudentChoices)
+        val status = view.findViewById<TextView>(R.id.tvBulkSelectionSummary)
+        val selectedStudents = linkedMapOf<Int, StudentSearchItem>()
+        var results = emptyList<StudentSearchItem>()
+        var searchStatus: Int? = R.string.csetup_search_minimum
+        var reviewMode = false
+        var searchJob: Job? = null
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.csetup_search_title)
             .setView(view)
-            .setPositiveButton(getString(R.string.csetup_search_add)) { _, _ ->
-                val baseTuition = etBaseTuition.text.toString().toIntOrNull() ?: 0
-                val dType = when (acDiscountType.text.toString()) {
-                    "درصدی" -> "percentage"
-                    "مبلغ ثابت" -> "fixed"
-                    else -> "none"
+            .setPositiveButton(R.string.csetup_search_add) { _, _ ->
+                val ids = selectedStudents.keys.toList()
+                when (ids.size) {
+                    0 -> Unit
+                    1 -> addToClass(ids.first())
+                    else -> addMultipleToClass(ids)
                 }
-                val dVal = etDiscountValue.text.toString().toIntOrNull() ?: 0
-
-                // اعتبارسنجی کلاینت‌ساید
-                if (baseTuition < 0) {
-                    Toast.makeText(this, getString(R.string.csetup_tuition_neg), Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (dType == "percentage" && (dVal < 0 || dVal > 100)) {
-                    Toast.makeText(this, getString(R.string.csetup_disc_range), Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (dType == "fixed" && (dVal < 0 || dVal > baseTuition)) {
-                    Toast.makeText(this, getString(R.string.csetup_disc_over), Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-
-                // قسط‌بندی در صورت تیک خوردن
-                var installmentList: List<InstallmentCreate>? = null
-                if (cbSplitInstallments.isChecked) {
-                    val discountAmt = when (dType) {
-                        "percentage" -> (baseTuition * dVal) / 100
-                        "fixed" -> dVal
-                        else -> 0
-                    }
-                    val finalTuition = Math.max(0, baseTuition - discountAmt)
-                    // شهریهٔ صفر قسط ندارد؛ دو قسط صفر از InstallmentCreate رد می‌شوند و
-                    // خطای ثبت دانش‌آموز را به‌اشتباه به شهریه نسبت می‌دهند.
-                    if (finalTuition > 0) {
-                        // FIX: برای مبلغ ۱ هم هیچ قسط صفر ارسال نشود.
-                        val todayDate = JalaliUtils.todayJalaliString()
-                        val futureDate = getFutureDateString(30)
-                        installmentList = if (finalTuition == 1) {
-                            listOf(InstallmentCreate(1, todayDate))
-                        } else {
-                            val half1 = finalTuition / 2
-                            val half2 = finalTuition - half1
-                            listOf(
-                                InstallmentCreate(half1, todayDate),
-                                InstallmentCreate(half2, futureDate)
-                            )
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .setNeutralButton(R.string.csetup_review_selection, null)
+            .create()
+        dialog.setOnDismissListener { searchJob?.cancel() }
+        dialog.show()
+        dialog.window?.let {
+            it.setLayout(it.attributes.width, ViewGroup.LayoutParams.MATCH_PARENT)
+            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        }
+        val add = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+        val review = dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
+        fun updateFooter() {
+            val count = selectedStudents.size
+            add.isEnabled = count > 0
+            add.text = if (count == 0) getString(R.string.csetup_search_add) else getString(R.string.csetup_add_selected, count)
+            review.isEnabled = reviewMode || count > 0
+            review.text = getString(if (reviewMode) R.string.csetup_back_to_search else R.string.csetup_review_selection)
+        }
+        fun renderChoices() {
+            val label = if (reviewMode) {
+                if (selectedStudents.isEmpty()) R.string.csetup_no_pick else R.string.csetup_review_selection
+            } else searchStatus
+            status.visibility = if (label == null) View.GONE else View.VISIBLE
+            label?.let { status.setText(it) }
+            choices.removeAllViews()
+            val students = if (reviewMode) selectedStudents.values.toList() else results
+            for (student in students) {
+                val row = CheckBox(this)
+                row.text = student.name // The server display name includes the national code.
+                row.minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+                row.isChecked = student.id in selectedStudents
+                row.setOnCheckedChangeListener { _, checked ->
+                    if (checked) selectedStudents[student.id] = student else {
+                        selectedStudents.remove(student.id)
+                        if (reviewMode) {
+                            choices.removeView(row)
+                            if (selectedStudents.isEmpty()) status.setText(R.string.csetup_no_pick)
                         }
                     }
+                    updateFooter()
                 }
-
-                val selectedIds = if (selectedStudentIds.isNotEmpty()) {
-                    selectedStudentIds.toList()
-                } else if (selectedId != -1) {
-                    listOf(selectedId)
-                } else {
-                    emptyList()
-                }
-
-                when {
-                    selectedIds.isEmpty() -> Toast.makeText(this, getString(R.string.csetup_no_pick), Toast.LENGTH_SHORT).show()
-                    selectedIds.size == 1 -> addToClass(selectedIds.first(), baseTuition, dType, dVal, installmentList)
-                    else -> addMultipleToClass(selectedIds, baseTuition, dType, dVal, installmentList)
-                }
+                choices.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
-    }
-
-    private fun getFutureDateString(daysAhead: Int): String {
-        // FIX H3-B2: real Jalali conversion via JalaliUtils (was year-621 approximation).
-        return JalaliUtils.jalaliStringDaysFromNow(daysAhead)
-    }
-
-    private fun searchServer(
-        query: String,
-        ac: AutoCompleteTextView,
-        multiSelectContainer: LinearLayout? = null,
-        selectedStudentIds: MutableSet<Int>? = null,
-        bulkSelectionSummary: TextView? = null
-    ) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        // FIX(search): شمارنده‌ی نسلی — پاسخِ request کهنه (تایپ سریع) بی‌اثر می‌شود
-        val requestId = ++searchRequestSeq
-        lifecycleScope.launch(Dispatchers.IO) {
-            val fetched: List<StudentSearchItem>? = try {
-                api.searchStudents(query)
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                android.util.Log.e("ClassSetupActivity", "searchServer failed", e)
-                null
+            scroll.scrollTo(0, 0)
+        }
+        review.setOnClickListener {
+            reviewMode = !reviewMode
+            if (reviewMode) {
+                dialog.window?.let { WindowCompat.getInsetsController(it, view).hide(WindowInsetsCompat.Type.ime()) }
+                input.clearFocus()
             }
-            withContext(Dispatchers.Main) {
-                if (requestId != searchRequestSeq) return@withContext // درخواست تازه‌تری آمده → رد
-                if (fetched == null) {
-                    // FIX(search): خطای شبکه/API — dropdown خالی + پیام قابل فهم
-                    searchResults = emptyList()
-                    ac.setAdapter(ArrayAdapter(this@ClassSetupActivity, android.R.layout.simple_dropdown_item_1line, listOf(getString(R.string.csetup_search_error))))
-                    Toast.makeText(this@ClassSetupActivity, getString(R.string.csetup_search_error), Toast.LENGTH_SHORT).show()
-                    return@withContext
+            searchBox.visibility = if (reviewMode) View.GONE else View.VISIBLE
+            renderChoices()
+            updateFooter()
+        }
+        input.doAfterTextChanged { text ->
+            searchJob?.cancel()
+            val query = text?.toString()?.trim().orEmpty()
+            results = emptyList()
+            searchStatus = if (query.length < 2) R.string.csetup_search_minimum else R.string.csetup_search_loading
+            if (!reviewMode) renderChoices()
+            if (query.length >= 2) searchJob = lifecycleScope.launch {
+                delay(300L)
+                val fetched = try { api.searchStudents(query) }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) {
+                    android.util.Log.e("ClassSetupActivity", "Student search failed", e)
+                    null
                 }
-                searchResults = fetched
-                // FIX(search): حالت خالی مشخص — ردیف «یافت نشد» غیرقابل‌انتخاب است
-                val names = if (fetched.isEmpty()) listOf(getString(R.string.csetup_search_empty))
-                            else fetched.map { "${it.name} (${it.id})" }
-                ac.setAdapter(ArrayAdapter(this@ClassSetupActivity, android.R.layout.simple_dropdown_item_1line, names))
-                ac.showDropDown()
-                if (multiSelectContainer != null && selectedStudentIds != null && bulkSelectionSummary != null) {
-                    renderStudentChoices(fetched, multiSelectContainer, selectedStudentIds, bulkSelectionSummary)
+                ensureActive()
+                results = fetched.orEmpty().distinctBy { it.id }
+                searchStatus = when {
+                    fetched == null -> R.string.csetup_search_error
+                    results.isEmpty() -> R.string.csetup_search_empty
+                    else -> null
                 }
+                if (!reviewMode) renderChoices()
             }
         }
-    }
-
-    private fun renderStudentChoices(
-        students: List<StudentSearchItem>,
-        container: LinearLayout,
-        selectedIds: MutableSet<Int>,
-        summary: TextView
-    ) {
-        container.removeAllViews()
-        container.visibility = if (students.isEmpty()) View.GONE else View.VISIBLE
-        students.forEach { student ->
-            val checkBox = CheckBox(this)
-            checkBox.text = "${student.name} (${student.id})"
-            checkBox.tag = student.id
-            checkBox.isChecked = selectedIds.contains(student.id)
-            checkBox.setOnCheckedChangeListener { _, checked ->
-                if (checked) selectedIds.add(student.id) else selectedIds.remove(student.id)
-                summary.text = getString(R.string.csetup_bulk_selected, selectedIds.size)
-            }
-            container.addView(checkBox)
-        }
-        summary.text = getString(R.string.csetup_bulk_selected, selectedIds.size)
+        renderChoices()
+        updateFooter()
     }
 
     private fun enrollmentError(error: Exception, fallback: String): String {
@@ -442,7 +320,7 @@ class ClassSetupActivity : BaseActivity() {
         return "$fallback: ${error.message ?: "خطای شبکه"}"
     }
 
-    private fun addToClass(studentId: Int, baseTuition: Int, dType: String, dVal: Int, installments: List<InstallmentCreate>?) {
+    private fun addToClass(studentId: Int) {
         val today = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date())
 
         val data = AddStudentToClassData(
@@ -450,13 +328,11 @@ class ClassSetupActivity : BaseActivity() {
             course_id = classId,
             register_date = today,
             shift = "-",
-            total_tuition = baseTuition,
+            total_tuition = 0,
             paid_amount = 0,
             payment_method = "-",
             receiver = "-",
-            discount_type = dType,
-            discount_value = dVal,
-            installments = installments
+            without_base_tuition = true
         )
 
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
@@ -489,25 +365,17 @@ class ClassSetupActivity : BaseActivity() {
         }
     }
 
-    private fun addMultipleToClass(
-        studentIds: List<Int>,
-        baseTuition: Int,
-        dType: String,
-        dVal: Int,
-        installments: List<InstallmentCreate>?
-    ) {
+    private fun addMultipleToClass(studentIds: List<Int>) {
         val data = BulkEnrollmentData(
             student_ids = studentIds,
             course_id = classId,
             register_date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date()),
             shift = "-",
-            total_tuition = baseTuition,
+            total_tuition = 0,
             paid_amount = 0,
             payment_method = "-",
             receiver = "-",
-            discount_type = dType,
-            discount_value = dVal,
-            installments = installments
+            without_base_tuition = true
         )
 
         lifecycleScope.launch(Dispatchers.IO) {

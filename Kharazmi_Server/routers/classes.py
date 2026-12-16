@@ -274,6 +274,7 @@ def add_enrollments_bulk(
                 register_date=data.register_date,
                 shift=data.shift,
                 total_tuition=data.total_tuition,
+                without_base_tuition=data.without_base_tuition,
                 paid_amount=data.paid_amount,
                 payment_method=data.payment_method,
                 receiver=data.receiver,
