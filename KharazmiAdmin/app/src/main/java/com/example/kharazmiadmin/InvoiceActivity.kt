@@ -244,17 +244,16 @@ class InvoiceActivity : BaseActivity() {
         etSearch.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 searchJob?.cancel()
-                if (s.isNullOrEmpty()) {
-                    rvResults.visibility = View.GONE
-                    return
-                }
+                val query = s?.toString()?.trim().orEmpty()
+                rvResults.visibility = View.GONE
+                if (query.isBlank()) return
 
                 // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
 
                 searchJob = lifecycleScope.launch(Dispatchers.IO) {
                     delay(500)
                     try {
-                        val results = api.searchAdvanced(s.toString())
+                        val results = api.searchAdvanced(query)
                         withContext(Dispatchers.Main) {
                             if (results.isNotEmpty()) {
                                 rvResults.visibility = View.VISIBLE

@@ -8,6 +8,8 @@ from __future__ import annotations
 from .oracle import build_oracle
 
 FINANCE_ROUTES = [
+    ("GET", "/finance/teacher/remittances"),
+    ("DELETE", "/finance/remittances/{transaction_id}"),
     ("GET", "/finance/search_advanced"),
     ("POST", "/finance/pay"),
     ("POST", "/finance/receipt/print"),
@@ -279,3 +281,16 @@ def test_direct_payment_decrements_each_installment_cover_once(client, auth_head
         student = db.get(models.Student, 1)
         student.wallet_teacher, student.wallet_institute, student.wallet_balance = before_wallet
         db.commit()
+
+
+def test_scoped_remittance_route_permissions_and_search(client, auth_headers):
+    teacher = auth_headers["teacher"]
+    admin = auth_headers["admin"]
+    parent = auth_headers["parent"]
+    listing = "/finance/teacher/remittances"
+    assert client.get(listing, headers=teacher).json() == []
+    assert client.get(listing, headers=parent, params={"search": "تست"}).status_code == 403
+    assert client.get(listing, headers=teacher, params={"search": "تست"}).status_code == 200
+    assert client.delete("/finance/remittances/99999", headers=admin).status_code == 404
+    assert client.delete("/finance/remittances/99999", headers=teacher).status_code == 404
+    assert client.delete("/finance/remittances/99999", headers=parent).status_code == 403

@@ -1156,3 +1156,17 @@ def test_whole_session_deletion_is_under_attendance_and_uses_server_role_and_ref
     detail = _kotlin_source("ClassDetailActivity.kt")
     assert "pickSession(classId, deleteAttendance) {\n                    fetchData()\n                    fetchStudentsFullData()" in detail
     assert "pickPendingRequest(button)" in _kotlin_source("DeletionRequestsActivity.kt")
+
+
+def test_remittance_shortcut_sits_beside_statement_and_teacher_uses_scoped_api():
+    root = ET.parse(os.path.join(RES_DIR, "layout", "activity_main.xml"))
+    attr = "{http://schemas.android.com/apk/res/android}id"
+    grid = next(node for node in root.iter() if any(child.get(attr) == "@+id/menu_10_statement" for child in node))
+    ids = [node.get(attr) for node in grid]
+    assert ids[ids.index("@+id/menu_10_statement") + 1] == "@+id/menu_remittance_management"
+    assert "menu_remittance_management" in _kotlin_source("MainActivity.kt")
+    assert "cardTeacherRemittances" in _kotlin_source("TeacherDashboardActivity.kt")
+    source = _kotlin_source("TransactionManageActivity.kt")
+    assert "if (teacherMode) api.getTeacherRemittances" in source
+    assert "if (revert) api.removeRemittance(id) else api.deleteTransaction(id)" in source
+    assert "holder.btnEdit.isVisible = canManage" in source

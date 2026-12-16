@@ -35,6 +35,7 @@ from financial_calculations import (
 from models import Course, Enrollment, Installment, Student, Teacher, Transaction
 from schemas import AdvancedSearchItem
 from services.branch_scope import get_user_branch_filter
+from services.student_search import normalize_search, normalized_name, student_identity_matches
 
 
 def search_finance_advanced(
@@ -57,10 +58,13 @@ def search_finance_advanced(
         _own_student_ids = [r[0] for r in db.query(Enrollment.student_id).filter(Enrollment.course_id.in_(_own_course_ids), Enrollment.is_deleted == False).distinct().all()]
     resolved_branch = get_user_branch_filter(db, authorization, branch_id)
     results = []
-    search = f"%{query}%"
+    term = normalize_search(query)
+    if not term:
+        return results
 
     # الف) جستجو در کلاس‌ها
-    courses_q = db.query(Course).filter(or_(Course.title.ilike(search), Course.code.ilike(search)))
+    courses_q = db.query(Course).filter(or_(normalized_name(Course.title).icontains(term, autoescape=True),
+                                           Course.code.icontains(term, autoescape=True)))
     if _own_course_ids is not None:
         courses_q = courses_q.filter(Course.id.in_(_own_course_ids))
     if resolved_branch is not None:
@@ -110,13 +114,7 @@ def search_finance_advanced(
         )
 
     # ب) جستجو در دانش‌آموزان (اصلاح حیاتی برای نمایش بدهی)
-    students_q = db.query(Student).filter(Student.is_deleted == False).filter(
-        or_(
-            Student.first_name.ilike(search),
-            Student.last_name.ilike(search),
-            Student.national_code.ilike(search),
-        )
-    )
+    students_q = db.query(Student).filter(Student.is_deleted.is_(False), student_identity_matches(term))
     if _own_student_ids is not None:
         students_q = students_q.filter(Student.id.in_(_own_student_ids))
     if resolved_branch is not None:

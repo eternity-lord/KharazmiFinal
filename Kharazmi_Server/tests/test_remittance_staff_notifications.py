@@ -146,3 +146,65 @@ def test_split_without_a_retry_key_can_still_be_reprinted_as_a_pair(api):
     assert detail.status_code == 200, detail.text
     assert detail.json()["related_receipt_ids"] == [institute_id]
     assert api.db.query(models.Notification).filter_by(type="remittance").count() == 0
+
+
+def test_remittance_identity_search_for_registration_and_management(api):
+    student = api.db.get(models.Student, 101)
+    student.first_name, student.last_name, student.national_code = "علی", "ملكی‌پور", "0012345678"
+    api.db.commit()
+    admin = hdr("tok_admin")
+    created = api.client.post("/finance/pay", headers=admin, json=payment("نقدی", "identity-search")).json()
+    for term in ("علی", "ملکی پور", "  علی ملكی‌پور  ", "۰۰۱۲۳۴۵۶۷۸", "٠٠١٢٣٤٥٦٧٨"):
+        invoicing = api.client.get("/finance/search_advanced", headers=admin, params={"query": term})
+        management = api.client.get("/admin/transactions/list", headers=admin, params={"search": term})
+        assert [row["student_id"] for row in invoicing.json() if row["type"] == "student"] == [101]
+        assert [row["id"] for row in management.json()] == [created["receipt_id"]]
+    for endpoint, key in (("/finance/search_advanced", "query"), ("/admin/transactions/list", "search")):
+        assert api.client.get(endpoint, headers=admin, params={key: "%_"}).json() == []
+
+
+def test_teacher_can_remove_only_own_teacher_share_and_accounting_is_reversed(api):
+    db = api.db
+    db.get(models.Student, 101).last_name = "کاظمی"
+    db.get(models.Student, 101).national_code = "0012345678"
+    second_enrollment = models.Enrollment(student_id=101, course_id=2, branch_id=1, total_tuition=1000)
+    installment = models.Installment(enrollment_id=1, amount=100, due_date=TODAY_JALALI)
+    db.add_all([second_enrollment, installment])
+    db.commit()
+    admin = hdr("tok_admin")
+    owner = hdr("tok_teacher_a")
+    other = hdr("tok_teacher_b")
+    payload = payment("نقدی", "remove-split")
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70)
+    split = api.client.post("/finance/pay", headers=admin, json=payload)
+    assert split.status_code == 200, split.text
+    teacher_id, institute_id = split.json()["receipt_ids"]
+    another = api.client.post("/finance/pay", headers=admin, json={**payment("نقدی", "other-class"),
+                              "target_wallet": "teacher", "enrollment_id": second_enrollment.id})
+    assert another.status_code == 200, another.text
+    other_id = another.json()["receipt_id"]
+    for q in ("کاظمی", "شاگرد کاظمی", "۰۰۱۲۳۴۵۶۷۸"):
+        result = api.client.get("/finance/teacher/remittances", headers=owner, params={"search": q})
+        assert result.status_code == 200, result.text
+        assert [row["id"] for row in result.json()] == [teacher_id]
+    assert api.client.get("/finance/teacher/remittances", headers=other, params={"search": "کاظمی"}).json()[0]["id"] == other_id
+    for row_id, headers in ((teacher_id, other), (institute_id, owner), (other_id, owner)):
+        assert api.client.delete(f"/finance/remittances/{row_id}", headers=headers).status_code == 404
+    for token in ("tok_secretary", "tok_parent", "tok_student"):
+        assert api.client.delete(f"/finance/remittances/{teacher_id}", headers=hdr(token)).status_code == 403
+    assert api.client.delete(f"/admin/transactions/{teacher_id}", headers=owner).status_code == 403
+    response = api.client.delete(f"/finance/remittances/{teacher_id}", headers=owner)
+    assert response.status_code == 200, response.text
+    db.expire_all()
+    assert db.get(models.Transaction, teacher_id).is_reversed
+    assert not db.get(models.Transaction, institute_id).is_reversed
+    assert db.get(models.Student, 101).wallet_teacher == 100  # Only the unrelated teacher share remains.
+    assert db.get(models.Student, 101).wallet_institute == 70
+    assert db.get(models.Enrollment, 1).total_paid == 70
+    assert db.get(models.Installment, installment.id).paid_amount == 70
+    assert api.client.delete(f"/finance/remittances/{teacher_id}", headers=owner).status_code == 404
+    for row_id in (institute_id, other_id):
+        assert api.client.delete(f"/finance/remittances/{row_id}", headers=admin).status_code == 200
+    db.expire_all()
+    assert db.get(models.Student, 101).wallet_balance == 0
+    assert db.get(models.Installment, installment.id).paid_amount == 0
