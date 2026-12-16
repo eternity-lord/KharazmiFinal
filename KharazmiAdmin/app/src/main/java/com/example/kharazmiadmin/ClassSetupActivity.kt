@@ -232,7 +232,7 @@ class ClassSetupActivity : BaseActivity() {
         dialog.show()
         dialog.window?.let {
             it.setLayout(it.attributes.width, ViewGroup.LayoutParams.MATCH_PARENT)
-            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+            it.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         }
         val add = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
         val review = dialog.getButton(DialogInterface.BUTTON_NEUTRAL)
