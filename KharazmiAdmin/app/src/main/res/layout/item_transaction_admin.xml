@@ -58,6 +58,14 @@
                     android:layout_marginTop="@dimen/spacing_2xs"
                     android:text="@string/ds_value_placeholder"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"/>
+
+                <TextView
+                    android:id="@+id/tvTransactionPaymentMethod"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_2xs"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    android:visibility="gone"/>
             </LinearLayout>
 
             <TextView

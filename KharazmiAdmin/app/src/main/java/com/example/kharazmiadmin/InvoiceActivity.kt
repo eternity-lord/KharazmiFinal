@@ -52,6 +52,9 @@ class InvoiceActivity : BaseActivity() {
     private lateinit var tilAmount2: View
     private lateinit var etDesc: TextInputEditText
     private lateinit var rgPayment: RadioGroup
+    private lateinit var rgTeacherPayment: RadioGroup
+    private lateinit var layoutTeacherPaymentMethod: View
+    private lateinit var tvPaymentMethodLabel: TextView
     private lateinit var layoutWallet: LinearLayout
     private lateinit var rgWallet: RadioGroup
     private lateinit var btnSubmit: Button
@@ -116,6 +119,9 @@ class InvoiceActivity : BaseActivity() {
         tilAmount2 = findViewById(R.id.tilAmount2)
         etDesc = findViewById(R.id.etDesc)
         rgPayment = findViewById(R.id.rgPaymentMethod)
+        rgTeacherPayment = findViewById(R.id.rgTeacherPaymentMethod)
+        layoutTeacherPaymentMethod = findViewById(R.id.layoutTeacherPaymentMethod)
+        tvPaymentMethodLabel = findViewById(R.id.tvPaymentMethodLabel)
         layoutWallet = findViewById(R.id.layoutWalletSelector)
         rgWallet = findViewById(R.id.rgTargetWallet)
         btnSubmit = findViewById(R.id.btnSubmit)
@@ -146,7 +152,10 @@ class InvoiceActivity : BaseActivity() {
 
     private fun setupWalletBothLogic() {
         rgWallet.setOnCheckedChangeListener { _, checkedId ->
-            tilAmount2.visibility = if (checkedId == R.id.rbWalletBoth) View.VISIBLE else View.GONE
+            val isBoth = checkedId == R.id.rbWalletBoth
+            tilAmount2.visibility = if (isBoth) View.VISIBLE else View.GONE
+            layoutTeacherPaymentMethod.visibility = tilAmount2.visibility
+            tvPaymentMethodLabel.setText(if (isBoth) R.string.invoice_method_institute_label else R.string.ds_inv_method_label)
             val label = if (checkedId == R.id.rbWalletInstitute) R.string.invoice_hint_institute else R.string.invoice_hint_teacher
             (tilAmount1 as? com.google.android.material.textfield.TextInputLayout)?.hint = getString(label)
             recomputeAmountsFromSessions()
@@ -568,17 +577,7 @@ class InvoiceActivity : BaseActivity() {
                 return@setOnClickListener
             }
 
-            // ✅ باگ 1 فیکس: هندل صریح rbCheque (عدم سقوط به else)
-            val payMethod = when(rgPayment.checkedRadioButtonId) {
-                R.id.rbCard -> "کارتخوان"
-                R.id.rbCash -> "نقدی"
-                R.id.rbCheque -> "کارت به کارت"
-                else -> {
-                    // fallback برای حالت‌های ناشناخته - لاگ و پیش‌فرض به کارت به کارت
-                    android.util.Log.w("InvoiceActivity", "Unknown payMethod id ${rgPayment.checkedRadioButtonId}, fallback to کارت به کارت")
-                    "کارت به کارت"
-                }
-            }
+            val payMethod = paymentMethod(rgPayment.checkedRadioButtonId)
 
             // ✅ باگ 2 فیکس: هندل صریح rbWalletBoth -> targetWallet = "both"
             var targetWallet = "teacher"
@@ -641,6 +640,8 @@ class InvoiceActivity : BaseActivity() {
                 etAmount.error = getString(R.string.invoice_total_invalid)
                 return@setOnClickListener
             }
+            val teacherPayMethod = if (targetWallet == "both" && (amountTeacher ?: 0) > 0)
+                paymentMethod(rgTeacherPayment.checkedRadioButtonId) else null
             // FIX(invoice): دانش‌آموز چندکلاسه باید همیشه با enrollment واقعی پرداخت کند. اگر
             // enrollment_id تنظیم نشده، پرداخت را متوقف کن: تک‌کلاسه خودکار وصل می‌شود (قانون سرور)،
             // چندکلاسه پیکر انتخاب کلاس را می‌بیند و submit تا انتخاب واقعی متوقف می‌ماند.
@@ -650,16 +651,23 @@ class InvoiceActivity : BaseActivity() {
                     return@setOnClickListener
                 }
                 ensureEnrollmentForSubmit { ok ->
-                    if (ok) showPaymentConfirmation(payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
+                    if (ok) showPaymentConfirmation(payMethod, teacherPayMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
                 }
                 return@setOnClickListener
             }
-            showPaymentConfirmation(payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
+            showPaymentConfirmation(payMethod, teacherPayMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
         }
     }
 
+    private fun paymentMethod(checkedId: Int): String = when (checkedId) {
+        R.id.rbCard, R.id.rbTeacherCard -> "کارتخوان"
+        R.id.rbCash, R.id.rbTeacherCash -> "نقدی"
+        R.id.rbCheque, R.id.rbTeacherTransfer -> "کارت به کارت"
+        else -> "کارتخوان"
+    }
+
     // FIX(invoice): دیالوگ تأیید پرداخت (جدا شده تا بعد از resolve هم از همان مسیر اصلی continue شود)
-    private fun showPaymentConfirmation(payMethod: String, targetWallet: String, desc: String, amountTeacher: Long?, amountInstitute: Long?, totalForDisplay: Long, sessionsCovered: Int? = null) {
+    private fun showPaymentConfirmation(payMethod: String, teacherPayMethod: String?, targetWallet: String, desc: String, amountTeacher: Long?, amountInstitute: Long?, totalForDisplay: Long, sessionsCovered: Int? = null) {
         val generation = selectionGeneration
         val walletDisplay = when(targetWallet) {
             "teacher" -> getString(R.string.invoice_wallet_teacher)
@@ -673,14 +681,17 @@ class InvoiceActivity : BaseActivity() {
         val classLine = if (classStatus != null && currentClassTitle.isNotEmpty())
             getString(R.string.invoice_confirm_class, currentClassTitle, teacherForConfirm) else ""
         val sessionsLine = if (sessionsCovered != null) getString(R.string.invoice_confirm_sessions, sessionsCovered.toString()) else ""
-        val confirmationMessage = listOf(
+        val paymentLines = if (targetWallet == "both") buildList {
+            if (teacherPayMethod != null) add(getString(R.string.invoice_confirm_teacher_method, teacherPayMethod))
+            if ((amountInstitute ?: 0) > 0) add(getString(R.string.invoice_confirm_institute_method, payMethod))
+        } else listOf(getString(R.string.invoice_confirm_paymethod, payMethod))
+        val confirmationMessage = (listOf(
             getString(R.string.invoice_confirm_amount, String.format("%,d", totalForDisplay), tvStName.text),
             "",
             classLine,
             sessionsLine,
-            getString(R.string.invoice_confirm_wallet, walletDisplay),
-            getString(R.string.invoice_confirm_paymethod, payMethod)
-        ).filterIndexed { index, line -> index == 1 || line.isNotEmpty() }.joinToString("\n")
+            getString(R.string.invoice_confirm_wallet, walletDisplay)
+        ) + paymentLines).filterIndexed { index, line -> index == 1 || line.isNotEmpty() }.joinToString("\n")
 
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.invoice_confirm_title))
@@ -690,7 +701,7 @@ class InvoiceActivity : BaseActivity() {
                 // FIX (audit-v2/idempotency): همان کلید برای همه‌ی retryها (نه تازه)؛ ولی اگر کاربر بعد از
                 // خطا فرم را عوض کرد (پرداخت تازه)، امضا عوض می‌شود و کلید تازه ساخته می‌شود — وگرنه replay
                 // اشتباهِ رسید قبلی یا گیرکردن روی 422 رخ می‌داد. چرخش صفحه کلید را می‌اندازد (رفتار قبلی).
-                val formSig = "$selectedStudentId|$totalForDisplay|$targetWallet|$desc|$payMethod|$amountTeacher|$amountInstitute|$selectedEnrollmentId|$currentPersianDate|$sessionsCovered"
+                val formSig = "$selectedStudentId|$totalForDisplay|$targetWallet|$desc|$payMethod|$teacherPayMethod|$amountTeacher|$amountInstitute|$selectedEnrollmentId|$currentPersianDate|$sessionsCovered"
                 val idemKey = if (pendingPaymentKey != null && pendingPaymentSig == formSig) pendingPaymentKey!! else UUID.randomUUID().toString().also { pendingPaymentKey = it; pendingPaymentSig = formSig }
                 sendData(FinanceSubmitData(
                     student_id = selectedStudentId,
@@ -698,6 +709,7 @@ class InvoiceActivity : BaseActivity() {
                     target_wallet = targetWallet,
                     description = desc,
                     payment_method = payMethod,
+                    payment_method_teacher = teacherPayMethod,
                     date = currentPersianDate,
                     amount_institute = amountInstitute,
                     amount_teacher = amountTeacher,
@@ -840,7 +852,7 @@ class InvoiceActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val d = receiptApi.getReceiptDetails(txnId)
-                val additional = additionalIds.distinct().filter { it > 0 && it.toLong() != txnId }
+                val additional = (additionalIds + d.related_receipt_ids.orEmpty()).distinct().filter { it > 0 && it.toLong() != txnId }
                     .map { receiptApi.getReceiptDetails(it.toLong()) }
                 withContext(Dispatchers.Main) {
                     lastReceipt = d   // چاپ/PDF از همین رسید سرور (معلم، جلسه، کیف پول) ساخته می‌شود
@@ -1079,6 +1091,9 @@ class InvoiceActivity : BaseActivity() {
         r.teacher_name?.takeIf { it.isNotBlank() }?.let { row(getString(R.string.invoice_lbl_teacher), it) }
         r.sessions_covered?.let { row(getString(R.string.invoice_lbl_sessions), it.toString()) }
         receiptPaidToLabel(r)?.let { row(getString(R.string.invoice_lbl_paid_to), it) }
+        r.payment_method?.takeIf { it.isNotBlank() }?.let {
+            row(getString(R.string.invoice_lbl_payment_method), it)
+        }
         if (r.class_remaining_teacher != null && r.class_remaining_institute != null) {
             row(
                 getString(R.string.invoice_lbl_remaining),

@@ -458,6 +458,8 @@ class FinanceSubmitData(BaseModel):
     idempotency_key: str | None = None  # FIX (audit-v2/idempotency): اختیاری و backward-compatible — کلاینت قدیمی نفرستد = رفتار فعلی
     # «این حواله برای چند جلسه است؟» — اختیاری و فقط گزارشی (روی مبلغ/کیف‌پول اثر ندارد)؛ نیازمند enrollment مشخص.
     sessions_covered: int | None = Field(default=None, ge=1, le=1000)
+    # Optional teacher override for a split; payment_method remains the institute/default method.
+    payment_method_teacher: str | None = Field(default=None, min_length=1, max_length=50)
 
 class PrintReceiptRequest(BaseModel):
     transaction_id: int

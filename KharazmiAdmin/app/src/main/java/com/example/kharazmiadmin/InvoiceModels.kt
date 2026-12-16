@@ -55,5 +55,6 @@ data class ReceiptDetailsResponse(
     val wallet_label: String? = null,
     val paid_to_name: String? = null,
     val class_remaining_teacher: Long? = null,
-    val class_remaining_institute: Long? = null
+    val class_remaining_institute: Long? = null,
+    val related_receipt_ids: List<Int>? = null
 )

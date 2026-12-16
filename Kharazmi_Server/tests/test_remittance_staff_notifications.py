@@ -67,3 +67,82 @@ def test_split_payment_sends_one_notice_with_actual_total(api):
     notifications = api.db.query(models.Notification).filter_by(type="remittance", recipient_user_id=1).all()
     assert len(notifications) == 1
     assert "100" in notifications[0].body
+
+
+def test_mixed_methods_are_preserved_in_all_receipt_views_and_retries(api):
+    headers = hdr("tok_admin")
+    payload = payment("نقدی", "mixed-methods")
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70, payment_method_teacher="کارت به کارت")
+    res = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert res.status_code == 200, res.text
+    teacher_id, institute_id = res.json()["receipt_ids"]
+
+    for (rid, sibling, wallet, amount, method) in (
+        (teacher_id, institute_id, "teacher", 30, "کارت به کارت"),
+        (institute_id, teacher_id, "institute", 70, "نقدی"),
+    ):
+        detail = api.client.get(f"/finance/receipt/{rid}", headers=headers)
+        assert detail.status_code == 200, detail.text
+        views = [detail.json()]
+        for kind in ("print", "pdf"):
+            rendered = api.client.post(f"/finance/receipt/{kind}", headers=headers,
+                                       json={"transaction_id": rid, "print_type": kind})
+            assert rendered.status_code == 200, rendered.text
+            views.append(rendered.json()["receipt_data"])
+        for row in views:
+            assert row["target_wallet"] == wallet
+            assert row["amount"] == amount
+            assert row["payment_method"] == method
+            assert row["related_receipt_ids"] == [sibling]
+
+    history = api.client.get("/admin/transactions/list", headers=headers)
+    assert history.status_code == 200, history.text
+    history_methods = {row["id"]: row["payment_method"] for row in history.json()}
+    assert history_methods[teacher_id] == "کارت به کارت"
+    assert history_methods[institute_id] == "نقدی"
+
+    replay = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert replay.status_code == 200 and replay.json()["duplicate"] is True
+    assert replay.json()["receipt_ids"] == [teacher_id, institute_id]
+    changed = api.client.post("/finance/pay", headers=headers, json={**payload, "payment_method_teacher": "کارتخوان"})
+    assert changed.status_code == 422
+    changed = api.client.post("/finance/pay", headers=headers, json={**payload, "payment_method": "کارتخوان"})
+    assert changed.status_code == 422
+    notice = api.db.query(models.Notification).filter_by(type="remittance", recipient_user_id=1).one()
+    assert "معلم: کارت به کارت، آموزشگاه: نقدی" in notice.body
+
+    unrelated = api.client.post("/finance/pay", headers=headers, json=payment("نقدی", "unrelated")).json()["receipt_id"]
+    api.db.get(models.Transaction, teacher_id).is_reversed = True
+    api.db.commit()
+    assert api.client.get(f"/finance/receipt/{institute_id}", headers=headers).json()["related_receipt_ids"] == []
+    assert api.client.get(f"/finance/receipt/{unrelated}", headers=headers).json()["related_receipt_ids"] == []
+
+
+def test_legacy_split_and_single_wallet_keep_original_method(api):
+    headers = hdr("tok_admin")
+    payload = payment("کارتخوان", "legacy-split")
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70)
+    res = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert res.status_code == 200, res.text
+    assert [api.db.get(models.Transaction, rid).payment_method for rid in res.json()["receipt_ids"]] == ["کارتخوان", "کارتخوان"]
+    replay = api.client.post("/finance/pay", headers=headers, json={**payload, "payment_method_teacher": "کارتخوان"})
+    assert replay.status_code == 200 and replay.json()["duplicate"] is True
+
+    invalid = api.client.post("/finance/pay", headers=headers, json={**payment(key="invalid"), "payment_method_teacher": "نقدی"})
+    assert invalid.status_code == 400
+    single = api.client.post("/finance/pay", headers=headers, json=payment("نقدی", "invalid"))
+    assert single.status_code == 200
+    assert api.db.get(models.Transaction, single.json()["receipt_id"]).payment_method == "نقدی"
+
+
+def test_split_without_a_retry_key_can_still_be_reprinted_as_a_pair(api):
+    headers = hdr("tok_admin")
+    payload = payment("نقدی", None)
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70, payment_method_teacher="کارتخوان")
+    res = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert res.status_code == 200, res.text
+    teacher_id, institute_id = res.json()["receipt_ids"]
+    detail = api.client.get(f"/finance/receipt/{teacher_id}", headers=headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["related_receipt_ids"] == [institute_id]
+    assert api.db.query(models.Notification).filter_by(type="remittance").count() == 0

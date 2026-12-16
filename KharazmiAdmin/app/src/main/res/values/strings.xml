@@ -1329,6 +1329,10 @@
     <string name="ds_inv_search_title">جست‌وجوی دانش‌آموز یا کلاس</string>
     <string name="ds_inv_receipt_no">شماره فیش: خودکار (سیستمی)</string>
     <string name="ds_inv_wallet_label">کیف پول مقصد پرداخت</string>
+    <string name="invoice_method_teacher_label">روش پرداخت سهم معلم</string>
+    <string name="invoice_method_institute_label">روش پرداخت سهم آموزشگاه</string>
+    <string name="invoice_confirm_teacher_method">روش پرداخت سهم معلم: %1$s</string>
+    <string name="invoice_confirm_institute_method">روش پرداخت سهم آموزشگاه: %1$s</string>
     <string name="ds_inv_method_label">روش پرداخت</string>
     <string name="ds_inv_submit">تأیید و ثبت نهایی</string>
     <string name="ds_inv_confirm_note">قبل از ثبت نهایی، پنجره خلاصه (مبلغ، سهم‌ها و روش پرداخت) نمایش داده می‌شود و پس از تأیید، رسید صادر می‌گردد.</string>
@@ -1573,6 +1577,7 @@
     <string name="receipt_settlement_number">شمارهٔ تسویه‌حساب: %1$s</string>
     <string name="receipt_record_id">شناسهٔ ثبت: %1$s</string>
     <string name="receipt_remittance_number">شمارهٔ حواله: %1$s</string>
+    <string name="invoice_lbl_payment_method">روش پرداخت:</string>
     <string name="receipt_payment_method">روش پرداخت: %1$s</string>
     <string name="receipt_reversed">این حواله برگشت خورده است.</string>
     <string name="receipt_pdf_save_open">ذخیره و باز کردن PDF</string>

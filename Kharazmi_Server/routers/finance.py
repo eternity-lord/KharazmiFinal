@@ -8,7 +8,7 @@ from pydantic import (  # FIX: Bug 22 - constrain online payment amounts at requ
     Field,
     field_validator,
 )
-from sqlalchemy import func
+from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
 import models
@@ -39,6 +39,7 @@ from models import (
     Course,
     Enrollment,
     Installment,
+    PaymentOperationReceipt,
     SessionLog,
     SmsLog,
     Student,
@@ -108,6 +109,30 @@ def submit_payment(
 # ==========================================
 
 
+def _related_receipt_ids(db: Session, trans: Transaction) -> list[int]:
+    if trans.type != "deposit" or trans.target_wallet not in ("teacher", "institute"):
+        return []
+    operation_ids: Select[tuple[int]] = select(PaymentOperationReceipt.operation_id).where(
+        PaymentOperationReceipt.transaction_id == trans.id
+    )
+    other_wallet = "institute" if trans.target_wallet == "teacher" else "teacher"
+    related: Select[tuple[int]] = (
+        select(Transaction.id)
+        .join(PaymentOperationReceipt, PaymentOperationReceipt.transaction_id == Transaction.id)
+        .where(
+            PaymentOperationReceipt.operation_id.in_(operation_ids),
+            Transaction.student_id == trans.student_id,
+            Transaction.branch_id == trans.branch_id,
+            Transaction.target_wallet == other_wallet,
+            Transaction.type == "deposit",
+            Transaction.is_deleted.is_(False),
+            Transaction.is_reversed.is_(False),
+        )
+        .distinct().order_by(Transaction.id)
+    )
+    return list(db.scalars(related))
+
+
 def _receipt_context(db: Session, trans) -> dict:
     """اطلاعات کلاس/معلم/جلسهٔ یک حواله برای نمایش و چاپ (فقط خواندنی؛ حتی برای رسید قدیمی بدون این فیلدها).
 
@@ -136,6 +161,7 @@ def _receipt_context(db: Session, trans) -> dict:
         "teacher_name": teacher_name,
         "sessions_covered": getattr(trans, "sessions_covered", None),
         "wallet_label": wallet_label,
+        "related_receipt_ids": _related_receipt_ids(db, trans),
         "paid_to_name": teacher_name if wallet == "teacher" else ("آموزشگاه" if wallet == "institute" else ""),
         # مانده‌ی «همین لحظه» ی همان کلاس (نه لحظه‌ی صدور) — برای مدیر که هنگام چاپ ببیند چقدر مانده.
         "class_remaining_teacher": None,
@@ -1091,6 +1117,7 @@ def get_receipt_details(
         "teacher_name": ctx["teacher_name"],
         "sessions_covered": ctx["sessions_covered"],
         "wallet_label": ctx["wallet_label"],
+        "related_receipt_ids": ctx["related_receipt_ids"],
         "paid_to_name": ctx["paid_to_name"],
         "class_remaining_teacher": ctx["class_remaining_teacher"],
         "class_remaining_institute": ctx["class_remaining_institute"],
