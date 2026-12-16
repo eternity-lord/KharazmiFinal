@@ -177,6 +177,41 @@ class TestClassesRouter(unittest.TestCase):
         self.assertEqual(details["course_info"].id, self.course.id)
         self.assertEqual(details["students"], [])
 
+    def test_class_search_includes_surnames_beyond_the_preview_without_archived_members(self):
+        self.student.last_name = "ملكی"
+        self.db.add_all(Student(first_name=f"پیش‌نمایش {idx}", last_name="نمونه") for idx in range(10))
+        other = Course(title="فیزیک", code="200002", teacher_id=self.teacher_a.id)
+        archived_class = Course(title="آرشیو", code="200003", teacher_id=self.teacher_a.id, is_deleted=True)
+        past_class = Course(title="شیمی", code="200004", teacher_id=self.teacher_a.id)
+        self.db.add_all([other, archived_class, past_class])
+        archived_student = Student(last_name="ملکی", is_deleted=True)
+        namesake = Student(last_name="ملکی")
+        self.db.add_all([archived_student, namesake])
+        self.db.flush()
+        for student in self.db.query(Student).filter_by(last_name="نمونه").order_by(Student.id):
+            self.db.add(Enrollment(student_id=student.id, course_id=self.course.id, total_tuition=0))
+        for course in (self.course, other, archived_class):
+            self.db.add(Enrollment(student_id=self.student.id, course_id=course.id, total_tuition=0))
+        self.db.add_all([
+            Enrollment(student_id=namesake.id, course_id=other.id, total_tuition=0),
+            Enrollment(student_id=archived_student.id, course_id=past_class.id, total_tuition=0),
+            Enrollment(student_id=self.student.id, course_id=past_class.id, total_tuition=0, is_deleted=True),
+        ])
+        self.db.commit()
+
+        def search(value, **filters):
+            return get_all_classes(db=self.db, _="admin", q=value, **filters)
+
+        result = search("  ملكي ")
+        self.assertEqual([row["id"] for row in result], [other.id, self.course.id])
+        self.assertEqual(len(result[1]["students_preview"]), 10)
+        self.assertFalse(any("ملكی" in name for name in result[1]["students_preview"]))
+        self.assertEqual([row["id"] for row in search("ملکی", course_name="فیزیک")], [other.id])
+        self.assertEqual([row["id"] for row in search("ریاضی")], [self.course.id])
+        self.assertEqual([row["id"] for row in search("۲۰۰۰۰۴")], [past_class.id])
+        self.assertEqual(search("%_"), [])
+        self.assertEqual(search("  "), get_all_classes(db=self.db, _="admin"))
+
     def test_add_enrollment_and_duplicate_prevention(self):
         enroll_data = EnrollmentCreate(
             student_id=self.student.id,

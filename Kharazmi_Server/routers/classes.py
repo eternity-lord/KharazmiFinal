@@ -1,7 +1,8 @@
 import datetime
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
@@ -142,13 +143,14 @@ def get_all_classes(
     grade_level: str | None = None,
     start_year: str | None = None,
     db: Session = Depends(get_db),
-    _: str = Depends(check_admin_or_secretary_access)  # FIX (L14/Y3): کاتالوگ+بدهی کلاس‌ها — فقط کارکنان (تک‌مصرف: ClassManagement)
+    _: str = Depends(check_admin_or_secretary_access),  # Class catalog and balances: staff only.
+    q: Annotated[str | None, Query(max_length=100)] = None,
 ):
     # REFAC(P3b): بدنهٔ دامنه به `services/class_reports.py` رفت؛ این پوسته فقط لایهٔ HTTP است
     # (همان امضا، همان تزریق‌ها، همان پاسخ JSON). نام تابع عمداً این‌جا می‌ماند:
     # تست‌ها و اسکریپت‌ها این handler را مستقیم — گاهی با آرگومان پوزیشنال —
     # صدا می‌زنند، پس `routers.classes.get_all_classes` باید همان قرارداد قبلی را داشته باشد.
-    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year, db, _)
+    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year, db, _, q=q)
 
 
 @router.get("/classes/{course_id}/details")

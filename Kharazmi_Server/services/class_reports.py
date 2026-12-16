@@ -5,7 +5,7 @@ from fastapi import Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-from sqlalchemy import desc, or_
+from sqlalchemy import desc, exists, func, or_
 from sqlalchemy.orm import Session
 
 from dependencies import (
@@ -32,6 +32,21 @@ import و صدا می‌زنند).
 """
 
 
+_SEARCH_LETTERS = (("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("\u200c", " "))
+_SEARCH_TRANSLATION = {ord(legacy): canonical for legacy, canonical in _SEARCH_LETTERS}
+_SEARCH_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def _class_search_term(value: str) -> str:
+    return value.translate(_SEARCH_TRANSLATION).strip()
+
+
+def _class_search_column(column):
+    for legacy, canonical in _SEARCH_LETTERS:
+        column = func.replace(column, legacy, canonical)
+    return column
+
+
 def get_all_classes(
     teacher_name: str | None = None,
     student_name: str | None = None,
@@ -39,15 +54,33 @@ def get_all_classes(
     grade_level: str | None = None,
     start_year: str | None = None,
     db: Session = Depends(get_db),
-    _: str = Depends(check_admin_or_secretary_access)  # FIX (L14/Y3): کاتالوگ+بدهی کلاس‌ها — فقط کارکنان (تک‌مصرف: ClassManagement)
+    _: str = Depends(check_admin_or_secretary_access),
+    *,
+    q: str | None = None,
 ):
     """بدنهٔ دامنه‌ایِ `get_all_classes`؛ توضیح HTTP در پوستهٔ روتر است."""
     # پایش فیلترهای چندگانه جستجو (Multi-part advanced search)
-    q = db.query(Course).filter(Course.is_deleted == False)
+    term = _class_search_term(q or "")
+    courses_query = db.query(Course).filter(Course.is_deleted == False)
+    if term:
+        # Search all active members, not the ten display-only names on the card.
+        # EXISTS adds each class only once, even if several pupils have the same surname.
+        member_matches = exists().where(
+            Enrollment.course_id == Course.id,
+            Enrollment.is_deleted.is_(False),
+            Student.id == Enrollment.student_id,
+            Student.is_deleted.is_(False),
+            _class_search_column(Student.last_name).icontains(term, autoescape=True),
+        ).correlate(Course)
+        courses_query = courses_query.filter(or_(
+            _class_search_column(Course.title).icontains(term, autoescape=True),
+            Course.code.icontains(term.translate(_SEARCH_DIGITS), autoescape=True),
+            member_matches,
+        ))
 
     if teacher_name:
         search_t = f"%{teacher_name}%"
-        q = q.join(Teacher).filter(
+        courses_query = courses_query.join(Teacher).filter(
             or_(
                 Teacher.first_name.ilike(search_t),
                 Teacher.last_name.ilike(search_t)
@@ -57,7 +90,7 @@ def get_all_classes(
     if student_name:
         search_s = f"%{student_name}%"
         # FIX: Bug 13 - class search must not treat archived enrollments as current membership.
-        q = q.join(Enrollment).join(Student).filter(
+        courses_query = courses_query.join(Enrollment).join(Student).filter(
             Enrollment.is_deleted == False,
             or_(
                 Student.first_name.ilike(search_s),
@@ -66,16 +99,16 @@ def get_all_classes(
         )
 
     if course_name:
-        q = q.filter(Course.title.ilike(f"%{course_name}%"))
+        courses_query = courses_query.filter(Course.title.ilike(f"%{course_name}%"))
 
     if grade_level:
-        q = q.filter(Course.grade_level.ilike(f"%{grade_level}%"))
+        courses_query = courses_query.filter(Course.grade_level.ilike(f"%{grade_level}%"))
 
     if start_year:
         # FIX: Bug 13 - year-based searches use active enrollments too.
-        q = q.join(Enrollment).filter(Enrollment.is_deleted == False, Enrollment.register_date.like(f"{start_year}%"))
+        courses_query = courses_query.join(Enrollment).filter(Enrollment.is_deleted == False, Enrollment.register_date.like(f"{start_year}%"))
 
-    courses = q.order_by(desc(Course.id)).all()
+    courses = courses_query.order_by(desc(Course.id)).all()
     result = []
 
     for c in courses:
