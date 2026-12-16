@@ -1602,4 +1602,7 @@
     <string name="people_archive_person_label">%1$s — کد: %2$s — شعبه: %3$s</string>
     <string name="people_archive_unknown">—</string>
     <string name="people_archive_person_protected">%1$s\nدارای سابقه؛ فقط بازگردانی</string>
+    <string name="cmgmt_search_hint">کد یا نام کلاس، فامیل دانش‌آموز</string>
+    <string name="cmgmt_search_loading">در حال دریافت کلاس‌ها…</string>
+    <string name="cmgmt_search_empty">کلاسی پیدا نشد.</string>
 </resources>

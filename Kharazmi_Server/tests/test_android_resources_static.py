@@ -1089,3 +1089,18 @@ class TestPeopleArchiveResources(unittest.TestCase):
         self.assertIn("showConfirmation(selectedKind, person, purge = which == 1)", source)
         self.assertIn(".setPositiveButton(title)", source)
         self.assertIn("ArchivePurgeConfirmation(code)", source)
+
+
+class TestClassManagementSearch(unittest.TestCase):
+    def test_existing_search_field_sends_debounced_server_queries(self):
+        source = _kotlin_source("ClassManagementActivity.kt")
+        self.assertIn("classSearch.doAfterTextChanged { fetchClasses(debounce = true) }", source)
+        fetch = _kotlin_function_body(source, "fun fetchClasses(")
+        self.assertIn("classSearchJob?.cancel()", fetch)
+        self.assertIn("if (debounce) delay(300)", fetch)
+        self.assertIn("api.getAllClasses(query)", fetch)
+        self.assertLess(fetch.index("ensureActive()"), fetch.index("adapter.updateList(classes)"))
+        self.assertIn('@Query("q") query: String? = null', _kotlin_source("ApiInterfaces.kt"))
+        tree = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_management.xml"))
+        android = "{http://schemas.android.com/apk/res/android}"
+        self.assertTrue(any(node.get(android + "hint") == "@string/cmgmt_search_hint" for node in tree.iter()))

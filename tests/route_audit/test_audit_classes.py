@@ -43,6 +43,16 @@ def test_class_list_details_and_students_have_values(client, auth_headers):
     assert report.json()["info"]["total_revenue"] == 300_000
 
 
+def test_class_list_search_matches_surnames_and_retains_staff_permissions(client, auth_headers):
+    params = {"q": "تست 1"}  # Seed student 1's surname, not a course title.
+    headers = auth_headers["admin"]
+    result = client.get("/classes/list", params=params, headers=headers)
+    assert result.status_code == 200, result.text
+    assert 1 in {row["id"] for row in result.json()}
+    assert client.get("/classes/list", params=params, headers=auth_headers["teacher"]).status_code == 403
+    assert client.get("/classes/list", params={"q": "x" * 101}, headers=headers).status_code == 422
+
+
 def test_pending_and_deletion_views_keep_state_labels(client, auth_headers):
     h = auth_headers["admin"]
     pending = client.get("/classes/pending_approval", headers=h)

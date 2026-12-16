@@ -85,7 +85,7 @@ interface NewInvoiceApi {
 // 3. اینترفیس‌های دیگر (اختیاری برای نظم بیشتر در آینده)
 interface ClassApi {
     @GET("classes/list")
-    suspend fun getAllClasses(): List<ClassListItem>
+    suspend fun getAllClasses(@Query("q") query: String? = null): List<ClassListItem>
 
     @POST("classes/{id}/suspend")
     suspend fun suspendClass(@Path("id") id: Int): SuspendResponse

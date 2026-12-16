@@ -4,8 +4,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,13 +12,19 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.CheckBox
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.chip.Chip
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.widget.Button
@@ -30,7 +34,9 @@ class ClassManagementActivity : BaseActivity() {
 
     private lateinit var rvClasses: RecyclerView
     private lateinit var adapter: ClassAdapter
-    private var fullClassList: List<ClassListItem> = listOf()
+    private lateinit var classSearch: TextInputEditText
+    private lateinit var classSearchStatus: TextView
+    private var classSearchJob: Job? = null
     private var isAdminUser: Boolean = false
 
     // وضعیت انتخاب گروهی کلاس‌ها (جدید)
@@ -60,6 +66,8 @@ class ClassManagementActivity : BaseActivity() {
         // Setup List
         rvClasses = findViewById(R.id.rvClasses)
         rvClasses.layoutManager = LinearLayoutManager(this)
+        adapter = ClassAdapter(emptyList())
+        rvClasses.adapter = adapter
 
         // Add Button
         fabAddClass.setOnClickListener {
@@ -67,15 +75,9 @@ class ClassManagementActivity : BaseActivity() {
             startActivity(intent)
         }
 
-        // Search Box
-        val etSearch = findViewById<TextInputEditText>(R.id.etSearchClass)
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                filterList(s.toString())
-            }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
+        classSearchStatus = findViewById(R.id.tvClassSearchStatus)
+        classSearch = findViewById(R.id.etSearchClass)
+        classSearch.doAfterTextChanged { fetchClasses(debounce = true) }
 
         // دکمه تعلیق گروهی کلاس‌ها (مخصوص ادمین ارشد)
         btnBulkSuspend.setOnClickListener {
@@ -91,9 +93,6 @@ class ClassManagementActivity : BaseActivity() {
 
             showBulkSuspendConfirmationDialog()
         }
-
-        // Fetch Data
-        fetchClasses()
     }
 
     override fun onResume() {
@@ -102,25 +101,28 @@ class ClassManagementActivity : BaseActivity() {
         fetchClasses()
     }
 
-    fun fetchClasses() {
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(ClassApi::class.java)
+    fun fetchClasses(debounce: Boolean = false) {
+        classSearchJob?.cancel()
+        val query = classSearch.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        val api = RetrofitClient.getInstance(this).create(ClassApi::class.java)
+        if (debounce) adapter.updateList(emptyList())
+        classSearchStatus.setText(R.string.cmgmt_search_loading)
+        classSearchStatus.isVisible = true
 
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        classSearchJob = lifecycleScope.launch {
             try {
-                fullClassList = api.getAllClasses()
-                withContext(Dispatchers.Main) {
-                    adapter = ClassAdapter(fullClassList)
-                    rvClasses.adapter = adapter
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ClassManagementActivity, getString(R.string.common_list_error), Toast.LENGTH_SHORT).show()
-                }
+                if (debounce) delay(300)
+                val classes = api.getAllClasses(query)
+                ensureActive()
+                adapter.updateList(classes)
+                if (classes.isNotEmpty()) rvClasses.scrollToPosition(0)
+                classSearchStatus.setText(R.string.cmgmt_search_empty)
+                classSearchStatus.isVisible = classes.isEmpty()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                ensureActive()
+                classSearchStatus.setText(R.string.common_list_error)
             }
         }
     }
@@ -154,15 +156,6 @@ class ClassManagementActivity : BaseActivity() {
                 withContext(Dispatchers.Main) { Toast.makeText(this@ClassManagementActivity, "ویرایش کلاس انجام نشد", Toast.LENGTH_SHORT).show() }
             }
         }
-    }
-
-    private fun filterList(query: String) {
-        if (!::adapter.isInitialized) return
-
-        val filtered = fullClassList.filter {
-            it.title.contains(query) || it.code.contains(query)
-        }
-        adapter.updateList(filtered)
     }
 
     private fun resetMultiSelect() {
