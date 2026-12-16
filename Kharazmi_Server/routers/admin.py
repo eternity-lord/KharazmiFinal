@@ -785,6 +785,7 @@ def get_all_transactions(search: str | None = None, db: Session = Depends(get_db
                 "amount": t.amount,
                 "date": t.date,
                 "description": t.description,
+                "payment_method": t.payment_method,
                 "type": t.type,
             }
         )

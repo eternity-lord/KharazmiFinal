@@ -460,7 +460,8 @@ data class TransactionFullItem(
     val date: String,
     val description: String?,
     val type: String,
-    val remittance_number: Int? = null
+    val remittance_number: Int? = null,
+    val payment_method: String? = null
 )
 
 data class TransactionUpdateData(
@@ -524,7 +525,8 @@ data class FinanceSubmitData(
     val enrollment_id: Int? = null,  // اتصال پرداخت به ثبت‌نام؛ null یعنی شارژ عمومی (سرور تک‌ثبت‌نامی را خودکار وصل می‌کند)
     val idempotency_key: String? = null,  // FIX (audit-v2/idempotency): کلید retry — قبل از اولین تلاش ساخته و تا موفقیت حفظ می‌شود
     // تعداد جلسه‌ای که ادمین برایش حواله ثبت می‌کند (اختیاری، فقط گزارشی؛ روی مبلغ اثری ندارد)
-    val sessions_covered: Int? = null
+    val sessions_covered: Int? = null,
+    val payment_method_teacher: String? = null
 )
 
 data class FinanceResponse(

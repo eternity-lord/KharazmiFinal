@@ -779,6 +779,26 @@ class TestInvoicePerClassSessionsGuard(unittest.TestCase):
         for token in ("invoice_pdf_teacher", "invoice_pdf_sessions", "invoice_pdf_paid_to"):
             self.assertIn(token, pdf)
 
+    def test_split_payment_has_a_teacher_method_below_its_amount_and_in_every_receipt_view(self):
+        layout = ET.parse(os.path.join(RES_DIR, "layout", "activity_invoice.xml"))
+        android = "{http://schemas.android.com/apk/res/android}"
+        def view_id(node):
+            return node.get(android + "id")
+        parent = next(node for node in layout.iter() if any(view_id(child) == "@+id/tilAmount1" for child in node))
+        ids = [view_id(child) for child in parent]
+        self.assertEqual(ids[ids.index("@+id/tilAmount1") + 1], "@+id/layoutTeacherPaymentMethod")
+        self.assertLess(ids.index("@+id/layoutTeacherPaymentMethod"), ids.index("@+id/tilAmount2"))
+        wallet = _kotlin_function_body(self.invoice, "private fun setupWalletBothLogic(")
+        self.assertIn("layoutTeacherPaymentMethod.visibility = tilAmount2.visibility", wallet)
+        self.assertIn("paymentMethod(rgTeacherPayment.checkedRadioButtonId)", self.invoice)
+        confirm = _kotlin_function_body(self.invoice, "private fun showPaymentConfirmation(")
+        for token in ("invoice_confirm_teacher_method", "invoice_confirm_institute_method",
+                      "payment_method_teacher = teacherPayMethod", "$teacherPayMethod"):
+            self.assertIn(token, confirm)
+        for renderer in ("receiptHtmlExtraRows", "receiptDetailLines"):
+            self.assertIn(".payment_method", _kotlin_function_body(self.invoice, f"private fun {renderer}("))
+        self.assertIn("d.related_receipt_ids.orEmpty()", self.invoice)
+
     def test_8g_models_carry_session_fields_as_nullable(self):
         for src, decl in ((self.models, "data class ActiveStudentEnrollment("), (self.models, "data class TeacherFinancialItem("),
                           (self.api, "data class StudentClassStatus(")):

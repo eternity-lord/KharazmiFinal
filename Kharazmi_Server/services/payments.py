@@ -3,6 +3,7 @@ import datetime
 import html
 import json
 import os
+from uuid import uuid4
 
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -68,7 +69,8 @@ def _replay_idempotent_payment(db: Session, key: str, data: FinanceSubmitData):
         return None
     if len(rows) != 1:
         raise HTTPException(status_code=409, detail="پرداخت قدیمی با این کلید مبهم است؛ بررسی دستی لازم است")
-    if rows[0].payment_method != data.payment_method:
+    if (rows[0].payment_method != data.payment_method
+            or data.payment_method_teacher not in (None, data.payment_method)):
         raise HTTPException(status_code=422, detail="روش پرداخت با کلید قبلی سازگار نیست")
     if rows[0].student_id != data.student_id or sum((r.amount or 0) for r in rows) != data.amount:
         raise HTTPException(status_code=422, detail="این کلید پرداخت قبلاً با مبلغ/شاگرد دیگری ثبت شده؛ کلید تازه تولید کنید")
@@ -605,10 +607,14 @@ def payment_callback(
 
 
 def _operation_details(data: FinanceSubmitData) -> str:
-    return json.dumps({"student_id": data.student_id, "amount": data.amount,
-                       "payment_method": data.payment_method, "target_wallet": data.target_wallet,
-                       "amount_teacher": data.amount_teacher, "amount_institute": data.amount_institute,
-                       "enrollment_id": data.enrollment_id}, sort_keys=True, ensure_ascii=False)
+    details = {"student_id": data.student_id, "amount": data.amount,
+               "payment_method": data.payment_method, "target_wallet": data.target_wallet,
+               "amount_teacher": data.amount_teacher, "amount_institute": data.amount_institute,
+               "enrollment_id": data.enrollment_id}
+    # Preserve the exact fingerprint of old clients and same-method splits.
+    if data.payment_method_teacher not in (None, data.payment_method):
+        details["payment_method_teacher"] = data.payment_method_teacher
+    return json.dumps(details, sort_keys=True, ensure_ascii=False)
 
 
 def _operation_replay(operation, data):
@@ -636,6 +642,11 @@ def _submit_payment(data, db, _, branch_id, authorization):
     """Commit the operation claim and all financial changes as one transaction."""
     # FIX (audit-v2/idempotency-قدم۱): کلید اختیاری (سازگار با عقب)؛ اگر آمده و قبلاً پردازش شده → replay بدون هیچ نوشتن.
     _idem_key = (data.idempotency_key or "").strip()
+    if data.payment_method_teacher is not None:
+        if data.target_wallet != "both" or not data.payment_method_teacher.strip():
+            raise HTTPException(400, "روش پرداخت جداگانهٔ معلم فقط برای پرداخت به هر دو کیف‌پول معتبر است")
+        # Keep split receipts linked for reprint even if this caller has no retry key.
+        _idem_key = _idem_key or str(uuid4())
     operation = None
     if _idem_key:
         existing = db.query(models.PaymentOperation).filter_by(operation_key=_idem_key).first()
@@ -757,7 +768,7 @@ def _submit_payment(data, db, _, branch_id, authorization):
                 student_id=data.student_id,
                 branch_id=payment_branch,  # FIX: Bug 9 - persist the branch on split receipts.
                 amount=amt_teacher,
-                payment_method=data.payment_method,
+                payment_method=data.payment_method_teacher or data.payment_method,
                 date=data.date,
                 description=desc_full + " (سهم معلم - تقسیم هر دو)",
                 type="deposit",
@@ -966,8 +977,9 @@ def _submit_payment(data, db, _, branch_id, authorization):
     # One in-app notification per branch admin and payment operation, atomically
     # with the receipt. This distinct type deliberately does not create SMS logs
     # or push messages. Receipt IDs make independent identical payments distinct.
-    method_normalized = " ".join(data.payment_method.replace("‌", " ").replace("-", " ").split())
-    if method_normalized in ("کارت به کارت", "حواله"):
+    methods = [item.payment_method for item in transactions_created]
+    if any(" ".join(method.replace("‌", " ").replace("-", " ").split()) in ("کارت به کارت", "حواله")
+           for method in methods):
         from dependencies import resolve_actor_user_id
 
         db.flush()
@@ -979,13 +991,18 @@ def _submit_payment(data, db, _, branch_id, authorization):
         course_name = course.title if course and course.title else "بدون کلاس مشخص"
         receipt_ids = [item.id for item in transactions_created]
         amount = add_teacher + add_institute
+        method_label = methods[0]
+        methods_by_wallet = {item.target_wallet: item.payment_method for item in transactions_created}
+        if len(set(methods)) > 1:
+            method_label = f"معلم: {methods_by_wallet['teacher']}، آموزشگاه: {methods_by_wallet['institute']}"
         body = (f"ثبت‌کننده: {actor_name}؛ دانش‌آموز: {student_name}؛ کلاس: {course_name}؛ "
-                f"مبلغ: {amount:,} تومان؛ روش: {data.payment_method}؛ رسید: {receipt_ids[0]}")
+                f"مبلغ: {amount:,} تومان؛ روش: {method_label}؛ رسید: {receipt_ids[0]}")
         effective_role = func.lower(func.coalesce(func.nullif(User.sub_role, ""), func.nullif(User.role, ""), ""))
         admins = db.query(User).filter(User.branch_id == payment_branch, effective_role == "admin").all()
         notification_data = json.dumps({"student_id": st.id, "course_id": course.id if course else None,
                                         "branch_id": payment_branch, "receipt_ids": receipt_ids,
-                                        "amount": amount, "payment_method": data.payment_method}, ensure_ascii=False)
+                                        "amount": amount, "payment_method": method_label,
+                                        "payment_methods_by_wallet": methods_by_wallet}, ensure_ascii=False)
         for admin in admins:
             db.add(models.Notification(recipient_user_id=admin.id, recipient_role="admin", type="remittance",
                                        title="حواله ثبت شد", body=body, data=notification_data, is_read=False))

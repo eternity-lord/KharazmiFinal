@@ -426,6 +426,58 @@
                             android:fontFeatureSettings="tnum"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <LinearLayout
+                        android:id="@+id/layoutTeacherPaymentMethod"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_normal"
+                            android:layout_marginBottom="@dimen/spacing_xs"
+                            android:text="@string/invoice_method_teacher_label"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Overline"/>
+
+                        <RadioGroup
+                            android:id="@+id/rgTeacherPaymentMethod"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/spacing_normal"
+                            android:orientation="horizontal">
+
+                            <RadioButton
+                                android:id="@+id/rbTeacherCard"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="@dimen/min_touch_target"
+                                android:checked="true"
+                                android:text="@string/ds_inv_pay_card"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
+
+                            <RadioButton
+                                android:id="@+id/rbTeacherCash"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="@dimen/min_touch_target"
+                                android:text="@string/ds_inv_pay_cash"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
+
+                            <RadioButton
+                                android:id="@+id/rbTeacherTransfer"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:minHeight="@dimen/min_touch_target"
+                                android:text="@string/ds_inv_pay_transfer"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
+                        </RadioGroup>
+                    </LinearLayout>
+
                     <!-- سهم آموزشگاه (فقط در حالت «هر دو» نمایان می‌شود) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilAmount2"
@@ -459,6 +511,7 @@
 
                     <!-- روش پرداخت -->
                     <TextView
+                        android:id="@+id/tvPaymentMethodLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"

@@ -128,6 +128,7 @@ class TransactionManageActivity : BaseActivity() {
             val tvCourse: TextView = v.findViewById(R.id.tvCourseName)
             val tvAmount: TextView = v.findViewById(R.id.tvAmount)
             val tvDate: TextView = v.findViewById(R.id.tvDate)
+            val tvPaymentMethod: TextView = v.findViewById(R.id.tvTransactionPaymentMethod)
 
             val btnDelete: MaterialButton = v.findViewById(R.id.btnDelete)
             val btnEdit: MaterialButton = v.findViewById(R.id.btnEdit)
@@ -146,6 +147,9 @@ class TransactionManageActivity : BaseActivity() {
             holder.tvCourse.text = getString(R.string.txn_course_row, item.course_name, item.description ?: "")
             holder.tvAmount.text = getString(R.string.txn_amount_row, String.format("%,d", item.amount))
             holder.tvDate.text = item.date
+            val method = item.payment_method?.takeIf { it.isNotBlank() }
+            holder.tvPaymentMethod.text = method?.let { getString(R.string.receipt_payment_method, it) }
+            holder.tvPaymentMethod.visibility = if (method == null) View.GONE else View.VISIBLE
 
             val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
             val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
