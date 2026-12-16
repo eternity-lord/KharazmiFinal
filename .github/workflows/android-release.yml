@@ -2,12 +2,18 @@ name: Android signed release
 
 on:
   workflow_dispatch:
+    inputs:
+      previous_android_run:
+        description: 'Run ID of the previous signed APK to validate in-place upgrades'
+        type: string
+        required: false
   push:
     tags:
       - 'v*'
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   signed-release:
@@ -115,6 +121,22 @@ jobs:
         if: always()
         shell: bash
         run: rm -f -- "$RUNNER_TEMP/kharazmi-release-keystore.jks" "$RUNNER_TEMP/kharazmi-release-verification.txt"
+      - name: Download previous signed APK for upgrade comparison
+        if: github.event_name == 'workflow_dispatch' && inputs.previous_android_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          run-id: ${{ inputs.previous_android_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-android
+      - name: Verify in-place upgrade identity
+        if: github.event_name == 'workflow_dispatch' && inputs.previous_android_run != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
+          python3 scripts/verify_android_upgrade.py "$sdk_tools" "$RUNNER_TEMP/previous-android/app-release.apk" \
+            KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
