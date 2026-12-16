@@ -69,15 +69,20 @@ def add_enrollment(
             status_code=400, detail="این دانش‌آموز قبلاً در این کلاس ثبت شده است"
         )
 
-    # Validation of discount
+    total_tuition = data.total_tuition
     d_type = data.discount_type or "none"
     d_val = data.discount_value or 0
+    if getattr(data, "without_base_tuition", False):
+        # This option is scoped to class setup; preserve requests from installed clients.
+        if data.paid_amount or data.installments or d_val or d_type != "none":
+            raise HTTPException(status_code=400, detail="ثبت‌نام بدون شهریهٔ پایه، پیش‌پرداخت، تخفیف یا قسط ندارد")
+        total_tuition = 0
 
     if d_type == "percentage":
         if d_val < 0 or d_val > 100:
             raise HTTPException(status_code=400, detail="درصد تخفیف باید بین ۰ و ۱۰۰ باشد")
     elif d_type == "fixed":
-        if d_val < 0 or d_val > data.total_tuition:
+        if d_val < 0 or d_val > total_tuition:
             raise HTTPException(status_code=400, detail="مبلغ تخفیف ثابت نمی‌تواند بیشتر از شهریه پایه باشد")
     else:
         d_type = "none"
@@ -99,7 +104,7 @@ def add_enrollment(
         branch_id=student.branch_id if student.branch_id is not None else course.branch_id,
         register_date=data.register_date,
         shift=data.shift,
-        total_tuition=data.total_tuition,
+        total_tuition=total_tuition,
         total_paid=data.paid_amount,
         discount_type=d_type,
         discount_value=d_val

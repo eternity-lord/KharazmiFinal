@@ -6,12 +6,6 @@ import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebView
-import android.graphics.pdf.PdfDocument
-import android.graphics.Paint
-import android.graphics.Color
-import android.os.Environment
-import java.io.File
-import java.io.FileOutputStream
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -19,17 +13,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import androidx.core.text.htmlEncode
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.textfield.TextInputEditText
 import kotlin.math.abs
 import kotlinx.coroutines.*
+import java.util.Locale
 import java.util.UUID // FIX (audit-v2/idempotency): تولید کلید retry
 import retrofit2.HttpException
 
 
 class InvoiceActivity : BaseActivity() {
+
+    private val receiptPdf = ReceiptPdfAction(this)
 
     // UI Components
     private lateinit var etSearch: TextInputEditText
@@ -48,6 +47,7 @@ class InvoiceActivity : BaseActivity() {
     private lateinit var tvSessionsHint: TextView
     private lateinit var etAmount: TextInputEditText
     private lateinit var etAmountInstitute: TextInputEditText
+    private lateinit var tvSplitPaymentTotal: TextView
     private lateinit var tilAmount1: View
     private lateinit var tilAmount2: View
     private lateinit var etDesc: TextInputEditText
@@ -59,6 +59,10 @@ class InvoiceActivity : BaseActivity() {
     private var pendingPaymentKey: String? = null // FIX (audit-v2/idempotency): کلید پرداختِ درراه — تا موفقیت زنده، بعد بازنشسته
     // وضعیت مالیِ «کلاسِ انتخاب‌شده» (فقط همان یک کلاس) + آخرین رسید سرور برای چاپ
     private var classStatus: StudentClassStatus? = null
+    private var classStatusJob: Job? = null
+    private var selectionGeneration = 0
+    private var previewShares: Pair<Long, Long>? = null
+    private var lastAutomaticAmounts = "" to ""
     private var currentClassTitle: String = ""
     private var lastReceipt: ReceiptDetailsResponse? = null
     private var pendingPaymentSig: String? = null // FIX (audit-v2/idempotency): امضای فرمِ همان پرداخت — تغییر فرم یعنی پرداخت تازه و کلید تازه
@@ -107,6 +111,7 @@ class InvoiceActivity : BaseActivity() {
         tvSessionsHint = findViewById(R.id.tvSessionsHint)
         etAmount = findViewById(R.id.etAmount)
         etAmountInstitute = findViewById(R.id.etAmountInstitute)
+        tvSplitPaymentTotal = findViewById(R.id.tvSplitPaymentTotal)
         tilAmount1 = findViewById(R.id.tilAmount1)
         tilAmount2 = findViewById(R.id.tilAmount2)
         etDesc = findViewById(R.id.etDesc)
@@ -124,8 +129,10 @@ class InvoiceActivity : BaseActivity() {
         if (isAdmin) {
             layoutWallet.visibility = View.VISIBLE
             layoutSessions.visibility = View.VISIBLE   // «ثبت حواله برای چند جلسه» فقط برای ادمین
-            rgWallet.check(R.id.rbWalletInstitute)
+            etAmount.doAfterTextChanged { updateSplitPaymentTotal() }
+            etAmountInstitute.doAfterTextChanged { updateSplitPaymentTotal() }
             setupWalletBothLogic()
+            rgWallet.check(R.id.rbWalletInstitute)
             etSessionsCount.addTextChangedListener(object : TextWatcher {
                 override fun afterTextChanged(s: Editable?) { recomputeAmountsFromSessions() }
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -139,18 +146,44 @@ class InvoiceActivity : BaseActivity() {
 
     private fun setupWalletBothLogic() {
         rgWallet.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId == R.id.rbWalletBoth) {
-                tilAmount2.visibility = View.VISIBLE
-                // تغییر hint برای حالت هر دو
-                (tilAmount1 as? com.google.android.material.textfield.TextInputLayout)?.hint = getString(R.string.invoice_hint_teacher)
-                (tilAmount2 as? com.google.android.material.textfield.TextInputLayout)?.hint = getString(R.string.invoice_hint_institute)
-            } else {
-                tilAmount2.visibility = View.GONE
-                (tilAmount1 as? com.google.android.material.textfield.TextInputLayout)?.hint = getString(R.string.invoice_hint_amount)
-            }
-            // اگر ادمین تعداد جلسه نوشته، مبلغ متناسب با کیف پولِ تازه‌انتخاب‌شده دوباره پر می‌شود
+            tilAmount2.visibility = if (checkedId == R.id.rbWalletBoth) View.VISIBLE else View.GONE
+            val label = if (checkedId == R.id.rbWalletInstitute) R.string.invoice_hint_institute else R.string.invoice_hint_teacher
+            (tilAmount1 as? com.google.android.material.textfield.TextInputLayout)?.hint = getString(label)
             recomputeAmountsFromSessions()
         }
+    }
+
+    private fun updateSplitPaymentTotal() {
+        val teacher = InputValidation.nonNegativeAmount(etAmount.text.toString())
+        val institute = InputValidation.nonNegativeAmount(etAmountInstitute.text.toString())
+        val total = if (teacher != null && institute != null) {
+            if (teacher == 0L && institute == 0L) 0L else InputValidation.paymentTotal(teacher, institute)
+        } else null
+        if (rgWallet.checkedRadioButtonId == R.id.rbWalletBoth && total != null) {
+            tvSplitPaymentTotal.text = getString(R.string.invoice_split_total, String.format(Locale.getDefault(), "%,d", total))
+            tvSplitPaymentTotal.visibility = View.VISIBLE
+        } else tvSplitPaymentTotal.visibility = View.GONE
+    }
+
+    private fun applyWalletAmounts(shares: Pair<Long, Long>?) {
+        val teacher = shares?.first?.coerceAtLeast(0L)?.toString().orEmpty()
+        val institute = shares?.second?.coerceAtLeast(0L)?.toString().orEmpty()
+        val wallet = if (isAdmin) rgWallet.checkedRadioButtonId else R.id.rbWalletTeacher
+        lastAutomaticAmounts = when (wallet) {
+            R.id.rbWalletInstitute -> institute to ""
+            R.id.rbWalletBoth -> teacher to institute
+            else -> teacher to ""
+        }
+        etAmount.setText(lastAutomaticAmounts.first)
+        etAmountInstitute.setText(lastAutomaticAmounts.second)
+        etAmount.error = null
+        etAmountInstitute.error = null
+        if (isAdmin) updateSplitPaymentTotal()
+    }
+
+    private fun applyClassDueAmounts() {
+        val status = classStatus
+        applyWalletAmounts(if (status == null) previewShares else status.due_to_teacher to status.due_to_institute)
     }
 
     /**
@@ -163,8 +196,9 @@ class InvoiceActivity : BaseActivity() {
         if (!isAdmin) return
         val n = etSessionsCount.text?.toString()?.trim()?.toIntOrNull()
         val status = classStatus
-        if (n == null || n <= 0 || status == null || status.sessions_billed == null) {
+        if (n == null || n !in 1..1000 || status == null || status.sessions_billed == null) {
             tvSessionsHint.text = getString(R.string.invoice_sessions_help_default)
+            applyClassDueAmounts()
             return
         }
         val items = status.unpaid_session_items.orEmpty()
@@ -176,15 +210,12 @@ class InvoiceActivity : BaseActivity() {
             teacherSum += extra * (status.session_unit_teacher ?: 0L)
             instituteSum += extra * (status.session_unit_institute ?: 0L)
         }
-        val walletName: String
-        when (rgWallet.checkedRadioButtonId) {
-            R.id.rbWalletTeacher -> { etAmount.setText(teacherSum.toString()); walletName = getString(R.string.invoice_wallet_teacher) }
-            R.id.rbWalletBoth -> {
-                etAmount.setText(teacherSum.toString())
-                etAmountInstitute.setText(instituteSum.toString())
-                walletName = getString(R.string.invoice_wallet_both, String.format("%,d", teacherSum), String.format("%,d", instituteSum), String.format("%,d", teacherSum + instituteSum))
-            }
-            else -> { etAmount.setText(instituteSum.toString()); walletName = getString(R.string.invoice_wallet_institute) }
+        applyWalletAmounts(teacherSum to instituteSum)
+        val walletName = when (rgWallet.checkedRadioButtonId) {
+            R.id.rbWalletTeacher -> getString(R.string.invoice_wallet_teacher)
+            R.id.rbWalletBoth -> getString(R.string.invoice_wallet_both, String.format("%,d", teacherSum),
+                String.format("%,d", instituteSum), String.format("%,d", teacherSum + instituteSum))
+            else -> getString(R.string.invoice_wallet_institute)
         }
         var hint = getString(
             R.string.invoice_sessions_help_calc, n.toString(),
@@ -241,8 +272,7 @@ class InvoiceActivity : BaseActivity() {
         rvResults.visibility = View.GONE
         etSearch.setText("")
 
-        // شروع انتخاب جدید: enrollment قبلی باطل می‌شود تا به پرداخت اشتباه وصل نشود
-        selectedEnrollmentId = null
+        resetPaymentSelection()
         if (item.type == "student") {
             fetchStudentClasses(item.id, item.title)
         } else {
@@ -251,6 +281,7 @@ class InvoiceActivity : BaseActivity() {
     }
 
     private fun fetchStudentClasses(studentId: Int, studentName: String) {
+        val generation = selectionGeneration
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -285,6 +316,7 @@ class InvoiceActivity : BaseActivity() {
                     }
                 }
                 withContext(Dispatchers.Main) {
+                    if (generation != selectionGeneration) return@withContext
                     // سرور قدیمی شمارش جلسه/نام معلم هر کلاس را نمی‌فرستد و ممکن است بدهی را هنوز
                     // جمع دو کلاس حساب کند؛ به‌جای نمایش بی‌صدا، صریح هشدار بده.
                     if (enrollments.isNotEmpty() && enrollments.any { it.sessions_billed == null }) {
@@ -332,31 +364,35 @@ class InvoiceActivity : BaseActivity() {
 
     // FIX(invoice): یکی از دو مسیر — courseId واقعی (داده‌ی جدید سرور) یا courseCode قدیمی (سازگاری)
     private fun loadStudentClassStatus(studentId: Int, studentName: String, className: String, courseId: Int? = null, courseCode: String? = null) {
-        selectedEnrollmentId = null // تا resolve جدید، پرداخت عمومی است
+        resetPaymentSelection()
         selectedStudentId = studentId
+        selectedCourseId = courseId ?: -1
         cardInfo.visibility = View.VISIBLE
         cardForm.visibility = View.VISIBLE
-
         tvStName.text = studentName
         tvStClass.text = className
+        currentClassTitle = className
+        tvSelectedClass.text = getString(R.string.invoice_selected_class, className)
+        tvUnpaid.text = ""
+        tvDebtTeacher.text = ""
+        tvDebtInstitute.text = ""
+        resolveEnrollmentIdAsync(studentId, courseId, courseCode)
+    }
 
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val status = api.getStudentClassStatus(studentId, courseId, courseCode)
-                selectedCourseId = status.course_id ?: -1
-                selectedEnrollmentId = status.enrollment_id
-
-                withContext(Dispatchers.Main) {
-                    renderClassStatus(status, className, setDefaultAmount = true)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                android.util.Log.e("InvoiceActivity", "loadStudentClassStatus failed", e)
-            }
-        }
+    private fun resetPaymentSelection() {
+        selectionGeneration++
+        classStatusJob?.cancel()
+        selectedEnrollmentId = null
+        selectedStudentId = -1
+        selectedCourseId = -1
+        classStatus = null
+        previewShares = null
+        currentClassTitle = ""
+        tvSessionInfo.visibility = View.GONE
+        cardInfo.visibility = View.GONE
+        cardForm.visibility = View.GONE
+        etSessionsCount.setText("")
+        applyWalletAmounts(null)
     }
 
     /**
@@ -368,8 +404,8 @@ class InvoiceActivity : BaseActivity() {
         currentClassTitle = className
         val teacherName = status.teacher_name?.trim().orEmpty()
         val formattedPaidTeacher = String.format("%,d", status.paid_to_teacher)
-        val signTeacher = if (status.due_to_teacher >= 0) "+" else "-"
-        val signInstitute = if (status.due_to_institute >= 0) "+" else "-"
+        val signTeacher = if (status.due_to_teacher > 0) "−" else if (status.due_to_teacher < 0) "+" else ""
+        val signInstitute = if (status.due_to_institute > 0) "−" else if (status.due_to_institute < 0) "+" else ""
 
         val formattedDueTeacher = String.format("%,d", abs(status.due_to_teacher))
         val formattedDueInstitute = String.format("%,d", abs(status.due_to_institute))
@@ -398,41 +434,30 @@ class InvoiceActivity : BaseActivity() {
         tvSessionInfo.visibility = View.VISIBLE
 
         if (setDefaultAmount) {
-            // O-09: مقدار پیش‌فرض روی **باقی‌ماندهٔ شهریه** (نامنفی)؛ اگر سرور نفرستاده باشد
-            // به همان منطق قبلی (due) برمی‌گردیم تا اپ با پاسخ قدیمی هم کار کند.
-            val remaining = status.remaining_tuition
-            val defaultPay = when {
-                remaining != null -> remaining
-                status.due_to_teacher > 0 -> status.due_to_teacher
-                status.due_to_institute > 0 -> status.due_to_institute
-                else -> 0L
-            }
-            etAmount.setText(if (defaultPay > 0) defaultPay.toString() else "")
+            if (isAdmin) recomputeAmountsFromSessions() else applyClassDueAmounts()
         }
-        // کلاس عوض شد: تعداد جلسه‌ی قبلی متعلق به کلاس دیگر بود
-        etSessionsCount.setText("")
-        tvSessionsHint.text = getString(R.string.invoice_sessions_help_default)
     }
 
-    // لینک دقیق پرداخت به ثبت‌نام: enrollment فعال (شاگرد، کلاس) را از سرور می‌گیرد؛ در هر خطایی null می‌ماند (شارژ عمومی)
-    private fun resolveEnrollmentIdAsync(studentId: Int, courseId: Int) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun resolveEnrollmentIdAsync(studentId: Int, courseId: Int?, courseCode: String? = null) {
+        classStatusJob?.cancel()
+        val generation = selectionGeneration
+        classStatusJob = lifecycleScope.launch {
             try {
-                val status = api.getStudentClassStatus(studentId, courseId, null)
-                withContext(Dispatchers.Main) {
-                    // فقط اگر هنوز همان شاگرد انتخاب است (جلوگیری از race با انتخاب جدید)
-                    if (selectedStudentId == studentId) {
-                        selectedEnrollmentId = status.enrollment_id
-                        selectedCourseId = status.course_id ?: selectedCourseId
-                        // بدهی دقیق + جلسه‌های همین کلاس (بدون دست‌زدن به مبلغی که ادمین شاید تایپ کرده)
-                        renderClassStatus(status, tvStClass.text.toString(), setDefaultAmount = false)
-                    }
+                val status = api.getStudentClassStatus(studentId, courseId, courseCode)
+                ensureActive()
+                if (generation != selectionGeneration || selectedStudentId != studentId) return@launch
+                if (courseId != null && status.course_id != null && status.course_id != courseId) {
+                    selectedEnrollmentId = null
+                    return@launch
                 }
+                selectedEnrollmentId = status.enrollment_id ?: selectedEnrollmentId
+                selectedCourseId = status.course_id ?: selectedCourseId
+                val currentAmounts = etAmount.text.toString() to etAmountInstitute.text.toString()
+                renderClassStatus(status, currentClassTitle, setDefaultAmount = currentAmounts == lastAutomaticAmounts)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                android.util.Log.e("InvoiceActivity", "resolveEnrollmentIdAsync failed", e)
+                android.util.Log.e("InvoiceActivity", "Class dues lookup failed", e)
             }
         }
     }
@@ -477,8 +502,9 @@ class InvoiceActivity : BaseActivity() {
     }
 
     private fun fillStudentData(id: Int, name: String, className: String, unpaid: Int, debtTeacherVal: Long = 0, debtInstituteVal: Long = 0, courseId: Int = -1) {
-        selectedEnrollmentId = null // تا resolve جدید، پرداخت عمومی است
+        resetPaymentSelection()
         selectedStudentId = id
+        selectedCourseId = courseId
         cardInfo.visibility = View.VISIBLE
         cardForm.visibility = View.VISIBLE
 
@@ -487,17 +513,14 @@ class InvoiceActivity : BaseActivity() {
         currentClassTitle = className
         // در ثبت سریع هم بدهی کل نمایش داده نمی‌شود؛ فقط دو سهم همین کلاس نمایش داده می‌شوند.
         tvSelectedClass.text = getString(R.string.invoice_selected_class, className)
-        classStatus = null   // تا رسیدن وضعیت دقیق همین کلاس، جلسه‌ی کلاس قبلی استفاده نشود
-        tvSessionInfo.visibility = View.GONE
-        etSessionsCount.setText("")
+        previewShares = debtTeacherVal to debtInstituteVal
         tvDebtTeacher.visibility = View.VISIBLE
         tvDebtTeacher.text = getString(R.string.invoice_debt_teacher, String.format("%,d", debtTeacherVal))
         tvDebtInstitute.visibility = View.VISIBLE
         tvDebtInstitute.text = getString(R.string.invoice_debt_institute, String.format("%,d", debtInstituteVal))
         tvUnpaid.text = getString(R.string.invoice_unpaid, unpaid)
 
-        val classDue = debtTeacherVal + debtInstituteVal
-        etAmount.setText(if (classDue > 0) classDue.toString() else "")
+        applyClassDueAmounts()
         val defaultDesc = if (unpaid > 0) getString(R.string.invoice_desc_settle, unpaid) else getString(R.string.invoice_desc_tuition)
         etDesc.setText(defaultDesc)
         // اگر کلاس مشخص است، enrollment دقیق را برای لینک پرداخت resolve می‌کنیم (fail-soft)
@@ -535,6 +558,10 @@ class InvoiceActivity : BaseActivity() {
 
     private fun setupFormLogic() {
         btnSubmit.setOnClickListener {
+            if (classStatusJob?.isActive == true) {
+                Toast.makeText(this, getString(R.string.invoice_loading_dues), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             val amountStr = etAmount.text.toString()
             if (selectedStudentId == -1 || amountStr.isEmpty()) {
                 Toast.makeText(this, getString(R.string.invoice_amount_empty), Toast.LENGTH_SHORT).show()
@@ -618,17 +645,22 @@ class InvoiceActivity : BaseActivity() {
             // enrollment_id تنظیم نشده، پرداخت را متوقف کن: تک‌کلاسه خودکار وصل می‌شود (قانون سرور)،
             // چندکلاسه پیکر انتخاب کلاس را می‌بیند و submit تا انتخاب واقعی متوقف می‌ماند.
             if (selectedEnrollmentId == null) {
+                if (currentClassTitle.isNotEmpty() && classStatus == null && (selectedCourseId > 0 || previewShares == null)) {
+                    Toast.makeText(this, R.string.invoice_class_lookup_failed, Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
                 ensureEnrollmentForSubmit { ok ->
-                    if (ok) showPaymentConfirmation(amount, payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
+                    if (ok) showPaymentConfirmation(payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
                 }
                 return@setOnClickListener
             }
-            showPaymentConfirmation(amount, payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
+            showPaymentConfirmation(payMethod, targetWallet, desc, amountTeacher, amountInstitute, totalForDisplay, sessionsCovered)
         }
     }
 
     // FIX(invoice): دیالوگ تأیید پرداخت (جدا شده تا بعد از resolve هم از همان مسیر اصلی continue شود)
-    private fun showPaymentConfirmation(amount: Long, payMethod: String, targetWallet: String, desc: String, amountTeacher: Long?, amountInstitute: Long?, totalForDisplay: Long, sessionsCovered: Int? = null) {
+    private fun showPaymentConfirmation(payMethod: String, targetWallet: String, desc: String, amountTeacher: Long?, amountInstitute: Long?, totalForDisplay: Long, sessionsCovered: Int? = null) {
+        val generation = selectionGeneration
         val walletDisplay = when(targetWallet) {
             "teacher" -> getString(R.string.invoice_wallet_teacher)
             "institute" -> getString(R.string.invoice_wallet_institute)
@@ -654,14 +686,15 @@ class InvoiceActivity : BaseActivity() {
             .setTitle(getString(R.string.invoice_confirm_title))
             .setMessage(confirmationMessage)
             .setPositiveButton(getString(R.string.invoice_confirm_yes)) { _, _ ->
+                if (generation != selectionGeneration) return@setPositiveButton
                 // FIX (audit-v2/idempotency): همان کلید برای همه‌ی retryها (نه تازه)؛ ولی اگر کاربر بعد از
                 // خطا فرم را عوض کرد (پرداخت تازه)، امضا عوض می‌شود و کلید تازه ساخته می‌شود — وگرنه replay
                 // اشتباهِ رسید قبلی یا گیرکردن روی 422 رخ می‌داد. چرخش صفحه کلید را می‌اندازد (رفتار قبلی).
-                val formSig = "$selectedStudentId|$amount|$targetWallet|$desc|$payMethod|$amountTeacher|$amountInstitute|$selectedEnrollmentId|$currentPersianDate|$sessionsCovered"
+                val formSig = "$selectedStudentId|$totalForDisplay|$targetWallet|$desc|$payMethod|$amountTeacher|$amountInstitute|$selectedEnrollmentId|$currentPersianDate|$sessionsCovered"
                 val idemKey = if (pendingPaymentKey != null && pendingPaymentSig == formSig) pendingPaymentKey!! else UUID.randomUUID().toString().also { pendingPaymentKey = it; pendingPaymentSig = formSig }
                 sendData(FinanceSubmitData(
                     student_id = selectedStudentId,
-                    amount = amount,
+                    amount = totalForDisplay,
                     target_wallet = targetWallet,
                     description = desc,
                     payment_method = payMethod,
@@ -682,16 +715,25 @@ class InvoiceActivity : BaseActivity() {
     // پیکر انتخاب کلاس؛ صفر → پرداخت عمومی (قانون سرور). خطای fetch (شبکه) → fail-soft؛ خطای کنترل‌شده
     // سرور موقع submit نمایش داده می‌شود.
     private fun ensureEnrollmentForSubmit(onResolved: (Boolean) -> Unit) {
+        val studentId = selectedStudentId
+        val generation = selectionGeneration
         lifecycleScope.launch(Dispatchers.IO) {
             val active: List<ActiveStudentEnrollment> = try {
-                api.getFullStudentProfile(selectedStudentId).enrollments
+                api.getFullStudentProfile(studentId).enrollments
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.e("InvoiceActivity", "ensureEnrollmentForSubmit failed (fail-soft)", e)
                 emptyList()
             }
             withContext(Dispatchers.Main) {
+                if (generation != selectionGeneration || selectedStudentId != studentId) return@withContext
                 when {
+                    selectedCourseId > 0 -> {
+                        val enrollment = active.singleOrNull { it.course_id == selectedCourseId }
+                        if (enrollment != null) selectedEnrollmentId = enrollment.enrollment_id
+                        else Toast.makeText(this@InvoiceActivity, R.string.invoice_class_lookup_failed, Toast.LENGTH_LONG).show()
+                        onResolved(enrollment != null)
+                    }
                     active.size == 1 -> {
                         selectedEnrollmentId = active[0].enrollment_id
                         onResolved(true)
@@ -699,9 +741,8 @@ class InvoiceActivity : BaseActivity() {
                     active.size > 1 -> {
                         // چند enrollment فعال: پرداخت متوقف — فقط بعد از انتخاب واقعی کلاس ادامه پیدا می‌کند
                         showEnrollmentPickerDialog(tvStName.text.toString(), active) { en ->
-                            selectedEnrollmentId = en.enrollment_id
-                            tvStClass.text = EnrollmentLabels.classTitle(this@InvoiceActivity, en)
-                            onResolved(true)
+                            loadStudentClassStatus(studentId, tvStName.text.toString(),
+                                EnrollmentLabels.classTitle(this@InvoiceActivity, en), en.course_id)
                         }
                         onResolved(false)
                     }
@@ -757,7 +798,7 @@ class InvoiceActivity : BaseActivity() {
                     // بازخورد لمسی برای ثبت نهایی تراکنش موفقیت‌آمیز
                     window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
 
-                    loadAndShowReceipt(res.receipt_id.toString(), res.message)  // FIX H16: مسیر واحد سرور-محور (res مبلغ ندارد)
+                    loadAndShowReceipt(res.receipt_id.toString(), res.message, additionalIds = res.receipt_ids.orEmpty())
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -787,7 +828,7 @@ class InvoiceActivity : BaseActivity() {
 
     // FIX H16: loader واحد رسید — تنها مسیر ساخت دیالوگ چاپ (post-submit و REPRINT هر دو).
     // جزئیات از GET /finance/receipt/{id} می‌آید و در ویوها ست می‌شود؛ دیالوگ مودال است پس بین ست و نمایش، کاربر نمی‌تواند فیلد را لمس کند.
-    private fun loadAndShowReceipt(receiptId: String, message: String, isModified: Boolean = false) {
+    private fun loadAndShowReceipt(receiptId: String, message: String, isModified: Boolean = false, additionalIds: List<Int> = emptyList()) {
         val txnId = receiptId.toLongOrNull()
         if (txnId == null || txnId <= 0) {
             Toast.makeText(this, getString(R.string.invoice_receipt_invalid), Toast.LENGTH_LONG).show()
@@ -799,6 +840,8 @@ class InvoiceActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val d = receiptApi.getReceiptDetails(txnId)
+                val additional = additionalIds.distinct().filter { it > 0 && it.toLong() != txnId }
+                    .map { receiptApi.getReceiptDetails(it.toLong()) }
                 withContext(Dispatchers.Main) {
                     lastReceipt = d   // چاپ/PDF از همین رسید سرور (معلم، جلسه، کیف پول) ساخته می‌شود
                     tvStName.text = d.student_name ?: "-"
@@ -806,7 +849,7 @@ class InvoiceActivity : BaseActivity() {
                     etAmount.setText((d.amount ?: 0).toString())
                     etDesc.setText(d.description ?: "-")
                     tvDate.text = d.date ?: "-"
-                    showRemittanceSuccessDialog(receiptId, message, isModified)
+                    showRemittanceSuccessDialog(d, additional, receiptId, message, isModified)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -822,7 +865,8 @@ class InvoiceActivity : BaseActivity() {
         }
     }
 
-    private fun showRemittanceSuccessDialog(receiptId: String, message: String, isModified: Boolean = false) {
+    private fun showRemittanceSuccessDialog(receipt: ReceiptDetailsResponse, additional: List<ReceiptDetailsResponse>,
+                                           receiptId: String, message: String, isModified: Boolean) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_remittance_success, null)
 
         val imgSuccessIcon = dialogView.findViewById<ImageView>(R.id.imgSuccessIcon)
@@ -845,7 +889,10 @@ class InvoiceActivity : BaseActivity() {
             .create()
 
         val tvMessage = dialogView.findViewById<TextView>(R.id.tvSuccessMessage)
-        tvMessage.text = getString(R.string.invoice_dialog_msg, message, receiptId)
+        tvMessage.text = message
+        if (intent.getStringExtra("MODE") == "REPRINT") {
+            dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).setText(R.string.receipt_remittance_title)
+        }
 
         val btnPrint = dialogView.findViewById<Button>(R.id.btnPrintRemittance)
         btnPrint.setOnClickListener {
@@ -857,38 +904,33 @@ class InvoiceActivity : BaseActivity() {
                 date = tvDate.text.toString(),
                 desc = etDesc.text.toString(),
                 receiptId = receiptId,
-                isModified = isModified
+                isModified = isModified,
+                additional = additional
             )
         }
 
+        val details = (listOf(receipt) + additional).flatMapIndexed { index, item ->
+            val lines = receiptDetailLines(item, isModified)
+            if (index == 0) lines else listOf("") + lines
+        }
+        dialogView.findViewById<TextView>(R.id.tvReceiptDetails).apply {
+            text = details.joinToString("\n")
+            visibility = View.VISIBLE
+        }
         val btnSavePdf = dialogView.findViewById<Button>(R.id.btnSaveAsPdf)
-        btnSavePdf.setOnClickListener {
-            val amountVal = etAmount.text.toString().toLongOrNull() ?: 0
-            generatePdfClientSide(
-                studentName = tvStName.text.toString(),
-                className = tvStClass.text.toString(),
-                amount = amountVal,
-                date = tvDate.text.toString(),
-                desc = etDesc.text.toString(),
-                receiptId = receiptId,
-                isModified = isModified
-            )
+        receiptPdf.bind(btnSavePdf, "Receipt_$receiptId.pdf") {
+            val settings = RetrofitClient.getInstance(this).create(InstituteSettingsApi::class.java).getSettings()
+            listOf(settings.name, getString(R.string.invoice_pdf_address, settings.address),
+                getString(R.string.invoice_pdf_phone, settings.phone), "") + details +
+                listOf("", settings.footer_text ?: getString(R.string.common_thanks))
         }
 
         val btnRegisterAgain = dialogView.findViewById<Button>(R.id.btnRegisterAgain)
+        if (intent.getStringExtra("MODE") == "REPRINT") btnRegisterAgain.visibility = View.GONE
         btnRegisterAgain.setOnClickListener {
             dialog.dismiss()
-            cardInfo.visibility = View.GONE
-            cardForm.visibility = View.GONE
+            resetPaymentSelection()
             etSearch.setText("")
-            selectedStudentId = -1
-            selectedCourseId = -1
-            selectedEnrollmentId = null
-            classStatus = null
-            currentClassTitle = ""
-            etSessionsCount.setText("")
-            tvSessionInfo.visibility = View.GONE
-            etAmount.setText("")
             etDesc.setText("")
             etSearch.requestFocus()
         }
@@ -899,16 +941,8 @@ class InvoiceActivity : BaseActivity() {
             if (intent.getStringExtra("MODE") == "REPRINT") {
                 finish()
             } else {
-                cardInfo.visibility = View.GONE
-                cardForm.visibility = View.GONE
+                resetPaymentSelection()
                 etSearch.setText("")
-                selectedStudentId = -1
-                selectedEnrollmentId = null
-                classStatus = null
-                currentClassTitle = ""
-                etSessionsCount.setText("")
-                tvSessionInfo.visibility = View.GONE
-                etAmount.setText("")
                 etDesc.setText("")
             }
         }
@@ -916,7 +950,7 @@ class InvoiceActivity : BaseActivity() {
         dialog.show()
     }
 
-    private fun printReceiptClientSide(studentName: String, className: String, amount: Long, date: String, desc: String, receiptId: String, isModified: Boolean = false) {
+    private fun printReceiptClientSide(studentName: String, className: String, amount: Long, date: String, desc: String, receiptId: String, isModified: Boolean, additional: List<ReceiptDetailsResponse>) {
         val retrofit = RetrofitClient.getInstance(this)
         val settingsApi = retrofit.create(InstituteSettingsApi::class.java)
 
@@ -932,6 +966,12 @@ class InvoiceActivity : BaseActivity() {
                 val instFooter = settings.footer_text ?: getString(R.string.invoice_thanks_payment)
 
                 val webView = WebView(this@InvoiceActivity)
+                val additionalHtml = additional.joinToString("") { item ->
+                    val rows = receiptDetailLines(item, isModified).joinToString("") { line ->
+                        "<div class=\"row\">${line.htmlEncode()}</div>"
+                    }
+                    "<hr><div class=\"box\">$rows</div>"
+                }
                 val htmlContent = """
                     <html>
                     <head>
@@ -965,6 +1005,7 @@ class InvoiceActivity : BaseActivity() {
                             <div class="row"><span class="label">${getString(R.string.invoice_lbl_receipt)}</span> $receiptId</div>
                         </div>
 
+                        $additionalHtml
                         <div class="footer">
                             $instFooter
                         </div>
@@ -991,114 +1032,30 @@ class InvoiceActivity : BaseActivity() {
         }
     }
 
-    private fun generatePdfClientSide(studentName: String, className: String, amount: Long, date: String, desc: String, receiptId: String, isModified: Boolean = false) {
-        val retrofit = RetrofitClient.getInstance(this)
-        val settingsApi = retrofit.create(InstituteSettingsApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.Main) {
-            try {
-                val settings = withContext(Dispatchers.IO) { settingsApi.getSettings() }
-                
-                val instName = settings.name
-                val instAddress = settings.address
-                val instPhone = settings.phone
-                val instFooter = settings.footer_text ?: getString(R.string.common_thanks)
-                
-                val pdfDocument = PdfDocument()
-                // A7 size (280x420 pt) ideal for small receipt/thermal printers
-                val pageInfo = PdfDocument.PageInfo.Builder(280, 420, 1).create()
-                val page = pdfDocument.startPage(pageInfo)
-                val canvas = page.canvas
-                val paint = Paint()
-
-                canvas.drawColor(Color.WHITE)
-
-                paint.color = Color.BLACK
-                paint.textSize = 14f
-                paint.textAlign = Paint.Align.CENTER
-                canvas.drawText(instName, 280f / 2, 30f, paint)
-
-                paint.textSize = 9f
-                canvas.drawText(getString(R.string.invoice_pdf_address, instAddress), 280f / 2, 48f, paint)
-                canvas.drawText(getString(R.string.invoice_pdf_phone, instPhone), 280f / 2, 62f, paint)
-
-                if (isModified) {
-                    paint.color = Color.RED
-                    paint.textSize = 12f
-                    canvas.drawText(getString(R.string.invoice_pdf_modified), 280f / 2, 78f, paint)
-                    paint.color = Color.BLACK
-                }
-
-                canvas.drawLine(10f, 85f, 270f, 85f, paint)
-
-                paint.textSize = 11f
-                paint.textAlign = Paint.Align.RIGHT
-                val startX = 260f
-                var startY = 110f
-                val lineHeight = 24f
-
-                canvas.drawText(getString(R.string.invoice_pdf_student, studentName), startX, startY, paint)
-                startY += lineHeight
-                canvas.drawText(getString(R.string.invoice_pdf_class, receiptClassLabel(className)), startX, startY, paint)
-                startY += lineHeight
-                // کدام معلم / برای چند جلسه / به کدام کیف پول (فقط وقتی سرور فرستاده باشد)
-                lastReceipt?.let { r ->
-                    r.teacher_name?.takeIf { it.isNotBlank() }?.let {
-                        canvas.drawText(getString(R.string.invoice_pdf_teacher, it), startX, startY, paint)
-                        startY += lineHeight
-                    }
-                    r.sessions_covered?.let {
-                        canvas.drawText(getString(R.string.invoice_pdf_sessions, it.toString()), startX, startY, paint)
-                        startY += lineHeight
-                    }
-                    receiptPaidToLabel(r)?.let {
-                        canvas.drawText(getString(R.string.invoice_pdf_paid_to, it), startX, startY, paint)
-                        startY += lineHeight
-                    }
-                }
-                canvas.drawText(getString(R.string.invoice_pdf_amount, String.format("%,d", amount)), startX, startY, paint)
-                startY += lineHeight
-                canvas.drawText(getString(R.string.invoice_pdf_date, date), startX, startY, paint)
-                startY += lineHeight
-                canvas.drawText(getString(R.string.invoice_pdf_desc, desc), startX, startY, paint)
-                startY += lineHeight
-                canvas.drawText(getString(R.string.invoice_pdf_receipt, receiptId), startX, startY, paint)
-
-                canvas.drawLine(10f, 320f, 270f, 320f, paint)
-
-                paint.textSize = 9f
-                paint.textAlign = Paint.Align.CENTER
-                canvas.drawText(instFooter, 280f / 2, 340f, paint)
-
-                pdfDocument.finishPage(page)
-
-                val fileName = "Receipt_$receiptId.pdf"
-                val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName)
-
-                try {
-                    pdfDocument.writeTo(FileOutputStream(file))
-                    Toast.makeText(this@InvoiceActivity, getString(R.string.invoice_pdf_saved, fileName), Toast.LENGTH_LONG).show()
-                } catch (e: Exception) {
-                    // FIX: Bug 19 - cancellation is not a network/UI error.
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    Toast.makeText(this@InvoiceActivity, getString(R.string.invoice_pdf_error, e.message), Toast.LENGTH_LONG).show()
-                } finally {
-                    pdfDocument.close()
-                }
-                
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                android.util.Log.e("InvoiceActivity", "generatePdfClientSide failed", e)
-            }
+    private fun receiptDetailLines(receipt: ReceiptDetailsResponse, isModified: Boolean): List<String> = buildList {
+        fun addLine(label: Int, value: String?) {
+            value?.trim()?.takeIf { it.isNotEmpty() && it != "---" && it != "-" }?.let { add(getString(label, it)) }
         }
+        if (isModified) add(getString(R.string.invoice_pdf_modified))
+        if (receipt.is_reversed == true) add(getString(R.string.receipt_reversed))
+        addLine(R.string.receipt_record_id, receipt.transaction_id.toString())
+        val number = receipt.remittance_number
+        addLine(R.string.receipt_remittance_number, if (number is Number) number.toLong().toString() else number as? String)
+        addLine(R.string.invoice_pdf_student, receipt.student_name)
+        addLine(R.string.invoice_pdf_class, receipt.course_name?.let { receiptClassLabel(it, receipt) })
+        addLine(R.string.invoice_pdf_teacher, receipt.teacher_name)
+        addLine(R.string.invoice_pdf_sessions, receipt.sessions_covered?.toString())
+        addLine(R.string.invoice_pdf_paid_to, receiptPaidToLabel(receipt))
+        addLine(R.string.invoice_pdf_amount, receipt.amount?.let { String.format(Locale.getDefault(), "%,d", it) })
+        addLine(R.string.receipt_payment_method, receipt.payment_method)
+        addLine(R.string.invoice_pdf_date, receipt.date)
+        addLine(R.string.invoice_pdf_receipt, receipt.tracking_code)
+        addLine(R.string.invoice_pdf_desc, receipt.description)
     }
 
     /** «ریاضی (کد: 100002)» — کد کلاس از رسید سرور، تا دو کلاس هم‌نام روی حواله قابل‌تشخیص باشند. */
-    private fun receiptClassLabel(className: String): String {
-        val r = lastReceipt ?: return className
+    private fun receiptClassLabel(className: String, receipt: ReceiptDetailsResponse? = lastReceipt): String {
+        val r = receipt ?: return className
         val code = r.course_code?.trim().orEmpty()
         return if (code.isNotEmpty() && !className.contains(code)) getString(R.string.enroll_label_class, className, code) else className
     }

@@ -106,6 +106,21 @@ class TestItem23BulkStudentEnrollment(unittest.TestCase):
         self.assertIn('android:id="@+id/llStudentMultiSelect"', xml)
         self.assertIn('android:id="@+id/tvBulkSelectionSummary"', xml)
 
+    def test_inline_search_keeps_selections_and_never_opens_a_covering_dropdown(self):
+        xml = layout("dialog_search_student.xml")
+        for field in ("etBaseTuition", "etDiscountValue", "cbSplitInstallments", "AutoCompleteTextView"):
+            self.assertNotIn(field, xml)
+        self.assertIn("@string/csetup_tuition_zero", xml)
+        self.assertIn("llStudentMultiSelect", xml.split("<ScrollView", 1)[1].split("</ScrollView>", 1)[0])
+        src = kt("ClassSetupActivity.kt")
+        self.assertNotIn("showDropDown()", src)
+        self.assertIn("selectedStudents.keys.toList()", src)
+        self.assertIn("row.isChecked = student.id in selectedStudents", src)
+        self.assertIn("review.setOnClickListener", src)
+        self.assertIn("searchJob?.cancel()", src)
+        self.assertEqual(src.count("total_tuition = 0,"), 2)
+        self.assertEqual(src.count("without_base_tuition = true"), 2)
+
     def test_23b_single_endpoint_remains_and_bulk_endpoint_is_declared(self):
         src = kt("ClassSetupActivity.kt")
         self.assertIn('@POST("enrollments/add")', src)
