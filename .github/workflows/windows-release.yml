@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       previous_windows_run:
-        description: 'Run ID of the previous Windows installer delivered to the customer'
+        description: 'Run ID of the initial production Setup.exe used to seed the upgrade fixture'
+        type: string
+        required: true
+      previous_windows_update_run:
+        description: 'Run ID of the last production Update.exe already installed by the customer'
         type: string
         required: true
 
@@ -119,9 +123,20 @@ jobs:
           run-id: ${{ inputs.previous_windows_run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/previous-windows
-      - name: Verify customer upgrade from the previous production installer with existing data
+      - name: Download previous production updater
+        uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          run-id: ${{ inputs.previous_windows_update_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-update
+      - name: Verify customer upgrade through the last delivered updater with existing data
         shell: pwsh
-        run: python scripts/windows/smoke_production_update.py "$env:RUNNER_TEMP/previous-windows/KharazmiServer-Setup.exe" dist/installer/KharazmiServer-Update.exe
+        run: >-
+          python scripts/windows/smoke_production_update.py
+          "$env:RUNNER_TEMP/previous-windows/KharazmiServer-Setup.exe"
+          "$env:RUNNER_TEMP/previous-update/KharazmiServer-Update.exe"
+          dist/installer/KharazmiServer-Update.exe
       - name: Upload Windows updater
         uses: actions/upload-artifact@v4
         with:

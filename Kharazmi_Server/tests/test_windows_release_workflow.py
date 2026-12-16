@@ -27,3 +27,13 @@ def test_production_updater_refuses_missing_database_or_config():
     assert '#ifdef UPDATE_ONLY' in guard
     assert "not IsUpdate or not FileExists(DataDir + '\\.env')" in guard
     assert 'Result := False;' in guard
+
+
+def test_customer_upgrade_smoke_uses_previous_update_and_checks_new_schema():
+    workflow = (ROOT / '.github/workflows/windows-release.yml').read_text(encoding='utf-8')
+    smoke = (ROOT / 'scripts/windows/smoke_production_update.py').read_text(encoding='utf-8')
+    assert 'run-id: ${{ inputs.previous_windows_update_run }}' in workflow
+    assert 'previous-update/KharazmiServer-Update.exe' in workflow
+    assert smoke.index('verify_update(previous_update,') < smoke.index('verify_update(update, data,')
+    assert 'verify_new_schema(database)' in smoke
+    assert 'session_deletion_requests' in smoke
