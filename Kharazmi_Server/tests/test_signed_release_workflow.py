@@ -154,3 +154,31 @@ def test_verify_accepts_new_apksigner_v3_format_and_rejects_multiple_signers(tmp
     assert result.returncode != 0
     assert 'a' * 64 not in result.stdout + result.stderr
     assert 'b' * 64 not in result.stdout + result.stderr
+
+
+def test_upgrade_compares_package_version_and_certificate_before_upload():
+    workflow = (ROOT / '.github/workflows/android-release.yml').read_text(encoding='utf-8')
+    assert 'run-id: ${{ inputs.previous_android_run }}' in workflow
+    assert workflow.index('scripts/verify_android_upgrade.py') < workflow.index('name: Upload verified APK')
+    assert (ROOT / 'scripts/verify_android_upgrade.py').is_file()
+
+
+def test_upgrade_identity_blocks_different_apk_key(monkeypatch):
+    import runpy
+    import subprocess
+
+    import pytest
+
+    script = runpy.run_path(str(ROOT / 'scripts/verify_android_upgrade.py'))
+    monkeypatch.setattr('sys.argv', ['verify_android_upgrade.py', 'tools', 'old.apk', 'new.apk'])
+
+    def fixture_output(command, **_kwargs):
+        if command[0].name == 'apksigner':
+            digest = ('a' if command[-1].name == 'old.apk' else 'b') * 64
+            return f'V3.0 Signer: (minSdkVersion=28, maxSdkVersion=2147483647) certificate SHA-256 digest: {digest}\n'
+        version = 2 if command[-1].name == 'old.apk' else 3
+        return f"package: name='com.example.kharazmiadmin' versionCode='{version}' versionName='1.0.0'"
+
+    monkeypatch.setattr(subprocess, 'check_output', fixture_output)
+    with pytest.raises(SystemExit, match='Upgrade rejected'):
+        script['main']()

@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Kharazmi Server"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 [Setup]
 AppId={{98E1E6AA-4682-4FC5-AFC5-1B078F7E3B73}
 AppName={#MyAppName}
@@ -10,7 +10,12 @@ PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\dist\installer
+#ifdef UPDATE_ONLY
+OutputBaseFilename=KharazmiServer-Update
+DisableDirPage=yes
+#else
 OutputBaseFilename=KharazmiServer-Setup
+#endif
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -62,6 +67,13 @@ end;
 function InitializeSetup(): Boolean;
 begin
   Result := InitDataDir();
+#ifdef UPDATE_ONLY
+  if not IsUpdate or not FileExists(DataDir + '\.env') then begin
+    if not WizardSilent then
+      MsgBox('This update requires an existing Kharazmi Server database and configuration. No data was changed.', mbError, MB_OK);
+    Result := False;
+  end;
+#endif
 end;
 
 procedure InitializeWizard();

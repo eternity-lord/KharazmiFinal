@@ -2,9 +2,15 @@ name: Windows installer release
 
 on:
   workflow_dispatch:
+    inputs:
+      previous_windows_run:
+        description: 'Run ID of the previous Windows installer delivered to the customer'
+        type: string
+        required: true
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   production-tests:
@@ -95,21 +101,31 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/windows/smoke_installer.py dist/installer/KharazmiServer-Setup.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Build production installer without test overrides
+      - name: Build production updater without test overrides
         shell: pwsh
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           $source = (Resolve-Path 'scripts\windows\KharazmiServer.iss').Path
-          & $iscc $source
+          & $iscc /DUPDATE_ONLY $source
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-FileHash dist/installer/KharazmiServer-Setup.exe -Algorithm SHA256
+          Get-FileHash dist/installer/KharazmiServer-Update.exe -Algorithm SHA256
           if ((Get-FileHash Kharazmi_Server/gaj_db.db -Algorithm MD5).Hash.ToLowerInvariant() -ne 'f048f8d118b33c4eaa944490594121d7') {
             throw 'Tracked database checksum changed.'
           }
-      - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+      - name: Download previous production installer
+        uses: actions/download-artifact@v4
         with:
           name: KharazmiServer-Setup.exe
-          path: dist/installer/KharazmiServer-Setup.exe
+          run-id: ${{ inputs.previous_windows_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-windows
+      - name: Verify customer upgrade from the previous production installer with existing data
+        shell: pwsh
+        run: python scripts/windows/smoke_production_update.py "$env:RUNNER_TEMP/previous-windows/KharazmiServer-Setup.exe" dist/installer/KharazmiServer-Update.exe
+      - name: Upload Windows updater
+        uses: actions/upload-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          path: dist/installer/KharazmiServer-Update.exe
           if-no-files-found: error
           retention-days: 14
