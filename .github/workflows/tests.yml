@@ -66,7 +66,18 @@ jobs:
           echo "DB_BEFORE=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Run full suite from repository root
-        run: python -m pytest Kharazmi_Server/tests -q
+        run: |
+          if python -m pytest Kharazmi_Server/tests -q --junitxml=/tmp/kharazmi-server-results.xml; then exit 0; fi
+          python - <<'PYDIAG'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path('/tmp/kharazmi-server-results.xml')
+          if report.is_file():
+              for case in ET.parse(report).iter('testcase'):
+                  if any(case.find(tag) is not None for tag in ('failure', 'error')):
+                      print('::error title=Failed server test::' + case.attrib.get('classname', '') + '::' + case.attrib.get('name', ''))
+          PYDIAG
+          exit 1
 
       - name: Run suite from inside Kharazmi_Server (cwd-independence guard, B1)
         working-directory: Kharazmi_Server

@@ -258,6 +258,13 @@ class MainActivity : BaseActivity() {
             }
         }
 
+        findViewById<View>(R.id.menu_people_archive).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            if (subRole == "admin") setOnClickListener {
+                startActivity(Intent(this@MainActivity, PeopleArchiveActivity::class.java))
+            }
+        }
+
         // ۵. مدیریت (باز شدن منوی کشویی آکاردئونی)
         findViewById<View>(R.id.menu_5_management).setOnClickListener {
             showManagementAccordionDialog(subRole)
@@ -672,7 +679,7 @@ class MainActivity : BaseActivity() {
     private fun animateEntrance() {
         val menuIds = intArrayOf(
             R.id.menu_1_dashboard, R.id.menu_2_register, R.id.menu_3_students, R.id.menu_4_teachers,
-            R.id.menu_class_registration, R.id.menu_class_attendance,
+            R.id.menu_class_registration, R.id.menu_class_attendance, R.id.menu_people_archive,
             R.id.menu_5_management, R.id.menu_6_reports, R.id.menu_7_sms, R.id.menu_8_settings,
             R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_11_grades, R.id.menu_12_sessions,
             R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard

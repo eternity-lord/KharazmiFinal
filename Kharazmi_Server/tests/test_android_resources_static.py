@@ -1069,3 +1069,23 @@ class TestPendingAndroidUpdates(unittest.TestCase):
         self.assertIn('if (subRole == "admin")', main)
         self.assertIn('AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) }', main)
         self.assertIn("ClassManagementActivity::class.java", main)
+
+
+class TestPeopleArchiveResources(unittest.TestCase):
+    def test_admin_dashboard_exposes_archive_and_screen_is_not_exported(self):
+        main = _kotlin_source("MainActivity.kt")
+        block = main.split("findViewById<View>(R.id.menu_people_archive).apply", 1)[1].split("// ۵.", 1)[0]
+        self.assertIn('if (subRole == "admin")', block)
+        self.assertIn("PeopleArchiveActivity::class.java", block)
+        manifest = ET.parse(os.path.join(os.path.dirname(RES_DIR), "AndroidManifest.xml"))
+        android = "{http://schemas.android.com/apk/res/android}"
+        activity = next(node for node in manifest.iter("activity") if node.get(android + "name") == ".PeopleArchiveActivity")
+        self.assertEqual(activity.get(android + "exported"), "false")
+
+    def test_permanent_deletion_requires_a_second_explicit_confirmation(self):
+        source = _kotlin_source("PeopleArchiveActivity.kt")
+        self.assertIn("if (person.can_purge)", source)
+        self.assertIn(".setItems(options)", source)
+        self.assertIn("showConfirmation(selectedKind, person, purge = which == 1)", source)
+        self.assertIn(".setPositiveButton(title)", source)
+        self.assertIn("ArchivePurgeConfirmation(code)", source)

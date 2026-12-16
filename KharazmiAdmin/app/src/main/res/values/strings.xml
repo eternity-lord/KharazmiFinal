@@ -1586,4 +1586,20 @@
     <string name="receipt_pdf_save_failed">ذخیرهٔ PDF انجام نشد. دوباره تلاش کنید.</string>
     <string name="invoice_class_lookup_failed">ثبت‌نام این کلاس تأیید نشد. دوباره همین کلاس را انتخاب کنید.</string>
     <string name="receipt_remittance_title">رسید حواله</string>
+    <string name="people_archive_title">آرشیو افراد</string>
+    <string name="people_archive_students">دانش‌آموزان</string>
+    <string name="people_archive_teachers">معلمان</string>
+    <string name="people_archive_search">نام، کد پرونده یا کد ملی</string>
+    <string name="people_archive_loading">در حال دریافت آرشیو…</string>
+    <string name="people_archive_empty">پرونده‌ای در آرشیو پیدا نشد.</string>
+    <string name="people_archive_error">دریافت آرشیو یا انجام عملیات ناموفق بود. اتصال و نسخهٔ سرور را بررسی کنید.</string>
+    <string name="people_archive_retry">تلاش دوباره</string>
+    <string name="people_archive_more">نمایش موارد بیشتر</string>
+    <string name="people_archive_restore">بازگردانی پرونده</string>
+    <string name="people_archive_purge">حذف دائمی</string>
+    <string name="people_archive_confirm_purge">پروندهٔ «%1$s» برای همیشه حذف شود؟ این کار قابل بازگشت نیست.</string>
+    <string name="people_archive_confirm_restore">پروندهٔ «%1$s» با همان سوابق بازگردد؟ وضعیت تعلیق و تأیید تغییر نمی‌کند.</string>
+    <string name="people_archive_person_label">%1$s — کد: %2$s — شعبه: %3$s</string>
+    <string name="people_archive_unknown">—</string>
+    <string name="people_archive_person_protected">%1$s\nدارای سابقه؛ فقط بازگردانی</string>
 </resources>

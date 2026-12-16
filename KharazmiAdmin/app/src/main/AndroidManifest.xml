@@ -216,6 +216,10 @@
             android:exported="false"
             android:label="تاریخچه تغییرات مالی" />
         <activity
+            android:name=".PeopleArchiveActivity"
+            android:exported="false"
+            android:label="@string/people_archive_title" />
+        <activity
             android:name=".ArchivedClassesActivity"
             android:exported="false"
             android:label="کلاس‌های حذفی (آرشیو)" />
