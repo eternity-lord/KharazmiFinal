@@ -2,7 +2,6 @@ package com.example.kharazmiadmin
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ContentValues
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Bitmap
@@ -24,6 +23,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.contentValuesOf
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.lifecycleScope
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -74,16 +75,16 @@ internal class ReceiptPdfAction(private val activity: AppCompatActivity) {
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun saveToDownloads(fileName: String, pdf: ByteArray): Uri {
         val resolver = activity.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, PDF_TYPE)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
+        val values = contentValuesOf(
+            MediaStore.MediaColumns.DISPLAY_NAME to fileName,
+            MediaStore.MediaColumns.MIME_TYPE to PDF_TYPE,
+            MediaStore.MediaColumns.RELATIVE_PATH to Environment.DIRECTORY_DOWNLOADS,
+            MediaStore.MediaColumns.IS_PENDING to 1,
+        )
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("Could not create PDF")
         try {
             writeDocument(uri, pdf)
-            val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+            val done = contentValuesOf(MediaStore.MediaColumns.IS_PENDING to 0)
             if (resolver.update(uri, done, null, null) != 1) throw IOException("Could not publish PDF")
             return uri
         } catch (e: Exception) {
@@ -154,7 +155,7 @@ internal class ReceiptPdfAction(private val activity: AppCompatActivity) {
         try {
             val page = renderer.openPage(index)
             try {
-                val bitmap = Bitmap.createBitmap(page.width * 2, page.height * 2, Bitmap.Config.ARGB_8888)
+                val bitmap = createBitmap(page.width * 2, page.height * 2)
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 return bitmap to renderer.pageCount
