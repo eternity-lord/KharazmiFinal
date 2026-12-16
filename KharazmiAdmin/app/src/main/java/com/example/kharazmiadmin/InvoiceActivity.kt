@@ -13,6 +13,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import androidx.core.text.htmlEncode
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -967,7 +968,7 @@ class InvoiceActivity : BaseActivity() {
                 val webView = WebView(this@InvoiceActivity)
                 val additionalHtml = additional.joinToString("") { item ->
                     val rows = receiptDetailLines(item, isModified).joinToString("") { line ->
-                        "<div class=\"row\">${android.text.TextUtils.htmlEncode(line)}</div>"
+                        "<div class=\"row\">${line.htmlEncode()}</div>"
                     }
                     "<hr><div class=\"box\">$rows</div>"
                 }
