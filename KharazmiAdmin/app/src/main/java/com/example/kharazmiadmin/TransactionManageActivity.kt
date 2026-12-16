@@ -284,7 +284,7 @@ class TransactionManageActivity : BaseActivity() {
             .show()
     }
 
-    private fun updateItem(id: Int, studentName: String, courseName: String, amount: Long, desc: String, date: String) {
+    private fun updateItem(id: Int, amount: Long, desc: String, date: String) {
         val data = TransactionUpdateData(amount, desc, date)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
