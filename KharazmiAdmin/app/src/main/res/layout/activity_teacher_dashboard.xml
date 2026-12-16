@@ -416,33 +416,18 @@
                     android:clickable="true"
                     android:focusable="true"
                 >
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_margin="@dimen/spacing_xs"
+                        android:drawablePadding="@dimen/spacing_xs"
                         android:gravity="center"
-                        android:padding="@dimen/spacing_normal"
-                    >
-
-                        <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_ds_delete_24"
-                            app:tint="@color/gold_primary"
-                        />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/txn_teacher_title"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textStyle="bold"
-                            android:layout_marginTop="10dp"
-                            android:textColor="@color/text_primary"
-                        />
-
-                    </LinearLayout>
+                        android:text="@string/txn_teacher_title"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                        android:textStyle="bold"
+                        app:drawableTopCompat="@drawable/ic_ds_delete_24"
+                        app:drawableTint="@color/gold_primary" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- ۵. کلاس های ناقص -->
