@@ -73,6 +73,9 @@ class DeletionRequestsActivity : BaseActivity() {
 
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(DeletionRequestApi::class.java)
+        findViewById<MaterialButton>(R.id.btnSessionDeletionRequests).setOnClickListener { button ->
+            SessionDeletionDialogs(this).pickPendingRequest(button)
+        }
     }
 
     override fun onResume() {

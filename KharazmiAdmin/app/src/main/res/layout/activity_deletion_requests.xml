@@ -25,6 +25,16 @@
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSessionDeletionRequests"
+        style="@style/Widget.Kharazmi.Button.Gold"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/spacing_small"
+        android:text="@string/session_delete_requests"
+        app:icon="@drawable/ic_ds_delete_24"
+        app:iconGravity="textStart" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPendingClasses"
         android:layout_width="match_parent"

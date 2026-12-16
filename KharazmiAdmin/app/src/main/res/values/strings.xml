@@ -1627,4 +1627,27 @@
     <string name="cmgmt_search_hint">کد یا نام کلاس، فامیل دانش‌آموز</string>
     <string name="cmgmt_search_loading">در حال دریافت کلاس‌ها…</string>
     <string name="cmgmt_search_empty">کلاسی پیدا نشد.</string>
+    <string name="session_delete_action">حذف حضور و غیاب (کل جلسه)</string>
+    <string name="session_delete_picker">جلسهٔ مورد نظر را انتخاب کنید</string>
+    <string name="session_delete_empty">جلسهٔ ثبت‌شده‌ای برای این کلاس وجود ندارد.</string>
+    <string name="session_delete_row">جلسهٔ %1$s — %2$s</string>
+    <string name="session_delete_row_settled">%1$s (تسویه‌شده)</string>
+    <string name="session_delete_row_pending">%1$s (در انتظار تأیید مدیر)</string>
+    <string name="session_delete_settled">جلسهٔ تسویه‌شده قابل حذف نیست. ابتدا با بخش مالی هماهنگ کنید.</string>
+    <string name="session_delete_pending">درخواست حذف این جلسه قبلاً ثبت شده و منتظر تأیید مدیر است.</string>
+    <string name="session_delete_effects">%1$s
+
+کل جلسه و حضور و غیاب همهٔ دانش‌آموزان حذف می‌شود و هزینه‌های ثبت‌شده برای این جلسه برمی‌گردد.</string>
+    <string name="session_delete_request_title">درخواست حذف کل جلسه</string>
+    <string name="session_delete_request_body">%1$s
+
+تا زمانی که مدیر درخواست را تأیید نکند، جلسه و اطلاعات مالی دست‌نخورده می‌ماند.</string>
+    <string name="session_delete_send_request">ارسال درخواست</string>
+    <string name="session_delete_menu">درخواست‌های حذف کلاس و جلسه</string>
+    <string name="session_delete_requests">درخواست‌های حذف جلسه</string>
+    <string name="session_delete_requests_empty">درخواست حذف جلسه‌ای در انتظار تأیید نیست.</string>
+    <string name="session_delete_requests_row">%1$s · %2$s
+درخواست‌دهنده: %3$s</string>
+    <string name="session_delete_approve">تأیید و حذف جلسه</string>
+    <string name="session_delete_reject">رد درخواست</string>
 </resources>
