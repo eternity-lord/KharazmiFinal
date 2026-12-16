@@ -45,6 +45,7 @@ from routers import (
     homework,
     messages,
     parent,
+    people_archive,
     reports,
     students,
     teachers,
@@ -772,6 +773,7 @@ except Exception:
 app.include_router(auth.router)
 app.include_router(students.router)
 app.include_router(admin.router)
+app.include_router(people_archive.router)
 app.include_router(teachers.router)
 app.include_router(classes.router)
 app.include_router(finance.router)

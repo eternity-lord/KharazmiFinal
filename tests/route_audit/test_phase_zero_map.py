@@ -36,7 +36,12 @@ interface ExampleApi {
 
 def test_current_android_inventory_is_source_grounded_and_complete():
     calls = parse_retrofit_calls()
-    assert len(calls) == 172  # Adds explicit one-session teacher-rate correction.
+    assert len(calls) == 175  # Adds three explicit people archive endpoints.
+    assert {(call['method'], call['path']) for call in calls if call['interface'] == 'PeopleArchiveApi'} == {
+        ('GET', 'admin/people_archive/{kind}'),
+        ('POST', 'admin/people_archive/{kind}/{person_id}/restore'),
+        ('POST', 'admin/people_archive/{kind}/{person_id}/purge'),
+    }
     assert any(call['method'] == 'POST' and call['path'] ==
                'attendance/{course_id}/session/{session_code}/teacher_rate_correction' for call in calls)
     assert any(call["method"] == "POST" and call["path"] == "auth/device_token" for call in calls)

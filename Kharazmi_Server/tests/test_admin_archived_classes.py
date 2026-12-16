@@ -267,7 +267,9 @@ class TestAdminArchivedClasses(unittest.TestCase):
         #   ۱) تنها مسیر restore مجاز = /admin/deleted_classes/{id}/restore؛
         #   ۲) خواندن آرشیو هیچ چیزی را تغییر نمی‌دهد،
         #   ۳) هیچ مسیر جایگزین/بدون احراز هویت برای restore اضافه نشده است.
-        restore_paths = sorted(p for p in app.openapi()["paths"] if "restore" in p.lower())
+        # The separately guarded people restore does not restore classes, sessions or finances.
+        people_restore = "/admin/people_archive/{kind}/{person_id}/restore"
+        restore_paths = sorted(p for p in app.openapi()["paths"] if "restore" in p.lower() and p != people_restore)
         self.assertEqual(restore_paths, ["/admin/deleted_classes/{course_id}/restore"])
         restore_op = app.openapi()["paths"]["/admin/deleted_classes/{course_id}/restore"]
         self.assertIn("post", restore_op)
