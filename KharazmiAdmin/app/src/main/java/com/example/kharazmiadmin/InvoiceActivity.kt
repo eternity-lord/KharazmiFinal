@@ -283,7 +283,8 @@ class InvoiceActivity : BaseActivity() {
         if (item.type == "student") {
             fetchStudentClasses(item.id, item.title)
         } else {
-            showClassStudentsDialog(item.title, item.students_in_class, item.id)
+            val label = EnrollmentLabels.classTitle(this, item.title, item.course_code)
+            showClassStudentsDialog(label, item.students_in_class, item.id)
         }
     }
 
@@ -408,17 +409,20 @@ class InvoiceActivity : BaseActivity() {
      */
     private fun renderClassStatus(status: StudentClassStatus, className: String, setDefaultAmount: Boolean) {
         classStatus = status
-        currentClassTitle = className
         val teacherName = status.teacher_name?.trim().orEmpty()
+        val title = status.course_title?.takeIf { it.isNotBlank() }
+        currentClassTitle = if (title != null) EnrollmentLabels.classTitle(this, title, status.course_code) else className
         val formattedPaidTeacher = String.format("%,d", status.paid_to_teacher)
         val signTeacher = if (status.due_to_teacher > 0) "−" else if (status.due_to_teacher < 0) "+" else ""
         val signInstitute = if (status.due_to_institute > 0) "−" else if (status.due_to_institute < 0) "+" else ""
 
         val formattedDueTeacher = String.format("%,d", abs(status.due_to_teacher))
         val formattedDueInstitute = String.format("%,d", abs(status.due_to_institute))
-        tvSelectedClass.text = getString(R.string.invoice_selected_class, className)
+        val identity = if (title != null) EnrollmentLabels.classIdentity(this, title, status.course_code, teacherName)
+            else EnrollmentLabels.classIdentity(this, className, null, teacherName)
+        tvSelectedClass.text = getString(R.string.invoice_selected_class, identity)
         tvUnpaid.text = getString(R.string.invoice_paid_teacher, formattedPaidTeacher)
-        tvStClass.text = className
+        tvStClass.text = identity
 
         tvDebtTeacher.text = if (teacherName.isNotEmpty())
             getString(R.string.invoice_due_teacher_named, signTeacher, formattedDueTeacher, teacherName)
@@ -1090,11 +1094,14 @@ class SearchAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = list[position]
         val icon = if (item.type == "class") holder.itemView.context.getString(R.string.invoice_icon_class) else holder.itemView.context.getString(R.string.invoice_icon_person)
-        holder.title.text = "$icon ${item.title}"
+        val title = if (item.type == "class") EnrollmentLabels.classTitle(holder.itemView.context, item.title, item.course_code) else item.title
+        holder.title.text = "$icon $title"
 
         // جستجوی دانش‌آموز هنوز enrollment مشخص ندارد؛ بدهی کل/کیف کلی اینجا نمایش داده نمی‌شود.
         // بدهی فقط بعد از انتخاب کلاس در picker و student_class_status می‌آید.
-        holder.subtitle.text = "${item.subtitle} | ${item.info}"
+        val teacher = item.teacher_name?.takeIf { item.type == "class" && it.isNotBlank() }
+        val subtitle = teacher?.let { holder.itemView.context.getString(R.string.enroll_label_teacher, it) } ?: item.subtitle
+        holder.subtitle.text = "$subtitle | ${item.info}"
         holder.itemView.setOnClickListener { onClick(item) }
     }
 

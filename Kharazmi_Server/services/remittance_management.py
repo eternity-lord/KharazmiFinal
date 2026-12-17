@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from dependencies import display_name, get_logged_in_teacher
 from models import Course, Enrollment, Student, Teacher, Transaction
 from services import payments
+from services.remittance_context import remittance_list_context
 from services.student_search import normalize_search, student_identity_matches
 
 
@@ -48,13 +49,14 @@ def list_teacher_remittances(db: Session, role: str, authorization: str | None, 
     term = normalize_search(search or "")
     if not term:
         return []
-    rows = db.query(Transaction).options(joinedload(Transaction.student), joinedload(Transaction.course)).join(Student).filter(
+    rows = db.query(Transaction).options(joinedload(Transaction.student), joinedload(Transaction.course).joinedload(Course.teacher)).join(Student).filter(
         Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
         *_teacher_scope(teacher), student_identity_matches(term),
     ).order_by(Transaction.id.desc()).all()
+    contexts = remittance_list_context(db, rows)
     return [
         {"id": t.id, "student_id": t.student_id, "student_name": display_name(t.student, "نامشخص"),
-         "course_id": t.course_id, "course_name": t.course.title if t.course else "—",
+         "course_id": t.course_id, **contexts[t.id],
          "amount": t.amount, "date": t.date, "description": t.description, "type": t.type,
          "remittance_number": t.remittance_number, "payment_method": t.payment_method, "target_wallet": t.target_wallet}
         for t in rows

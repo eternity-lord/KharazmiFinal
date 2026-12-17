@@ -228,7 +228,8 @@ class TransactionManageActivity : BaseActivity() {
             val item = list[position]
             val remittanceStr = if (item.remittance_number != null) getString(R.string.txn_remit_row, item.remittance_number) else ""
             holder.tvName.text = "${item.student_name}$remittanceStr"
-            holder.tvCourse.text = getString(R.string.txn_course_row, item.course_name, item.description ?: "")
+            val identity = EnrollmentLabels.classIdentity(holder.itemView.context, item.course_name, item.course_code, item.teacher_name)
+            holder.tvCourse.text = listOfNotNull(identity, item.description?.takeIf { it.isNotBlank() }).joinToString("\n")
             holder.tvAmount.text = getString(R.string.txn_amount_row, signedAmount(item.amount))
             holder.tvKind.text = transactionKind(item)
             holder.tvDate.text = item.date

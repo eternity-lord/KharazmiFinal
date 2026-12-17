@@ -194,6 +194,11 @@ class LiveClassActivity : BaseActivity() {
                 val response = apiDetails.getClassDetails(courseId)
                 withContext(Dispatchers.Main) {
                     studentList = response.students
+                    findViewById<TextView>(R.id.tvLiveClassIdentity).apply {
+                        text = EnrollmentLabels.classIdentity(this@LiveClassActivity, response.course_info?.title ?: classTitle,
+                            response.course_info?.code, response.teacher_name ?: studentList.firstOrNull()?.teacher_name)
+                        visibility = View.VISIBLE
+                    }
                     fixedTeacherShare = response.course_info?.teacher_session_total != null
                     studentList.forEach {
                         val saved = savedRoster[it.student_id.toString()]

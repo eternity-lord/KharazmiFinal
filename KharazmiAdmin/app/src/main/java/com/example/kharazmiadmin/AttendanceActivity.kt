@@ -476,6 +476,7 @@ class AttendanceActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     findViewById<TextView>(R.id.tvPageTitle).text = getString(R.string.attendance_edit_loaded, details.session_code, details.class_title)
+                    showClassIdentity(details.class_title, details.class_code, details.teacher_name)
                     findViewById<TextView>(R.id.etSessionDate).text = details.date // FIX (audit-v2/#13): نمایش تاریخ اصلی جلسه
                     rv.adapter = AttendanceAdapter(studentList, attendanceMap, excusedMap)
                 }
@@ -514,6 +515,8 @@ class AttendanceActivity : BaseActivity() {
                 }
 
                 withContext(Dispatchers.Main) {
+                    showClassIdentity(response.course_info?.title ?: intent.getStringExtra("TARGET_COURSE_NAME"),
+                        response.course_info?.code, response.teacher_name ?: studentList.firstOrNull()?.teacher_name)
                     rv.adapter = AttendanceAdapter(studentList, attendanceMap, excusedMap)
                 }
             } catch (e: Exception) {
@@ -552,6 +555,13 @@ class AttendanceActivity : BaseActivity() {
         }
     }
 
+    private fun showClassIdentity(title: String?, code: String?, teacherName: String?) {
+        findViewById<TextView>(R.id.tvAttendanceClassIdentity).apply {
+            text = EnrollmentLabels.classIdentity(this@AttendanceActivity, title, code, teacherName)
+            visibility = View.VISIBLE
+        }
+    }
+
     // FIX(null-class): انتخابگر کلاس — ورود از منوی اصلی بدون کلاس؛ کلاس معتبر قبل از هر درخواست انتخاب می‌شود.
     private fun showClassPickerDialog() {
         val loading = AlertDialog.Builder(this)
@@ -583,14 +593,12 @@ class AttendanceActivity : BaseActivity() {
                     return@withContext
                 }
                 try {
-                    val labels = classes.map { c ->
-                        val title = c.title.ifBlank { getString(R.string.attendance_class_without_title) }
-                        title + " (" + c.code.ifBlank { "-" } + ")"
-                    }
+                    val labels = classes.map { c -> EnrollmentLabels.classIdentity(this@AttendanceActivity, c.title, c.code, c.teacher_name) }
                     AlertDialog.Builder(this@AttendanceActivity)
                         .setTitle(R.string.attendance_select_class_title)
                         .setItems(labels.toTypedArray()) { _, which ->
                             classId = classes[which].id
+                            showClassIdentity(classes[which].title, classes[which].code, classes[which].teacher_name)
                             findViewById<TextView>(R.id.tvPageTitle).text = getString(
                                 R.string.attendance_title_class,
                                 classes[which].title.ifBlank { getString(R.string.attendance_class_without_title) }

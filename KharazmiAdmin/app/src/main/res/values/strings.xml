@@ -715,7 +715,6 @@
     <string name="txn_th_date">تاریخ</string>
     <string name="txn_th_desc">توضیحات</string>
     <string name="txn_remit_row">" (حواله: %1$s)"</string>
-    <string name="txn_course_row">بابت: %1$s (%2$s)</string>
     <string name="txn_amount_row">%1$s تومان</string>
     <string name="txn_del_title">حذف حواله</string>
     <string name="txn_del_msg">با حذف این حواله، مبلغ آن از پرداختی دانش‌آموز کسر می‌شود و بدهی او افزایش می‌یابد. این عملیات قطعی است و ردیف تراکنش پاک می‌شود.</string>

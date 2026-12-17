@@ -30,6 +30,14 @@ object EnrollmentLabels {
         }
     }
 
+    fun classIdentity(context: Context, title: String?, code: String?, teacherName: String?): String {
+        fun clean(value: String?) = value?.trim()?.takeIf { it.isNotEmpty() && it != "---" && it != "—" }
+        return listOfNotNull(
+            classTitle(context, clean(title), clean(code)),
+            clean(teacherName)?.let { context.getString(R.string.enroll_label_teacher, it) }
+        ).joinToString("\n")
+    }
+
     /** خط «بدهی به معلم (نام معلم): X تومان» — نام معلم جلوی خود بدهی می‌آید. */
     fun debtTeacherLine(context: Context, teacherName: String?, debt: Long?): String {
         val amount = String.format("%,d", debt ?: 0L)
