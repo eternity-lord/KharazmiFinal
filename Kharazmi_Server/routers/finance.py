@@ -147,18 +147,24 @@ def _receipt_context(db: Session, trans) -> dict:
             course = db.query(Course).filter(Course.id == enrollment.course_id).first()
     if course is None and getattr(trans, "course_id", None):
         course = db.query(Course).filter(Course.id == trans.course_id).first()
-    teacher = None
-    if course is not None and course.teacher_id:
-        teacher = db.query(Teacher).filter(Teacher.id == course.teacher_id).first()
-    teacher_name = display_name(teacher, "") if teacher is not None else ""
+    from services.remittance_context import class_receipt_context
+
+    # Older transactions have no snapshot. Resolve the linked class when it is
+    # still available; never infer a class from a student's current enrollment.
+    details = trans.receipt_class_snapshot
+    if details is None and course is not None:
+        details = class_receipt_context(db, course)
+    details = details or {
+        "course_name": "---", "course_code": "", "teacher_id": None,
+        "teacher_name": "", "class_student_count": None,
+    }
+    teacher_name = details["teacher_name"]
     wallet = getattr(trans, "target_wallet", None)
     wallet_label = {"teacher": "سهم معلم", "institute": "سهم آموزشگاه"}.get(wallet or "", "")
     ctx = {
-        "course_name": (course.title if course is not None and course.title else "---"),
-        "course_code": (course.code if course is not None and course.code else ""),
-        "course_id": (course.id if course is not None else None),
-        "teacher_id": (course.teacher_id if course is not None else None),
-        "teacher_name": teacher_name,
+        **details,
+        "course_id": trans.course_id or (course.id if course is not None else None),
+        "remittance_number": trans.remittance_number or "---",
         "sessions_covered": getattr(trans, "sessions_covered", None),
         "wallet_label": wallet_label,
         "related_receipt_ids": _related_receipt_ids(db, trans),
@@ -1111,11 +1117,9 @@ def get_receipt_details(
     # FIX H16: نام کلاس برای چاپ مجددِ سرور-محور؛ بدون فیلتر is_deleted (رسید سند تاریخی است).
     # کلاس/معلم/تعداد جلسه با همان helper مشترک چاپ می‌آید.
     ctx = _receipt_context(db, trans)
-    course_name = ctx["course_name"]
 
     return {
         "transaction_id": trans.id,
-        "remittance_number": trans.remittance_number or "---",
         "student_name": student_name,
         "student_national_code": student_national,
         "amount": trans.amount,
@@ -1123,20 +1127,10 @@ def get_receipt_details(
         "tracking_code": trans.tracking_code or "---",
         "date": trans.date,
         "description": trans.description,
-        "course_name": course_name,  # FIX H16: نام کلاس برای بازسازی چاپ مجدد از سرور
         "target_wallet": trans.target_wallet,
         "type": trans.type,
         "is_reversed": trans.is_reversed,
-        "course_code": ctx["course_code"],
-        "course_id": ctx["course_id"],
-        "teacher_id": ctx["teacher_id"],
-        "teacher_name": ctx["teacher_name"],
-        "sessions_covered": ctx["sessions_covered"],
-        "wallet_label": ctx["wallet_label"],
-        "related_receipt_ids": ctx["related_receipt_ids"],
-        "paid_to_name": ctx["paid_to_name"],
-        "class_remaining_teacher": ctx["class_remaining_teacher"],
-        "class_remaining_institute": ctx["class_remaining_institute"],
+        **ctx,
     }
 
 

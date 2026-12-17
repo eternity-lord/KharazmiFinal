@@ -301,6 +301,7 @@ def _build_migrations() -> list[Migration]:
     items.append(('column_courses_teacher_session_total', _column_patch('courses', 'teacher_session_total', 'BIGINT', None)))
     items.append(('column_attendances_fixed_teacher_selected', _column_patch('attendances', 'fixed_teacher_selected', 'BOOLEAN', None)))
     items.append(('teacher_rate_history_and_snapshots', _add_teacher_rate_history))
+    items.append(('column_transactions_receipt_class_snapshot', _column_patch('transactions', 'receipt_class_snapshot', 'JSON', None)))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 

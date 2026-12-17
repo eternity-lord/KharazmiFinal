@@ -51,73 +51,13 @@
             android:layout_marginBottom="@dimen/spacing_large"
         />
 
-        <TextView
-            android:id="@+id/tvReceiptDetails"
+        <include android:id="@+id/primaryReceipt" layout="@layout/item_remittance_receipt" />
+
+        <LinearLayout
+            android:id="@+id/additionalReceipts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_normal"
-            android:gravity="start"
-            android:lineSpacingExtra="3dp"
-            android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
-            android:textColor="@color/text_primary"
-            android:visibility="gone" />
-
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/gold_border_subtle"
-            android:layout_marginBottom="@dimen/spacing_large"
-        />
-
-        <!-- Options Title -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="انتخاب گزینه:"
-            android:textAppearance="@style/TextAppearance.GajAdmin.Subtitle2"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold"
-            android:layout_marginBottom="@dimen/spacing_normal"
-        />
-
-        <!-- Print Remittance Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPrintRemittance"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/min_touch_target"
-            android:maxLines="2"
-            android:layout_marginBottom="@dimen/spacing_normal"
-            android:textColor="@color/text_on_gold"
-            android:text="چاپ حواله"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:icon="@drawable/ic_print"
-            app:iconGravity="textStart"
-            app:iconTint="@color/text_on_gold"
-            app:backgroundTint="@color/gold_primary"
-            app:cornerRadius="@dimen/spacing_normal"
-        />
-
-        <!-- Save as PDF Button -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSaveAsPdf"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/min_touch_target"
-            android:maxLines="2"
-            android:layout_marginBottom="@dimen/spacing_large"
-            android:textColor="@color/text_on_gold"
-            android:text="@string/receipt_pdf_save_open"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:icon="@drawable/ic_save_24"
-            app:iconGravity="textStart"
-            app:iconTint="@color/text_on_gold"
-            app:backgroundTint="@color/gold_primary"
-            app:cornerRadius="@dimen/spacing_normal"
-        />
+            android:orientation="vertical" />
 
         <!-- Register Again Button -->
         <com.google.android.material.button.MaterialButton

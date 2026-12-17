@@ -52,12 +52,15 @@ def verify_new_schema(database: Path) -> None:
         # not only on a database created by the current build.
         connection.execute('SELECT id, session_id, status, decided_by_user_id FROM session_deletion_requests LIMIT 1')
         connection.execute('SELECT operation_id, transaction_id FROM payment_operation_receipts LIMIT 1')
+        connection.execute('SELECT receipt_class_snapshot FROM transactions LIMIT 1')
 
 
 def main() -> None:
     if os.name != 'nt' or os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('This test needs a clean Windows GitHub Actions runner')
-    setup, previous_update, update = (Path(value).resolve(strict=True) for value in sys.argv[1:])
+    setup, *previous_updates, update = (Path(value).resolve(strict=True) for value in sys.argv[1:])
+    if not previous_updates:
+        raise RuntimeError('Provide at least one previous production updater')
     data = Path(os.environ['PROGRAMDATA']) / 'KharazmiServer'
     if data.exists() or run('sc.exe', 'query', SERVICE).returncode == 0:
         raise RuntimeError('Refusing to test over an existing data directory or service')
@@ -74,11 +77,12 @@ def main() -> None:
             with closing(sqlite3.connect(database)) as connection, connection:
                 connection.execute('INSERT INTO students (id, first_name, last_name, wallet_teacher, wallet_institute) '
                                    'VALUES (?, ?, ?, ?, ?)', FIXTURE)
-            verify_update(previous_update, data, config_hash, args)
+            for previous_update in previous_updates:
+                verify_update(previous_update, data, config_hash, args)
             verify_update(update, data, config_hash, args)
             verify_new_schema(database)
             print('Verified production Setup -> previous Update -> new Update: healthy service, unchanged configuration, '
-                  'intact balances, migrated tables and readable backups at both stages')
+                  'intact balances, migrated tables and readable backups at every stage')
         finally:
             uninstaller = app / 'unins000.exe'
             if uninstaller.is_file():

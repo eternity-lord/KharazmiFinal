@@ -67,7 +67,6 @@ class InvoiceActivity : BaseActivity() {
     private var previewShares: Pair<Long, Long>? = null
     private var lastAutomaticAmounts = "" to ""
     private var currentClassTitle: String = ""
-    private var lastReceipt: ReceiptDetailsResponse? = null
     private var pendingPaymentSig: String? = null // FIX (audit-v2/idempotency): امضای فرمِ همان پرداخت — تغییر فرم یعنی پرداخت تازه و کلید تازه
 
     // Logic Variables
@@ -630,16 +629,20 @@ class InvoiceActivity : BaseActivity() {
                     etAmountInstitute.error = getString(R.string.invoice_institute_invalid)
                     return@setOnClickListener
                 }
+                if (amount == 0L || amountInstitute == 0L) {
+                    Toast.makeText(this, R.string.invoice_split_requires_positive_shares, Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
                 amountTeacher = amount
             }
 
-            // FIX: Bug 22 - the payment total, rather than every individual share, must be positive.
+            // Validate the sum even when the two individual shares are valid.
             val totalForDisplay = InputValidation.paymentTotal(amount, if (targetWallet == "both") amountInstitute ?: 0 else 0)
             if (totalForDisplay == null) {
                 etAmount.error = getString(R.string.invoice_total_invalid)
                 return@setOnClickListener
             }
-            val teacherPayMethod = if (targetWallet == "both" && (amountTeacher ?: 0) > 0)
+            val teacherPayMethod = if (targetWallet == "both")
                 paymentMethod(rgTeacherPayment.checkedRadioButtonId) else null
             // FIX(invoice): دانش‌آموز چندکلاسه باید همیشه با enrollment واقعی پرداخت کند. اگر
             // enrollment_id تنظیم نشده، پرداخت را متوقف کن: تک‌کلاسه خودکار وصل می‌شود (قانون سرور)،
@@ -852,15 +855,13 @@ class InvoiceActivity : BaseActivity() {
             try {
                 val d = receiptApi.getReceiptDetails(txnId)
                 val additional = (additionalIds + d.related_receipt_ids.orEmpty()).distinct().filter { it > 0 && it.toLong() != txnId }
-                    .map { receiptApi.getReceiptDetails(it.toLong()) }
+                    .mapNotNull { id ->
+                        // Do not block the primary receipt when its sibling has since been reversed.
+                        try { receiptApi.getReceiptDetails(id.toLong()) }
+                        catch (e: HttpException) { if (e.code() == 404) null else throw e }
+                    }
                 withContext(Dispatchers.Main) {
-                    lastReceipt = d   // چاپ/PDF از همین رسید سرور (معلم، جلسه، کیف پول) ساخته می‌شود
-                    tvStName.text = d.student_name ?: "-"
-                    tvStClass.text = d.course_name ?: "-"
-                    etAmount.setText((d.amount ?: 0).toString())
-                    etDesc.setText(d.description ?: "-")
-                    tvDate.text = d.date ?: "-"
-                    showRemittanceSuccessDialog(d, additional, receiptId, message, isModified)
+                    showRemittanceSuccessDialog(d, additional, message, isModified)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -877,7 +878,7 @@ class InvoiceActivity : BaseActivity() {
     }
 
     private fun showRemittanceSuccessDialog(receipt: ReceiptDetailsResponse, additional: List<ReceiptDetailsResponse>,
-                                           receiptId: String, message: String, isModified: Boolean) {
+                                           message: String, isModified: Boolean) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_remittance_success, null)
 
         val imgSuccessIcon = dialogView.findViewById<ImageView>(R.id.imgSuccessIcon)
@@ -905,35 +906,30 @@ class InvoiceActivity : BaseActivity() {
             dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).setText(R.string.receipt_remittance_title)
         }
 
-        val btnPrint = dialogView.findViewById<Button>(R.id.btnPrintRemittance)
-        btnPrint.setOnClickListener {
-            val amountVal = etAmount.text.toString().toLongOrNull() ?: 0
-            printReceiptClientSide(
-                studentName = tvStName.text.toString(),
-                className = tvStClass.text.toString(),
-                amount = amountVal,
-                date = tvDate.text.toString(),
-                desc = etDesc.text.toString(),
-                receiptId = receiptId,
-                isModified = isModified,
-                additional = additional
-            )
-        }
-
-        val details = (listOf(receipt) + additional).flatMapIndexed { index, item ->
-            val lines = receiptDetailLines(item, isModified)
-            if (index == 0) lines else listOf("") + lines
-        }
-        dialogView.findViewById<TextView>(R.id.tvReceiptDetails).apply {
-            text = details.joinToString("\n")
-            visibility = View.VISIBLE
-        }
-        val btnSavePdf = dialogView.findViewById<Button>(R.id.btnSaveAsPdf)
-        receiptPdf.bind(btnSavePdf, "Receipt_$receiptId.pdf") {
-            val settings = RetrofitClient.getInstance(this).create(InstituteSettingsApi::class.java).getSettings()
-            listOf(settings.name, getString(R.string.invoice_pdf_address, settings.address),
-                getString(R.string.invoice_pdf_phone, settings.phone), "") + details +
-                listOf("", settings.footer_text ?: getString(R.string.common_thanks))
+        val extraReceipts = dialogView.findViewById<LinearLayout>(R.id.additionalReceipts)
+        (listOf(receipt) + additional).forEachIndexed { index, item ->
+            val section: View = if (index == 0) dialogView.findViewById(R.id.primaryReceipt) else
+                layoutInflater.inflate(R.layout.item_remittance_receipt, extraReceipts, false).also { extraReceipts.addView(it) }
+            val details = receiptDetailLines(item, isModified)
+            section.findViewById<TextView>(R.id.tvReceiptDetails).apply {
+                text = details.joinToString("\n")
+                visibility = View.VISIBLE
+            }
+            val btnPrint = section.findViewById<Button>(R.id.btnPrintRemittance)
+            val btnSavePdf = section.findViewById<Button>(R.id.btnSaveAsPdf)
+            val walletLabel = item.wallet_label?.takeIf { it.isNotBlank() }
+            if (walletLabel != null) {
+                btnPrint.text = getString(R.string.receipt_print_share, walletLabel)
+                btnSavePdf.text = getString(R.string.receipt_pdf_save_share, walletLabel)
+            }
+            val fileName = receiptFileName(item)
+            btnPrint.setOnClickListener { printReceiptClientSide(item, isModified, fileName) }
+            receiptPdf.bind(btnSavePdf, "$fileName.pdf") {
+                val settings = RetrofitClient.getInstance(this).create(InstituteSettingsApi::class.java).getSettings()
+                listOf(settings.name, getString(R.string.invoice_pdf_address, settings.address),
+                    getString(R.string.invoice_pdf_phone, settings.phone), "") + details +
+                    listOf("", settings.footer_text ?: getString(R.string.common_thanks))
+            }
         }
 
         val btnRegisterAgain = dialogView.findViewById<Button>(R.id.btnRegisterAgain)
@@ -961,83 +957,61 @@ class InvoiceActivity : BaseActivity() {
         dialog.show()
     }
 
-    private fun printReceiptClientSide(studentName: String, className: String, amount: Long, date: String, desc: String, receiptId: String, isModified: Boolean, additional: List<ReceiptDetailsResponse>) {
-        val retrofit = RetrofitClient.getInstance(this)
-        val settingsApi = retrofit.create(InstituteSettingsApi::class.java)
+    private fun receiptNumber(receipt: ReceiptDetailsResponse): String? = when (val number = receipt.remittance_number) {
+        is Number -> number.toLong().toString()
+        is String -> number.takeIf { it.isNotBlank() && it != "---" }
+        else -> null
+    }
 
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
+    private fun receiptFileName(receipt: ReceiptDetailsResponse): String {
+        val wallet = when (receipt.target_wallet) {
+            "teacher" -> "Teacher_"
+            "institute" -> "Institute_"
+            else -> ""
+        }
+        val number = receiptNumber(receipt)?.toLongOrNull()?.toString() ?: receipt.transaction_id.toString()
+        return "Receipt_$wallet$number"
+    }
 
-        lifecycleScope.launch(Dispatchers.Main) {
+    private fun printReceiptClientSide(receipt: ReceiptDetailsResponse, isModified: Boolean, fileName: String) {
+        lifecycleScope.launch {
             try {
-                val settings = withContext(Dispatchers.IO) { settingsApi.getSettings() }
-                
-                val instName = settings.name
-                val instAddress = settings.address
-                val instPhone = settings.phone
-                val instFooter = settings.footer_text ?: getString(R.string.invoice_thanks_payment)
-
-                val webView = WebView(this@InvoiceActivity)
-                val additionalHtml = additional.joinToString("") { item ->
-                    val rows = receiptDetailLines(item, isModified).joinToString("") { line ->
-                        "<div class=\"row\">${line.htmlEncode()}</div>"
-                    }
-                    "<hr><div class=\"box\">$rows</div>"
+                val settings = RetrofitClient.getInstance(this@InvoiceActivity)
+                    .create(InstituteSettingsApi::class.java).getSettings()
+                val rows = receiptDetailLines(receipt, isModified).toMutableList()
+                if (receipt.class_remaining_teacher != null && receipt.class_remaining_institute != null) {
+                    rows.add(getString(R.string.invoice_lbl_remaining) + " " +
+                        String.format("%,d / %,d", receipt.class_remaining_teacher, receipt.class_remaining_institute) +
+                        " " + getString(R.string.attendance_toman))
                 }
-                val htmlContent = """
-                    <html>
-                    <head>
-                        <style>
-                            body { width: 80mm; font-family: Tahoma, sans-serif; direction: rtl; padding: 10px; margin: 0; font-size: 11px; }
-                            .header { text-align: center; border-bottom: 1px dashed #333; padding-bottom: 8px; margin-bottom: 15px; }
-                            .title { font-size: 15px; font-weight: bold; }
-                            .row { margin-bottom: 5px; font-size: 11px; }
-                            .label { font-weight: bold; }
-                            .footer { margin-top: 15px; text-align: center; font-size: 9px; color: #555; border-top: 1px dashed #333; padding-top: 6px; }
-                            .box { padding: 5px; }
-                            .stamp { color: #D32F2F; font-size: 16px; font-weight: bold; border: 2px solid #D32F2F; padding: 4px; display: inline-block; margin-top: 6px; }
-                        </style>
-                    </head>
-                    <body>
-                        <div class="header">
-                            <div class="title">$instName</div>
-                            <div style="font-size: 9px; margin-top: 4px;">${getString(R.string.invoice_html_address, instAddress)}</div>
-                            <div style="font-size: 9px; margin-top: 2px;">${getString(R.string.invoice_html_phone, instPhone)}</div>
-                            <div style="font-size: 11px; font-weight: bold; margin-top: 8px;">${getString(R.string.invoice_html_title)}</div>
-                            ${if (isModified) getString(R.string.invoice_html_stamp) else ""}
-                        </div>
-
-                        <div class="box">
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_student)}</span> $studentName</div>
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_class)}</span> ${android.text.TextUtils.htmlEncode(receiptClassLabel(className))}</div>
-                            ${receiptHtmlExtraRows()}
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_amount)}</span> ${String.format("%,d", amount)} ${getString(R.string.attendance_toman)}</div>
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_date)}</span> $date</div>
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_desc)}</span> $desc</div>
-                            <div class="row"><span class="label">${getString(R.string.invoice_lbl_receipt)}</span> $receiptId</div>
-                        </div>
-
-                        $additionalHtml
-                        <div class="footer">
-                            $instFooter
-                        </div>
-                    </body>
-                    </html>
+                val detailHtml = rows.joinToString("") { "<div class=\"row\">${it.htmlEncode()}</div>" }
+                val footer = settings.footer_text ?: getString(R.string.invoice_thanks_payment)
+                val html = """
+                    <html><head><style>
+                        body { direction: rtl; font-family: Tahoma, sans-serif; font-size: 11px; }
+                        header, footer { text-align: center; padding: 8px 0; }
+                        header { border-bottom: 1px dashed #333; margin-bottom: 12px; }
+                        footer { border-top: 1px dashed #333; margin-top: 12px; }
+                        .row { margin-bottom: 5px; }
+                    </style></head><body>
+                        <header>
+                            <strong>${settings.name.htmlEncode()}</strong>
+                            <div>${getString(R.string.invoice_html_address, settings.address).htmlEncode()}</div>
+                            <div>${getString(R.string.invoice_html_phone, settings.phone).htmlEncode()}</div>
+                            <strong>${getString(R.string.invoice_html_title).htmlEncode()}</strong>
+                        </header>
+                        $detailHtml
+                        <footer>${footer.htmlEncode()}</footer>
+                    </body></html>
                 """.trimIndent()
-
-                webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
-
+                val webView = WebView(this@InvoiceActivity)
+                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
                 val printManager = getSystemService(Context.PRINT_SERVICE) as PrintManager
-                val printAdapter = webView.createPrintDocumentAdapter("Receipt_$receiptId")
-
-                val printAttributes = PrintAttributes.Builder()
-                    .setMediaSize(PrintAttributes.MediaSize.ISO_A5)
-                    .build()
-
-                printManager.print("Kharazmi_Receipt_$receiptId", printAdapter, printAttributes)
-                
+                printManager.print(fileName, webView.createPrintDocumentAdapter(fileName), PrintAttributes.Builder()
+                    .setMediaSize(PrintAttributes.MediaSize.ISO_A5).build())
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
                 android.util.Log.e("InvoiceActivity", "printReceiptClientSide failed", e)
             }
         }
@@ -1050,10 +1024,11 @@ class InvoiceActivity : BaseActivity() {
         if (isModified) add(getString(R.string.invoice_pdf_modified))
         if (receipt.is_reversed == true) add(getString(R.string.receipt_reversed))
         addLine(R.string.receipt_record_id, receipt.transaction_id.toString())
-        val number = receipt.remittance_number
-        addLine(R.string.receipt_remittance_number, if (number is Number) number.toLong().toString() else number as? String)
+        addLine(R.string.receipt_remittance_number, receiptNumber(receipt))
         addLine(R.string.invoice_pdf_student, receipt.student_name)
-        addLine(R.string.invoice_pdf_class, receipt.course_name?.let { receiptClassLabel(it, receipt) })
+        addLine(R.string.invoice_pdf_class, receipt.course_name)
+        addLine(R.string.receipt_class_code, receipt.course_code)
+        addLine(R.string.receipt_class_student_count, receipt.class_student_count?.toString())
         addLine(R.string.invoice_pdf_teacher, receipt.teacher_name)
         addLine(R.string.invoice_pdf_sessions, receipt.sessions_covered?.toString())
         addLine(R.string.invoice_pdf_paid_to, receiptPaidToLabel(receipt))
@@ -1064,42 +1039,12 @@ class InvoiceActivity : BaseActivity() {
         addLine(R.string.invoice_pdf_desc, receipt.description)
     }
 
-    /** «ریاضی (کد: 100002)» — کد کلاس از رسید سرور، تا دو کلاس هم‌نام روی حواله قابل‌تشخیص باشند. */
-    private fun receiptClassLabel(className: String, receipt: ReceiptDetailsResponse? = lastReceipt): String {
-        val r = receipt ?: return className
-        val code = r.course_code?.trim().orEmpty()
-        return if (code.isNotEmpty() && !className.contains(code)) getString(R.string.enroll_label_class, className, code) else className
-    }
-
     /** «سهم معلم — علی احمدی» یا «سهم آموزشگاه»؛ null برای رسید قدیمی. */
     private fun receiptPaidToLabel(r: ReceiptDetailsResponse): String? {
         val wallet = r.wallet_label?.trim().orEmpty()
         if (wallet.isEmpty()) return null
         val who = r.paid_to_name?.trim().orEmpty()
         return if (who.isNotEmpty() && who != wallet) getString(R.string.invoice_paid_to_value, wallet, who) else wallet
-    }
-
-    /** ردیف‌های اضافهٔ حوالهٔ چاپی: معلم، تعداد جلسه، واریز به، مانده بدهی کلاس (همه اختیاری). */
-    private fun receiptHtmlExtraRows(): String {
-        val r = lastReceipt ?: return ""
-        val sb = StringBuilder()
-        fun row(label: String, value: String) {
-            sb.append("<div class=\"row\"><span class=\"label\">").append(label).append("</span> ")
-                .append(android.text.TextUtils.htmlEncode(value)).append("</div>")
-        }
-        r.teacher_name?.takeIf { it.isNotBlank() }?.let { row(getString(R.string.invoice_lbl_teacher), it) }
-        r.sessions_covered?.let { row(getString(R.string.invoice_lbl_sessions), it.toString()) }
-        receiptPaidToLabel(r)?.let { row(getString(R.string.invoice_lbl_paid_to), it) }
-        r.payment_method?.takeIf { it.isNotBlank() }?.let {
-            row(getString(R.string.invoice_lbl_payment_method), it)
-        }
-        if (r.class_remaining_teacher != null && r.class_remaining_institute != null) {
-            row(
-                getString(R.string.invoice_lbl_remaining),
-                String.format("%,d / %,d", r.class_remaining_teacher, r.class_remaining_institute) + " " + getString(R.string.attendance_toman)
-            )
-        }
-        return sb.toString()
     }
 
     private fun getSimplePersianDate(): String {

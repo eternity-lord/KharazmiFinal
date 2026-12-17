@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Text,
     UniqueConstraint,
@@ -303,6 +304,7 @@ class Transaction(Base):
     idempotency_key = Column(String, nullable=True, index=True)
     # تعداد جلسه‌هایی که ادمین هنگام ثبت حواله اعلام کرده (اختیاری/گزارشی؛ در هیچ محاسبهٔ مالی نقش ندارد).
     sessions_covered = Column(Integer, nullable=True)
+    receipt_class_snapshot: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
     is_deleted = Column(Boolean, default=False)
     is_reversed = Column(Boolean, default=False)

@@ -11,6 +11,10 @@ on:
         description: 'Run ID of the last production Update.exe already installed by the customer'
         type: string
         required: true
+      intermediate_windows_update_run:
+        description: 'Optional earlier updater in the customer upgrade chain (applied before previous_windows_update_run)'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -130,13 +134,23 @@ jobs:
           run-id: ${{ inputs.previous_windows_update_run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/previous-update
+      - name: Download optional intermediate production updater
+        if: inputs.intermediate_windows_update_run != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          run-id: ${{ inputs.intermediate_windows_update_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/intermediate-update
       - name: Verify customer upgrade through the last delivered updater with existing data
         shell: pwsh
-        run: >-
-          python scripts/windows/smoke_production_update.py
-          "$env:RUNNER_TEMP/previous-windows/KharazmiServer-Setup.exe"
-          "$env:RUNNER_TEMP/previous-update/KharazmiServer-Update.exe"
-          dist/installer/KharazmiServer-Update.exe
+        run: |
+          $upgradeChain = @("$env:RUNNER_TEMP/previous-windows/KharazmiServer-Setup.exe")
+          $intermediate = "$env:RUNNER_TEMP/intermediate-update/KharazmiServer-Update.exe"
+          if (Test-Path $intermediate) { $upgradeChain += $intermediate }
+          $upgradeChain += @("$env:RUNNER_TEMP/previous-update/KharazmiServer-Update.exe", 'dist/installer/KharazmiServer-Update.exe')
+          python scripts/windows/smoke_production_update.py @upgradeChain
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload Windows updater
         uses: actions/upload-artifact@v4
         with:

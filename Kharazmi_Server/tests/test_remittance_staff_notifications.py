@@ -208,3 +208,70 @@ def test_teacher_can_remove_only_own_teacher_share_and_accounting_is_reversed(ap
     db.expire_all()
     assert db.get(models.Student, 101).wallet_balance == 0
     assert db.get(models.Installment, installment.id).paid_amount == 0
+
+
+def test_split_references_and_class_snapshot_survive_changes_to_class(api):
+    db = api.db
+    headers = hdr("tok_admin")
+    # Legacy counters overlapped. Preserve existing codes, even on archived rows,
+    # and start above both counters (including previously issued but absent codes).
+    for wallet in ("teacher", "institute"):
+        db.add(models.Transaction(type="deposit", target_wallet=wallet, student_id=101,
+                                  course_id=1, enrollment_id=1, amount=1,
+                                  remittance_number=100700, is_deleted=True))
+        db.add(models.SequenceCounter(name=f"remittance_{wallet}", current_value=100800))
+    db.add(models.Enrollment(student_id=102, course_id=1, branch_id=1, total_tuition=500))
+    db.add_all([
+        models.Student(id=109, first_name="آزمایشی", is_deleted=True),
+        models.Student(id=110, first_name="بایگانی آزمایشی"),
+        models.Enrollment(student_id=109, course_id=1, branch_id=1),
+        models.Enrollment(student_id=110, course_id=1, branch_id=1, is_deleted=True),
+    ])
+    db.commit()
+
+    payload = payment("نقدی", "distinct-numbers")
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70, sessions_covered=1)
+    result = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert result.status_code == 200, result.text
+    ids = result.json()["receipt_ids"]
+    assert len(ids) == 2 and ids[0] != ids[1]
+    rows = [db.get(models.Transaction, row_id) for row_id in ids]
+    assert [row.remittance_number for row in rows] == [100801, 100802]
+    assert [row.amount for row in rows] == [30, 70]
+    assert db.query(models.Transaction).filter_by(remittance_number=100700).count() == 2
+
+    course = db.get(models.Course, 1)
+    course.title, course.code, course.teacher_id = "عنوان جدید", "NEW-1", 2
+    db.query(models.Enrollment).filter_by(student_id=102, course_id=1).update({"is_deleted": True})
+    db.commit()
+    for row, sibling in zip(rows, reversed(ids)):
+        details = api.client.get(f"/finance/receipt/{row.id}", headers=headers)
+        assert details.status_code == 200, details.text
+        pdf_data = api.client.post("/finance/receipt/pdf", headers=headers,
+                                   json={"transaction_id": row.id, "print_type": "pdf"})
+        assert pdf_data.status_code == 200, pdf_data.text
+        for view in (details.json(), pdf_data.json()["receipt_data"]):
+            assert view["remittance_number"] == row.remittance_number
+            assert view["related_receipt_ids"] == [sibling]
+            assert view["course_name"] == "کلاس الف"
+            assert view["course_code"] == "C-1"
+            assert view["teacher_name"] == "معلم الف"
+            assert view["class_student_count"] == 2
+            assert view["sessions_covered"] == 1
+            assert view["amount"] == row.amount
+    replay = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert replay.json()["receipt_ids"] == ids and replay.json()["duplicate"]
+    single = api.client.post("/finance/pay", headers=headers, json=payment("نقدی", "after-split")).json()
+    assert db.get(models.Transaction, single["receipt_id"]).remittance_number == 100803
+    assert db.get(models.Student, 101).wallet_teacher == 30
+    assert db.get(models.Student, 101).wallet_institute == 170
+
+
+def test_legacy_split_without_key_or_method_override_still_links_both_receipts(api):
+    headers = hdr("tok_admin")
+    payload = payment("نقدی", None)
+    payload.update(target_wallet="both", amount_teacher=30, amount_institute=70)
+    result = api.client.post("/finance/pay", headers=headers, json=payload)
+    assert result.status_code == 200, result.text
+    first, second = result.json()["receipt_ids"]
+    assert api.client.get(f"/finance/receipt/{first}", headers=headers).json()["related_receipt_ids"] == [second]
