@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 # FIX: H6(C2) - one attendance row per (session, student).
 # FIX: Bug 18 - keep the stored wallet total synchronized on ORM writes.
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Column,
@@ -15,7 +16,6 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
-    JSON,
     String,
     Text,
     UniqueConstraint,

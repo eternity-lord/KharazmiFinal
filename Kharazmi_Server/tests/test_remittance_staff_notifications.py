@@ -244,7 +244,7 @@ def test_split_references_and_class_snapshot_survive_changes_to_class(api):
     course.title, course.code, course.teacher_id = "عنوان جدید", "NEW-1", 2
     db.query(models.Enrollment).filter_by(student_id=102, course_id=1).update({"is_deleted": True})
     db.commit()
-    for row, sibling in zip(rows, reversed(ids)):
+    for row, sibling in zip(rows, reversed(ids), strict=True):
         details = api.client.get(f"/finance/receipt/{row.id}", headers=headers)
         assert details.status_code == 200, details.text
         pdf_data = api.client.post("/finance/receipt/pdf", headers=headers,

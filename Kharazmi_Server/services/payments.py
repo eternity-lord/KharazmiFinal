@@ -642,9 +642,8 @@ def _submit_payment(data, db, _, branch_id, authorization):
     """Commit the operation claim and all financial changes as one transaction."""
     # FIX (audit-v2/idempotency-قدم۱): کلید اختیاری (سازگار با عقب)؛ اگر آمده و قبلاً پردازش شده → replay بدون هیچ نوشتن.
     _idem_key = (data.idempotency_key or "").strip()
-    if data.payment_method_teacher is not None:
-        if data.target_wallet != "both" or not data.payment_method_teacher.strip():
-            raise HTTPException(400, "روش پرداخت جداگانهٔ معلم فقط برای پرداخت به هر دو کیف‌پول معتبر است")
+    if data.payment_method_teacher is not None and (data.target_wallet != "both" or not data.payment_method_teacher.strip()):
+        raise HTTPException(400, "روش پرداخت جداگانهٔ معلم فقط برای پرداخت به هر دو کیف‌پول معتبر است")
     if data.target_wallet == "both":
         # Keep split receipts linked for reprint even if this caller has no retry key.
         _idem_key = _idem_key or str(uuid4())
