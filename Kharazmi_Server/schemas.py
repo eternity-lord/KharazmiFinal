@@ -439,6 +439,8 @@ class AdvancedSearchItem(BaseModel):
     info: str
     student_id: int | None = None
     course_id: int | None = None
+    course_code: str | None = None
+    teacher_name: str | None = None
     debt_teacher: int | None = 0
     debt_institute: int | None = 0
     total_debt: int | None = 0

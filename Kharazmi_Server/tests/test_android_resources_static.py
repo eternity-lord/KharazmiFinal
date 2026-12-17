@@ -1057,6 +1057,21 @@ class TestPendingAndroidUpdates(unittest.TestCase):
         self.assertIn("additionalIds = res.receipt_ids.orEmpty()", invoice)
         self.assertIn("listOf(receipt) + additional", invoice)
 
+    def test_remittance_and_attendance_show_class_identity_from_their_own_payloads(self):
+        remittance = _kotlin_source("TransactionManageActivity.kt")
+        self.assertIn("item.course_name, item.course_code, item.teacher_name", remittance)
+        invoice = _kotlin_source("InvoiceActivity.kt")
+        status = _kotlin_function_body(invoice, "private fun renderClassStatus(")
+        self.assertIn("status.course_code, teacherName", status)
+        self.assertIn("tvStClass.text = identity", status)
+        self.assertIn("item.title, item.course_code", invoice)
+        attendance = _kotlin_source("AttendanceActivity.kt")
+        self.assertIn("details.class_title, details.class_code, details.teacher_name", attendance)
+        self.assertIn("c.title, c.code, c.teacher_name", attendance)
+        self.assertIn("response.course_info?.code, response.teacher_name", attendance)
+        live = _kotlin_source("LiveClassActivity.kt")
+        self.assertIn("response.course_info?.code, response.teacher_name", live)
+
     def test_invoice_uses_class_dues_not_total_and_submits_the_explicit_split(self):
         invoice = _kotlin_source("InvoiceActivity.kt")
         sources = _kotlin_function_body(invoice, "private fun applyClassDueAmounts(")

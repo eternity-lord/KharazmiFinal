@@ -661,6 +661,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from services import class_archive, class_restore, student_profile, transaction_admin
 from services.branch_scope import get_user_branch_filter
+from services.remittance_context import remittance_list_context
 from services.student_search import normalize_search, student_identity_matches
 
 
@@ -770,12 +771,14 @@ def get_transactions_excel(
 
 @router.get("/admin/transactions/list")
 def get_all_transactions(search: str | None = None, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
-    trans_list = _transaction_listing(db, search).all()
+    trans_list = _transaction_listing(db, search).options(
+        joinedload(Transaction.student), joinedload(Transaction.course).joinedload(Course.teacher),
+    ).all()
+    contexts = remittance_list_context(db, trans_list)
 
     # مپ کردن دستی برای ارسال نام کلاس و دانش‌آموز
     result = []
     for t in trans_list:
-        course_name = t.course.title if t.course else "---"
         student_name = f"{t.student.first_name} {t.student.last_name}"
         result.append(
             {
@@ -783,7 +786,7 @@ def get_all_transactions(search: str | None = None, db: Session = Depends(get_db
                 "student_id": t.student_id,
                 "student_name": student_name,
                 "course_id": t.course_id,
-                "course_name": course_name,
+                **contexts[t.id],
                 "amount": t.amount,
                 "date": t.date,
                 "description": t.description,

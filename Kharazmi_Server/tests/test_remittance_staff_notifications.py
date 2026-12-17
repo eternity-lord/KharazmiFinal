@@ -275,3 +275,52 @@ def test_legacy_split_without_key_or_method_override_still_links_both_receipts(a
     assert result.status_code == 200, result.text
     first, second = result.json()["receipt_ids"]
     assert api.client.get(f"/finance/receipt/{first}", headers=headers).json()["related_receipt_ids"] == [second]
+
+
+def test_remittance_search_rows_identify_the_paid_class_and_teacher(api):
+    db = api.db
+    st = db.get(models.Student, 101)
+    st.last_name = "کاظمی"
+    db.get(models.Course, 2).title = db.get(models.Course, 1).title
+    other_enrollment = models.Enrollment(student_id=101, course_id=2, branch_id=1, total_tuition=1000)
+    db.add(other_enrollment)
+    db.commit()
+
+    admin, teacher = hdr("tok_admin"), hdr("tok_teacher_a")
+    first = payment("نقدی", "class-a")
+    first.update(target_wallet="teacher")
+    second = {**first, "idempotency_key": "class-b", "enrollment_id": other_enrollment.id}
+    ids = [api.client.post("/finance/pay", headers=admin, json=body).json()["receipt_id"] for body in (first, second)]
+    db.get(models.Course, 1).code = "CHANGED"
+    db.get(models.Teacher, 1).last_name = "ویرایش‌شده"
+    legacy = models.Transaction(student_id=101, enrollment_id=other_enrollment.id, type="deposit", amount=1)
+    unlinked = models.Transaction(student_id=101, type="deposit", amount=1)
+    db.add_all([legacy, unlinked])
+    db.commit()
+
+    admin_rows = api.client.get("/admin/transactions/list", headers=admin, params={"search": "کاظمی"})
+    assert admin_rows.status_code == 200, admin_rows.text
+    rows = {row["id"]: (row["course_name"], row["course_code"], row["teacher_name"]) for row in admin_rows.json()}
+    assert rows == {ids[0]: ("کلاس الف", "C-1", "معلم الف"), ids[1]: ("کلاس الف", "C-2", "معلم ب"),
+                    legacy.id: ("کلاس الف", "C-2", "معلم ب"), unlinked.id: ("---", "", "")}
+    teacher_rows = api.client.get("/finance/teacher/remittances", headers=teacher, params={"search": "کاظمی"})
+    assert teacher_rows.status_code == 200, teacher_rows.text
+    assert [(r["id"], r["course_code"], r["teacher_name"]) for r in teacher_rows.json()] == [(ids[0], "C-1", "معلم الف")]
+
+
+def test_attendance_and_invoice_class_search_expose_identity_even_without_students(api):
+    db = api.db
+    db.add(models.Course(id=3, title="کلاس الف", code="C-EMPTY", teacher_id=1, branch_id=1))
+    db.commit()
+    teacher = hdr("tok_teacher_a")
+    details = api.client.get("/classes/3/details", headers=teacher)
+    assert details.status_code == 200, details.text
+    assert details.json()["students"] == []
+    assert details.json()["teacher_name"] == "معلم الف"
+    assert details.json()["course_info"]["code"] == "C-EMPTY"
+    assert api.client.get("/classes/3/details", headers=hdr("tok_teacher_b")).status_code == 403
+    search = api.client.get("/finance/search_advanced", headers=teacher, params={"query": "کلاس الف"})
+    assert search.status_code == 200, search.text
+    assert {(r["id"], r["course_code"], r["teacher_name"]) for r in search.json() if r["type"] == "class"} == {
+        (1, "C-1", "معلم الف"), (3, "C-EMPTY", "معلم الف"),
+    }

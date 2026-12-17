@@ -92,6 +92,16 @@
             android:padding="@dimen/spacing_normal"
         >
 
+            <TextView
+                android:id="@+id/tvAttendanceClassIdentity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal"
+                android:gravity="start"
+                android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
+                android:textColor="@color/text_primary"
+                android:visibility="gone" />
+
             <!-- Session Time Card wrapper -->
             <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView

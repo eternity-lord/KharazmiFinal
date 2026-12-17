@@ -139,10 +139,14 @@ data class PendingClassItem(
     val schedule_check_available: Boolean? = null
 )
 
-data class ClassPricingInfo(val teacher_session_total: Long? = null, val teacher_session_price: Long? = null)
+data class ClassPricingInfo(
+    val teacher_session_total: Long? = null, val teacher_session_price: Long? = null,
+    val title: String? = null, val code: String? = null
+)
 data class ClassDetailsResponse(
     val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
-    val teacher_rate_editor_available: Boolean? = null
+    val teacher_rate_editor_available: Boolean? = null,
+    val teacher_name: String? = null
 )
 
 // FIX(archive): آرشیو کلاس‌های حذف‌شده پاسخ متفاوتی از «کلاس‌های در انتظار» دارد
@@ -462,7 +466,9 @@ data class TransactionFullItem(
     val type: String?,
     val remittance_number: Int? = null,
     val payment_method: String? = null,
-    val target_wallet: String? = null
+    val target_wallet: String? = null,
+    val course_code: String? = null,
+    val teacher_name: String? = null
 )
 
 data class TransactionUpdateData(
@@ -487,6 +493,7 @@ data class AdvancedSearchItem(
     val students_in_class: List<SimpleStudentItem>? = null,
     val enrollment_id: Int? = null,
     val course_title: String? = null,
+    val course_code: String? = null,
     val teacher_id: Int? = null,
     val teacher_name: String? = null,
     val is_unassigned: Boolean = false

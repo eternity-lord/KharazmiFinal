@@ -106,6 +106,9 @@ def search_finance_advanced(
             AdvancedSearchItem(
                 type="class",
                 id=c.id,
+                course_id=c.id,
+                course_code=c.code,
+                teacher_name=t_name,
                 title=f"کلاس: {c.title}",
                 subtitle=f"مدرس: {t_name}",
                 info=f"{len(class_students)} دانش‌آموز",
