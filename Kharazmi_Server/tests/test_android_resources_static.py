@@ -770,13 +770,16 @@ class TestInvoicePerClassSessionsGuard(unittest.TestCase):
         self.assertIn("unpaid_session_items", recompute)
 
     def test_8f_receipt_print_and_pdf_use_server_receipt_fields(self):
-        self.assertIn("lastReceipt = d", _kotlin_function_body(self.invoice, "private fun loadAndShowReceipt("))
-        html = _kotlin_function_body(self.invoice, "private fun receiptHtmlExtraRows(")
-        for token in ("invoice_lbl_teacher", "invoice_lbl_sessions", "invoice_lbl_paid_to", "invoice_lbl_remaining", "htmlEncode"):
-            self.assertIn(token, html)
-        self.assertIn("receiptHtmlExtraRows()", _kotlin_function_body(self.invoice, "private fun printReceiptClientSide("))
+        dialog = _kotlin_function_body(self.invoice, "private fun showRemittanceSuccessDialog(")
+        self.assertIn("receiptDetailLines(item, isModified)", dialog)
+        self.assertIn('receiptPdf.bind(btnSavePdf, "$fileName.pdf")', dialog)
+        self.assertIn("printReceiptClientSide(item, isModified, fileName)", dialog)
+        html = _kotlin_function_body(self.invoice, "private fun printReceiptClientSide(")
+        self.assertIn("receiptDetailLines(receipt, isModified)", html)
+        self.assertIn("htmlEncode", html)
         pdf = _kotlin_function_body(self.invoice, "private fun receiptDetailLines(")
-        for token in ("invoice_pdf_teacher", "invoice_pdf_sessions", "invoice_pdf_paid_to"):
+        for token in ("invoice_pdf_teacher", "invoice_pdf_sessions", "invoice_pdf_paid_to",
+                      "receipt_class_code", "receipt_class_student_count", "receipt_remittance_number"):
             self.assertIn(token, pdf)
 
     def test_split_payment_has_a_teacher_method_below_its_amount_and_in_every_receipt_view(self):
@@ -795,8 +798,8 @@ class TestInvoicePerClassSessionsGuard(unittest.TestCase):
         for token in ("invoice_confirm_teacher_method", "invoice_confirm_institute_method",
                       "payment_method_teacher = teacherPayMethod", "$teacherPayMethod"):
             self.assertIn(token, confirm)
-        for renderer in ("receiptHtmlExtraRows", "receiptDetailLines"):
-            self.assertIn(".payment_method", _kotlin_function_body(self.invoice, f"private fun {renderer}("))
+        self.assertIn(".payment_method", _kotlin_function_body(self.invoice, "private fun receiptDetailLines("))
+        self.assertIn("invoice_split_requires_positive_shares", self.invoice)
         self.assertIn("d.related_receipt_ids.orEmpty()", self.invoice)
 
     def test_8g_models_carry_session_fields_as_nullable(self):

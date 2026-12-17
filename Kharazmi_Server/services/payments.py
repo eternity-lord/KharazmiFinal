@@ -642,9 +642,9 @@ def _submit_payment(data, db, _, branch_id, authorization):
     """Commit the operation claim and all financial changes as one transaction."""
     # FIX (audit-v2/idempotency-قدم۱): کلید اختیاری (سازگار با عقب)؛ اگر آمده و قبلاً پردازش شده → replay بدون هیچ نوشتن.
     _idem_key = (data.idempotency_key or "").strip()
-    if data.payment_method_teacher is not None:
-        if data.target_wallet != "both" or not data.payment_method_teacher.strip():
-            raise HTTPException(400, "روش پرداخت جداگانهٔ معلم فقط برای پرداخت به هر دو کیف‌پول معتبر است")
+    if data.payment_method_teacher is not None and (data.target_wallet != "both" or not data.payment_method_teacher.strip()):
+        raise HTTPException(400, "روش پرداخت جداگانهٔ معلم فقط برای پرداخت به هر دو کیف‌پول معتبر است")
+    if data.target_wallet == "both":
         # Keep split receipts linked for reprint even if this caller has no retry key.
         _idem_key = _idem_key or str(uuid4())
     operation = None
@@ -794,9 +794,6 @@ def _submit_payment(data, db, _, branch_id, authorization):
             db.add(trans_i)
             transactions_created.append(trans_i)
 
-        # برای سازگاری، یک تراکنش تجمیعی هم با target_wallet=both ثبت می‌کنیم (اختیاری، برای گزارش)
-        # اما اصلی دو تراکنش بالاست
-
     elif data.target_wallet == "teacher":
         add_teacher = data.amount
         desc_full += " (سهم معلم)"
@@ -869,7 +866,12 @@ def _submit_payment(data, db, _, branch_id, authorization):
 
     # 🔗 لینک تراکنش‌های ساخته‌شده به ثبت‌نام + افزایش اتمیک total_paid (در همان تراکنش دیتابیسی، اتمیک)
     if linked_enrollment is not None and total_amount_for_installment > 0:
+        from services.remittance_context import class_receipt_context
+
+        course = db.get(models.Course, linked_enrollment.course_id) if linked_enrollment.course_id else None
+        snapshot = class_receipt_context(db, course) if course is not None else None
         for t in transactions_created:
+            t.receipt_class_snapshot = snapshot
             t.enrollment_id = linked_enrollment.id
             t.course_id = linked_enrollment.course_id
             t.sessions_covered = data.sessions_covered  # None برای کلاینت قدیمی = رفتار قبلی
@@ -1062,16 +1064,8 @@ def refund_transaction(
         db.rollback()
         raise HTTPException(status_code=400, detail="این تراکنش قبلاً استرداد شده است (Idempotent Refund)")
 
-    # FIX: Bug 11 - issue a new reference, including protection against pre-counter legacy numbers.
     from dependencies import get_next_sequence_value
-    # FIX: Bug 11 - initialize above historical references, including archived transactions.
-    first_refund_number = max(100000, db.query(func.max(Transaction.remittance_number)).scalar() or 0) + 1
-    # FIX: Bug 11 - share the wallet's counter so its next deposit cannot reuse the refund reference.
-    counter_name = "remittance_teacher" if trans.target_wallet == "teacher" else "remittance_institute"
-    next_remittance = get_next_sequence_value(db, counter_name, first_refund_number)
-    # FIX: Bug 11 - reference uniqueness must consider archived/reversed rows, not just active revenue.
-    while db.query(Transaction.id).filter(Transaction.remittance_number == next_remittance).first():
-        next_remittance = get_next_sequence_value(db, counter_name, first_refund_number)
+    next_remittance = get_next_sequence_value(db, "remittance_institute", 100001)
 
     # ۲. ثبت یک تراکنش معکوس (با مقدار منفی) جهت حفظ تاریخچه کامل
     reversal_trans = Transaction(

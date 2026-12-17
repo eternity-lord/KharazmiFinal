@@ -246,13 +246,6 @@
     <string name="invoice_html_address">📍 آدرس: %1$s</string>
     <string name="invoice_html_phone">📞 تلفن تماس: %1$s</string>
     <string name="invoice_html_title">رسید پرداخت وجه (حواله)</string>
-    <string name="invoice_html_stamp">&lt;div class=\'stamp\'&gt;« اصلاح شده »&lt;/div&gt;</string>
-    <string name="invoice_lbl_student">نام دانش‌آموز:</string>
-    <string name="invoice_lbl_class">کلاس/درس:</string>
-    <string name="invoice_lbl_amount">مبلغ پرداخت شده:</string>
-    <string name="invoice_lbl_date">تاریخ:</string>
-    <string name="invoice_lbl_desc">بابت:</string>
-    <string name="invoice_lbl_receipt">شماره پیگیری:</string>
     <string name="invoice_pdf_address">آدرس: %1$s</string>
     <string name="invoice_pdf_phone">تلفن: %1$s</string>
     <string name="invoice_pdf_modified">« فیش اصلاح شده »</string>
@@ -1440,9 +1433,6 @@
     <string name="invoice_desc_sessions">%1$s (بابت %2$s جلسه)</string>
     <string name="invoice_confirm_class">کلاس: %1$s — معلم: %2$s</string>
     <string name="invoice_confirm_sessions">تعداد جلسه: %1$s</string>
-    <string name="invoice_lbl_teacher">معلم:</string>
-    <string name="invoice_lbl_sessions">تعداد جلسه:</string>
-    <string name="invoice_lbl_paid_to">واریز به:</string>
     <string name="invoice_lbl_remaining">مانده بدهی کلاس (معلم / آموزشگاه):</string>
     <string name="invoice_paid_to_value">%1$s — %2$s</string>
     <string name="invoice_pdf_teacher">معلم: %1$s</string>
@@ -1600,7 +1590,6 @@
     <string name="receipt_settlement_number">شمارهٔ تسویه‌حساب: %1$s</string>
     <string name="receipt_record_id">شناسهٔ ثبت: %1$s</string>
     <string name="receipt_remittance_number">شمارهٔ حواله: %1$s</string>
-    <string name="invoice_lbl_payment_method">روش پرداخت:</string>
     <string name="receipt_payment_method">روش پرداخت: %1$s</string>
     <string name="receipt_reversed">این حواله برگشت خورده است.</string>
     <string name="receipt_pdf_save_open">ذخیره و باز کردن PDF</string>
@@ -1656,4 +1645,10 @@
 درخواست‌دهنده: %3$s</string>
     <string name="session_delete_approve">تأیید و حذف جلسه</string>
     <string name="session_delete_reject">رد درخواست</string>
+    <string name="receipt_print">چاپ حواله</string>
+    <string name="receipt_print_share">چاپ حوالهٔ %1$s</string>
+    <string name="receipt_pdf_save_share">ذخیره و باز کردن PDF — %1$s</string>
+    <string name="receipt_class_code">کد کلاس: %1$s</string>
+    <string name="receipt_class_student_count">تعداد دانش‌آموز کلاس: %1$s نفر</string>
+    <string name="invoice_split_requires_positive_shares">برای صدور دو حواله، مبلغ هر دو سهم باید بیشتر از صفر باشد. اگر فقط یک سهم پرداخت می‌شود همان کیف پول را انتخاب کنید.</string>
 </resources>

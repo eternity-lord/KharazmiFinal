@@ -206,6 +206,10 @@ def resolve_actor_user_id(db: Session, authorization: str | None) -> int | None:
 
 
 def get_next_sequence_value(db: Session, name: str, start_val: int) -> int:
+    # Student remittances now share one namespace. Keep existing receipt numbers
+    # unchanged, including legacy overlaps between the two wallet counters.
+    if name in ("remittance_teacher", "remittance_institute"):
+        return _next_remittance_number(db, start_val)
     # FIX: Bug 15 - atomic increments and a savepoint protect concurrent first inserts.
     from sqlalchemy import update
     from sqlalchemy.exc import IntegrityError
@@ -227,6 +231,23 @@ def get_next_sequence_value(db: Session, name: str, start_val: int) -> int:
         # FIX: Bug 15 - another transaction created the unique name; keep the outer transaction.
         return db.execute(increment).scalar_one()
     return start_val
+
+
+def _next_remittance_number(db: Session, start_val: int) -> int:
+    from sqlalchemy import func, select
+
+    counter = "student_remittance"
+    if db.scalar(select(SequenceCounter.id).where(SequenceCounter.name == counter)) is None:
+        historical = db.scalar(select(func.max(Transaction.remittance_number))) or 0
+        legacy = db.scalar(select(func.max(SequenceCounter.current_value)).where(
+            SequenceCounter.name.in_(("remittance_teacher", "remittance_institute")),
+        )) or 0
+        start_val = max(start_val, historical + 1, legacy + 1)
+    while True:
+        number = get_next_sequence_value(db, counter, start_val)
+        # Also avoid a number issued in another namespace or by a restored older build.
+        if db.scalar(select(Transaction.id).where(Transaction.remittance_number == number).limit(1)) is None:
+            return number
 
 def get_db():
     db = models.SessionLocal()

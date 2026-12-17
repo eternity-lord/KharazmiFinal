@@ -51,6 +51,7 @@ data class ReceiptDetailsResponse(
     // چاپ حواله: کدام معلم، برای چند جلسه، به کدام کیف پول واریز شده (سرور قدیمی نمی‌فرستد → null)
     val course_code: String? = null,
     val teacher_name: String? = null,
+    val class_student_count: Int? = null,
     val sessions_covered: Int? = null,
     val wallet_label: String? = null,
     val paid_to_name: String? = null,

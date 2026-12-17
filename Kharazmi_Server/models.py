@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 # FIX: H6(C2) - one attendance row per (session, student).
 # FIX: Bug 18 - keep the stored wallet total synchronized on ORM writes.
 from sqlalchemy import (
+    JSON,
     BigInteger,
     Boolean,
     Column,
@@ -303,6 +304,7 @@ class Transaction(Base):
     idempotency_key = Column(String, nullable=True, index=True)
     # تعداد جلسه‌هایی که ادمین هنگام ثبت حواله اعلام کرده (اختیاری/گزارشی؛ در هیچ محاسبهٔ مالی نقش ندارد).
     sessions_covered = Column(Integer, nullable=True)
+    receipt_class_snapshot: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
     is_deleted = Column(Boolean, default=False)
     is_reversed = Column(Boolean, default=False)

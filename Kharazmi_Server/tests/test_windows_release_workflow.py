@@ -37,3 +37,6 @@ def test_customer_upgrade_smoke_uses_previous_update_and_checks_new_schema():
     assert smoke.index('verify_update(previous_update,') < smoke.index('verify_update(update, data,')
     assert 'verify_new_schema(database)' in smoke
     assert 'session_deletion_requests' in smoke
+    assert 'receipt_class_snapshot' in smoke
+    assert 'intermediate_windows_update_run' in workflow
+    assert 'for previous_update in previous_updates:' in smoke
