@@ -115,7 +115,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: KharazmiAdmin
+        working-directory: tahvili/خوارزمی اصلی/KharazmiAdmin
 
     steps:
       - name: Checkout
@@ -188,7 +188,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-debug-apk
-          path: KharazmiAdmin/app/build/outputs/apk/debug/*.apk
+          path: tahvili/خوارزمی اصلی/KharazmiAdmin/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -257,7 +257,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-lint-report
-          path: KharazmiAdmin/app/build/reports/lint-results-debug.xml
+          path: tahvili/خوارزمی اصلی/KharazmiAdmin/app/build/reports/lint-results-debug.xml
           if-no-files-found: error
           retention-days: 14
 
@@ -344,7 +344,7 @@ jobs:
         with:
           name: android-reports-${{ github.run_id }}
           path: |
-            KharazmiAdmin/app/build/reports/
-            KharazmiAdmin/app/build/test-results/
+            tahvili/خوارزمی اصلی/KharazmiAdmin/app/build/reports/
+            tahvili/خوارزمی اصلی/KharazmiAdmin/app/build/test-results/
           if-no-files-found: ignore
           retention-days: 14

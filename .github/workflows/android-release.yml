@@ -21,6 +21,9 @@ jobs:
     if: github.repository == 'eternity-lord/KharazmiFinal'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tahvili/خوارزمی اصلی
     steps:
       - name: Check signing secrets and create temporary keystore
         env:
@@ -62,7 +65,7 @@ jobs:
           validate-wrappers: true
           cache-read-only: true
       - name: Prepare Android SDK
-        working-directory: KharazmiAdmin
+        working-directory: tahvili/خوارزمی اصلی/KharazmiAdmin
         shell: bash
         run: |
           set -euo pipefail
@@ -81,7 +84,7 @@ jobs:
             "$sdkmanager" 'platforms;android-34'
           fi
       - name: Build signed release APK
-        working-directory: KharazmiAdmin
+        working-directory: tahvili/خوارزمی اصلی/KharazmiAdmin
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -141,6 +144,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kharazmi-release-apk
-          path: KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+          path: tahvili/خوارزمی اصلی/KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14

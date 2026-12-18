@@ -31,6 +31,9 @@ jobs:
       DATABASE_URL: sqlite:////tmp/kharazmi_release_ci.db
       JWT_SECRET_KEY: ci-only-test-secret-not-production
       PYTHONUNBUFFERED: '1'
+    defaults:
+      run:
+        working-directory: tahvili/خوارزمی اصلی
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,6 +55,9 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
     runs-on: windows-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tahvili/خوارزمی اصلی
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -155,6 +161,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KharazmiServer-Update.exe
-          path: dist/installer/KharazmiServer-Update.exe
+          path: tahvili/خوارزمی اصلی/dist/installer/KharazmiServer-Update.exe
           if-no-files-found: error
           retention-days: 14
