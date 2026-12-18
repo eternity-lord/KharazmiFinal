@@ -101,7 +101,7 @@ class PeopleArchiveActivity : BaseActivity() {
         val selectedKind = kind
         val options = if (person.can_purge) arrayOf(getString(R.string.people_archive_restore), getString(R.string.people_archive_purge))
                       else arrayOf(getString(R.string.people_archive_restore))
-        AlertDialog.Builder(this).setTitle(personLabel(person))
+        redesignAlertDialog(this).setTitle(personLabel(person))
             .setItems(options) { _, which -> showConfirmation(selectedKind, person, purge = which == 1) }
             .setNegativeButton(R.string.common_cancel, null).show()
     }
@@ -109,7 +109,7 @@ class PeopleArchiveActivity : BaseActivity() {
     private fun showConfirmation(selectedKind: String, person: ArchivedPerson, purge: Boolean) {
         val title = if (purge) R.string.people_archive_purge else R.string.people_archive_restore
         val message = if (purge) R.string.people_archive_confirm_purge else R.string.people_archive_confirm_restore
-        val dialog = AlertDialog.Builder(this).setTitle(title).setMessage(getString(message, personLabel(person)))
+        val dialog = redesignAlertDialog(this).setTitle(title).setMessage(getString(message, personLabel(person)))
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(title) { _, _ -> change(selectedKind, person, purge) }.show()
         if (purge) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiColors.resolve(this, R.color.status_danger))

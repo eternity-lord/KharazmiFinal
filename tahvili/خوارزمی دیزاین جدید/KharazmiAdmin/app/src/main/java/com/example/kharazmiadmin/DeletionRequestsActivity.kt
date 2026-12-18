@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -84,15 +83,17 @@ class DeletionRequestsActivity : BaseActivity() {
     }
 
     private fun fetchPending() {
+        val status = findViewById<TextView>(R.id.deletionQueueStatus)
+        status.visibility = View.VISIBLE
+        status.setText(R.string.redesign_queue_loading)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val list = api.getRequests("pending")
                 withContext(Dispatchers.Main) {
                     currentList = list
-                    if (list.isEmpty()) {
-                        Toast.makeText(this@DeletionRequestsActivity, getString(R.string.delreq_empty), Toast.LENGTH_SHORT).show()
-                    }
+                    status.setText(R.string.delreq_empty)
+                    status.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
                     rv.adapter = DeletionRequestAdapter(
                         list,
                         onApprove = { id -> showApproveDialog(id) },
@@ -104,14 +105,14 @@ class DeletionRequestsActivity : BaseActivity() {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@DeletionRequestsActivity, getString(R.string.common_list_error), Toast.LENGTH_SHORT).show()
+                    status.setText(R.string.common_list_error)
                 }
             }
         }
     }
 
     private fun showApproveDialog(id: Int) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.delreq_ok_title))
             .setMessage(getString(R.string.delreq_ok_msg))
             .setPositiveButton(getString(R.string.delreq_ok_yes)) { _, _ -> decide(id, true) }
@@ -120,7 +121,7 @@ class DeletionRequestsActivity : BaseActivity() {
     }
 
     private fun showRejectDialog(id: Int) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.delreq_no_title))
             .setMessage(getString(R.string.delreq_no_msg))
             .setPositiveButton(getString(R.string.delreq_no_yes)) { _, _ -> decide(id, false) }
@@ -165,7 +166,7 @@ class DeletionRequestsActivity : BaseActivity() {
                 sb.append(getString(R.string.delreq_det_student, s.name ?: "-", s.sessions_attended, String.format("%,d", s.debt)))
             }
         }
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.delreq_det_title, item.request_id))
             .setMessage(sb.toString())
             .setPositiveButton(getString(R.string.btn_dismiss), null)

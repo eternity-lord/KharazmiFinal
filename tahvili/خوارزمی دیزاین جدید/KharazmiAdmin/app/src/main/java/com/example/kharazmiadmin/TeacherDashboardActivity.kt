@@ -8,7 +8,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -107,7 +106,7 @@ class TeacherDashboardActivity : BaseActivity() {
         // 3. دکمه حضور و غیاب عمومی
         findViewById<MaterialCardView>(R.id.cardAttendance).setOnClickListener {
             val options = arrayOf(getString(R.string.tdash_opt_new), getString(R.string.tdash_opt_edit))
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.tdash_att_title))
                 .setItems(options) { _, which ->
                     when (which) {
@@ -182,7 +181,7 @@ class TeacherDashboardActivity : BaseActivity() {
             val reason = item.rejection_reason?.takeIf { it.isNotBlank() }?.let { "\nعلت رد: $it" } ?: ""
             "${item.title ?: "کلاس بدون عنوان"} | ${item.days_of_week ?: "روز نامشخص"} ${item.class_time ?: "ساعت نامشخص"}\n$status$reason"
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle("کلاس‌های منتظر تأیید شما (${rows.size})")
             .setItems(rows, null)
             .setPositiveButton(getString(R.string.common_ok), null)
@@ -376,7 +375,7 @@ class TeacherDashboardActivity : BaseActivity() {
                         return@withContext
                     }
                     val names = eligible.map { "${it.title} (${it.code})" }.toTypedArray()
-                    AlertDialog.Builder(this@TeacherDashboardActivity)
+                    redesignAlertDialog(this@TeacherDashboardActivity)
                         .setTitle(getString(R.string.tdash_pick_live))
                         .setItems(names) { _, which ->
                             val selected = eligible[which]
@@ -414,7 +413,7 @@ class TeacherDashboardActivity : BaseActivity() {
                     }
 
                     val names = list.map { "${it.title} (${it.code})" }.toTypedArray()
-                    AlertDialog.Builder(this@TeacherDashboardActivity)
+                    redesignAlertDialog(this@TeacherDashboardActivity)
                         .setTitle(getString(R.string.tdash_partial_title))
                         .setItems(names) { _, which ->
                             val selected = list[which]

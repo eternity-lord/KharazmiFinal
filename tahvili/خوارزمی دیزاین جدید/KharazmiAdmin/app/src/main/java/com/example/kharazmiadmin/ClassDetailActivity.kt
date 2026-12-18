@@ -353,7 +353,7 @@ class ClassDetailActivity : BaseActivity() {
         etInput.hint = getString(R.string.cdetail_edit_hint)
         etInput.setText(reportData?.info?.title ?: "")
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.cdetail_edit_title))
             .setView(view)
             .setPositiveButton(getString(R.string.cdetail_edit_save)) { _, _ ->
@@ -407,7 +407,7 @@ class ClassDetailActivity : BaseActivity() {
         view.findViewById<TextView>(R.id.tvClassRateMode).setText(
             if (initial.fixed_total != null) R.string.class_rate_active_fixed else R.string.class_rate_active_per_student
         )
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(R.string.class_rate_title)
             .setView(view)
             .setPositiveButton(R.string.class_rate_save_future, null)
@@ -468,7 +468,7 @@ class ClassDetailActivity : BaseActivity() {
                     val date: String = it.date
                     getString(R.string.class_rate_session_choice, date, code)
                 }.toTypedArray()
-                AlertDialog.Builder(this@ClassDetailActivity)
+                redesignAlertDialog(this@ClassDetailActivity)
                     .setTitle(R.string.class_rate_correct_at_saved_rate)
                     .setItems(labels) { _, index ->
                         sessions[index].session_code?.let { code -> loadCorrectionSession(code, rate, api) }
@@ -525,7 +525,7 @@ class ClassDetailActivity : BaseActivity() {
                     getString(R.string.class_rate_student_change, name, old, new)
                 }
                 val summary = getString(R.string.class_rate_compare, previous, next, delta)
-                AlertDialog.Builder(this@ClassDetailActivity)
+                redesignAlertDialog(this@ClassDetailActivity)
                     .setTitle(R.string.class_rate_preview_title)
                     .setMessage(listOf(summary, breakdown).filter { it.isNotBlank() }.joinToString("\n\n"))
                     .setPositiveButton(R.string.class_rate_confirm_correction) { _, _ ->
@@ -635,7 +635,7 @@ class ClassDetailActivity : BaseActivity() {
         } else {
             getString(R.string.cdetail_del_request)
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.cdetail_del_title))
             .setMessage(msg)
             .setView(container)
@@ -689,7 +689,7 @@ class ClassDetailActivity : BaseActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     // دیالوگ مقتدرانه با جزئیات مبالغ بدهی تفکیک شده
-                    AlertDialog.Builder(this@ClassDetailActivity)
+                    redesignAlertDialog(this@ClassDetailActivity)
                         .setTitle(getString(R.string.cdetail_del_money_title))
                         .setMessage(message)
                         .setPositiveButton(getString(R.string.common_understood), null)
@@ -972,7 +972,7 @@ class ClassDetailActivity : BaseActivity() {
                 )
 
                 withContext(Dispatchers.Main) {
-                    val dialog = androidx.appcompat.app.AlertDialog.Builder(this@ClassDetailActivity)
+                    val dialog = androidx.appcompat.app.redesignAlertDialog(this@ClassDetailActivity)
                         .setTitle(getString(R.string.cdetail_att_title, studentName))
                         .setMessage(buildAttendanceHistoryMessage(response))
                         .setPositiveButton(getString(R.string.btn_dismiss), null)

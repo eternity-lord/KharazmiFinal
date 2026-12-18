@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -79,6 +78,7 @@ class StudentRegisterActivity : BaseActivity() {
         setupDropdowns()
         setupDatePicker()
         fetchClassesFromServer()
+        updateUiState(viewFlipper.displayedChild)
 
         // --- Navigation Logic ---
         btnNext.setOnClickListener {
@@ -87,8 +87,8 @@ class StudentRegisterActivity : BaseActivity() {
                 // اگر در مرحله اول هستیم: اعتبارسنجی -> نمایش مرور -> رفتن به مرحله بعد
                 if (validateInputs()) {
                     populateReviewPage() // 👈 پر کردن صفحه تایید
-                    viewFlipper.inAnimation = AnimationUtils.loadAnimation(this, R.anim.slide_in_right)
-                    viewFlipper.outAnimation = AnimationUtils.loadAnimation(this, R.anim.slide_out_left)
+
+
                     viewFlipper.showNext()
                     updateUiState(1)
                 }
@@ -99,8 +99,8 @@ class StudentRegisterActivity : BaseActivity() {
         }
 
         btnPrevious.setOnClickListener {
-            viewFlipper.inAnimation = AnimationUtils.loadAnimation(this, android.R.anim.slide_in_left)
-            viewFlipper.outAnimation = AnimationUtils.loadAnimation(this, android.R.anim.slide_out_right)
+
+
             viewFlipper.showPrevious()
             updateUiState(0)
         }
@@ -149,8 +149,8 @@ class StudentRegisterActivity : BaseActivity() {
         acGender.setText("آقا", false) // مقدار پیش‌فرض
 
         val studyStatusAdapter = ArrayAdapter(
-            this, 
-            android.R.layout.simple_dropdown_item_1line, 
+            this,
+            android.R.layout.simple_dropdown_item_1line,
             arrayOf("در حال تحصیل", "فارغ‌التحصیل", "انصرافی", "سایر")
         )
         acStudyStatus.setAdapter(studyStatusAdapter)
@@ -200,7 +200,7 @@ class StudentRegisterActivity : BaseActivity() {
     private fun setupDatePicker() {
         etBirthDate.showSoftInputOnFocus = false
         etBirthDate.setOnClickListener {
-            val picker = PersianDatePickerDialog(this)
+            val picker = redesignPersianDatePicker(this)
                 .setPositiveButtonString(getString(R.string.common_ok))
                 .setNegativeButton(getString(R.string.common_cancel))
                 .setTodayButton(getString(R.string.common_today))
@@ -208,11 +208,6 @@ class StudentRegisterActivity : BaseActivity() {
                 .setMinYear(1300)
                 .setMaxYear(PersianCalendar().persianYear)
                 .setInitDate(1385, 1, 1)
-                .setActionTextColor(UiColors.resolve(this@StudentRegisterActivity, R.color.ds_accent))
-                // Keep the picker surface and NumberPicker columns on the active day/night palette.
-                .setBackgroundColor(UiColors.resolve(this@StudentRegisterActivity, R.color.ds_bg_surface))
-                .setPickerBackgroundColor(UiColors.resolve(this@StudentRegisterActivity, R.color.ds_bg_surface_2))
-                .setTitleColor(UiColors.resolve(this@StudentRegisterActivity, R.color.ds_text_primary))
                 .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
                 .setShowInBottomSheet(true)
                 .setListener(object : ir.hamsaa.persiandatepicker.Listener {
@@ -284,7 +279,7 @@ class StudentRegisterActivity : BaseActivity() {
     // بررسی پر بودن فیلدها و فرمت‌های ورودی
     private fun validateInputs(): Boolean {
         var isValid = true
-        
+
         val firstName = etFirstName.text.toString().trim()
         val lastName = etLastName.text.toString().trim()
         val nationalCode = etNationalCode.text.toString().trim()
@@ -293,18 +288,18 @@ class StudentRegisterActivity : BaseActivity() {
 
         if (firstName.isEmpty()) { etFirstName.error = getString(R.string.sreg_required); isValid = false }
         if (lastName.isEmpty()) { etLastName.error = getString(R.string.sreg_required); isValid = false }
-        
-        if (nationalCode.isEmpty()) { 
+
+        if (nationalCode.isEmpty()) {
             etNationalCode.error = getString(R.string.sreg_required)
-            isValid = false 
+            isValid = false
         } else if (!isValidNationalCode(nationalCode)) {
             etNationalCode.error = getString(R.string.sreg_national_bad)
             isValid = false
         }
-        
-        if (studentMobile.isEmpty()) { 
+
+        if (studentMobile.isEmpty()) {
             etStudentMobile.error = getString(R.string.sreg_required)
-            isValid = false 
+            isValid = false
         } else if (studentMobile.length !in 10..11 || !studentMobile.all { it.isDigit() }) {
             etStudentMobile.error = getString(R.string.sreg_digits)
             isValid = false
@@ -358,14 +353,17 @@ class StudentRegisterActivity : BaseActivity() {
 
     // تغییر وضعیت دکمه‌ها و پروگرس بار
     private fun updateUiState(step: Int) {
+        val label = if (step == 0) R.string.redesign_register_student_data else R.string.redesign_register_review
+        findViewById<TextView>(R.id.tvRegistrationStep).text =
+            getString(R.string.redesign_register_step, step + 1, 2, getString(label))
         if (step == 0) { // فرم ورودی
             btnPrevious.visibility = View.INVISIBLE
             btnNext.text = getString(R.string.common_next)
-            stepProgress.setProgress(50, true)
+            stepProgress.setProgressCompat(50, false)
         } else { // تایید نهایی
             btnPrevious.visibility = View.VISIBLE
             btnNext.text = getString(R.string.sreg_confirm)
-            stepProgress.setProgress(100, true)
+            stepProgress.setProgressCompat(100, false)
         }
     }
 
@@ -437,7 +435,7 @@ class StudentRegisterActivity : BaseActivity() {
             address = "ثبت نشده",
             study_status = acStudyStatus.text.toString().trim(),
             gender = acGender.text.toString().trim(),
-            
+
             // اطلاعات انتخابی کلاس
             course_id = selectedClassId,
             total_tuition = baseTuition,
@@ -467,16 +465,16 @@ class StudentRegisterActivity : BaseActivity() {
                     // FIX: Restore the button on both success and failure.
                     (btnNext as? GoldButton)?.setLoading(false)
                     Toast.makeText(this@StudentRegisterActivity, getString(R.string.common_ok_msg, response.message), Toast.LENGTH_LONG).show()
-                    
+
                     // ابطال هوشمند کش لیست دانش‌آموزان ادمین
                     CacheManager.clearByPrefix(this@StudentRegisterActivity, "person_list_STUDENT")
-                    
+
                     // در صورت ثبت‌نام در کلاس، کش آن کلاس نیز باطل شود
                     if (selectedClassId != null) {
                         CacheManager.clear(this@StudentRegisterActivity, "class_report_${selectedClassId}")
                         CacheManager.clear(this@StudentRegisterActivity, "class_students_full_${selectedClassId}")
                     }
-                    
+
                     finish()
                 }
             } catch (e: Exception) {

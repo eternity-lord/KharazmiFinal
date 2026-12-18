@@ -1,6 +1,5 @@
 package com.example.kharazmiadmin
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -29,7 +28,7 @@ class EditStudentActivity : BaseActivity() {
 
     private var studentId: Int = -1
     private var currentVersion: Int = 1
-    
+
     // فیلدهای ورودی
     private lateinit var etFirstName: TextInputEditText
     private lateinit var etLastName: TextInputEditText
@@ -52,9 +51,12 @@ class EditStudentActivity : BaseActivity() {
     private var previousPaidInstitute: Long? = null
     private var previousDebtInstitute: Long? = null
 
+    private lateinit var editLoad: PeopleLoadState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_edit_student)
+        editLoad = PeopleLoadState(this) { fetchCurrentData() }
 
         studentId = intent.getIntExtra("STUDENT_ID", -1)
         if (studentId == -1) {
@@ -72,7 +74,7 @@ class EditStudentActivity : BaseActivity() {
 
         // کلیک روی فیلد تاریخ تولد جهت انتخابگر خورشیدی
         etBirthDate.setOnClickListener {
-            val picker = PersianDatePickerDialog(this)
+            val picker = redesignPersianDatePicker(this)
                 .setPositiveButtonString(getString(R.string.common_ok))
                 .setNegativeButton(getString(R.string.common_cancel))
                 .setTodayButton(getString(R.string.common_today))
@@ -80,11 +82,8 @@ class EditStudentActivity : BaseActivity() {
                 .setMinYear(1300)
                 .setMaxYear(PersianCalendar().persianYear)
                 .setInitDate(1385, 1, 1)
-                .setActionTextColor(UiColors.resolve(this@EditStudentActivity, R.color.ds_accent))
+
                 // Persian-Date-Picker-Dialog uses white backgrounds unless explicitly themed.
-                .setBackgroundColor(UiColors.resolve(this@EditStudentActivity, R.color.ds_bg_surface))
-                .setPickerBackgroundColor(UiColors.resolve(this@EditStudentActivity, R.color.ds_bg_surface_2))
-                .setTitleColor(UiColors.resolve(this@EditStudentActivity, R.color.ds_text_primary))
                 .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
                 .setShowInBottomSheet(true)
                 .setListener(object : ir.hamsaa.persiandatepicker.Listener {
@@ -128,10 +127,10 @@ class EditStudentActivity : BaseActivity() {
         tvOverallPaidInstitute = findViewById(R.id.tvOverallPaidInstitute)
         tvOverallDebtInstitute = findViewById(R.id.tvOverallDebtInstitute)
         llTeachersFinancialContainer = findViewById(R.id.llTeachersFinancialContainer)
-        
+
         btnSave = findViewById(R.id.btnSaveParams)
         btnCancel = findViewById(R.id.btnCancelEdit)
-        
+
         ButtonAnimator.applyPillScaleAnimation(btnSave)
         ButtonAnimator.applyPillScaleAnimation(btnCancel)
 
@@ -145,6 +144,10 @@ class EditStudentActivity : BaseActivity() {
     }
 
     private fun fetchCurrentData() {
+        val fields = findViewById<View>(R.id.personEditFields)
+        fields.visibility = View.INVISIBLE
+        btnSave.isEnabled = false
+        editLoad.loading()
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
 
@@ -154,7 +157,7 @@ class EditStudentActivity : BaseActivity() {
             try {
                 // ۱. خواندن اطلاعات خام ویرایشی دانش‌آموز
                 val profile = api.getStudentProfile(studentId)
-                
+
                 // ۲. خواندن اطلاعات مالی و کلاس‌های او
                 val fullProfile = api.getFullStudentProfile(studentId)
 
@@ -209,7 +212,7 @@ class EditStudentActivity : BaseActivity() {
                                     setBackgroundColor(UiColors.resolve(this@EditStudentActivity, R.color.ds_border))
                                 }
                                 addView(border)
-                                
+
                                 val tvTitle = TextView(this@EditStudentActivity).apply {
                                     text = if (tf.is_unassigned) {
                                         "بدهی بدون کلاس"
@@ -245,12 +248,15 @@ class EditStudentActivity : BaseActivity() {
                             llTeachersFinancialContainer.addView(row)
                         }
                     }
+                    fields.visibility = View.VISIBLE
+                    btnSave.isEnabled = true
+                    editLoad.ready()
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@EditStudentActivity, getString(R.string.estudent_current_error), Toast.LENGTH_SHORT).show()
+                    editLoad.failed(R.string.estudent_current_error)
                 }
             }
         }
@@ -297,7 +303,7 @@ class EditStudentActivity : BaseActivity() {
         }
 
         // دیالوگ تایید بله/خیر/لغو تغییرات
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.estudent_save_title))
             .setMessage(getString(R.string.estudent_save_msg))
             .setNegativeButton(getString(R.string.common_no), null)
@@ -339,7 +345,7 @@ class EditStudentActivity : BaseActivity() {
                     // ابطال کش
                     CacheManager.clear(this@EditStudentActivity, "student_full_profile_$studentId")
                     CacheManager.clearByPrefix(this@EditStudentActivity, "person_list_STUDENT")
-                    
+
                     btnSave.isEnabled = true
                     showSummaryDialog(firstName, lastName, fatherName, nationalCode, birthDate, studentMobile, parentMobile)
                 }
@@ -369,7 +375,7 @@ class EditStudentActivity : BaseActivity() {
             getString(R.string.estudent_sum_parent, parentMobile)
         ).joinToString("\n")
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.estudent_saved_title))
             .setMessage(message)
             .setCancelable(false)
@@ -409,7 +415,7 @@ class EditStudentActivity : BaseActivity() {
     }
 
     private fun confirmCancelOperation() {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.estudent_cancel_title))
             .setMessage(getString(R.string.estudent_cancel_msg))
             .setNegativeButton(getString(R.string.common_no), null)
@@ -422,7 +428,7 @@ class EditStudentActivity : BaseActivity() {
     private fun returnToDashboard() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val userRole = credsPrefs.getString("USER_ROLE", "") ?: ""
-        
+
         val intent = if (userRole == "teacher") {
             Intent(this, TeacherDashboardActivity::class.java)
         } else {

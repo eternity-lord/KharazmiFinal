@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="redesign_dialog_action">#7E4F00</color>
+
+    <!-- design-system + ui-ux-pro-max: semantic surface/action colors and touch targets. -->
+    <style name="ThemeOverlay.Kharazmi.Redesign.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/ds_bg_surface</item>
+        <item name="colorOnSurface">@color/ds_text_primary</item>
+        <item name="colorPrimary">@color/redesign_dialog_action</item>
+        <item name="android:textColorPrimary">@color/ds_text_primary</item>
+        <item name="android:textColorSecondary">@color/ds_text_secondary</item>
+        <item name="android:fontFamily">@font/app_font</item>
+        <item name="fontFamily">@font/app_font</item>
+        <item name="android:layoutDirection">rtl</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Kharazmi.Redesign.Dialog</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Kharazmi.Redesign.DialogAction</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Kharazmi.Redesign.DialogAction</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Kharazmi.Redesign.DialogAction</item>
+    </style>
+    <style name="ShapeAppearance.Kharazmi.Redesign.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/corner_radius_large</item>
+    </style>
+    <style name="Widget.Kharazmi.Redesign.DialogAction" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:minWidth">@dimen/min_touch_target</item>
+        <item name="android:minHeight">@dimen/min_touch_target</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/app_font</item>
+    </style>
+</resources>

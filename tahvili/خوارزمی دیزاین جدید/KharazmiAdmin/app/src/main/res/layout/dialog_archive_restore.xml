@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="rtl">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/spacing_large"
+        android:paddingEnd="@dimen/spacing_large"
+        android:paddingTop="@dimen/spacing_small"
+        android:paddingBottom="@dimen/spacing_small">
+        <TextView
+            android:id="@+id/tvArchiveRestoreClass"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:id="@+id/tvArchiveRestoreMessage"
+            android:text="@string/main_trash_restore_confirm_msg"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <CheckBox
+            android:id="@+id/cbArchiveRestoreFinancial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_normal"
+            android:minHeight="@dimen/min_touch_target"
+            android:checked="false"
+            android:text="@string/arch_restore_include_financial" />
+        <TextView
+            android:id="@+id/tvArchiveRestoreUnavailable"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/arch_restore_financial_unavailable"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+            android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>

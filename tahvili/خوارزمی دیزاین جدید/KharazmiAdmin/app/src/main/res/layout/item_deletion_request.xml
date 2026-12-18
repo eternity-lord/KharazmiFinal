@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Kharazmi.Card.Gold"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -85,6 +85,7 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:id="@+id/btnRejectClass"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -92,17 +93,12 @@
                 android:maxLines="2"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:text="رد کردن"
+                android:text="@string/redesign_delete_class_no"
                 android:textSize="14sp"
-                android:textStyle="bold"
-                android:textColor="@color/white"
-                app:backgroundTint="@color/ds_danger_deep"
-                app:icon="@android:drawable/ic_menu_delete"
-                app:iconGravity="textStart"
-                app:iconTint="@color/white"
-                app:cornerRadius="@dimen/spacing_small"/>
+                android:textStyle="bold"/>
 
             <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Kharazmi.DS.Button.Danger"
                 android:id="@+id/btnApproveClass"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -110,15 +106,9 @@
                 android:maxLines="2"
                 android:layout_weight="1"
                 android:layout_marginStart="6dp"
-                android:textColor="@color/text_on_gold"
-                android:text="تایید کلاس"
+                android:text="@string/redesign_delete_class_yes"
                 android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="@color/gold_primary"
-                app:icon="@android:drawable/checkbox_on_background"
-                app:iconTint="@color/text_on_gold"
-                app:iconGravity="textStart"
-                app:cornerRadius="@dimen/spacing_small"/>
+                android:textStyle="bold"/>
 
         </LinearLayout>
 

@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar">
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none">
 
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -23,19 +23,17 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="جزئیات زنده کلاس"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+    <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Kharazmi.Card.Gold"
+        style="@style/Widget.Kharazmi.DS.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:cardCornerRadius="18dp"
-        app:strokeColor="@color/status_danger"
-        app:strokeWidth="1dp"
         android:layout_margin="@dimen/spacing_small">
 
         <LinearLayout
@@ -48,7 +46,6 @@
                 android:id="@+id/tvRosterClassInfo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="کلاس: ریاضی | معلم: علی مرادی"
                 android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
@@ -57,7 +54,6 @@
                 android:id="@+id/tvRosterElapsed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⏱ ۰ دقیقه گذشته"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                 android:textColor="@color/status_danger"
                 android:fontFeatureSettings="tnum"
@@ -67,7 +63,6 @@
                 android:id="@+id/tvRosterSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🟢 حاضر: 0 | 🔴 غایب: 0 | ⚪ نامشخص: 0"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                 android:textColor="@color/text_primary"
                 android:fontFeatureSettings="tnum"
@@ -76,15 +71,29 @@
     </com.google.android.material.card.MaterialCardView>
 
     <TextView
+        android:id="@+id/tvLiveRosterStale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="@dimen/spacing_small"
+        android:text="@string/redesign_live_stale"
+        android:background="@color/ds_warning_container"
+        android:textColor="@color/ds_warning_on_container"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/tvRosterEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="دانش‌آموزی ثبت‌نام نشده است."
+        android:text="@string/redesign_live_loading"
+        android:accessibilityLiveRegion="polite"
         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
         android:textColor="@color/text_secondary"
         android:gravity="center"
         android:padding="@dimen/spacing_large"
-        android:visibility="gone" />
+        android:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvRoster"

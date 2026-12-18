@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl"
 >
 
@@ -106,6 +106,7 @@
                             app:startIconDrawable="@drawable/ic_group"
                         >
                             <AutoCompleteTextView
+                                android:popupBackground="@drawable/bg_redesign_dropdown"
                                 android:id="@+id/acTarget"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"

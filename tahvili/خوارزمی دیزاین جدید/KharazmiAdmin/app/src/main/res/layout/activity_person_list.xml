@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar"
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -21,15 +21,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="لیست کاربران"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Search Card Wrapper -->
-    <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Kharazmi.Card.Gold"
+        style="@style/Widget.Kharazmi.DS.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="@dimen/spacing_normal"
@@ -43,12 +43,13 @@
             android:orientation="vertical">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Kharazmi.Input.Gold"
+                style="@style/Widget.Kharazmi.DS.Input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:hint="جستجو (نام یا کدملی)"
                 app:startIconDrawable="@drawable/ic_search_24"
-                app:startIconTint="@color/gold_primary">
+                app:startIconTint="@color/ds_text_secondary"
+                app:endIconMode="clear_text">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSearch"
@@ -103,18 +104,29 @@
             app:iconGravity="textStart"/>
     </LinearLayout>
 
+    <include layout="@layout/layout_people_load_state" />
+
+    <TextView
+        android:id="@+id/tvPersonResultCount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_normal"
+        android:paddingEnd="@dimen/spacing_normal"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+        android:visibility="gone" />
+
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLayout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:padding="@dimen/spacing_small"
-            android:clipToPadding="false" 
-            android:layoutAnimation="@anim/layout_animation_fall_down"/>
+            android:clipToPadding="false" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </LinearLayout>

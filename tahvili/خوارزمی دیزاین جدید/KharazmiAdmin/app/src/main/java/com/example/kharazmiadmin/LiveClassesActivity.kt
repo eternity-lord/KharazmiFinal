@@ -8,9 +8,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,7 +28,9 @@ class LiveClassesActivity : BaseActivity() {
     private lateinit var api: LiveApi
     private lateinit var rv: RecyclerView
     private lateinit var tvEmpty: TextView
-    private var liveItems: List<LiveSessionItem> = emptyList()
+    private lateinit var adapter: LiveClassesAdapter
+    private lateinit var stale: View
+    private var hasFreshResult = false
 
     private val handler = Handler(Looper.getMainLooper())
     // جلوگیری از انباشته‌شدن درخواست‌های هم‌زمان (اگر درخواستی هنوز باز باشد، تیک بعدی رد می‌شود)
@@ -48,6 +51,15 @@ class LiveClassesActivity : BaseActivity() {
         rv = findViewById(R.id.rvLiveClasses)
         tvEmpty = findViewById(R.id.tvLiveEmpty)
         rv.layoutManager = LinearLayoutManager(this)
+        rv.itemAnimator = null // Polling must not animate the list on every status correction.
+        stale = findViewById(R.id.tvLiveClassesStale)
+        adapter = LiveClassesAdapter { item ->
+            val intent = Intent(this, LiveRosterActivity::class.java)
+            intent.putExtra("LIVE_SESSION_ID", item.liveSessionId)
+            intent.putExtra("CLASS_TITLE", item.classTitle)
+            startActivity(intent)
+        }
+        rv.adapter = adapter
 
         api = RetrofitClient.getInstance(this).create(LiveApi::class.java)
 
@@ -72,15 +84,12 @@ class LiveClassesActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val list = api.getLiveSessions()
-                liveItems = list
                 withContext(Dispatchers.Main) {
+                    hasFreshResult = true
+                    stale.visibility = View.GONE
+                    tvEmpty.setText(R.string.redesign_live_classes_empty)
                     tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-                    rv.adapter = LiveClassesAdapter(list) { item ->
-                        val intent = Intent(this@LiveClassesActivity, LiveRosterActivity::class.java)
-                        intent.putExtra("LIVE_SESSION_ID", item.liveSessionId)
-                        intent.putExtra("CLASS_TITLE", item.classTitle)
-                        startActivity(intent)
-                    }
+                    adapter.submitList(list)
 
                     // تعداد زنده به عنوان عنوان
                     findViewById<TextView>(R.id.tvLiveClassesTitle).text =
@@ -90,10 +99,9 @@ class LiveClassesActivity : BaseActivity() {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    if (liveItems.isEmpty()) {
-                        tvEmpty.visibility = View.VISIBLE
-                        tvEmpty.text = getString(R.string.lclss_poll_error)
-                    }
+                    stale.visibility = if (hasFreshResult) View.VISIBLE else View.GONE
+                    tvEmpty.setText(R.string.lclss_poll_error)
+                    tvEmpty.visibility = if (!hasFreshResult || adapter.currentList.isEmpty()) View.VISIBLE else View.GONE
                 }
             } finally {
                 pollInFlight.set(false)
@@ -103,9 +111,8 @@ class LiveClassesActivity : BaseActivity() {
 }
 
 class LiveClassesAdapter(
-    private val list: List<LiveSessionItem>,
     private val onClick: (LiveSessionItem) -> Unit
-) : RecyclerView.Adapter<LiveClassesAdapter.VH>() {
+) : ListAdapter<LiveSessionItem, LiveClassesAdapter.VH>(DIFF) {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvLiveClassTitle)
@@ -122,7 +129,7 @@ class LiveClassesAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val item = list[position]
+        val item = getItem(position)
         holder.title.text = holder.itemView.context.getString(R.string.lclss_class_row, item.classTitle, item.courseCode)
         holder.teacher.text = holder.itemView.context.getString(R.string.lclss_teacher_row, item.teacherName)
         holder.elapsed.text = holder.itemView.context.getString(R.string.lclss_elapsed, item.elapsedMinutes)
@@ -132,5 +139,10 @@ class LiveClassesAdapter(
         holder.itemView.setOnClickListener { onClick(item) }
     }
 
-    override fun getItemCount() = list.size
+    private companion object {
+        val DIFF = object : DiffUtil.ItemCallback<LiveSessionItem>() {
+            override fun areItemsTheSame(old: LiveSessionItem, new: LiveSessionItem) = old.liveSessionId == new.liveSessionId
+            override fun areContentsTheSame(old: LiveSessionItem, new: LiveSessionItem) = old == new
+        }
+    }
 }

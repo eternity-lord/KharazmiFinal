@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ====================================================================================
-     DESIGN SYSTEM (Phase 1) — ورودی آدرس سرور / کد جلسه
-     نکته: کلاس EditText و شناسه etIpInput حفظ شده‌اند؛ MainActivity در حالت «اصلاح جلسه»
-     خودش inputType را به عدد تغییر می‌دهد و hint را ست می‌کند (بدون تغییر در منطق).
-     ==================================================================================== -->
+<!-- Server address is intentionally LTR even inside the RTL dialog. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

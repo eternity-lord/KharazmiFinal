@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -16,20 +16,25 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/gold_primary">
+            android:background="@drawable/bg_ds_header">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ویرایش اطلاعات معلم"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
+    <include layout="@layout/layout_people_load_state" />
+
     <ScrollView
+        android:id="@+id/personEditFields"
+        android:visibility="invisible"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
@@ -42,15 +47,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="مشخصات فردی، شغلی و مالی معلم"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small" />
 
             <!-- Card 1: Personal Details -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
@@ -70,7 +75,7 @@
                         android:layout_marginBottom="@dimen/spacing_normal">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"
@@ -85,7 +90,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="0dp"
                             android:layout_weight="1"
                             android:layout_height="wrap_content"
@@ -101,7 +106,7 @@
                     </LinearLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -116,7 +121,7 @@
 
                     <!-- Locked Field: National Code clearly distinguished with lock icon -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -136,7 +141,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="تاریخ تولد (مثال: 1365/05/15)">
@@ -153,9 +158,9 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 2: Contact & Personal Status -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
@@ -168,7 +173,7 @@
                     android:padding="@dimen/spacing_normal">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -186,7 +191,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -201,7 +206,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -215,7 +220,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="جنسیت (مرد / زن)">
@@ -231,9 +236,9 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 3: Contract & Bank Details -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_large"
@@ -246,7 +251,7 @@
                     android:padding="@dimen/spacing_normal">
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -260,7 +265,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="شماره کارت بانکی (۱۶ رقمی)"
@@ -284,13 +289,11 @@
             <!-- Save button styled using central pill shape Widget.Kharazmi.Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSaveParams"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_on_gold"
+            android:enabled="false"
                 android:text="ذخیره تغییرات"
-                android:textSize="15sp"
-                app:backgroundTint="@color/gold_primary"
                 app:elevation="@dimen/elevation_button"
                 app:icon="@drawable/ic_save_24"
                 app:iconTint="@color/text_on_gold"

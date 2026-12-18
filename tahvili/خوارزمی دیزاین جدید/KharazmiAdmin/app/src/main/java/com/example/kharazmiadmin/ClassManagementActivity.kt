@@ -11,7 +11,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.CheckBox
-import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -167,7 +166,7 @@ class ClassManagementActivity : BaseActivity() {
 
     private fun showBulkSuspendConfirmationDialog() {
         val count = selectedClassIds.size
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.cmgmt_bulk_title))
             .setMessage(getString(R.string.cmgmt_bulk_msg, count))
             .setPositiveButton(getString(R.string.cmgmt_bulk_yes)) { _, _ ->

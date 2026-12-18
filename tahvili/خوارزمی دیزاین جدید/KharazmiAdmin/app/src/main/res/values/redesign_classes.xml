@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="redesign_class_list_bottom_space">96dp</dimen>
+    <string name="redesign_classes_title">مدیریت کلاس‌ها</string>
+    <string name="redesign_classes_search_title">پیدا کردن کلاس</string>
+    <string name="redesign_add_class">افزودن کلاس</string>
+    <string name="redesign_class_detail_title">جزئیات کلاس</string>
+    <string name="redesign_class_detail_overview">اطلاعات کلی</string>
+    <string name="redesign_class_detail_students">دانش‌آموزان</string>
+    <string name="redesign_session_history_title">تاریخچهٔ جلسات</string>
+    <string name="redesign_attendance_title">برگزاری جلسهٔ جدید</string>
+    <string name="redesign_attendance_session_section">مشخصات جلسه</string>
+    <string name="redesign_attendance_session_date">تاریخ جلسه</string>
+    <string name="redesign_attendance_students_section">حضور و غیاب دانش‌آموزان</string>
+    <string name="redesign_attendance_submit">پایان جلسه و محاسبهٔ شهریه</string>
+    <string name="redesign_attendance_present">حاضر</string>
+    <string name="redesign_attendance_absent">غایب</string>
+    <string name="redesign_attendance_late">تأخیر</string>
+    <string name="redesign_attendance_unexcused">غیرموجه</string>
+    <string name="redesign_attendance_excused">موجه</string>
+</resources>

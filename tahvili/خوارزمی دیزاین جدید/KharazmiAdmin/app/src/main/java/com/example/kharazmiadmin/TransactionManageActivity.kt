@@ -10,7 +10,6 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.net.toUri
 import androidx.core.text.htmlEncode
 import androidx.core.view.isVisible
@@ -250,7 +249,7 @@ class TransactionManageActivity : BaseActivity() {
                     item.amount < 0 -> R.string.txn_remove_deduction_msg
                     else -> R.string.txn_del_msg
                 }
-                AlertDialog.Builder(this@TransactionManageActivity)
+                redesignAlertDialog(this@TransactionManageActivity)
                     .setTitle(R.string.txn_del_title)
                     .setMessage("$label\n\n${getString(warning)}")
                     .setPositiveButton(R.string.action_delete) { _, _ -> deleteItem(item.id, revert) }
@@ -307,7 +306,7 @@ class TransactionManageActivity : BaseActivity() {
         etInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
         etInput.setText(item.amount.toString())
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.txn_edit_title))
             .setView(view)
             .setPositiveButton(getString(R.string.action_save)) { _, _ ->

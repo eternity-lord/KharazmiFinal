@@ -11,7 +11,6 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -198,7 +197,7 @@ class LoginActivity : BaseActivity() {
         // FIX: Prefer a TLS endpoint in server configuration too.
         etIp.setText(prefs.getString("SERVER_IP", ServerAddress.DEFAULT_ADDRESS))
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.login_server_title))
             // FIX: Make the insecure local compatibility option explicit before credentials are sent.
             .setMessage(getString(R.string.login_server_message))

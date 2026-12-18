@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar"
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -19,42 +19,74 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="کلاس‌های منتظر تایید"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:text="@string/redesign_pending_classes_title"
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <LinearLayout
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnPendingRefresh"
+        style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_small"
+        android:text="@string/action_refresh" />
+
+    <TextView
+        android:id="@+id/pendingQueueStatus"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/spacing_small">
-        <Button
-            android:id="@+id/btnPendingRefresh"
-            android:layout_width="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="@dimen/spacing_small"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/pendingSelectionActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_redesign_action_footer"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_small"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/pendingSelectionCount"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="بروزرسانی" />
-        <Button
-            android:id="@+id/btnPendingBulkApprove"
-            android:layout_width="0dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="تأیید انتخاب‌شده‌ها" />
-        <Button
-            android:id="@+id/btnPendingBulkReject"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="رد انتخاب‌شده‌ها" />
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPendingBulkApprove"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:text="@string/redesign_pending_approve" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPendingBulkReject"
+                style="@style/Widget.Kharazmi.DS.Button.Danger"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:text="@string/redesign_pending_reject" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPendingClasses"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:padding="@dimen/spacing_small"
-        android:clipToPadding="false"
-        android:layoutAnimation="@anim/layout_animation_fall_down"/>
+        android:clipToPadding="false"/>
 
 </LinearLayout>

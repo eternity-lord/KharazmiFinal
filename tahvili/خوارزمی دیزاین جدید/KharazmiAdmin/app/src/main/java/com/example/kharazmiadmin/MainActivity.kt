@@ -497,7 +497,7 @@ class MainActivity : BaseActivity() {
             val delay = if (item.daysOverdue == 0) getString(R.string.main_due_today) else getString(R.string.main_days_overdue, item.daysOverdue)
             getString(R.string.main_inst_row, item.studentName, formatMoney(item.amount), delay)
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.main_title_overdue_inst))
             .setItems(labels) { _, which -> openStudentInstallments(currentInstallmentAlerts[which]) }
             .setNegativeButton(getString(R.string.btn_dismiss), null)
@@ -517,7 +517,7 @@ class MainActivity : BaseActivity() {
         val labels = currentTeacherSettlementAlerts.map { item ->
             getString(R.string.main_teacher_row, item.teacherName, formatMoney(item.unsettledAmount), item.oldestDaysUnsettled)
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.main_title_teacher_settle))
             .setItems(labels) { _, which ->
                 openTeacherSettlement(currentTeacherSettlementAlerts[which])
@@ -543,7 +543,7 @@ class MainActivity : BaseActivity() {
         val labels = currentLateClasses.map { item ->
             getString(R.string.main_late_class_row, item.className, item.teacherName, item.minutesLate)
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.main_title_late))
             .setItems(labels) { _, which -> openClassDetails(currentLateClasses[which]) }
             .setNegativeButton(getString(R.string.btn_dismiss), null)
@@ -582,7 +582,7 @@ class MainActivity : BaseActivity() {
             )
         }
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.main_menu_title))
             .setItems(options) { _, which ->
                 if (subRole == "secretary") {
@@ -630,7 +630,7 @@ class MainActivity : BaseActivity() {
 
     private fun showRegisterDialog() {
         val options = arrayOf(getString(R.string.main_reg_student), getString(R.string.main_reg_teacher))
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.main_reg_title))
             .setItems(options) { _, which ->
                 when (which) {

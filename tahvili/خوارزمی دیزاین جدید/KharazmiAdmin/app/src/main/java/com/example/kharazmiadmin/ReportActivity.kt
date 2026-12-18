@@ -1,6 +1,5 @@
 package com.example.kharazmiadmin
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -490,7 +489,7 @@ class ReportActivity : BaseActivity() {
 
     private fun showMultipleStudentsDialog(list: List<SearchStudentItem>) {
         val names = list.map { "${it.title} - ${it.subtitle}" }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.rpt_pick_title))
             .setItems(names) { _, which ->
                 val selected = list[which]
@@ -538,7 +537,7 @@ class ReportActivity : BaseActivity() {
                         val labels = teacherRows.map {
                             "${it.teacher_name ?: "بدون معلم"} | بدهی معلم: ${it.debt_teacher} | بدهی آموزشگاه: ${it.debt_institute}"
                         }.toTypedArray()
-                        AlertDialog.Builder(this@ReportActivity)
+                        redesignAlertDialog(this@ReportActivity)
                             .setTitle("انتخاب معلم برای مشاهده پروفایل")
                             .setItems(labels) { _, which ->
                                 teacherRows[which].teacher_id?.let { teacherId ->
@@ -589,7 +588,7 @@ class ReportActivity : BaseActivity() {
                         if (teacherRows.size == 1) {
                             openSelected(teacherRows[0])
                         } else {
-                            AlertDialog.Builder(this@ReportActivity)
+                            redesignAlertDialog(this@ReportActivity)
                                 .setTitle("انتخاب کلاس برای ثبت پرداخت")
                                 .setItems(labels) { _, which -> openSelected(teacherRows[which]) }
                                 .setNegativeButton(getString(R.string.common_cancel), null)

@@ -15,7 +15,7 @@ open class BaseActivity : AppCompatActivity() {
         if (this is LoginActivity) return
         if (isFinishing) return
         if (SessionExpiry.claim()) {
-            val dialog = AlertDialog.Builder(this)
+            val dialog = redesignAlertDialog(this)
                 .setTitle(getString(R.string.bact_sess_title))
                 .setMessage(getString(R.string.bact_sess_msg))
                 .setCancelable(true)  // FIX M30: غیرمدال — با بک/تاچ بیرون به فرم برمی‌گردد؛ یادآوری در resume بعدی.

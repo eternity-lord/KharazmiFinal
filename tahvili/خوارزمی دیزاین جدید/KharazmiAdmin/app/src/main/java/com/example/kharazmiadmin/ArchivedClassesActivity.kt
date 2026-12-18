@@ -48,6 +48,10 @@ class ArchivedClassesActivity : BaseActivity() {
     private lateinit var btnClear: MaterialButton
     private lateinit var btnBack: MaterialButton
 
+    private lateinit var filterPanel: View
+    private lateinit var filterToggle: MaterialButton
+    private lateinit var retry: View
+
     private lateinit var api: DeletedClassesApi
     private val items = mutableListOf<ArchivedClassItem>()
     private lateinit var adapter: ArchivedClassAdapter
@@ -73,6 +77,17 @@ class ArchivedClassesActivity : BaseActivity() {
         btnTo = findViewById(R.id.btnArchiveTo)
         btnClear = findViewById(R.id.btnArchiveClear)
         btnBack = findViewById(R.id.btnArchiveBack)
+        filterPanel = findViewById(R.id.archiveFiltersPanel)
+        filterToggle = findViewById(R.id.btnToggleArchiveFilters)
+        retry = findViewById(R.id.btnRetryArchive)
+        fromDate = savedInstanceState?.getString("archive_date_from")
+        toDate = savedInstanceState?.getString("archive_date_to")
+        filterPanel.visibility = if (savedInstanceState?.getBoolean("archive_filters_open") == true) View.VISIBLE else View.GONE
+        filterToggle.setOnClickListener {
+            filterPanel.visibility = if (filterPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            updateClearVisibility()
+        }
+        retry.setOnClickListener { load() }
 
         api = RetrofitClient.getInstance(this).create(DeletedClassesApi::class.java)
         adapter = ArchivedClassAdapter(items) { item ->
@@ -105,6 +120,14 @@ class ArchivedClassesActivity : BaseActivity() {
             load()
         }
         updateDateLabels()
+        updateClearVisibility()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("archive_date_from", fromDate)
+        outState.putString("archive_date_to", toDate)
+        outState.putBoolean("archive_filters_open", filterPanel.visibility == View.VISIBLE)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -119,7 +142,12 @@ class ArchivedClassesActivity : BaseActivity() {
     private fun hasFilters() = filterTitle() != null || filterCode() != null || filterTeacher() != null || fromDate != null || toDate != null
 
     private fun updateClearVisibility() {
-        btnClear.visibility = if (hasFilters()) View.VISIBLE else View.GONE
+        val count = listOf(filterTitle(), filterCode(), filterTeacher(), fromDate, toDate).count { it != null }
+        btnClear.visibility = if (count > 0) View.VISIBLE else View.GONE
+        filterToggle.text = getString(
+            if (filterPanel.visibility == View.VISIBLE) R.string.redesign_archive_hide_filters else R.string.redesign_archive_show_filters,
+            count
+        )
     }
 
     private fun updateDateLabels() {
@@ -141,6 +169,9 @@ class ArchivedClassesActivity : BaseActivity() {
         loadJob?.cancel()
         val seq = ++requestSeq
         progress.visibility = View.VISIBLE
+        retry.visibility = View.GONE
+        tvEmpty.visibility = View.GONE
+        tvSubtitle.setText(R.string.arch_loading)
         val title = filterTitle()
         val code = filterCode()
         val teacher = filterTeacher()
@@ -165,7 +196,8 @@ class ArchivedClassesActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     if (seq != requestSeq) return@withContext
                     progress.visibility = View.GONE
-                    Toast.makeText(this@ArchivedClassesActivity, getString(R.string.arch_error), Toast.LENGTH_SHORT).show()
+                    tvSubtitle.setText(if (items.isEmpty()) R.string.arch_error else R.string.redesign_archive_stale)
+                    retry.visibility = View.VISIBLE
                 }
             }
         }
@@ -178,7 +210,7 @@ class ArchivedClassesActivity : BaseActivity() {
         val (y, m, d) = if (parts != null && parts.size == 3) Triple(parts[0], parts[1], parts[2])
         else Triple(today.persianYear, today.persianMonth, today.persianDay)
 
-        PersianDatePickerDialog(this)
+        redesignPersianDatePicker(this)
             .setPositiveButtonString(getString(R.string.arch_pick_ok))
             .setNegativeButton(getString(R.string.arch_pick_cancel))
             .setTodayButton(getString(R.string.arch_pick_today))
@@ -186,10 +218,6 @@ class ArchivedClassesActivity : BaseActivity() {
             .setMinYear(1395)
             .setMaxYear(today.persianYear + 1)
             .setInitDate(y, m, d)
-            .setActionTextColor(UiColors.resolve(this, R.color.ds_accent))
-            .setBackgroundColor(UiColors.resolve(this, R.color.ds_bg_surface))
-            .setPickerBackgroundColor(UiColors.resolve(this, R.color.ds_bg_surface_2))
-            .setTitleColor(UiColors.resolve(this, R.color.ds_text_primary))
             .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
             .setShowInBottomSheet(true)
             .setListener(object : ir.hamsaa.persiandatepicker.Listener {
@@ -206,6 +234,7 @@ class ArchivedClassesActivity : BaseActivity() {
                     if (f != null && t != null && f > t) {
                         fromDate = t
                         toDate = f
+                        Toast.makeText(this@ArchivedClassesActivity, R.string.redesign_archive_date_adjusted, Toast.LENGTH_SHORT).show()
                         Toast.makeText(this@ArchivedClassesActivity, getString(R.string.arch_error_date), Toast.LENGTH_SHORT).show()
                     }
                     updateDateLabels()

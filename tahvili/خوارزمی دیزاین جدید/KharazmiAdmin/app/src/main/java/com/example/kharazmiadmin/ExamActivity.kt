@@ -8,7 +8,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -180,7 +179,7 @@ class ExamActivity : BaseActivity() {
     }
 
     private fun promptStartExam(examId: Int, title: String) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.exam_start_title, title))
             .setMessage(getString(R.string.exam_start_msg))
             .setPositiveButton(getString(R.string.exam_start_btn)) { _, _ ->
@@ -290,7 +289,7 @@ class ExamActivity : BaseActivity() {
             try {
                 val res = api.submitAttempt(activeAttemptId, req)
                 withContext(Dispatchers.Main) {
-                    AlertDialog.Builder(this@ExamActivity)
+                    redesignAlertDialog(this@ExamActivity)
                         .setTitle(getString(R.string.exam_done_title))
                         .setMessage(getString(R.string.exam_result_msg, res.message, if (res.is_graded) getString(R.string.exam_score_is, res.score) else getString(R.string.exam_descriptive)))
                         .setPositiveButton(getString(R.string.common_understood)) { _, _ ->
@@ -369,7 +368,7 @@ class ExamActivity : BaseActivity() {
         
         tvContent.text = builder.toString()
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setView(dialogView)
             .setCancelable(true)
             .create()

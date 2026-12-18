@@ -80,16 +80,18 @@
         </LinearLayout>
 
         <!-- تب‌ها: مشخصات / مالی و شهریه / کارنامه / اقساط / ارتباطات / تایم‌لاین -->
+        <include layout="@layout/layout_people_load_state" />
+
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabLayoutProfile"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/ds_bg_surface_2"
             app:tabMode="scrollable"
-            app:tabGravity="fill"
-            app:tabSelectedTextColor="@color/ds_accent"
+            app:tabGravity="start"
+            app:tabSelectedTextColor="@color/ds_text_primary"
             app:tabTextColor="@color/ds_text_secondary"
-            app:tabIndicatorColor="@color/ds_accent"
+            app:tabIndicatorColor="@color/redesign_dialog_action"
             app:tabIndicatorHeight="@dimen/spacing_2xs"
             app:tabTextAppearance="@style/TextAppearance.Kharazmi.DS.Label">
 
@@ -226,6 +228,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="@dimen/spacing_xs"
+                                android:padding="@dimen/spacing_small"
                                 android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                                 android:fontFeatureSettings="tnum"/>
@@ -252,6 +255,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:layout_marginStart="@dimen/spacing_xs"
+                                android:padding="@dimen/spacing_small"
                                 android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                                 android:fontFeatureSettings="tnum"/>

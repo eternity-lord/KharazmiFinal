@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
@@ -194,7 +193,7 @@ class InstituteSettingsActivity : BaseActivity() {
     // --- مدیریت بارگذاری لوگو ---
     private fun showImageSelectDialog() {
         val options = arrayOf(getString(R.string.iset_opt_camera), getString(R.string.iset_opt_gallery))
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.iset_logo_title))
             .setItems(options) { _, which ->
                 if (which == 0) {

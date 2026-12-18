@@ -21,7 +21,6 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.contentValuesOf
 import androidx.core.graphics.createBitmap
@@ -116,7 +115,7 @@ internal class ReceiptPdfAction(private val activity: AppCompatActivity) {
             adjustViewBounds = true
             contentDescription = activity.getString(R.string.receipt_pdf_preview)
         }
-        val dialog = AlertDialog.Builder(activity).setTitle(R.string.receipt_pdf_preview).setView(image)
+        val dialog = redesignAlertDialog(activity).setTitle(R.string.receipt_pdf_preview).setView(image)
             .setNegativeButton(R.string.common_ok, null).setNeutralButton(R.string.receipt_pdf_previous, null)
             .setPositiveButton(R.string.receipt_pdf_next, null).create()
         dialog.show()

@@ -5,18 +5,18 @@
     android:layout_height="match_parent"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
-    android:paddingTop="8dp">
+    android:paddingStart="@dimen/spacing_large"
+    android:paddingEnd="@dimen/spacing_large"
+    android:paddingTop="@dimen/spacing_small">
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/tilClassStudentSearch"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+        style="@style/Widget.Kharazmi.DS.Input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:hint="@string/csetup_search_hint"
         app:startIconDrawable="@android:drawable/ic_menu_search"
         app:endIconMode="clear_text"
-        app:boxStrokeColor="@color/gold_primary">
+        app:startIconTint="@color/ds_text_secondary">
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etClassStudentSearch"
             android:layout_width="match_parent"
@@ -29,9 +29,9 @@
         android:id="@+id/tvBulkSelectionSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:accessibilityLiveRegion="polite"
-        android:textColor="@color/gold_primary" />
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
     <ScrollView
         android:id="@+id/svClassStudentChoices"
         android:layout_width="match_parent"
@@ -47,7 +47,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="@dimen/spacing_small"
         android:text="@string/csetup_tuition_zero"
-        android:textColor="@color/gold_primary" />
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 </LinearLayout>

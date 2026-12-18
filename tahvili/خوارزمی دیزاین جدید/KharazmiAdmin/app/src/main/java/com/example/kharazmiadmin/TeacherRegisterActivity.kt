@@ -1,10 +1,8 @@
 package com.example.kharazmiadmin
 
-import android.app.AlertDialog
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -57,7 +55,7 @@ class TeacherRegisterActivity : BaseActivity() {
         // انتخاب تاریخ تولد
         etBirthDate.showSoftInputOnFocus = false
         etBirthDate.setOnClickListener {
-            val picker = PersianDatePickerDialog(this)
+            val picker = redesignPersianDatePicker(this)
                 .setPositiveButtonString(getString(R.string.common_ok))
                 .setNegativeButton(getString(R.string.common_cancel))
                 .setTodayButton(getString(R.string.common_today))
@@ -65,11 +63,6 @@ class TeacherRegisterActivity : BaseActivity() {
                 .setMinYear(1300)
                 .setMaxYear(PersianCalendar().persianYear)
                 .setInitDate(1365, 1, 1)
-                .setActionTextColor(UiColors.resolve(this@TeacherRegisterActivity, R.color.ds_accent))
-                // The library is light by default; these tokens keep Jalali numbers readable in dark mode.
-                .setBackgroundColor(UiColors.resolve(this@TeacherRegisterActivity, R.color.ds_bg_surface))
-                .setPickerBackgroundColor(UiColors.resolve(this@TeacherRegisterActivity, R.color.ds_bg_surface_2))
-                .setTitleColor(UiColors.resolve(this@TeacherRegisterActivity, R.color.ds_text_primary))
                 .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
                 .setShowInBottomSheet(true)
                 .setListener(object : ir.hamsaa.persiandatepicker.Listener {
@@ -92,14 +85,14 @@ class TeacherRegisterActivity : BaseActivity() {
             when (currentStep) {
                 0 -> {
                     if (validateIdentity()) {
-                        setSlideAnimation("NEXT")
+
                         viewFlipper.showNext()
                         updateNavigationButtons()
                     }
                 }
                 1 -> {
                     if (validateContactAndMisc()) {
-                        setSlideAnimation("NEXT")
+
                         viewFlipper.showNext()
                         updateNavigationButtons()
                     }
@@ -114,7 +107,7 @@ class TeacherRegisterActivity : BaseActivity() {
 
         btnPrevious.setOnClickListener {
             if (viewFlipper.displayedChild > 0) {
-                setSlideAnimation("PREV")
+
                 viewFlipper.showPrevious()
                 updateNavigationButtons()
             }
@@ -156,6 +149,15 @@ class TeacherRegisterActivity : BaseActivity() {
 
     private fun updateNavigationButtons() {
         val current = viewFlipper.displayedChild
+        val label = when (current) {
+            0 -> R.string.redesign_register_identity
+            1 -> R.string.redesign_register_contact
+            else -> R.string.redesign_register_job
+        }
+        findViewById<android.widget.TextView>(R.id.tvRegistrationStep).text =
+            getString(R.string.redesign_register_step, current + 1, TOTAL_STEPS, getString(label))
+        findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(R.id.stepProgress)
+            .setProgressCompat((current + 1) * 100 / TOTAL_STEPS, false)
         if (current == 0) {
             btnPrevious.visibility = View.INVISIBLE
             btnPrevious.isEnabled = false
@@ -168,16 +170,6 @@ class TeacherRegisterActivity : BaseActivity() {
             btnNext.text = getString(R.string.treg_submit)
         } else {
             btnNext.text = getString(R.string.common_next)
-        }
-    }
-
-    private fun setSlideAnimation(direction: String) {
-        if (direction == "NEXT") {
-            viewFlipper.inAnimation = AnimationUtils.loadAnimation(this, R.anim.slide_in_right)
-            viewFlipper.outAnimation = AnimationUtils.loadAnimation(this, R.anim.slide_out_left)
-        } else {
-            viewFlipper.inAnimation = AnimationUtils.loadAnimation(this, android.R.anim.slide_in_left)
-            viewFlipper.outAnimation = AnimationUtils.loadAnimation(this, android.R.anim.slide_out_right)
         }
     }
 
@@ -200,11 +192,11 @@ class TeacherRegisterActivity : BaseActivity() {
         var isValid = true
         if (etFirstName.text.isNullOrEmpty()) { etFirstName.error = getString(R.string.treg_name_req); isValid = false }
         if (etLastName.text.isNullOrEmpty()) { etLastName.error = getString(R.string.treg_family_req); isValid = false }
-        
+
         val nc = etNationalCode.text.toString().trim()
-        if (nc.isEmpty()) { 
+        if (nc.isEmpty()) {
             etNationalCode.error = getString(R.string.treg_national_req)
-            isValid = false 
+            isValid = false
         } else if (!isValidNationalCode(nc)) {
             etNationalCode.error = getString(R.string.common_national_invalid)
             isValid = false
@@ -263,15 +255,15 @@ class TeacherRegisterActivity : BaseActivity() {
             ${getString(R.string.treg_rev_marital, marital)}
             ${getString(R.string.treg_rev_contract, employment)}
             ${getString(R.string.treg_rev_card, card)}
-            
+
             ${getString(R.string.treg_rev_confirm)}
         """.trimIndent()
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.treg_review_title))
             .setMessage(message)
-            .setNegativeButton(getString(R.string.common_no), null)
-            .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.treg_submit) { _, _ ->
                 submitTeacher()
             }
             .show()
@@ -325,12 +317,12 @@ class TeacherRegisterActivity : BaseActivity() {
                         ${getString(R.string.treg_sms_title)}
                         ${getString(R.string.treg_sms_user, data.mobile)}
                         ${getString(R.string.treg_sms_pass, initialPassword)}
-                        
+
                         ${getString(R.string.treg_warn_title)}
                         ${getString(R.string.treg_warn_msg)}
                     """.trimIndent()
 
-                    AlertDialog.Builder(this@TeacherRegisterActivity)
+                    redesignAlertDialog(this@TeacherRegisterActivity)
                         .setTitle(getString(R.string.treg_success_title))
                         .setMessage(successMessage)
                         .setCancelable(false)

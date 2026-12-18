@@ -48,7 +48,7 @@
             android:id="@+id/logoSection"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xlarge"
+            android:layout_marginTop="@dimen/spacing_large"
             android:gravity="center"
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
@@ -67,7 +67,7 @@
                     android:layout_width="@dimen/logo_glyph_size"
                     android:layout_height="@dimen/logo_glyph_size"
                     android:layout_gravity="center"
-                    android:contentDescription="@string/ds_login_logo_desc"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_calendar_24"
                     app:tint="@color/ds_accent" />
             </com.google.android.material.card.MaterialCardView>
@@ -193,20 +193,32 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <TextView
+            android:id="@+id/portalSectionTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_large"
+            android:gravity="center"
+            android:text="@string/redesign_login_portal_section"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/loginFormCard" />
+
         <!-- اکشن‌های ثانویه: Outline، از نظر بصری ضعیف‌تر از دکمه اصلی -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnParentPortal"
             style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_normal"
+            android:layout_marginTop="@dimen/spacing_small"
             android:text="@string/ds_login_parent_portal"
             app:icon="@drawable/ic_group"
             app:iconGravity="textStart"
             app:iconTint="@color/ds_accent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/loginFormCard"
+            app:layout_constraintTop_toBottomOf="@id/portalSectionTitle"
             app:layout_constraintWidth_percent="0.8" />
 
         <com.google.android.material.button.MaterialButton

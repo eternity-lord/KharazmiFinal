@@ -26,6 +26,10 @@ class ClassDashboardActivity : BaseActivity() {
 
         findViewById<TextView>(R.id.tvClassName).text = getString(R.string.cdash_mgmt_title, className)
 
+        findViewById<TextView>(R.id.tvClassDashboardStatus).setText(
+            if (isSuspended) R.string.redesign_class_state_suspended else R.string.redesign_class_state_active
+        )
+
         // Check if class is suspended
         if (isSuspended) {
             Toast.makeText(this, getString(R.string.common_class_activate), Toast.LENGTH_LONG).show()

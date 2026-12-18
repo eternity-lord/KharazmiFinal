@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.textfield.TextInputLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pastSessionFieldContainer"
+    style="@style/Widget.Kharazmi.DS.Input"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="rtl"
+    android:paddingStart="@dimen/spacing_large"
+    android:paddingTop="@dimen/spacing_small"
+    android:paddingEnd="@dimen/spacing_large">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/etPastSessionInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="no"
+        android:minHeight="@dimen/min_touch_target"
+        android:singleLine="true" />
+</com.google.android.material.textfield.TextInputLayout>

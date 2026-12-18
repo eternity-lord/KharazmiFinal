@@ -8,10 +8,12 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.http.GET
@@ -55,7 +57,8 @@ interface AdminSessionHistoryApi {
 
 class AdminSessionHistoryActivity : BaseActivity() {
     private lateinit var adapter: AdminSessionHistoryAdapter
-    private var filter: String? = null
+    private lateinit var historyStatus: TextView
+    private var historyQuery: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,12 +67,38 @@ class AdminSessionHistoryActivity : BaseActivity() {
         rv.layoutManager = LinearLayoutManager(this)
         adapter = AdminSessionHistoryAdapter(emptyList()) { item -> reopenSession(item) }
         rv.adapter = adapter
+        historyStatus = findViewById(R.id.adminSessionHistoryStatus)
+        val filters = findViewById<View>(R.id.adminSessionFilterPanel)
+        val toggle = findViewById<Button>(R.id.btnToggleSessionFilters)
+        fun showFilters(open: Boolean) {
+            filters.isVisible = open
+            toggle.setText(if (open) R.string.redesign_admin_history_hide_filters else R.string.redesign_admin_history_show_filters)
+        }
+        showFilters(savedInstanceState?.getBoolean(FILTERS_VISIBLE) == true)
+        toggle.setOnClickListener { showFilters(!filters.isVisible) }
         findViewById<Button>(R.id.btnExportSessions).setOnClickListener { loadHistory(export = true) }
-        findViewById<Button>(R.id.btnFilterSessions).setOnClickListener { loadHistory() }
+        findViewById<Button>(R.id.btnFilterSessions).setOnClickListener {
+            showFilters(false)
+            loadHistory()
+        }
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
         loadHistory()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(FILTERS_VISIBLE, findViewById<View>(R.id.adminSessionFilterPanel).isVisible)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun loadHistory(export: Boolean = false) {
+        if (!export) {
+            historyQuery?.cancel()
+            historyStatus.isVisible = true
+            historyStatus.setText(R.string.redesign_history_loading)
+        }
         val flag = findViewById<TextView>(R.id.etSessionFlag).text.toString().trim().ifEmpty { null }
         val dateFrom = findViewById<TextView>(R.id.etSessionDateFrom).text.toString().trim().ifEmpty { null }
         val dateTo = findViewById<TextView>(R.id.etSessionDateTo).text.toString().trim().ifEmpty { null }
@@ -78,7 +107,7 @@ class AdminSessionHistoryActivity : BaseActivity() {
         val teacherId = findViewById<TextView>(R.id.etSessionTeacherId).text.toString().trim().toIntOrNull()
         val courseId = findViewById<TextView>(R.id.etSessionCourseId).text.toString().trim().toIntOrNull()
         filter = flag
-        lifecycleScope.launch(Dispatchers.IO) {
+        val job = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val historyApi = RetrofitClient.getInstance(this@AdminSessionHistoryActivity)
                     .create(AdminSessionHistoryApi::class.java)
@@ -108,14 +137,24 @@ class AdminSessionHistoryActivity : BaseActivity() {
                     dateFrom = dateFrom, dateTo = dateTo, teacherId = teacherId, courseId = courseId,
                     flag = flag, status = status, search = search
                 )
-                withContext(Dispatchers.Main) { adapter.replace(response.items) }
+                withContext(Dispatchers.Main) {
+                    adapter.replace(response.items)
+                    historyStatus.isVisible = response.items.isEmpty()
+                    historyStatus.setText(R.string.redesign_admin_history_empty)
+                }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@AdminSessionHistoryActivity, "دریافت تاریخچه ناموفق بود", Toast.LENGTH_SHORT).show()
+                    if (export) {
+                        Toast.makeText(this@AdminSessionHistoryActivity, R.string.redesign_admin_history_export_error, Toast.LENGTH_SHORT).show()
+                    } else {
+                        historyStatus.isVisible = true
+                        historyStatus.setText(R.string.shist_error)
+                    }
                 }
             }
         }
+        if (!export) historyQuery = job
     }
 
     private fun reopenSession(item: AdminSessionItem) {
@@ -123,6 +162,16 @@ class AdminSessionHistoryActivity : BaseActivity() {
             Toast.makeText(this, "این جلسه اثر مالی دارد و قابل بازگشایی نیست", Toast.LENGTH_LONG).show()
             return
         }
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_admin_history_reopen)
+            .setMessage(getString(R.string.redesign_admin_history_reopen_confirm,
+                item.course_title ?: getString(R.string.redesign_admin_history_unknown_course), item.date ?: "—"))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.redesign_admin_history_reopen) { _, _ -> requestReopen(item) }
+            .show()
+    }
+
+    private fun requestReopen(item: AdminSessionItem) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 RetrofitClient.getInstance(this@AdminSessionHistoryActivity)
@@ -133,6 +182,9 @@ class AdminSessionHistoryActivity : BaseActivity() {
                 withContext(Dispatchers.Main) { Toast.makeText(this@AdminSessionHistoryActivity, "بازگشایی انجام نشد", Toast.LENGTH_SHORT).show() }
             }
         }
+    }
+    private companion object {
+        const val FILTERS_VISIBLE = "admin_session_filters_visible"
     }
 }
 

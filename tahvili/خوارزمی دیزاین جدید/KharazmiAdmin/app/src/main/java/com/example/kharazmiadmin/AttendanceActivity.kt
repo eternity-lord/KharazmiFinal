@@ -564,7 +564,7 @@ class AttendanceActivity : BaseActivity() {
 
     // FIX(null-class): انتخابگر کلاس — ورود از منوی اصلی بدون کلاس؛ کلاس معتبر قبل از هر درخواست انتخاب می‌شود.
     private fun showClassPickerDialog() {
-        val loading = AlertDialog.Builder(this)
+        val loading = redesignAlertDialog(this)
             .setTitle(R.string.attendance_select_class_title)
             .setMessage(R.string.attendance_class_missing)
             .setCancelable(false)
@@ -594,7 +594,7 @@ class AttendanceActivity : BaseActivity() {
                 }
                 try {
                     val labels = classes.map { c -> EnrollmentLabels.classIdentity(this@AttendanceActivity, c.title, c.code, c.teacher_name) }
-                    AlertDialog.Builder(this@AttendanceActivity)
+                    redesignAlertDialog(this@AttendanceActivity)
                         .setTitle(R.string.attendance_select_class_title)
                         .setItems(labels.toTypedArray()) { _, which ->
                             classId = classes[which].id
@@ -621,7 +621,7 @@ class AttendanceActivity : BaseActivity() {
         val titleText = if (mode == "EDIT_SESSION") getString(R.string.attendance_confirm_edit_title) else getString(R.string.attendance_confirm_submit_title)
         val messageText = if (mode == "EDIT_SESSION") getString(R.string.attendance_confirm_edit_msg) else getString(R.string.attendance_confirm_submit_msg)
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(titleText)
             .setMessage(messageText)
             .setPositiveButton(getString(R.string.common_yes)) { _, _ -> submitSession() }
@@ -847,7 +847,7 @@ class AttendanceActivity : BaseActivity() {
                             .start()
                     }
 
-                    val dialog = AlertDialog.Builder(this@AttendanceActivity)
+                    val dialog = redesignAlertDialog(this@AttendanceActivity)
                         .setView(dialogView)
                         .setCancelable(false)
                         .create()

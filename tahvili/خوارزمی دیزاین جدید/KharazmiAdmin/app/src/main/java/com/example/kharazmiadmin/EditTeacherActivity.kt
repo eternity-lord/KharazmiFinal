@@ -1,9 +1,9 @@
 package com.example.kharazmiadmin
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -27,9 +27,12 @@ class EditTeacherActivity : BaseActivity() {
     private lateinit var etCardNumber: TextInputEditText
     private lateinit var btnSave: Button
 
+    private lateinit var editLoad: PeopleLoadState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_edit_teacher)
+        editLoad = PeopleLoadState(this) { fetchCurrentData() }
 
         teacherId = intent.getIntExtra("TEACHER_ID", -1)
         if (teacherId == -1) {
@@ -62,6 +65,10 @@ class EditTeacherActivity : BaseActivity() {
     }
 
     private fun fetchCurrentData() {
+        val fields = findViewById<View>(R.id.personEditFields)
+        fields.visibility = View.INVISIBLE
+        btnSave.isEnabled = false
+        editLoad.loading()
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
 
@@ -85,12 +92,15 @@ class EditTeacherActivity : BaseActivity() {
                     etGender.setText(profile.gender ?: "")
                     etEmploymentType.setText(profile.employment_type ?: "")
                     etCardNumber.setText(profile.card_number ?: "")
+                    fields.visibility = View.VISIBLE
+                    btnSave.isEnabled = true
+                    editLoad.ready()
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@EditTeacherActivity, getString(R.string.etchr_load_error), Toast.LENGTH_SHORT).show()
+                    editLoad.failed(R.string.etchr_load_error)
                 }
             }
         }
@@ -161,11 +171,11 @@ class EditTeacherActivity : BaseActivity() {
                 val response = api.updateTeacher(teacherId, data)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@EditTeacherActivity, getString(R.string.common_ok_msg, response.message), Toast.LENGTH_SHORT).show()
-                    
+
                     // ابطال کش پروفایل و لیست معلمان
                     CacheManager.clear(this@EditTeacherActivity, "teacher_full_profile_$teacherId")
                     CacheManager.clearByPrefix(this@EditTeacherActivity, "person_list_TEACHER")
-                    
+
                     finish()
                 }
             } catch (e: Exception) {
@@ -174,7 +184,7 @@ class EditTeacherActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     btnSave.isEnabled = true
                     if (e is retrofit2.HttpException && e.code() == 409) {
-                        AlertDialog.Builder(this@EditTeacherActivity)
+                        redesignAlertDialog(this@EditTeacherActivity)
                             .setTitle(getString(R.string.etchr_conflict_title))
                             .setMessage(getString(R.string.etchr_conflict_msg))
                             .setPositiveButton(getString(R.string.common_understood), null)

@@ -13,7 +13,6 @@ import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -178,7 +177,7 @@ class AuditTrailActivity : BaseActivity() {
             Triple(today.persianYear, today.persianMonth, today.persianDay)
         }
 
-        val picker = PersianDatePickerDialog(this)
+        val picker = redesignPersianDatePicker(this)
             .setPositiveButtonString(getString(R.string.audit_trail_pick_ok))
             .setNegativeButton(getString(R.string.audit_trail_pick_cancel))
             .setTodayButton(getString(R.string.audit_trail_pick_today))
@@ -186,12 +185,6 @@ class AuditTrailActivity : BaseActivity() {
             .setMinYear(1395)
             .setMaxYear(today.persianYear + 1)
             .setInitDate(initYear, initMonth, initDay)
-            .setActionTextColor(UiColors.resolve(this@AuditTrailActivity, R.color.ds_accent))
-            // The third-party picker defaults both the sheet and NumberPickers to white.
-            // Supply adaptive tokens so Jalali numbers remain visible in night mode.
-            .setBackgroundColor(UiColors.resolve(this@AuditTrailActivity, R.color.ds_bg_surface))
-            .setPickerBackgroundColor(UiColors.resolve(this@AuditTrailActivity, R.color.ds_bg_surface_2))
-            .setTitleColor(UiColors.resolve(this@AuditTrailActivity, R.color.ds_text_primary))
             .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
             .setShowInBottomSheet(true)
             .setListener(object : ir.hamsaa.persiandatepicker.Listener {
@@ -388,7 +381,7 @@ class AuditTrailActivity : BaseActivity() {
     private fun showDiffDialog(item: AuditTrailLog) {
         val message = AuditTrailLabels.diffDialogMessage(this, item)
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.audit_trail_dialog_title, actionIcon(item.action)))
             .setMessage(message)
             .setPositiveButton(getString(R.string.audit_trail_dialog_ok), null)
