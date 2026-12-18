@@ -1,0 +1,49 @@
+name: Publish source backup
+
+on:
+  push:
+    branches: [arena/f0702bd5-kharazmifinal]
+    paths: [.github/workflows/source-backup-release.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOURCE_COMMIT: 4ffd904aacad2f35b2dfec0275fcbf6fe1961f7a
+      RELEASE_TAG: source-backup-1618587
+      BACKUP: Kharazmi-source-backup-1618587.zip
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4ffd904aacad2f35b2dfec0275fcbf6fe1961f7a
+          persist-credentials: false
+      - name: Build and verify the source ZIP
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          git archive --format=zip --output="$RUNNER_TEMP/$BACKUP" HEAD:tahvili
+          python - <<'PY'
+          from os import environ
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          with ZipFile(Path(environ['RUNNER_TEMP']) / environ['BACKUP']) as archive:
+              assert archive.testzip() is None
+              files = [entry.filename for entry in archive.infolist() if not entry.is_dir()]
+              for directory in ('خوارزمی اصلی', 'خوارزمی دیزاین جدید'):
+                  assert sum(path.startswith(directory + '/') for path in files) == 1017
+              assert len(files) == 2035
+          PY
+          sha256sum "$RUNNER_TEMP/$BACKUP"
+      - name: Publish verified backup as a release attachment
+        run: |
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/$BACKUP" \
+            --target "$SOURCE_COMMIT" --latest=false \
+            --title 'Kharazmi source backup — original and redesign' \
+            --notes 'Both source folders as committed in PR #24, based on snapshot 1618587. This ZIP contains source, tests and documentation; it is not an installer or a customer database backup.'
