@@ -18,6 +18,9 @@ jobs:
       DATABASE_URL: sqlite:////tmp/kharazmi_production_ci.db
       JWT_SECRET_KEY: ci-only-test-secret-not-production
       PYTHONUNBUFFERED: '1'
+    defaults:
+      run:
+        working-directory: tahvili/خوارزمی اصلی
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,6 +39,9 @@ jobs:
     name: Windows Python 3.10 bundle and smoke test
     runs-on: windows-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tahvili/خوارزمی اصلی
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

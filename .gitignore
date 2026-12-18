@@ -23,7 +23,6 @@ out/
 /test-data/
 *.db
 *.sqlite*
-!/Kharazmi_Server/gaj_db.db
 *.db-journal
 *.db-wal
 *.db-shm

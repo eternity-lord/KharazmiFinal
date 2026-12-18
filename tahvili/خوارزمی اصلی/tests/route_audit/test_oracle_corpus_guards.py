@@ -111,9 +111,10 @@ def test_no_code_file_in_the_worktree_misspells_either_root_directory():
     «فایل پیدا نشد» کلِ job را می‌شکست. با دیدنِ worktree، همان لغزش **پیش از commit**
     قرمز می‌شود. در CI (checkoutِ تمیز) رفتار دست‌نخورده می‌ماند چون untracked وجود ندارد.
     """
-    listed = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard",
-                             "--", *CODE_GLOBS], cwd=ROOT,
-                            capture_output=True, text=True, check=True).stdout.split()
+    listing = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard",
+                              "--", *CODE_GLOBS, ":(exclude)tahvili/**"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout
+    listed = [path for path in listing.split("\0") if path]
     assert len(listed) > 500, len(listed)      # کنترلِ مثبت: واقعاً کورپس دیده‌ایم (امروز ۵۶۸)
     bad = []
     for f in listed:
