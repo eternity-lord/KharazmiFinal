@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="rtl"
-    android:background="@color/gold_bg_base">
+    android:background="@color/ds_bg_base">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
@@ -79,6 +79,7 @@
                     android:orientation="horizontal">
 
                     <Spinner
+                        android:popupBackground="@drawable/bg_redesign_dropdown"
                         android:id="@+id/spAuditEntityType"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -86,6 +87,7 @@
                         android:backgroundTint="@color/gold_primary" />
 
                     <Spinner
+                        android:popupBackground="@drawable/bg_redesign_dropdown"
                         android:id="@+id/spAuditAction"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

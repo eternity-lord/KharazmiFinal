@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
@@ -18,14 +18,14 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="@color/gold_bg_elevated">
+            android:background="@drawable/bg_ds_header">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ثبت نام دانش‌آموز"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -38,13 +38,23 @@
         app:indicatorColor="@color/gold_primary"
         app:layout_constraintTop_toBottomOf="@id/appBarLayout" />
 
+    <TextView
+        android:id="@+id/tvRegistrationStep"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:paddingStart="@dimen/spacing_normal"
+        android:paddingEnd="@dimen/spacing_normal"
+        android:paddingTop="@dimen/spacing_small"
+        android:paddingBottom="@dimen/spacing_small"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+        app:layout_constraintTop_toBottomOf="@id/stepProgress" />
+
     <ViewFlipper
         android:id="@+id/viewFlipper"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:inAnimation="@anim/slide_in_right"
-        android:outAnimation="@anim/slide_out_left"
-        app:layout_constraintTop_toBottomOf="@id/stepProgress"
+        app:layout_constraintTop_toBottomOf="@id/tvRegistrationStep"
         app:layout_constraintBottom_toTopOf="@id/bottomNavContainer">
 
         <!-- Step 1: Input forms segmented visually into cards (Warm & Friendly personality) -->
@@ -64,14 +74,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ورود اطلاعات فردی و تماس"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
                     android:layout_marginBottom="@dimen/spacing_small" />
 
                 <!-- Card A: Personal Details -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -90,7 +100,7 @@
                             android:baselineAligned="false">
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Kharazmi.Input.Gold"
+                                style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
                                 android:layout_height="wrap_content"
@@ -106,7 +116,7 @@
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Kharazmi.Input.Gold"
+                                style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="0dp"
                                 android:layout_weight="1"
                                 android:layout_height="wrap_content"
@@ -123,7 +133,7 @@
                         </LinearLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
@@ -137,7 +147,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
@@ -167,6 +177,7 @@
                             android:layout_marginTop="@dimen/spacing_normal"
                             android:hint="جنسیت">
                             <AutoCompleteTextView
+                                android:popupBackground="@drawable/bg_redesign_dropdown"
                                 android:id="@+id/acGender"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -188,6 +199,7 @@
                             android:layout_marginTop="@dimen/spacing_normal"
                             android:hint="وضعیت تحصیلی">
                             <AutoCompleteTextView
+                                android:popupBackground="@drawable/bg_redesign_dropdown"
                                 android:id="@+id/acStudyStatus"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -197,7 +209,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
@@ -220,7 +232,7 @@
 
                 <!-- Card B: Contact Information -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -236,12 +248,12 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="اطلاعات تماس"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="موبایل دانش‌آموز"
@@ -257,7 +269,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
@@ -278,7 +290,7 @@
 
                 <!-- Card C: Direct Course Registration -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -296,7 +308,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="ثبت‌نام مستقیم در کلاس (اختیاری)"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_normal" />
 
@@ -312,6 +324,7 @@
                             android:layout_height="wrap_content"
                             android:hint="انتخاب کلاس فعال">
                             <AutoCompleteTextView
+                                android:popupBackground="@drawable/bg_redesign_dropdown"
                                 android:id="@+id/acChooseClass"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -329,7 +342,7 @@
                             android:visibility="gone">
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Kharazmi.Input.Gold"
+                                style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_normal"
@@ -358,6 +371,7 @@
                                 android:layout_marginTop="@dimen/spacing_normal"
                                 android:hint="نوع تخفیف">
                                 <AutoCompleteTextView
+                                    android:popupBackground="@drawable/bg_redesign_dropdown"
                                     android:id="@+id/acRegDiscountType"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
@@ -367,7 +381,7 @@
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Kharazmi.Input.Gold"
+                                style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_normal"
@@ -426,13 +440,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="تایید نهایی اطلاعات"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:gravity="center"
                     android:layout_marginBottom="@dimen/spacing_normal" />
 
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp">
@@ -447,7 +461,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="لطفاً اطلاعات زیر را بررسی کنید:"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                             android:layout_marginBottom="@dimen/spacing_normal" />
 
                         <TextView
@@ -534,7 +548,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="* لطفاً قبل از ثبت نهایی، از صحت اطلاعات وارد شده اطمینان حاصل فرمایید."
-                    android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                     android:layout_marginTop="20dp"
                     android:gravity="center" />
 
@@ -547,43 +561,31 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomNavContainer"
         android:layout_width="match_parent"
-        android:layout_height="80dp"
-        android:background="@color/gold_bg_elevated"
-        android:elevation="16dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_redesign_action_footer"
         android:padding="@dimen/spacing_normal"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/gold_border_subtle"
-            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPrevious"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="ویرایش اطلاعات"
-            android:textColor="@color/text_primary"
             android:visibility="invisible"
-            app:cornerRadius="24dp"
-            android:paddingVertical="10dp"
-            android:textSize="13sp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintWidth_percent="0.45"
-            app:strokeColor="@color/gold_border_subtle"
             tools:visibility="visible" />
 
         <com.example.kharazmiadmin.GoldButton
             android:id="@+id/btnNext"
-            style="@style/Widget.Kharazmi.Button.Gold"
+            style="@style/Widget.Kharazmi.DS.Button.Primary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="مرحله بعد"
-            app:backgroundTint="@color/gold_primary"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"

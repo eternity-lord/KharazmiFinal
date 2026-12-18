@@ -111,6 +111,7 @@ class LiveClassActivity : BaseActivity() {
     }
 
     private fun showPreStartUi() {
+        findViewById<View>(R.id.liveAttendanceIntro).visibility = View.GONE
         btnStartLive.visibility = View.VISIBLE
         btnStartLive.isEnabled = true
         btnEndLive.visibility = View.GONE
@@ -121,6 +122,7 @@ class LiveClassActivity : BaseActivity() {
     }
 
     private fun activateLiveUi(savedRoster: Map<String, LiveStatusEntry> = emptyMap(), newSession: Boolean = false) {
+        findViewById<View>(R.id.liveAttendanceIntro).visibility = View.VISIBLE
         btnStartLive.visibility = View.GONE
         btnEndLive.visibility = View.VISIBLE
         btnEndLive.isEnabled = false
@@ -282,15 +284,14 @@ class LiveClassActivity : BaseActivity() {
     }
 
     private fun promptCancelLive() {
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.lcls_cancel_title))
             .setMessage(getString(R.string.lcls_cancel_msg))
             .setPositiveButton(getString(R.string.lcls_cancel_button)) { _, _ -> cancelLive() }
             .setNegativeButton(getString(R.string.common_no), null)
             .create()
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.status_danger))
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.status_success))
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.ds_danger_on_container))
     }
 
     private fun cancelLive() {
@@ -323,18 +324,16 @@ class LiveClassActivity : BaseActivity() {
     }
 
     private fun promptEndLive() {
-        val dialog = AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.lcls_end_title))
             .setMessage(getString(R.string.lcls_end_msg))
-            .setPositiveButton(getString(R.string.common_yes)) { _, _ -> endLive() }
-            .setNegativeButton(getString(R.string.common_no), null)
-            .create()
-        dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.status_success))
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(UiColors.resolve(this@LiveClassActivity, R.color.status_danger))
+            .setPositiveButton(R.string.redesign_live_record_and_end) { _, _ -> endLive() }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
     }
 
     private fun showPendingShare(absences: List<TeacherShareAbsence>) {
+        findViewById<View>(R.id.liveAttendanceIntro).visibility = View.GONE
         pendingAbsences = absences
         handler.removeCallbacks(timerRunnable)
         syncHandler.removeCallbacks(syncRunnable)

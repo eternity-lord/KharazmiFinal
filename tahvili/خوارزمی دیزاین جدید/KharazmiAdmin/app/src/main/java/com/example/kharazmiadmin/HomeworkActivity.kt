@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -292,7 +291,7 @@ class HomeworkActivity : BaseActivity() {
         tvHeader.text = getString(R.string.hw_grade_for, sub.student_name)
         etScore.setText("20")
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.hw_grade_title))
             .setView(view)
             .setPositiveButton(getString(R.string.hw_grade_btn)) { _, _ ->

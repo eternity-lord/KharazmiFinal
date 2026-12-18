@@ -25,6 +25,11 @@ class PersonListActivity : BaseActivity() {
     private lateinit var rv: RecyclerView
     private lateinit var etSearch: TextInputEditText
     private lateinit var api: AdminListApi
+    private lateinit var loadState: PeopleLoadState
+    private lateinit var resultCount: TextView
+    private lateinit var swipeRefreshLayout: androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+    private var renderedQuery: String? = null
+    private var resultIsCurrent = false
     private var mode: String = "STUDENT" // "STUDENT" or "TEACHER"
     // FIX: Bugs 19/21 - a testable latest-request controller owned by this Activity lifecycle.
     private val searchRequests by lazy { DebouncedRequest(lifecycleScope) }
@@ -43,6 +48,8 @@ class PersonListActivity : BaseActivity() {
         rv = findViewById(R.id.rvList)
         etSearch = findViewById(R.id.etSearch)
         rv.layoutManager = LinearLayoutManager(this)
+        resultCount = findViewById(R.id.tvPersonResultCount)
+        loadState = PeopleLoadState(this) { fetchData(etSearch.text.toString().trim()) }
 
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(AdminListApi::class.java)
@@ -50,7 +57,7 @@ class PersonListActivity : BaseActivity() {
         // مدیریت پنل خروجی اکسل/PDF برای معلمان
         if (mode == "TEACHER") {
             findViewById<View>(R.id.llPersonExportContainer).visibility = View.VISIBLE
-            
+
             // دکمه خروجی اکسل معلمان
             findViewById<MaterialButton>(R.id.btnPersonExportExcel).setOnClickListener {
                 ReportExporter.exportToExcel(
@@ -70,38 +77,40 @@ class PersonListActivity : BaseActivity() {
             }
 
             // دکمه چاپ PDF معلمان
-            findViewById<MaterialButton>(R.id.btnPersonExportPdf).setOnClickListener {
-                if (currentList.isEmpty()) {
-                    Toast.makeText(this, getString(R.string.plist_print_empty), Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
+            findViewById<MaterialButton>(R.id.btnPersonExportPdf).apply {
+                isEnabled = false
+                setOnClickListener {
+                    if (!resultIsCurrent || currentList.isEmpty()) {
+                        Toast.makeText(this, getString(R.string.plist_print_empty), Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
 
-                val headers = listOf(getString(R.string.common_id), getString(R.string.plist_th_name), getString(R.string.plist_th_national), getString(R.string.plist_th_mobile))
-                val rows = currentList.map { item ->
-                    listOf(
-                        item.id.toString(),
-                        item.name ?: "",
-                        item.national_code ?: "",
-                        item.mobile ?: ""
+                    val headers = listOf(getString(R.string.common_id), getString(R.string.plist_th_name), getString(R.string.plist_th_national), getString(R.string.plist_th_mobile))
+                    val rows = currentList.map { item ->
+                        listOf(
+                            item.id.toString(),
+                            item.name ?: "",
+                            item.national_code ?: "",
+                            item.mobile ?: ""
+                        )
+                    }
+
+                    ReportExporter.printPdfReport(
+                        context = this,
+                        title = getString(R.string.plist_report_title),
+                        headers = headers,
+                        rows = rows
                     )
                 }
-
-                ReportExporter.printPdfReport(
-                    context = this,
-                    title = getString(R.string.plist_report_title),
-                    headers = headers,
-                    rows = rows
-                )
             }
         }
 
-        val swipeRefreshLayout = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshLayout)
+        swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout)
         swipeRefreshLayout.setOnRefreshListener {
             val query = etSearch.text.toString().trim()
             val cacheKey = "person_list_" + mode + "_" + query
             CacheManager.clear(this, cacheKey) // ابطال کش محلی جهت لود اجباری از سرور
-            fetchData(query)
-            swipeRefreshLayout.isRefreshing = false
+            fetchData(query, fromSwipe = true)
         }
 
         // دریافت لیست اولیه
@@ -118,7 +127,11 @@ class PersonListActivity : BaseActivity() {
         })
     }
 
-    private fun fetchData(query: String, debounce: Boolean = false) {
+    private fun fetchData(query: String, debounce: Boolean = false, fromSwipe: Boolean = false) {
+        if (!fromSwipe) swipeRefreshLayout.isRefreshing = false
+        setResultCurrent(false)
+        loadState.loading()
+        showPreviousResultsLabel(query)
         // FIX: Bug 21 - initial load, refresh and typing share one job; stale responses cannot replace newer results.
         val cacheKey = "person_list_" + mode + "_" + query
         val type = object : com.google.gson.reflect.TypeToken<List<PersonListItem>>() {}.type
@@ -139,10 +152,17 @@ class PersonListActivity : BaseActivity() {
                     }
                 },
                 onSuccess = { list, isOffline, timestamp ->
+                    swipeRefreshLayout.isRefreshing = false
                     currentList = list
+                    renderedQuery = query
+                    setResultCurrent(list.isNotEmpty())
+                    resultCount.visibility = View.GONE
                     if (list.isEmpty()) {
-                        val roleText = if (mode == "STUDENT") getString(R.string.classes_students) else getString(R.string.plist_tutor)
-                        Toast.makeText(this@PersonListActivity, getString(R.string.plist_empty_row, roleText), Toast.LENGTH_LONG).show()
+                        loadState.show(R.string.redesign_people_empty, canRetry = false)
+                    } else {
+                        loadState.ready()
+                        resultCount.text = getString(R.string.redesign_people_results, list.size)
+                        resultCount.visibility = View.VISIBLE
                     }
                     if (mode == "TEACHER") {
                         rv.adapter = ImprovedTeacherAdapter(list)
@@ -156,11 +176,32 @@ class PersonListActivity : BaseActivity() {
                     }
                 },
                 onFailure = {
-                    Toast.makeText(this@PersonListActivity, getString(R.string.common_offline_empty), Toast.LENGTH_LONG).show()
+                    swipeRefreshLayout.isRefreshing = false
+                    loadState.failed(if (currentList.isEmpty()) R.string.common_offline_empty else R.string.redesign_people_stale)
                 }
             )
         }
     }
+
+    private fun setResultCurrent(current: Boolean) {
+        resultIsCurrent = current
+        findViewById<MaterialButton>(R.id.btnPersonExportPdf).isEnabled = current
+    }
+
+    private fun showPreviousResultsLabel(query: String) {
+        if (currentList.isEmpty()) {
+            resultCount.visibility = View.GONE
+        } else {
+            val lastQuery = renderedQuery.orEmpty()
+            resultCount.text = when {
+                lastQuery == query -> getString(R.string.redesign_people_previous_same)
+                lastQuery.isEmpty() -> getString(R.string.redesign_people_previous_all)
+                else -> getString(R.string.redesign_people_previous_query, lastQuery)
+            }
+            resultCount.visibility = View.VISIBLE
+        }
+    }
+
 }
 
 // آداپتور لیست

@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl"
 >
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
@@ -25,8 +25,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="پنل معلم"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                 android:layout_gravity="start"
             />
 
@@ -39,21 +39,23 @@
 
                 <ImageView
                     android:id="@+id/btnRefresh"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="@dimen/min_touch_target"
+                    android:layout_height="@dimen/min_touch_target"
+                    android:contentDescription="@string/action_refresh"
                     android:src="@drawable/ic_refresh_24"
-                    app:tint="?attr/colorOnPrimary"
-                    android:padding="@dimen/spacing_normal"
+                    app:tint="@color/ds_text_secondary"
+                    android:padding="@dimen/spacing_snug"
                     android:background="?attr/selectableItemBackgroundBorderless"
                 />
 
                 <ImageView
                     android:id="@+id/btnLogout"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="@dimen/min_touch_target"
+                    android:layout_height="@dimen/min_touch_target"
+                    android:contentDescription="@string/ds_drawer_logout"
                     android:src="@android:drawable/ic_lock_power_off"
-                    app:tint="?attr/colorOnPrimary"
-                    android:padding="@dimen/spacing_normal"
+                    app:tint="@color/ds_text_secondary"
+                    android:padding="@dimen/spacing_snug"
                     android:background="?attr/selectableItemBackgroundBorderless"
                 />
             </LinearLayout>

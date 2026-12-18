@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -136,7 +135,7 @@ class CrmLeadsActivity : BaseActivity() {
         }
 
         btnConvert.setOnClickListener {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.crm_conv_title))
                 .setMessage(getString(R.string.crm_conv_msg))
                 .setPositiveButton(getString(R.string.crm_conv_yes)) { _, _ ->

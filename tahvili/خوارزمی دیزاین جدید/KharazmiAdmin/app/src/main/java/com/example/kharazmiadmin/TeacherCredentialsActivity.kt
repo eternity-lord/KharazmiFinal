@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -181,7 +180,7 @@ class TeacherCredentialsActivity : BaseActivity() {
                 return@setOnClickListener
             }
 
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.tcred_confirm_title))
                 .setMessage(getString(R.string.tcred_confirm_msg))
                 .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
@@ -192,7 +191,7 @@ class TeacherCredentialsActivity : BaseActivity() {
         }
 
         btnReset.setOnClickListener {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.tcred_pwd_title))
                 .setMessage(getString(R.string.tcred_pwd_msg))
                 .setPositiveButton(getString(R.string.tcred_pwd_yes)) { _, _ ->
@@ -230,7 +229,7 @@ class TeacherCredentialsActivity : BaseActivity() {
                 val res = api.resetPassword(selectedTeacherId)
                 withContext(Dispatchers.Main) {
                     // Show confirmation dialog with new password
-                    AlertDialog.Builder(this@TeacherCredentialsActivity)
+                    redesignAlertDialog(this@TeacherCredentialsActivity)
                         .setTitle(getString(R.string.tcred_pwd_ok_title))
                         .setMessage(getString(R.string.tcred_pwd_ok_msg, res.new_password))
                         .setPositiveButton(getString(R.string.common_understood), null)

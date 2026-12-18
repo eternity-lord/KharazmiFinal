@@ -2,7 +2,6 @@ package com.example.kharazmiadmin
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 
 internal const val PENDING_TEACHER_SHARE = "PENDING_TEACHER_SHARE"
 
@@ -20,7 +19,7 @@ internal fun showTeacherShareAbsences(
         "${it.name} — $reason"
     }.toTypedArray()
     val checked = BooleanArray(absences.size) { absences[it].student_id in previouslySelected }
-    AlertDialog.Builder(context)
+    redesignAlertDialog(context)
         .setTitle(R.string.teacher_share_absences_title)
         .setMultiChoiceItems(labels, checked) { _, index, selected -> checked[index] = selected }
         .setPositiveButton(positiveLabel) { _, _ ->

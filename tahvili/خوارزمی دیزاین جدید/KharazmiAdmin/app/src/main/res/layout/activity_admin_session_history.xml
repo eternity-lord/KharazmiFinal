@@ -1,22 +1,202 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="16dp" android:layoutDirection="rtl">
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ds_bg_base"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
+
     <!-- filter controls; item rows expose tvProblemFlags and btnReopenSession. -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <EditText android:id="@+id/etSessionFlag" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="پرچم: attendance_missing / started_late / auto_ended" />
-        <Button android:id="@+id/btnFilterSessions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="فیلتر" />
-        <Button android:id="@+id/btnExportSessions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Excel" />
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_ds_header"
+        android:minHeight="?attr/actionBarSize"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/spacing_normal"
+        android:paddingEnd="@dimen/spacing_normal"
+        android:text="@string/redesign_admin_history_title"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_small"
+        android:paddingEnd="@dimen/spacing_small"
+        android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleSessionFilters"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/redesign_admin_history_show_filters" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExportSessions"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/spacing_xs"
+            android:text="@string/redesign_admin_history_export" />
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <EditText android:id="@+id/etSessionDateFrom" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="از تاریخ 1405/01/01" />
-        <EditText android:id="@+id/etSessionDateTo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="تا تاریخ 1405/12/29" />
-        <EditText android:id="@+id/etSessionSearch" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="جستجوی کلاس/معلم" />
-    </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <EditText android:id="@+id/etSessionStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="وضعیت جلسه" />
-        <EditText android:id="@+id/etSessionTeacherId" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="شناسه معلم" android:inputType="number" />
-        <EditText android:id="@+id/etSessionCourseId" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:hint="شناسه کلاس" android:inputType="number" />
-    </LinearLayout>
-    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvAdminSessionHistory" android:layout_width="match_parent" android:layout_height="match_parent" />
+
+    <ScrollView
+        android:id="@+id/adminSessionFilterPanel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/ds_bg_surface"
+        android:visibility="gone">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_small">
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_search">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionSearch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_date_from">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionDateFrom"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:textDirection="ltr"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_date_to">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionDateTo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:textDirection="ltr"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_teacher">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionTeacherId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:textDirection="ltr"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_course">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionCourseId"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:textDirection="ltr"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_status">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Kharazmi.DS.Input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/spacing_xs"
+                    android:hint="@string/redesign_admin_history_flag"
+                    app:helperText="@string/redesign_admin_history_flag_examples">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etSessionFlag"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="text"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnFilterSessions"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:text="@string/redesign_admin_history_apply_filters" />
+        </LinearLayout>
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/adminSessionHistoryStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="@dimen/spacing_normal"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvAdminSessionHistory"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2"
+        android:padding="@dimen/spacing_small"
+        android:clipToPadding="false" />
 </LinearLayout>

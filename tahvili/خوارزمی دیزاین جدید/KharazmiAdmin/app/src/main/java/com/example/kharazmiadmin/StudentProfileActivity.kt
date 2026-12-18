@@ -83,9 +83,12 @@ class StudentProfileActivity : BaseActivity() {
         }
     }
 
+    private lateinit var profileLoad: PeopleLoadState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_student_profile)
+        profileLoad = PeopleLoadState(this) { fetchFullData() }
 
         studentId = intent.getIntExtra("STUDENT_ID", -1)
         if (studentId == -1) {
@@ -247,6 +250,7 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun fetchFullData() {
+        profileLoad.loading()
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
 
@@ -262,6 +266,7 @@ class StudentProfileActivity : BaseActivity() {
                 type = type,
                 networkCall = { api.getFullStudentProfile(studentId) },
                 onSuccess = { data, isOffline, timestamp ->
+                    profileLoad.ready()
                     cachedProfile = data
                     tvName.text = data.info.name
                     tvPhone.text = data.info.student_mobile
@@ -304,6 +309,8 @@ class StudentProfileActivity : BaseActivity() {
                     tvDebtInstitute.text = getString(R.string.profile_global_institute_wallet, walletDisplay(data.walletInstitute))
                     tvDebtTeacher.visibility = View.VISIBLE
                     tvDebtInstitute.visibility = View.VISIBLE
+                    applyWalletTone(tvDebtTeacher, data.walletTeacher)
+                    applyWalletTone(tvDebtInstitute, data.walletInstitute)
                     // ===========================================
 
                     if (tabLayout.selectedTabPosition == 0) showInfo()
@@ -317,10 +324,23 @@ class StudentProfileActivity : BaseActivity() {
                     }
                 },
                 onFailure = {
-                    tvContent.text = getString(R.string.common_offline_empty)
+                    profileLoad.failed(R.string.common_offline_empty)
+                    if (cachedProfile == null && tabLayout.selectedTabPosition in 0..1) {
+                        tvContent.setText(R.string.common_offline_empty)
+                    }
                 }
             )
         }
+    }
+
+    private fun applyWalletTone(view: TextView, balance: Long) {
+        val (surface, foreground) = when {
+            balance > 0 -> R.color.ds_credit_container to R.color.ds_success_on_container
+            balance < 0 -> R.color.ds_debt_container to R.color.ds_danger_on_container
+            else -> R.color.ds_bg_surface_2 to R.color.ds_text_secondary
+        }
+        view.setBackgroundColor(UiColors.resolve(this, surface))
+        view.setTextColor(UiColors.resolve(this, foreground))
     }
 
     private fun launchInvoiceActivity() {
@@ -337,7 +357,7 @@ class StudentProfileActivity : BaseActivity() {
                 // FIX(invoice): چند کلاس فعال → اول انتخاب کلاس (با شناسه واقعی)؛ فیش هرگز با نام کلاس حدس‌زده نمی‌شود
                 // هر ردیف: کلاس (کد) / معلم / بدهی به معلم (نام معلم) / بدهی به آموزشگاه / برای چند جلسه
                 val labels = enrollments.map { EnrollmentLabels.pickerLabel(this, it) }
-                AlertDialog.Builder(this)
+                redesignAlertDialog(this)
                     .setTitle(getString(R.string.invoice_pick_class, profile.info.name))
                     .setItems(labels.toTypedArray()) { _, which ->
                         val en = enrollments[which]
@@ -627,12 +647,15 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun showDeleteConfirmation() {
-        AlertDialog.Builder(this)
+        val name = cachedProfile?.info?.name?.takeIf { it.isNotBlank() }
+        val message = getString(R.string.profile_delete_msg)
+        val dialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.profile_delete_title))
-            .setMessage(getString(R.string.profile_delete_msg))
+            .setMessage(if (name == null) message else getString(R.string.redesign_profile_delete_identity, name) + "\n\n" + message)
             .setPositiveButton(getString(R.string.profile_delete_yes)) { _, _ -> performDelete() }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(UiColors.resolve(this, R.color.ds_danger_on_container))
     }
 
     private fun performDelete() {
@@ -647,11 +670,11 @@ class StudentProfileActivity : BaseActivity() {
                     window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
 
                     Toast.makeText(this@StudentProfileActivity, res.message, Toast.LENGTH_LONG).show()
-                    
+
                     // ابطال کش
                     CacheManager.clear(this@StudentProfileActivity, "student_full_profile_$studentId")
                     CacheManager.clearByPrefix(this@StudentProfileActivity, "person_list_STUDENT")
-                    
+
                     finish()
                 }
             } catch (e: Exception) {
@@ -678,11 +701,11 @@ class StudentProfileActivity : BaseActivity() {
                     ).show()
                     switchSuspend.isChecked = res.is_suspended
                     switchSuspend.isEnabled = true
-                    
+
                     // ابطال کش
                     CacheManager.clear(this@StudentProfileActivity, "student_full_profile_$studentId")
                     CacheManager.clearByPrefix(this@StudentProfileActivity, "person_list_STUDENT")
-                    
+
                     if (tabLayout.selectedTabPosition == 0) {
                         cachedProfile?.let {
                             cachedProfile = it.copy(info = it.info.copy(is_suspended = res.is_suspended))
@@ -705,7 +728,7 @@ class StudentProfileActivity : BaseActivity() {
     // --- منطق جدید عکس پروفایل (آپلود فیزیکی، گالری، دوربین و دسترسی‌ها) ---
     private fun showImageSelectDialog() {
         val options = arrayOf(getString(R.string.profile_photo_camera), getString(R.string.profile_photo_gallery))
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.profile_photo_title))
             .setItems(options) { _, which ->
                 if (which == 0) {
@@ -769,7 +792,7 @@ class StudentProfileActivity : BaseActivity() {
                 outputStream.flush()
                 outputStream.close()
                 inputStream?.close()
-                
+
                 uploadFileToServer(file)
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -790,7 +813,7 @@ class StudentProfileActivity : BaseActivity() {
                 bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, outputStream)
                 outputStream.flush()
                 outputStream.close()
-                
+
                 uploadFileToServer(file)
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -805,12 +828,12 @@ class StudentProfileActivity : BaseActivity() {
     private fun uploadFileToServer(file: java.io.File) {
         val requestFile = okhttp3.RequestBody.create(okhttp3.MediaType.parse("image/*"), file)
         val body = okhttp3.MultipartBody.Part.createFormData("file", file.name, requestFile)
-        
+
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(ProfileApi::class.java)
-        
+
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        
+
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val response = api.uploadStudentPhoto(studentId, body)
@@ -880,7 +903,7 @@ class StudentProfileActivity : BaseActivity() {
 
     // ———————————————— A1: پرداخت ————————————————
     private fun confirmAndPayInstallment(item: StudentInstallmentItem) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.installment_pay_title))
             .setMessage(getString(R.string.installment_pay_msg, String.format(java.util.Locale("en","US"), "%,d", item.amount)))
             .setPositiveButton(getString(R.string.installment_pay_yes)) { _, _ -> performPayInstallment(item.id) }
@@ -916,7 +939,7 @@ class StudentProfileActivity : BaseActivity() {
 
     // ———————————————— A1: یادآوری ————————————————
     private fun confirmAndRemindInstallment(item: StudentInstallmentItem) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.installment_remind_title))
             .setMessage(getString(R.string.installment_remind_msg))
             .setPositiveButton(getString(R.string.installment_remind)) { _, _ -> performRemindInstallment(item.id) }
@@ -963,18 +986,27 @@ class StudentProfileActivity : BaseActivity() {
                         Toast.makeText(this@StudentProfileActivity, getString(R.string.installment_error_no_enrollment), Toast.LENGTH_LONG).show()
                         return@withContext
                     }
-                    val courseNames = enrollments.map { it.courseTitle }
-                    val courseIds = enrollments.map { it.enrollmentId }
+                    val courseNames = enrollments.map { enrollment ->
+                        val identity = EnrollmentLabels.classIdentity(this@StudentProfileActivity,
+                            enrollment.courseTitle, null, enrollment.teacherName).replace("\n", " · ")
+                        getString(R.string.redesign_installment_enrollment, identity, enrollment.enrollmentId)
+                    }
+                    var selectedEnrollment = enrollments.first()
+                    val builder = redesignAlertDialog(this@StudentProfileActivity)
 
-                    val dialogView = LayoutInflater.from(this@StudentProfileActivity).inflate(R.layout.dialog_create_installment, null)
+                    val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.dialog_create_installment, null)
                     val tilCourse = dialogView.findViewById<TextInputLayout>(R.id.tilInstallmentCourse)
                     val actvCourse = dialogView.findViewById<AutoCompleteTextView>(R.id.actvInstallmentCourse)
+                    val tilAmount = dialogView.findViewById<TextInputLayout>(R.id.tilInstallmentAmount)
                     val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etInstallmentAmount)
                     val etDue = dialogView.findViewById<TextInputEditText>(R.id.etInstallmentDue)
                     val tilDue = dialogView.findViewById<TextInputLayout>(R.id.tilInstallmentDue)
 
                     val adapter = ArrayAdapter(this@StudentProfileActivity, android.R.layout.simple_dropdown_item_1line, courseNames)
                     actvCourse.setAdapter(adapter)
+                    actvCourse.setOnItemClickListener { _, _, position, _ ->
+                        selectedEnrollment = enrollments[position]
+                    }
                     if (enrollments.size == 1) {
                         actvCourse.setText(courseNames[0], false)
                         actvCourse.isEnabled = false
@@ -989,7 +1021,7 @@ class StudentProfileActivity : BaseActivity() {
                         etDue.requestFocus()
                     }
 
-                    val dialog = AlertDialog.Builder(this@StudentProfileActivity)
+                    val dialog = builder
                         .setTitle(getString(R.string.installment_create_title))
                         .setView(dialogView)
                         .setPositiveButton(getString(R.string.action_save), null)
@@ -997,30 +1029,22 @@ class StudentProfileActivity : BaseActivity() {
                         .create()
                     dialog.show()
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                        val selected = actvCourse.text?.toString()?.trim() ?: ""
-                        val idx = courseNames.indexOf(selected)
-                        if (idx == -1) {
-                            Toast.makeText(this@StudentProfileActivity, getString(R.string.installment_error_no_enrollment), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        val enrollmentId = courseIds[idx]
+                        tilAmount.error = null
+                        tilDue.error = null
+                        val enrollmentId = selectedEnrollment.enrollmentId
                         val rawAmount = etAmount.text?.toString()?.trim() ?: ""
                         val normalizedAmountStr = StudentProfileFormat.normalizePersianDigits(rawAmount).replace(",", "").replace("٬", "").replace(" ", "")
                         val amount = normalizedAmountStr.toIntOrNull()
-                        if (amount == null || amount <= 0) {
-                            etAmount.error = getString(R.string.installment_error_amount)
-                            Toast.makeText(this@StudentProfileActivity, getString(R.string.installment_error_amount), Toast.LENGTH_SHORT).show()
-                            return@setOnClickListener
-                        }
-                        if (amount > 1_000_000_000) {
-                            etAmount.error = getString(R.string.installment_error_amount)
+                        if (amount == null || amount <= 0 || amount > 1_000_000_000) {
+                            tilAmount.error = getString(R.string.installment_error_amount)
+                            etAmount.requestFocus()
                             return@setOnClickListener
                         }
                         val rawDue = etDue.text?.toString()?.trim() ?: ""
                         val normalizedDue = StudentProfileFormat.normalizePersianDigits(rawDue)
                         if (!StudentProfileFormat.isValidJalaliDate(normalizedDue)) {
-                            etDue.error = getString(R.string.installment_error_due)
-                            Toast.makeText(this@StudentProfileActivity, getString(R.string.installment_error_due), Toast.LENGTH_SHORT).show()
+                            tilDue.error = getString(R.string.installment_error_due)
+                            etDue.requestFocus()
                             return@setOnClickListener
                         }
                         dialog.dismiss()

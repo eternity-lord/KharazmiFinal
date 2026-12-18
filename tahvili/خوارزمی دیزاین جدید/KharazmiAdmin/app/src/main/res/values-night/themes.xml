@@ -12,19 +12,19 @@
         <item name="colorOnSecondary">@color/gaj_text_on_accent</item>
         
         <!-- Surface & Background -->
-        <item name="android:windowBackground">@color/gaj_background</item>
+        <item name="android:windowBackground">@color/ds_bg_base</item>
         <item name="android:statusBarColor">@color/gaj_primary_dark</item>
-        <item name="colorSurface">@color/gaj_surface</item>
-        <item name="colorOnSurface">@color/gaj_text_primary</item>
+        <item name="colorSurface">@color/ds_bg_surface</item>
+        <item name="colorOnSurface">@color/ds_text_primary</item>
         <item name="android:textColorPrimary">@color/gaj_text_primary</item>
         <item name="android:textColorSecondary">@color/gaj_text_secondary</item>
         <item name="android:textColorTertiary">@color/gaj_text_hint</item>
         <item name="android:textColorHint">@color/gaj_text_hint</item>
-        <item name="colorBackground">@color/gaj_background</item>
+        <item name="colorBackground">@color/ds_bg_base</item>
         <item name="colorOnBackground">@color/gaj_text_primary</item>
         <item name="colorError">@color/gaj_error</item>
         <item name="colorOnError">@color/text_on_gold</item>
-        <item name="colorOutline">@color/gaj_border</item>
+        <item name="colorOutline">@color/ds_border</item>
         
         <!-- Typography -->
         <item name="fontFamily">@font/app_font</item>
@@ -34,7 +34,7 @@
         <item name="materialButtonStyle">@style/Widget.Kharazmi.Button</item>
         <item name="materialCardViewStyle">@style/Widget.Kharazmi.Card</item>
         <item name="textInputStyle">@style/GajOutlineBoxStyle</item>
-        <item name="android:windowAnimationStyle">@style/GajWindowAnimations</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Kharazmi.Redesign.Dialog</item>
     </style>
 
     <!-- Telegram-style Pill Button (Corner Radius 28dp for Pill shape) -->

@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -14,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,19 +53,30 @@ class PendingClassesActivity : BaseActivity() {
         fetchPending()
     }
 
+    private fun renderSelection() {
+        findViewById<View>(R.id.pendingSelectionActions).visibility = if (selectedIds.isEmpty()) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.pendingSelectionCount).text = getString(R.string.redesign_pending_selected_count, selectedIds.size)
+    }
+
     private fun fetchPending() {
+        val status = findViewById<TextView>(R.id.pendingQueueStatus)
+        status.visibility = View.VISIBLE
+        status.setText(R.string.redesign_queue_loading)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val list = api.getPendingClasses()
                 withContext(Dispatchers.Main) {
                     pendingItems = list
                     selectedIds.retainAll(list.map { it.id }.toSet())
-                    if (list.isEmpty()) toast(getString(R.string.pcls_empty))
+                    renderSelection()
+                    status.setText(R.string.pcls_empty)
+                    status.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
                     rv.adapter = PendingClassAdapter(
                         list = list,
                         selectedIds = selectedIds,
                         onSelectionChanged = { id, checked ->
                             if (checked) selectedIds.add(id) else selectedIds.remove(id)
+                            renderSelection()
                         },
                         onApproveClick = { requestClassApproval(it) },
                         onRejectClick = { showRejectDialog(it) }
@@ -73,13 +84,13 @@ class PendingClassesActivity : BaseActivity() {
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) { toast(getString(R.string.common_list_error)) }
+                withContext(Dispatchers.Main) { status.setText(R.string.common_list_error) }
             }
         }
     }
 
     private fun confirmUnscheduled(onConfirm: () -> Unit) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(R.string.pcls_unscheduled_title)
             .setMessage(getString(R.string.pcls_confirm_unscheduled))
             .setPositiveButton(R.string.common_yes) { _, _ -> onConfirm() }
@@ -112,17 +123,32 @@ class PendingClassesActivity : BaseActivity() {
     }
 
     private fun showRejectDialog(id: Int) {
-        val input = EditText(this).apply { hint = "علت رد (الزامی)" }
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.pcls_reject_title))
-            .setMessage("رد کلاس باعث آرشیو شدن درخواست می‌شود و در ActivityLog ثبت خواهد شد.")
-            .setView(input)
-            .setPositiveButton(getString(R.string.common_delete_yes)) { _, _ ->
-                val reason = input.text.toString().trim()
-                if (reason.isEmpty()) toast("علت رد الزامی است") else rejectClass(id, reason)
-            }
-            .setNegativeButton(getString(R.string.action_cancel), null)
+        showRejectionForm(R.string.pcls_reject_title) { reason -> rejectClass(id, reason) }
+    }
+
+    private fun showRejectionForm(title: Int, onAccepted: (String) -> Unit) {
+        val builder = redesignAlertDialog(this)
+        val form = LayoutInflater.from(builder.context).inflate(R.layout.dialog_pending_rejection, null) as TextInputLayout
+        val input = checkNotNull(form.editText)
+        val dialog = builder.setTitle(title)
+            .setMessage(R.string.redesign_pending_reject_info)
+            .setView(form)
+            .setPositiveButton(R.string.redesign_pending_reject_confirm, null)
+            .setNegativeButton(R.string.action_cancel, null)
             .show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+            setTextColor(UiColors.resolve(this@PendingClassesActivity, R.color.ds_danger_on_container))
+            setOnClickListener {
+                val reason = input.text.toString().trim()
+                if (reason.isEmpty()) {
+                    form.error = getString(R.string.redesign_pending_reason_missing)
+                    input.requestFocus()
+                } else {
+                    dialog.dismiss()
+                    onAccepted(reason)
+                }
+            }
+        }
     }
 
     private fun rejectClass(id: Int, reason: String) {
@@ -155,6 +181,7 @@ class PendingClassesActivity : BaseActivity() {
                     .bulkApprove(BulkClassDecisionRequest(ids, allow_unscheduled = allow_unscheduled))
                 withContext(Dispatchers.Main) {
                     selectedIds.clear()
+                    renderSelection()
                     toast("${ids.size} کلاس تأیید شد")
                     fetchPending()
                 }
@@ -166,16 +193,7 @@ class PendingClassesActivity : BaseActivity() {
     }
 
     private fun showBulkRejectDialog() {
-        val input = EditText(this).apply { hint = "علت رد همه کلاس‌های انتخاب‌شده (الزامی)" }
-        AlertDialog.Builder(this)
-            .setTitle("رد گروهی درخواست‌ها")
-            .setView(input)
-            .setPositiveButton("ثبت رد") { _, _ ->
-                val reason = input.text.toString().trim()
-                if (reason.isEmpty()) toast("علت رد الزامی است") else bulkReject(reason)
-            }
-            .setNegativeButton(getString(R.string.action_cancel), null)
-            .show()
+        showRejectionForm(R.string.redesign_pending_reject) { reason -> bulkReject(reason) }
     }
 
     private fun bulkReject(reason: String) {
@@ -186,6 +204,7 @@ class PendingClassesActivity : BaseActivity() {
                     .bulkReject(BulkClassDecisionRequest(ids, reason))
                 withContext(Dispatchers.Main) {
                     selectedIds.clear()
+                    renderSelection()
                     toast("${ids.size} کلاس رد شد")
                     fetchPending()
                 }

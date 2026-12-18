@@ -1000,13 +1000,21 @@ if __name__ == "__main__":
 def test_installment_dialog_fields_match_material_components_theme():
     root = ET.parse(os.path.join(RES_DIR, 'layout', 'dialog_create_installment.xml')).getroot()
     id_attr = '{http://schemas.android.com/apk/res/android}id'
-    fields = {node.get(id_attr): node for node in root}
+    fields = {node.get(id_attr): node for node in root.iter() if node.get(id_attr)}
     prefix = '@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox'
     course = fields['@+id/tilInstallmentCourse']
     assert course.get('style') == prefix + '.ExposedDropdownMenu'
     assert course.find('com.google.android.material.textfield.MaterialAutoCompleteTextView').get(id_attr) == '@+id/actvInstallmentCourse'
-    assert fields['@+id/tilInstallmentAmount'].get('style') == prefix
-    assert fields['@+id/tilInstallmentDue'].get('style') == prefix
+    assert root.tag == 'ScrollView'
+    ds_input = '@style/Widget.Kharazmi.DS.Input'
+    assert fields['@+id/tilInstallmentAmount'].get('style') == ds_input
+    assert fields['@+id/tilInstallmentDue'].get('style') == ds_input
+    ds_styles = ET.parse(os.path.join(RES_DIR, 'values', 'ds_styles.xml'))
+    ds_style = ds_styles.find("style[@name='Widget.Kharazmi.DS.Input']")
+    for variant in ('values', 'values-night'):
+        theme = ET.parse(os.path.join(RES_DIR, variant, 'themes.xml'))
+        gold_style = theme.find(f"style[@name='{ds_style.get('parent')}']")
+        assert '@style/' + gold_style.get('parent') == prefix
 
 
 def test_teacher_registration_success_dialog_uses_submitted_mobile_as_username():

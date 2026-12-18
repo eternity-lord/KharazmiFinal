@@ -11,7 +11,6 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -67,9 +66,12 @@ class TeacherProfileActivity : BaseActivity() {
     private lateinit var tvCollabAutoEnded: TextView
     private lateinit var tvCollabPeriod: TextView
 
+    private lateinit var profileLoad: PeopleLoadState
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_teacher_profile)
+        profileLoad = PeopleLoadState(this) { fetchData() }
 
         teacherId = intent.getIntExtra("TEACHER_ID", -1)
 
@@ -140,10 +142,10 @@ class TeacherProfileActivity : BaseActivity() {
 
         tvPendingSettlementSum = findViewById(R.id.tvPendingSettlementSum)
         btnSubmitSettlement = findViewById(R.id.btnSubmitSettlement)
-        
+
         rvPendingSettlementSessions = findViewById(R.id.rvPendingSettlementSessions)
         rvPendingSettlementSessions.layoutManager = LinearLayoutManager(this)
-        
+
         rvSettlementHistory = findViewById(R.id.rvSettlementHistory)
         rvSettlementHistory.layoutManager = LinearLayoutManager(this)
 
@@ -249,6 +251,7 @@ class TeacherProfileActivity : BaseActivity() {
     }
 
     private fun fetchData() {
+        profileLoad.loading()
         val retrofit = RetrofitClient.getInstance(this)
         val profileApi = retrofit.create(ProfileApi::class.java)
         val teacherPanelApi = retrofit.create(TeacherPanelApi::class.java)
@@ -265,6 +268,7 @@ class TeacherProfileActivity : BaseActivity() {
                 type = type,
                 networkCall = { profileApi.getFullTeacherProfile(teacherId) },
                 onSuccess = { data, isOffline, timestamp ->
+                    profileLoad.ready()
                     // پر کردن هدر
                     // FIX(null-data): فیلدهای legacy ممکن است null باشند — فال‌بک امن در نمایش.
                     val codeStr = if (data.info.teacher_code != null) getString(R.string.tprof_code, data.info.teacher_code) else ""
@@ -344,7 +348,7 @@ class TeacherProfileActivity : BaseActivity() {
                     }
                 },
                 onFailure = {
-                    Toast.makeText(this@TeacherProfileActivity, getString(R.string.common_offline_empty), Toast.LENGTH_LONG).show()
+                    profileLoad.failed(R.string.common_offline_empty)
                 }
             )
         }
@@ -375,7 +379,7 @@ class TeacherProfileActivity : BaseActivity() {
                 onSuccess = { data, isOffline, timestamp ->
                     tvPendingSettlementSum.text = getString(R.string.tprof_pending, String.format(Locale("en", "US"), "%,d", data.total_amount))
                     pendingSessionIds = data.pending_sessions.map { it.session_id }
-                    
+
                     rvPendingSettlementSessions.adapter = PendingSessionsAdapter(data.pending_sessions)
 
                     if (isOffline) {
@@ -385,7 +389,7 @@ class TeacherProfileActivity : BaseActivity() {
                     }
                 },
                 onFailure = {
-                    tvPendingSettlementSum.text = getString(R.string.tprof_zero)
+                    tvPendingSettlementSum.setText(R.string.redesign_teacher_pending_error)
                     pendingSessionIds = emptyList()
                     rvPendingSettlementSessions.adapter = null
                 }
@@ -398,12 +402,19 @@ class TeacherProfileActivity : BaseActivity() {
                 type = typeHistory,
                 networkCall = { api.getSettlementHistory(teacherId) },
                 onSuccess = { history, _, _ ->
+                    val state = findViewById<TextView>(R.id.tvTeacherSettlementHistoryState)
+                    state.setText(R.string.redesign_teacher_history_empty)
+                    state.visibility = if (history.isEmpty()) View.VISIBLE else View.GONE
                     rvSettlementHistory.adapter = SettlementHistoryAdapter(history,
                         onReverse = { item -> reverseSettlement(item) },
                         onEdit = { item -> editSettlement(item) })
                 },
                 onFailure = {
                     rvSettlementHistory.adapter = null
+                    findViewById<TextView>(R.id.tvTeacherSettlementHistoryState).apply {
+                        setText(R.string.redesign_teacher_history_error)
+                        visibility = View.VISIBLE
+                    }
                 }
             )
         }
@@ -421,7 +432,7 @@ class TeacherProfileActivity : BaseActivity() {
     }
 
     private fun reverseSettlement(item: SettlementHistoryItem) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle("برگشت امن تسویه")
             .setMessage("این عملیات سند برگشت ثبت می‌کند و کیف بدهی دانش‌آموز را تغییر نمی‌دهد.")
             .setPositiveButton("ثبت برگشت") { _, _ ->
@@ -446,35 +457,55 @@ class TeacherProfileActivity : BaseActivity() {
     }
 
     private fun editSettlement(item: SettlementHistoryItem) {
-        val input = android.widget.EditText(this)
-        input.hint = "مبلغ تعدیل جدید"
-        AlertDialog.Builder(this).setTitle("تعدیل امن تسویه").setView(input)
-            .setPositiveButton("ثبت تعدیل") { _, _ ->
-                val amount = input.text.toString().toLongOrNull()
-                lifecycleScope.launch(Dispatchers.IO) {
-                    try {
-                        RetrofitClient.getInstance(this@TeacherProfileActivity).create(SettlementSafetyApi::class.java)
-                            .editSettlement(teacherId, item.operationId, SettlementEditRequest(amount, "تعدیل مالی توسط ادمین"))
-                        withContext(Dispatchers.Main) {
-                            CacheManager.clear(this@TeacherProfileActivity, "teacher_settlement_history_v2_$teacherId")
-                            CacheManager.clear(this@TeacherProfileActivity, "teacher_settlement_history_$teacherId")
-                            fetchSettlementData()
-                        }
-                    } catch (error: Exception) {
-                        if (error is kotlinx.coroutines.CancellationException) throw error
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(this@TeacherProfileActivity, settlementError("تعدیل تسویه", error), Toast.LENGTH_LONG).show()
-                        }
+        val builder = redesignAlertDialog(this)
+        val form = LayoutInflater.from(builder.context).inflate(R.layout.dialog_settlement_adjustment, null)
+        val amountField = form.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilSettlementAdjustment)
+        val input = form.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSettlementAdjustment)
+        val originalAmount = item.total_amount
+        form.findViewById<TextView>(R.id.tvSettlementOriginalAmount).text = if (originalAmount != null) {
+            input.setText(originalAmount.toString())
+            getString(R.string.redesign_settlement_original_amount, String.format(Locale.getDefault(), "%,d", originalAmount))
+        } else {
+            getString(R.string.redesign_settlement_original_unknown)
+        }
+        val dialog = builder.setTitle(R.string.redesign_settlement_adjustment_title)
+            .setView(form)
+            .setPositiveButton(R.string.redesign_settlement_adjustment_submit, null)
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val raw = StudentProfileFormat.normalizePersianDigits(input.text?.toString().orEmpty()).trim()
+            val amount = raw.toLongOrNull()
+            if (amount == null || amount < 0) {
+                amountField.error = getString(R.string.redesign_settlement_adjustment_invalid)
+                input.requestFocus()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    RetrofitClient.getInstance(this@TeacherProfileActivity).create(SettlementSafetyApi::class.java)
+                        .editSettlement(teacherId, item.operationId, SettlementEditRequest(amount, "تعدیل مالی توسط ادمین"))
+                    withContext(Dispatchers.Main) {
+                        CacheManager.clear(this@TeacherProfileActivity, "teacher_settlement_history_v2_$teacherId")
+                        CacheManager.clear(this@TeacherProfileActivity, "teacher_settlement_history_$teacherId")
+                        fetchSettlementData()
+                    }
+                } catch (error: Exception) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(this@TeacherProfileActivity, settlementError("تعدیل تسویه", error), Toast.LENGTH_LONG).show()
                     }
                 }
-            }.setNegativeButton("انصراف", null).show()
+            }
+        }
     }
 
     private fun showSettlementConfirmationDialog() {
         val count = pendingSessionIds.size
         val amountText = tvPendingSettlementSum.text.toString()
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.tprof_settle_title))
             .setMessage(getString(R.string.tprof_settle_msg, amountText, count))
             .setPositiveButton(getString(R.string.tprof_settle_yes)) { _, _ ->
@@ -512,7 +543,7 @@ class TeacherProfileActivity : BaseActivity() {
 
                     // نمایش دیالوگ تایید بصری بسیار شیک به جای توست خشک
                     val dialogView = LayoutInflater.from(this@TeacherProfileActivity).inflate(R.layout.dialog_remittance_success, null)
-                    
+
                     val imgSuccessIcon = dialogView.findViewById<ImageView>(R.id.imgSuccessIcon)
                     if (imgSuccessIcon != null) {
                         imgSuccessIcon.alpha = 0f
@@ -527,7 +558,7 @@ class TeacherProfileActivity : BaseActivity() {
                             .start()
                     }
 
-                    val dialog = AlertDialog.Builder(this@TeacherProfileActivity)
+                    val dialog = redesignAlertDialog(this@TeacherProfileActivity)
                         .setView(dialogView)
                         .create()
 
@@ -553,7 +584,7 @@ class TeacherProfileActivity : BaseActivity() {
                     // کلیکش هیچ کاری نمی‌کرد). همان الگوی موجود در AttendanceActivity:813.
                     // دکمه فقط در مسیر ثبت حوالهٔ دانش‌آموز (InvoiceActivity) فعال می‌ماند.
                     dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnRegisterAgain).visibility = View.GONE
-                    
+
                     val btnClose = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnClose)
                     btnClose.text = getString(R.string.common_ok)
                     btnClose.setOnClickListener {
@@ -629,7 +660,7 @@ class TeacherProfileActivity : BaseActivity() {
     private fun deleteTeacher() {
         if (teacherId == -1) return
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.tprof_del_title))
             .setMessage(getString(R.string.tprof_del_msg))
             .setPositiveButton(getString(R.string.common_delete_yes)) { dialog, _ ->
@@ -659,7 +690,7 @@ class TeacherProfileActivity : BaseActivity() {
                 finish()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                AlertDialog.Builder(this@TeacherProfileActivity)
+                redesignAlertDialog(this@TeacherProfileActivity)
                     .setTitle(R.string.tprof_del_failed_title)
                     .setMessage(teacherDeleteErrorMessage(e))
                     .setPositiveButton(R.string.common_ok, null)

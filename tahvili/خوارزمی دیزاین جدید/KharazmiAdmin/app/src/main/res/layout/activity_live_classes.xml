@@ -5,14 +5,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar">
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none">
 
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -23,8 +23,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="کلاس‌های در حال برگزاری"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -32,24 +32,38 @@
         android:id="@+id/tvLiveRefreshNote"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="🔄 به‌روزرسانی خودکار هر ۱۵ ثانیه"
-        android:textColor="@color/status_warning"
+        android:text="@string/redesign_live_refresh_note"
+        android:textColor="@color/ds_text_secondary"
         android:textSize="12sp"
         android:textStyle="bold"
-        android:background="@color/status_warning_light"
+        android:background="@color/ds_bg_surface"
         android:padding="8dp"
         android:gravity="center" />
+
+    <TextView
+        android:id="@+id/tvLiveClassesStale"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="@dimen/spacing_small"
+        android:text="@string/redesign_live_stale"
+        android:background="@color/ds_warning_container"
+        android:textColor="@color/ds_warning_on_container"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/tvLiveEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="در حال حاضر هیچ کلاسی در حال برگزاری نیست."
+        android:text="@string/redesign_live_loading"
+        android:accessibilityLiveRegion="polite"
         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
         android:textColor="@color/text_secondary"
         android:gravity="center"
         android:padding="@dimen/spacing_large"
-        android:visibility="gone" />
+        android:visibility="visible" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvLiveClasses"

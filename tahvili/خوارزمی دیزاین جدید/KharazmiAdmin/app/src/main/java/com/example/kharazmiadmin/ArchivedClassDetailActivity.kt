@@ -12,7 +12,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.ColorRes
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.CancellationException
@@ -90,6 +89,7 @@ class ArchivedClassDetailActivity : BaseActivity() {
         findViewById<MaterialButton>(R.id.btnArchivedDetailBack).setOnClickListener { finish() }
         btnShare.isEnabled = false
         btnRestore.isEnabled = false
+        findViewById<View>(R.id.btnRetryArchivedDetail).setOnClickListener { loadDetail() }
         btnShare.setOnClickListener { shareReport() }
         btnRestore.setOnClickListener { confirmRestoreArchivedClass(courseId) }
 
@@ -102,6 +102,8 @@ class ArchivedClassDetailActivity : BaseActivity() {
     }
 
     private fun loadDetail() {
+        val errorPanel = findViewById<View>(R.id.archiveDetailErrorPanel)
+        errorPanel.visibility = View.GONE
         progress.visibility = View.VISIBLE
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -115,7 +117,7 @@ class ArchivedClassDetailActivity : BaseActivity() {
                 if (e is CancellationException) throw e
                 withContext(Dispatchers.Main) {
                     progress.visibility = View.GONE
-                    Toast.makeText(this@ArchivedClassDetailActivity, getString(R.string.arch_detail_error), Toast.LENGTH_LONG).show()
+                    errorPanel.visibility = View.VISIBLE
                 }
             }
         }
@@ -347,32 +349,20 @@ class ArchivedClassDetailActivity : BaseActivity() {
     // بازیابی کامل؛ سوابق مالی با چک‌باکس اختیاری و پیش‌فرض خاموش است.
     private fun confirmRestoreArchivedClass(courseId: Int) {
         val financialRestoreAvailable = detail?.financialRestoreAvailable == true
-        val includeFinancialHistory = CheckBox(this).apply {
+        val confirmationMessage = getString(R.string.main_trash_restore_confirm_msg)
+        val builder = redesignAlertDialog(this)
+        val content = LayoutInflater.from(builder.context).inflate(R.layout.dialog_archive_restore, null)
+        content.findViewById<TextView>(R.id.tvArchiveRestoreClass).text = tvTitle.text
+        content.findViewById<TextView>(R.id.tvArchiveRestoreMessage).text = confirmationMessage
+        val includeFinancialHistory = content.findViewById<CheckBox>(R.id.cbArchiveRestoreFinancial).apply {
             text = getString(R.string.arch_restore_include_financial)
             isChecked = false
             isEnabled = financialRestoreAvailable
-            val verticalPadding = (8 * resources.displayMetrics.density).toInt()
-            setPadding(0, verticalPadding, 0, verticalPadding)
         }
-        val padding = (24 * resources.displayMetrics.density).toInt()
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padding, padding, padding, 0)
-            addView(TextView(this@ArchivedClassDetailActivity).apply {
-                text = getString(R.string.main_trash_restore_confirm_msg)
-                setTextColor(UiColors.resolve(this@ArchivedClassDetailActivity, R.color.ds_text_primary))
-            })
-            addView(includeFinancialHistory)
-            if (!financialRestoreAvailable) {
-                addView(TextView(this@ArchivedClassDetailActivity).apply {
-                    text = getString(R.string.arch_restore_financial_unavailable)
-                    textSize = 13f
-                    setTextColor(UiColors.resolve(this@ArchivedClassDetailActivity, R.color.ds_text_secondary))
-                })
-            }
-        }
+        content.findViewById<View>(R.id.tvArchiveRestoreUnavailable).visibility =
+            if (financialRestoreAvailable) View.GONE else View.VISIBLE
 
-        AlertDialog.Builder(this)
+        builder
             .setTitle(getString(R.string.main_trash_restore_confirm_title))
             .setView(content)
             .setPositiveButton(getString(R.string.main_trash_restore)) { _, _ ->
@@ -394,7 +384,7 @@ class ArchivedClassDetailActivity : BaseActivity() {
                     // هشدارهای سرور (معلم آرشیوشده یا provenance قدیمی) در دیالوگ دیده شوند.
                     val warnings = result.warnings.orEmpty().filter { it.isNotBlank() }
                     if (warnings.isNotEmpty()) {
-                        AlertDialog.Builder(this@ArchivedClassDetailActivity)
+                        redesignAlertDialog(this@ArchivedClassDetailActivity)
                             .setTitle(R.string.main_trash_restore_warnings_title)
                             .setMessage(warnings.joinToString("\n\n") { "• $it" })
                             .setPositiveButton(R.string.common_ok, null)

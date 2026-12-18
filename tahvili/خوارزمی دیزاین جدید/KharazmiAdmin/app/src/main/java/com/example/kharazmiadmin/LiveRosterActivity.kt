@@ -12,7 +12,9 @@ import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +36,9 @@ class LiveRosterActivity : BaseActivity() {
     private lateinit var tvElapsed: TextView
     private lateinit var tvSummary: TextView
     private lateinit var tvEmpty: TextView
+    private lateinit var adapter: LiveRosterAdapter
+    private lateinit var stale: View
+    private var hasFreshResult = false
 
     private val handler = Handler(Looper.getMainLooper())
     // جلوگیری از انباشته‌شدن درخواست‌های هم‌زمان
@@ -60,6 +65,10 @@ class LiveRosterActivity : BaseActivity() {
         tvEmpty = findViewById(R.id.tvRosterEmpty)
         rv = findViewById(R.id.rvRoster)
         rv.layoutManager = LinearLayoutManager(this)
+        rv.itemAnimator = null
+        stale = findViewById(R.id.tvLiveRosterStale)
+        adapter = LiveRosterAdapter()
+        rv.adapter = adapter
 
         tvClassInfo.text = getString(R.string.lrost_class_row, classTitle)
 
@@ -80,26 +89,32 @@ class LiveRosterActivity : BaseActivity() {
     }
 
     private fun fetchRoster() {
-        if (liveSessionId <= 0) return
+        if (liveSessionId <= 0) {
+            tvEmpty.setText(R.string.redesign_live_roster_missing_session)
+            return
+        }
         if (!pollInFlight.compareAndSet(false, true)) return
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val data = api.getLiveRoster(liveSessionId)
                 withContext(Dispatchers.Main) {
+                    hasFreshResult = true
+                    stale.visibility = View.GONE
                     tvClassInfo.text = getString(R.string.lrost_class_full, data.classTitle, data.teacherName)
                     tvElapsed.text = getString(R.string.lrost_elapsed, data.elapsedMinutes)
                     tvSummary.text = getString(R.string.lrost_summary, data.present, data.absent, data.undetermined)
+                    tvEmpty.setText(R.string.redesign_live_roster_empty)
                     tvEmpty.visibility = if (data.students.isEmpty()) View.VISIBLE else View.GONE
-                    rv.adapter = LiveRosterAdapter(data.students)
+                    adapter.submitList(data.students)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    if (liveSessionId != -1) {
-                        Toast.makeText(this@LiveRosterActivity, getString(R.string.lrost_live_error), Toast.LENGTH_SHORT).show()
-                    }
+                    stale.visibility = if (hasFreshResult) View.VISIBLE else View.GONE
+                    tvEmpty.setText(R.string.lrost_live_error)
+                    tvEmpty.visibility = if (!hasFreshResult || adapter.currentList.isEmpty()) View.VISIBLE else View.GONE
                 }
             } finally {
                 pollInFlight.set(false)
@@ -108,9 +123,7 @@ class LiveRosterActivity : BaseActivity() {
     }
 }
 
-class LiveRosterAdapter(
-    private val list: List<LiveRosterStudent>
-) : RecyclerView.Adapter<LiveRosterAdapter.VH>() {
+class LiveRosterAdapter : ListAdapter<LiveRosterStudent, LiveRosterAdapter.VH>(DIFF) {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val name: TextView = v.findViewById(R.id.tvRosterName)
@@ -127,7 +140,7 @@ class LiveRosterAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        val item = list[position]
+        val item = getItem(position)
         holder.name.text = item.studentName
 
         // رنگ وضعیت وضعیت‌ها (بدون تغییر پالت برند/وضعیتی)
@@ -149,6 +162,8 @@ class LiveRosterAdapter(
         holder.studentPhone.text = holder.itemView.context.getString(R.string.lrost_st_phone, item.studentMobile.ifEmpty { holder.itemView.context.getString(R.string.lrost_unset) })
         holder.parentPhone.text = holder.itemView.context.getString(R.string.lrost_par_phone, item.parentMobile.ifEmpty { holder.itemView.context.getString(R.string.lrost_unset) })
 
+        holder.btnCallStudent.isEnabled = item.studentMobile.isNotBlank()
+        holder.btnCallParent.isEnabled = item.parentMobile.isNotBlank()
         holder.btnCallStudent.setOnClickListener {
             call(holder.itemView, item.studentMobile)
         }
@@ -163,7 +178,12 @@ class LiveRosterAdapter(
         }
     }
 
-    override fun getItemCount() = list.size
+    private companion object {
+        val DIFF = object : DiffUtil.ItemCallback<LiveRosterStudent>() {
+            override fun areItemsTheSame(old: LiveRosterStudent, new: LiveRosterStudent) = old.studentId == new.studentId
+            override fun areContentsTheSame(old: LiveRosterStudent, new: LiveRosterStudent) = old == new
+        }
+    }
 
     private fun call(view: View, phone: String) {
         if (phone.isNotEmpty()) {

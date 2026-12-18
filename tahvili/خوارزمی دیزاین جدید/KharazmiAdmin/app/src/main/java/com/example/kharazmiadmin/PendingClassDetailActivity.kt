@@ -47,26 +47,35 @@ class PendingClassDetailActivity : BaseActivity() {
         loadStudents()
 
         findViewById<View>(R.id.btnConfirmClass).setOnClickListener {
-            approveClass()
+            val fee = getString(R.string.common_toman_format, teacherPrice + instituteShare)
+            redesignAlertDialog(this)
+                .setTitle(R.string.redesign_pending_approve_detail)
+                .setMessage(getString(R.string.redesign_pending_detail_confirm,
+                    title.ifBlank { getString(R.string.redesign_pending_detail_unknown) }, fee))
+                .setPositiveButton(R.string.redesign_pending_approve_detail) { _, _ -> approveClass() }
+                .setNegativeButton(R.string.common_cancel, null)
+                .show()
         }
     }
 
     private fun loadStudents() {
+        val status = findViewById<TextView>(R.id.pendingStudentsStatus)
+        status.visibility = View.VISIBLE
+        status.setText(R.string.redesign_roster_loading)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 // استفاده از متد مشترک getClassDetails
                 val response = invoiceApi.getClassDetails(courseId)
                 withContext(Dispatchers.Main) {
-                    if (response.students.isEmpty()) {
-                        Toast.makeText(this@PendingClassDetailActivity, getString(R.string.pclsdet_no_student), Toast.LENGTH_SHORT).show()
-                    }
+                    status.setText(R.string.pclsdet_no_student)
+                    status.visibility = if (response.students.isEmpty()) View.VISIBLE else View.GONE
                     rv.adapter = PendingStudentAdapter(response.students)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
-                // خطا هندل شود
+                withContext(Dispatchers.Main) { status.setText(R.string.redesign_roster_error) }
             }
         }
     }
@@ -80,7 +89,7 @@ class PendingClassDetailActivity : BaseActivity() {
                     Toast.makeText(this@PendingClassDetailActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
                     // FIX (audit-v2/blind-approve-2c): نرخ بالای سقف → دیالوگ هشدار؛ خروج بعد از تأیید کاربر.
                     if (!res.price_warning.isNullOrEmpty()) {
-                        AlertDialog.Builder(this@PendingClassDetailActivity)
+                        redesignAlertDialog(this@PendingClassDetailActivity)
                             .setTitle(getString(R.string.pclsdet_warn_title))
                             .setMessage(res.price_warning)
                             .setPositiveButton(getString(R.string.pclsdet_understood)) { _, _ -> finish() }

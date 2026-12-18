@@ -6,13 +6,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.ImageView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.Dispatchers
+import androidx.core.view.isVisible
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import retrofit2.http.Body
 import retrofit2.http.POST
 
@@ -38,32 +37,47 @@ class SessionHistoryActivity : BaseActivity() {
         val rv = findViewById<RecyclerView>(R.id.rvHistory)
         rv.layoutManager = LinearLayoutManager(this)
 
-        if (classId != -1) {
-            val retrofit = RetrofitClient.getInstance(this)
-            val api = retrofit.create(HistoryApi::class.java)
+        val state = findViewById<View>(R.id.sessionHistoryState)
+        val message = findViewById<TextView>(R.id.sessionHistoryMessage)
+        val retry = findViewById<View>(R.id.sessionHistoryRetry)
+        if (classId == -1) {
+            message.setText(R.string.redesign_history_missing_class)
+            return
+        }
 
-            // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-            lifecycleScope.launch(Dispatchers.IO) {
+        fun loadHistory() {
+            state.isVisible = true
+            retry.isVisible = false
+            rv.isVisible = false
+            message.setText(R.string.redesign_history_loading)
+            lifecycleScope.launch {
                 try {
+                    val api = RetrofitClient.getInstance(this@SessionHistoryActivity).create(HistoryApi::class.java)
                     val list = api.getHistory(HistoryRequest(classId))
-                    withContext(Dispatchers.Main) {
-                        if (list.isEmpty()) Toast.makeText(this@SessionHistoryActivity, getString(R.string.shist_empty), Toast.LENGTH_SHORT).show()
+                    state.isVisible = list.isEmpty()
+                    if (list.isEmpty()) {
+                        message.setText(R.string.shist_empty)
+                    } else {
                         rv.adapter = HistoryAdapter(list)
+                        rv.isVisible = true
                     }
-                } catch (e: Exception) {
-                    // FIX: Bug 19 - cancellation is not a network/UI error.
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    withContext(Dispatchers.Main) { Toast.makeText(this@SessionHistoryActivity, getString(R.string.shist_error), Toast.LENGTH_SHORT).show() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    message.setText(R.string.shist_error)
+                    retry.isVisible = true
                 }
             }
         }
+        retry.setOnClickListener { loadHistory() }
+        loadHistory()
     }
 }
 
 class HistoryAdapter(private val list: List<SessionHistoryItem>) : RecyclerView.Adapter<HistoryAdapter.VH>() {
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val date: TextView = v.findViewById(R.id.tvDate)
+        val code: TextView = v.findViewById(R.id.tvHistorySessionCode)
         val attendees: TextView = v.findViewById(R.id.tvAttendees)
         val cost: TextView = v.findViewById(R.id.tvCost)
         val tvStatus: TextView = v.findViewById(R.id.tvStatus)
@@ -79,6 +93,8 @@ class HistoryAdapter(private val list: List<SessionHistoryItem>) : RecyclerView.
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = list[position]
         holder.date.text = holder.itemView.context.getString(R.string.shist_date, item.date)
+        holder.code.isVisible = item.session_code != null
+        holder.code.text = item.session_code?.let { holder.itemView.context.getString(R.string.redesign_history_code, it) }
         holder.attendees.text = holder.itemView.context.getString(R.string.shist_att, item.attendees)
         holder.cost.text = holder.itemView.context.getString(R.string.shist_cost, String.format("%,d", item.cost_per_student))
 

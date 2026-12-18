@@ -103,7 +103,7 @@ class ClassSetupActivity : BaseActivity() {
 
     private fun finalizeClassFlow() {
         if (currentStudentsList.isEmpty()) {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.csetup_empty_title))
                 .setMessage(getString(R.string.csetup_empty_msg))
                 .setPositiveButton(getString(R.string.btn_dismiss), null)
@@ -111,7 +111,7 @@ class ClassSetupActivity : BaseActivity() {
             return
         }
 
-        val confirmDialog = AlertDialog.Builder(this)
+        val confirmDialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.csetup_confirm_title))
             .setMessage(getString(R.string.csetup_confirm_msg))
             .setPositiveButton(getString(R.string.common_yes)) { _, _ -> showClassSummaryPage() }
@@ -153,7 +153,7 @@ class ClassSetupActivity : BaseActivity() {
                         |${getString(R.string.csetup_sum_iprice, String.format("%,d", instituteShare))}
                     """.trimMargin()
 
-                    val summaryDialog = AlertDialog.Builder(this@ClassSetupActivity)
+                    val summaryDialog = redesignAlertDialog(this@ClassSetupActivity)
                         .setTitle(getString(R.string.csetup_sum_title))
                         .setMessage(summaryMessage)
                         .setPositiveButton(getString(R.string.csetup_sum_send)) { _, _ ->
@@ -166,7 +166,7 @@ class ClassSetupActivity : BaseActivity() {
                             val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
                             val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
 
-                            val sentDialogBuilder = AlertDialog.Builder(this@ClassSetupActivity)
+                            val sentDialogBuilder = redesignAlertDialog(this@ClassSetupActivity)
                                 .setTitle(getString(R.string.csetup_sent_title))
                                 .setMessage(getString(R.string.csetup_sent_msg))
                                 .setPositiveButton(getString(R.string.common_ok)) { _, _ ->
@@ -203,7 +203,8 @@ class ClassSetupActivity : BaseActivity() {
     }
 
     private fun showAddDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_search_student, null)
+        val builder = redesignAlertDialog(this)
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_search_student, null)
         val input = view.findViewById<EditText>(R.id.etClassStudentSearch)
         val searchBox = view.findViewById<View>(R.id.tilClassStudentSearch)
         val choices = view.findViewById<LinearLayout>(R.id.llStudentMultiSelect)
@@ -214,7 +215,7 @@ class ClassSetupActivity : BaseActivity() {
         var searchStatus: Int? = R.string.csetup_search_minimum
         var reviewMode = false
         var searchJob: Job? = null
-        val dialog = AlertDialog.Builder(this)
+        val dialog = builder
             .setTitle(R.string.csetup_search_title)
             .setView(view)
             .setPositiveButton(R.string.csetup_search_add) { _, _ ->
@@ -409,24 +410,30 @@ class ClassSetupActivity : BaseActivity() {
     }
 
     private fun refreshStudentList() {
+        val status = findViewById<TextView>(R.id.classSetupRosterStatus)
+        status.visibility = View.VISIBLE
+        status.setText(R.string.redesign_roster_loading)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val details = listApi.getClassDetails(classId)
                 withContext(Dispatchers.Main) {
+                    status.setText(R.string.redesign_roster_empty)
+                    status.visibility = if (details.students.isEmpty()) View.VISIBLE else View.GONE
                     currentStudentsList = details.students
                     rv.adapter = ClassSetupStudentAdapter(details.students) { item -> promptRemoveStudent(item) }
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
+                withContext(Dispatchers.Main) { status.setText(R.string.redesign_roster_error) }
                 android.util.Log.e("ClassSetupActivity", "refreshStudentList failed", e)
             }
         }
     }
 
     private fun promptRemoveStudent(item: StudentItem) {
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.csetup_del_title))
             .setMessage(getString(R.string.csetup_del_msg, item.student_name))
             .setPositiveButton(getString(R.string.action_delete)) { _, _ -> removeStudentFromClass(item) }

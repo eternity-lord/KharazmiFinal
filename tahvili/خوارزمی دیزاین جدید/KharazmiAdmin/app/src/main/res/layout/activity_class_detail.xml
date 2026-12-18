@@ -4,14 +4,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/gold_bg_base"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar"
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
@@ -20,9 +20,9 @@
                 android:id="@+id/tvPageTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="جزئیات کلاس"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:text="@string/redesign_class_detail_title"
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -30,24 +30,27 @@
         android:id="@+id/tabLayoutClass"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_bg_elevated"
-        app:tabSelectedTextColor="@color/gold_primary"
-        app:tabIndicatorColor="@color/gold_primary">
+        android:background="@color/ds_bg_surface"
+        app:tabMode="scrollable"
+        app:tabGravity="start"
+        app:tabTextColor="@color/ds_text_secondary"
+        app:tabSelectedTextColor="@color/ds_text_primary"
+        app:tabIndicatorColor="@color/redesign_dialog_action">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="اطلاعات کلی" />
+            android:text="@string/redesign_class_detail_overview" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="لیست دانش‌آموزان" />
+            android:text="@string/redesign_class_detail_students" />
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="تاریخچه جلسات" />
+            android:text="@string/redesign_session_history_title" />
 
     </com.google.android.material.tabs.TabLayout>
 
@@ -69,9 +72,9 @@
                 android:padding="@dimen/spacing_normal">
 
                 <!-- Info summary wrapped in Card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+                <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -92,14 +95,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="امور آموزشی کلاس"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
                     android:layout_marginBottom="@dimen/spacing_small"/>
 
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+                <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -160,14 +163,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="امور مدیریتی و تنظیمات دوره"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
                     android:layout_marginBottom="@dimen/spacing_small"/>
 
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+                <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_normal"
@@ -291,9 +294,9 @@
                     app:iconGravity="textStart"/>
             </LinearLayout>
 
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+            <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 app:cardCornerRadius="20dp">

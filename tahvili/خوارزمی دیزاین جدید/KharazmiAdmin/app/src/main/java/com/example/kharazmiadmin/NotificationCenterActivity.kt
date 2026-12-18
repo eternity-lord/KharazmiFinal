@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -89,7 +88,7 @@ class NotificationCenterActivity : BaseActivity() {
 
     private fun setupListeners() {
         btnMarkAll.setOnClickListener {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.notif_readall_title))
                 .setMessage(getString(R.string.notif_readall_msg))
                 .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
@@ -218,7 +217,7 @@ class NotificationCenterActivity : BaseActivity() {
 
         // Show Details Dialog
         // FIX(admin-notifications): متن‌ها null-safe شدند (title/body/created_at می‌توانند NULL باشند).
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(item.title ?: getString(R.string.notif_untitled))
             .setMessage("${item.created_at ?: ""}\n\n${item.body ?: ""}")
             .setPositiveButton(getString(R.string.common_understood), null)
@@ -230,7 +229,7 @@ class NotificationCenterActivity : BaseActivity() {
         // FIX(admin-notifications): کلید گروه «مالی» = money (شامل installment و payment)
         val typeCodes = arrayOf(null, "attendance", "money", "system")
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.notif_filter_title))
             .setItems(types) { _, which ->
                 activeFilterType = typeCodes[which]

@@ -6,7 +6,6 @@ import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +69,7 @@ class AddClassActivity : BaseActivity() {
             val colors = arrayOf(getString(R.string.aclass_color_white), getString(R.string.aclass_color_green), getString(R.string.aclass_color_blue), getString(R.string.aclass_color_yellow))
             val colorCodes = arrayOf("#FFFFFF", "#E8F5E9", "#E3F2FD", "#FFFDE7")
 
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.aclass_color_title))
                 .setItems(colors) { _, which ->
                     selectedColor = colorCodes[which]
@@ -112,14 +111,23 @@ class AddClassActivity : BaseActivity() {
     }
 
     private fun submitClass() {
-        val title = findViewById<TextInputEditText>(R.id.etClassTitle).text.toString()
+        val titleField = findViewById<TextInputEditText>(R.id.etClassTitle)
+        val title = titleField.text.toString()
         val perStudentField = findViewById<TextInputEditText>(R.id.etTeacherPrice)
         val totalField = findViewById<TextInputEditText>(R.id.etTeacherSessionTotal)
         val priceStr = perStudentField.text.toString().trim()
         val totalStr = totalField.text.toString().trim()
 
-        if (title.isEmpty() || selectedTeacherId == -1) {
-            Toast.makeText(this, getString(R.string.aclass_fill_error), Toast.LENGTH_SHORT).show()
+        if (title.isEmpty()) {
+            titleField.error = getString(R.string.redesign_create_class_missing_title)
+            titleField.requestFocus()
+            return
+        }
+        if (selectedTeacherId == -1) {
+            findViewById<AutoCompleteTextView>(R.id.acTeacher).apply {
+                error = getString(R.string.redesign_create_class_missing_teacher)
+                requestFocus()
+            }
             return
         }
 
@@ -164,7 +172,7 @@ class AddClassActivity : BaseActivity() {
                     val response = api.createClass(data, override)
                     withContext(Dispatchers.Main) {
                         if (response.status == "warning") {
-                            AlertDialog.Builder(this@AddClassActivity)
+                            redesignAlertDialog(this@AddClassActivity)
                                 .setTitle(getString(R.string.aclass_conflict_title))
                                 .setMessage(getString(R.string.aclass_conflict_msg, response.message))
                                 .setPositiveButton(getString(R.string.invoice_confirm_yes)) { _, _ ->

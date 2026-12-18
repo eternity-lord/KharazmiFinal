@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Kharazmi.Card.Gold"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
@@ -21,19 +20,18 @@
             android:id="@+id/tvStName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="👤 نام دانش‌آموز"
             android:textStyle="bold"
-            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
             android:textColor="@color/text_primary"/>
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="0.5dp"
-            android:background="@color/gold_border_subtle"
+            android:layout_height="@dimen/stroke_hairline"
+            android:background="@color/ds_border"
             android:layout_marginTop="@dimen/spacing_small"
             android:layout_marginBottom="@dimen/spacing_small"/>
 
-        <!-- Primary Status Group: highly distinct colors and emojis for rapid selection -->
+        <!-- Selection uses a radio state and a written status, not color alone. -->
         <RadioGroup
             android:id="@+id/rgStatus"
             android:layout_width="match_parent"
@@ -45,34 +43,37 @@
                 android:id="@+id/rbPresent"
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="🟢 حاضر"
+                android:text="@string/redesign_attendance_present"
+                android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="@color/status_success"
+                android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_success"
-                android:padding="8dp"/>
+                android:paddingEnd="@dimen/spacing_xs"/>
 
             <RadioButton
                 android:id="@+id/rbAbsent"
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="🔴 غایب"
+                android:text="@string/redesign_attendance_absent"
+                android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="@color/status_danger"
+                android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_danger"
-                android:padding="8dp"/>
+                android:paddingEnd="@dimen/spacing_xs"/>
 
             <RadioButton
                 android:id="@+id/rbLate"
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="🟡 تاخیر"
+                android:text="@string/redesign_attendance_late"
+                android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textSize="14sp"
-                android:textColor="@color/status_warning"
+                android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_warning"
-                android:padding="8dp"/>
+                android:paddingEnd="@dimen/spacing_xs"/>
         </RadioGroup>
 
         <!-- Secondary Status Group: excused vs unexcused, displayed when absent is chosen -->
@@ -89,22 +90,24 @@
                 android:id="@+id/rbUnexcused"
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="❌ غیرموجه"
+                android:text="@string/redesign_attendance_unexcused"
+                android:minHeight="@dimen/min_touch_target"
                 android:textSize="13sp"
                 android:checked="true"
-                android:textColor="@color/status_danger"
+                android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_danger"
-                android:padding="6dp"/>
+                android:paddingEnd="@dimen/spacing_xs"/>
 
             <RadioButton
                 android:id="@+id/rbExcused"
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="💙 غیبت موجه"
+                android:text="@string/redesign_attendance_excused"
+                android:minHeight="@dimen/min_touch_target"
                 android:textSize="13sp"
-                android:textColor="@color/status_info"
+                android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_info"
-                android:padding="6dp"/>
+                android:paddingEnd="@dimen/spacing_xs"/>
         </RadioGroup>
 
     </LinearLayout>

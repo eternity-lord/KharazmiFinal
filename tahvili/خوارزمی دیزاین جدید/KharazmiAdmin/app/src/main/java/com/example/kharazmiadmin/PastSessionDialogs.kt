@@ -2,11 +2,15 @@ package com.example.kharazmiadmin
 
 import android.content.Intent
 import android.text.InputType
-import android.widget.EditText
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -16,7 +20,7 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
 
     fun show() {
         val methods = arrayOf(screen.getString(R.string.session_search_surname), screen.getString(R.string.session_search_code))
-        AlertDialog.Builder(screen).setTitle(R.string.main_edit_session_title)
+        redesignAlertDialog(screen).setTitle(R.string.main_edit_session_title)
             .setItems(methods) { _, index ->
                 if (index == 0) enterSurname() else enterCode()
             }.setNegativeButton(R.string.common_cancel, null).show()
@@ -61,16 +65,19 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
         }
     }
 
-    private fun input(title: Int, hint: Int, action: Int, type: Int, submit: (String, EditText, AlertDialog) -> Unit) {
-        val view = screen.layoutInflater.inflate(R.layout.dialog_ip_input, null)
-        val field = view.findViewById<EditText>(R.id.etIpInput)
-        field.setHint(hint)
+    private fun input(title: Int, hint: Int, action: Int, type: Int, submit: (String, TextInputLayout, AlertDialog) -> Unit) {
+        val builder = redesignAlertDialog(screen)
+        val view = screen.layoutInflater.cloneInContext(builder.context)
+            .inflate(R.layout.dialog_past_session_input, null) as TextInputLayout
+        val field = checkNotNull(view.editText)
+        view.hint = screen.getString(hint)
         field.inputType = type
-        val dialog = AlertDialog.Builder(screen).setTitle(title).setView(view)
+        field.textDirection = if (type == InputType.TYPE_CLASS_NUMBER) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_RTL
+        val dialog = builder.setTitle(title).setView(view)
             .setPositiveButton(action, null).setNegativeButton(R.string.common_cancel, null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                submit(field.text.toString().trim(), field, dialog)
+                submit(field.text.toString().trim(), view, dialog)
             }
         }
         dialog.show()
@@ -80,7 +87,7 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
         val labels = students.map {
             screen.getString(R.string.session_search_student_row, it.name, (it.student_code ?: it.id).toString())
         }.toTypedArray()
-        AlertDialog.Builder(screen).setTitle(R.string.session_search_pick_student)
+        redesignAlertDialog(screen).setTitle(R.string.session_search_pick_student)
             .setItems(labels) { _, which -> showSessions(students[which]) }
             .setNegativeButton(R.string.common_cancel, null).show()
     }
@@ -104,7 +111,7 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
                     else -> label
                 }
             }.toTypedArray()
-            AlertDialog.Builder(screen).setTitle(screen.getString(R.string.session_search_pick_session, student.name))
+            redesignAlertDialog(screen).setTitle(screen.getString(R.string.session_search_pick_session, student.name))
                 .setItems(labels) { _, index -> showActions(result.sessions[index], labels[index], result.can_delete_directly) }
                 .setNegativeButton(R.string.common_cancel, null).show()
         } catch (e: CancellationException) {
@@ -115,13 +122,26 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
     }
 
     private fun showActions(row: PastSessionRow, label: String, direct: Boolean) {
-        val dialog = AlertDialog.Builder(screen).setTitle(R.string.session_search_actions)
-            .setMessage(if (row.settled) "$label\n\n${screen.getString(R.string.session_search_teacher_settled)}" else label)
-            .setNegativeButton(R.string.common_cancel, null)
+        val builder = redesignAlertDialog(screen).setTitle(R.string.session_search_actions)
+        val view = screen.layoutInflater.cloneInContext(builder.context)
+            .inflate(R.layout.dialog_past_session_actions, null)
+        view.findViewById<TextView>(R.id.pastSessionActionSummary).text =
+            if (row.settled) "$label\n\n${screen.getString(R.string.session_search_teacher_settled)}" else label
+        val dialog = builder.setView(view).setNegativeButton(R.string.common_cancel, null).create()
         val code = row.session_code
-        if (row.can_edit && code != null) dialog.setPositiveButton(R.string.main_edit_session_go) { _, _ -> openEditor(code) }
-        if (row.can_delete) {
-            dialog.setNeutralButton(if (direct) R.string.session_delete_action else R.string.session_delete_request_title) { _, _ ->
+        view.findViewById<MaterialButton>(R.id.pastSessionEditAction).apply {
+            isVisible = row.can_edit && code != null
+            if (row.can_edit && code != null) setOnClickListener {
+                dialog.dismiss()
+                openEditor(code)
+            }
+        }
+        view.findViewById<MaterialButton>(R.id.pastSessionRemoveAction).apply {
+            isVisible = row.can_delete
+            setText(if (direct) R.string.session_delete_action else R.string.session_delete_request_title)
+            if (direct) setTextColor(UiColors.resolve(screen, R.color.ds_danger_on_container))
+            setOnClickListener {
+                dialog.dismiss()
                 SessionDeletionDialogs(screen).confirmSession(row.course_id,
                     SessionDeletionOption(row.session_id, row.session_code, row.date, row.settled, row.pending),
                     direct, null) { }

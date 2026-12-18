@@ -50,6 +50,7 @@
 
                 <TextView
                     android:id="@+id/tvArchiveSubtitle"
+                    android:accessibilityLiveRegion="polite"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_tiny"
@@ -58,8 +59,30 @@
                     android:textSize="13sp" />
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleArchiveFilters"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_normal"
+                android:layout_marginEnd="@dimen/spacing_normal"
+                android:layout_marginTop="@dimen/spacing_small"
+                android:text="@string/redesign_archive_show_filters" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetryArchive"
+                style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_normal"
+                android:layout_marginEnd="@dimen/spacing_normal"
+                android:text="@string/redesign_history_retry"
+                android:visibility="gone" />
+
             <!-- فیلترها -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/archiveFiltersPanel"
+                android:visibility="gone"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

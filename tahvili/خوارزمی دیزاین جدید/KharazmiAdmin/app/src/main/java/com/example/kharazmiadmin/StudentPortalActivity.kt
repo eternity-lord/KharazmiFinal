@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -213,7 +212,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showClassesDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.classes
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_classes))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_classes))
@@ -226,7 +225,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showAttendanceDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.attendance
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_attendance))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_attendance))
@@ -240,7 +239,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showGradesDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.grades
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_grades))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_grades))
@@ -254,7 +253,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showHomeworkDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.homework
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_homework))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_homework))
@@ -268,7 +267,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showExamsDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.exams
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_exams))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_exams))
@@ -282,7 +281,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showInstallmentsDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.installments
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_installments))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_installments))
@@ -297,7 +296,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun showNotificationsDialog() {
         val profile = activeStudentProfile ?: return
         val list = profile.notifications
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.sportal_title_notices))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_notices))

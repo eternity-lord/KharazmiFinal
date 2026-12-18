@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +61,7 @@ class SettingsActivity : BaseActivity() {
 
         // --- دکمه درباره ما (با متن اختصاصی شما) ---
         findViewById<TextView>(R.id.btnAbout).setOnClickListener {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.set_about_title))
                 .setMessage(getString(R.string.set_about_msg))
                 .setPositiveButton(getString(R.string.common_ok), null)
@@ -71,7 +70,7 @@ class SettingsActivity : BaseActivity() {
 
         // --- دکمه خروج (همان کد شما) ---
         findViewById<TextView>(R.id.btnLogout).setOnClickListener {
-            AlertDialog.Builder(this)
+            redesignAlertDialog(this)
                 .setTitle(getString(R.string.set_logout_title))
                 .setMessage(getString(R.string.set_logout_msg))
                 .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
@@ -120,7 +119,7 @@ class SettingsActivity : BaseActivity() {
         val etOld = view.findViewById<TextInputEditText>(R.id.etOldPass)
         val etNew = view.findViewById<TextInputEditText>(R.id.etNewPass)
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.set_pwd_title))
             .setView(view)
             .setPositiveButton(getString(R.string.set_pwd_btn)) { _, _ ->
@@ -170,7 +169,7 @@ class SettingsActivity : BaseActivity() {
         val etOld = view.findViewById<TextInputEditText>(R.id.etOldPass)
         val etNewMobile = view.findViewById<TextInputEditText>(R.id.etNewMobile)
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.set_mobile_title))
             .setView(view)
             .setPositiveButton(getString(R.string.set_mobile_btn)) { _, _ ->

@@ -9,7 +9,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -299,7 +298,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showClassesDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.classes
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_classes))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_classes))
@@ -312,7 +311,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showAttendanceDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.attendance
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_attendance))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_attendance))
@@ -326,7 +325,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showGradesDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.grades
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_grades))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_grades))
@@ -340,7 +339,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showHomeworkDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.homework
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_homework))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_homework))
@@ -354,7 +353,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showExamsDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.exams
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_exams))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_exams))
@@ -368,7 +367,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showInstallmentsDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.installments
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_installments))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_installments))
@@ -383,7 +382,7 @@ class ParentPortalActivity : BaseActivity() {
     private fun showNotificationsDialog() {
         val profile = activeChildProfile ?: return
         val list = profile.notifications
-        val builder = AlertDialog.Builder(this)
+        val builder = redesignAlertDialog(this)
             .setTitle(getString(R.string.pportal_title_notices))
         if (list.isEmpty()) {
             builder.setMessage(getString(R.string.portal_empty_notices))

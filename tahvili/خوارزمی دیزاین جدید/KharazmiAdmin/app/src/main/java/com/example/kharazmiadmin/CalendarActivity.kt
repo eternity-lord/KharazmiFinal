@@ -7,7 +7,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -242,7 +241,7 @@ class CalendarActivity : BaseActivity() {
         etTime.hint = getString(R.string.cal_time_hint)
         etTime.inputType = android.text.InputType.TYPE_CLASS_DATETIME
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.cal_conflict_title))
             .setView(view)
             .setPositiveButton(getString(R.string.cal_conflict_check)) { _, _ ->
@@ -267,7 +266,7 @@ class CalendarActivity : BaseActivity() {
             try {
                 val res = api.checkConflicts(req)
                 withContext(Dispatchers.Main) {
-                    val alertBuilder = AlertDialog.Builder(this@CalendarActivity)
+                    val alertBuilder = redesignAlertDialog(this@CalendarActivity)
                     if (res.has_conflict) {
                         alertBuilder.setTitle(getString(R.string.cal_conflict_found))
                         alertBuilder.setMessage(res.details.joinToString("\n\n"))

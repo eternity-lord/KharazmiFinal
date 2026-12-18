@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Kharazmi.Card.Gold"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/spacing_small"
-    app:cardCornerRadius="16dp">
+    android:layout_marginBottom="@dimen/spacing_small">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -28,8 +26,9 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:src="@android:drawable/checkbox_on_background"
+                android:importantForAccessibility="no"
                 app:tint="@color/status_success"
-                android:layout_marginLeft="@dimen/spacing_small"/>
+                android:layout_marginEnd="@dimen/spacing_small"/>
 
             <TextView
                 android:fontFeatureSettings="tnum"
@@ -38,10 +37,10 @@
                 android:textStyle="bold"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                 android:textColor="@color/text_primary"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"/>
                 
-            <Space android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
             
             <TextView
                 android:id="@+id/tvStatus"
@@ -52,18 +51,27 @@
                 android:background="@drawable/chip_background"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
-                android:layout_marginLeft="8dp"
+                android:layout_marginEnd="8dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
 
-            <TextView
-                android:id="@+id/tvAttendees"
-                android:text="حاضرین: 4 نفر"
-                android:textColor="@color/status_success"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvHistorySessionCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:fontFeatureSettings="tnum"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvAttendees"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
         <!-- 🆕 زمان واقعی شروع/پایان جلسه -->
         <TextView
@@ -81,15 +89,13 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:orientation="vertical">
             <TextView
-                android:text="کسر شده از هر دانش‌آموز:"
+                android:text="@string/redesign_history_cost_label"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                 android:textColor="@color/text_secondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
-            <Space android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
             <TextView
                 android:id="@+id/tvCost"
                 android:text="150,000 تومان"

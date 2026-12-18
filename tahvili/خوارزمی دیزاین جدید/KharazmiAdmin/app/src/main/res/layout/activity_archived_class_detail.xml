@@ -103,6 +103,29 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="@dimen/spacing_large" />
 
+                <LinearLayout
+                    android:id="@+id/archiveDetailErrorPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="@dimen/spacing_normal"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:gravity="center"
+                        android:text="@string/arch_detail_error"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRetryArchivedDetail"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/redesign_history_retry" />
+                </LinearLayout>
+
                 <!-- محتوای اصلی؛ بعد از دریافت داده نمایان می‌شود -->
                 <LinearLayout
                     android:id="@+id/llArchivedBody"
@@ -245,7 +268,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/ds_bg_surface"
+        android:background="@drawable/bg_redesign_action_footer"
         android:orientation="horizontal"
         android:padding="@dimen/spacing_small">
 

@@ -12,7 +12,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.core.text.htmlEncode
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -347,7 +346,7 @@ class InvoiceActivity : BaseActivity() {
                         else -> {
                             // مسیر قدیمی (سرور بدون فیلد enrollments): نام نمایشی + کد داخل پرانتز
                             val classNames = fullProfile.classes.toTypedArray()
-                            AlertDialog.Builder(this@InvoiceActivity)
+                            redesignAlertDialog(this@InvoiceActivity)
                                 .setTitle(getString(R.string.invoice_pick_class, studentName))
                                 .setItems(classNames) { _, which ->
                                     val selectedClassStr = classNames[which]
@@ -491,7 +490,7 @@ class InvoiceActivity : BaseActivity() {
             if (unpaid != null && unpaid > 0) base + getString(R.string.invoice_student_row_sessions, unpaid.toString()) else base
         }.toTypedArray()
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.invoice_pick_student, className))
             .setItems(names) { _, which ->
                 val selected = students[which]
@@ -699,7 +698,7 @@ class InvoiceActivity : BaseActivity() {
             getString(R.string.invoice_confirm_wallet, walletDisplay)
         ) + paymentLines).filterIndexed { index, line -> index == 1 || line.isNotEmpty() }.joinToString("\n")
 
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.invoice_confirm_title))
             .setMessage(confirmationMessage)
             .setPositiveButton(getString(R.string.invoice_confirm_yes)) { _, _ ->
@@ -774,7 +773,7 @@ class InvoiceActivity : BaseActivity() {
     private fun showEnrollmentPickerDialog(studentName: String, active: List<ActiveStudentEnrollment>, onPicked: (ActiveStudentEnrollment) -> Unit) {
         // هر ردیف: کلاس (کد) / معلم / بدهی به معلم (نام معلم) / بدهی به آموزشگاه / برای چند جلسه
         val labels = active.map { EnrollmentLabels.pickerLabel(this, it) }.toTypedArray()
-        AlertDialog.Builder(this)
+        redesignAlertDialog(this)
             .setTitle(getString(R.string.invoice_pick_class, studentName))
             .setItems(labels) { _, which -> onPicked(active[which]) }
             .setNegativeButton(getString(R.string.common_cancel), null)
@@ -899,7 +898,7 @@ class InvoiceActivity : BaseActivity() {
                 .start()
         }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = redesignAlertDialog(this)
             .setView(dialogView)
             .setCancelable(false)
             .create()
