@@ -27,6 +27,8 @@ extend-exclude = [
     "KharazmiAdmin",
     "checkpoints",
     "docs",
+    # The two project copies are checked from their own roots, not from this project.
+    "tahvili",
 ]
 
 [tool.ruff.lint]

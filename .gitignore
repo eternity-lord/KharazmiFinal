@@ -46,3 +46,6 @@ local.properties
 .DS_Store
 Thumbs.db
 *.swp
+
+# Downloadable delivery bundle; keep its editable source directories tracked.
+/tahvili/Kharazmi-source-backup-*.zip

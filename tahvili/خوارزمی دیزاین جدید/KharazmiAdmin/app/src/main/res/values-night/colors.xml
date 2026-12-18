@@ -1,0 +1,86 @@
+<resources>
+    <!-- Core Backgrounds and Surfaces - OLD AMOLED (kept as fallback) -->
+    <color name="white">#FFFFFF</color>
+    <color name="gaj_background">#121212</color>
+    <color name="gaj_surface">#1E1E1E</color>
+    <color name="gaj_surface_dark">#3C3C3C</color>
+
+    <!-- Brand Colors (Slightly softer for Dark Mode) -->
+    <color name="gaj_primary">#00796B</color>
+    <color name="gaj_primary_dark">#004D40</color>
+    <color name="gaj_primary_light">#338A7F</color>
+    <color name="gaj_primary_variant">#00897B</color>
+
+    <color name="gaj_accent">#FFC107</color>
+
+    <!-- Text Colors in Dark Mode -->
+    <color name="gaj_text_primary">#E0E0E0</color>
+    <color name="gaj_text_secondary">#9E9E9E</color>
+    <color name="gaj_text_hint">#A6AFBC</color>
+    <color name="gaj_text_on_primary">#FFFFFF</color>
+    <color name="gaj_text_on_accent">#121212</color>
+
+    <!-- Borders and Lines -->
+    <color name="gaj_border">#2C2C2C</color>
+    <color name="gaj_divider">#242424</color>
+
+    <!-- Semantic Deep/Soft Colors for Dark Mode Background Tints -->
+    <color name="gaj_success">#81C784</color>
+    <color name="gaj_success_light">#1E381E</color>
+    <color name="gaj_warning">#FFB74D</color>
+    <color name="gaj_warning_light">#3E2A10</color>
+    <color name="gaj_error">#E57373</color>
+    <color name="gaj_error_light">#3D1B1B</color>
+    <color name="gaj_info">#64B5F6</color>
+
+    <!-- Status Tints -->
+
+    <!-- Legacy -->
+    <color name="gaj_red_error">#E57373</color>
+    <color name="gaj_green_dark">#00796B</color>
+    <color name="gaj_gray_light">#1E1E1E</color>
+
+    <!-- ==================== GOLD/DARK REDESIGN TOKENS (NEW - SAME AS LIGHT, DARK IS DEFAULT) ==================== -->
+    <color name="gold_bg_base">#0D0F13</color>
+    <color name="gold_bg_elevated">#171A21</color>
+    <color name="gold_bg_elevated_2">#1F232C</color>
+    <color name="gold_border_subtle">#2A2F3A</color>
+    <color name="gold_primary">#D4A94C</color>
+    <color name="gold_primary_light">#F0C572</color>
+    <color name="gold_primary_dark">#A9812F</color>
+    <color name="gold_ripple">#66F0C572</color>
+    <color name="text_primary">#F5F3EE</color>
+    <!-- FIX: Readable secondary/disabled Gold text on elevated and disabled surfaces. -->
+    <color name="text_secondary">#B5BDCA</color>
+    <color name="text_disabled">#9BA4B3</color>
+    <color name="text_on_gold">#0D0F13</color>
+    <color name="status_success">#4CAF7D</color>
+    <color name="status_success_deep">#2F8F60</color>
+    <color name="status_danger">#E0615A</color>
+    <color name="status_info">#5B8DEF</color>
+    <color name="status_warning">#D4A94C</color>
+    <color name="status_info_deep">#355EA8</color>
+    <color name="status_warning_deep">#916B1E</color>
+    <color name="status_neutral_deep">#3A4150</color>
+    <color name="gold_button_disabled_bg">#2A2F3A</color>
+    <color name="gold_button_disabled_text">@color/text_disabled</color>
+
+    <color name="gold_bg_elevated_variant">#1F232C</color>
+    <color name="status_success_light">#1F2A24</color>
+    <color name="status_warning_light">#2A251A</color>
+    <color name="status_info_light">#1A2130</color>
+    <color name="status_danger_light">#2A1E1E</color>
+
+    <!-- FIX: Opaque muted-gold fill keeps sent messages distinct without washing out light text. -->
+    <color name="gold_chat_sent_bg">#453821</color>
+
+    <!-- Night overrides for shared design-system surfaces and on-container text. -->
+    <color name="ds_bg_surface_3">#262B35</color>
+    <color name="ds_border_strong">#3A4150</color>
+    <color name="ds_success_on_container">#8FE0B4</color>
+    <color name="ds_warning_on_container">#F0C572</color>
+    <color name="ds_danger_on_container">#F2A9A4</color>
+    <color name="ds_info_on_container">#A8C4F5</color>
+    <color name="ds_ripple_neutral">#22FFFFFF</color>
+
+</resources>

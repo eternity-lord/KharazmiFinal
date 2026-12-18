@@ -779,13 +779,14 @@ def test_every_whitespace_only_line_lives_inside_a_multiline_string():
     سراغِ قالب‌هایِ HTML برود) نخستین قرمزی همین‌جا دیده می‌شود، نه در diffِ صفحهٔ کاربر.
     توجه: این شاهد عمداً **همهٔ** `*.py` ریپو را می‌بیند، نه فقط آن‌چه lint می‌شود —
     پوشهٔ `checkpoints/` و `docs/` و درختِ اندروید از lint بیرون‌اند و این ناوردایی
-    برایِ آن‌ها هم می‌ارزد.
+    برایِ آن‌ها هم می‌ارزد. پروژه‌های مستقل `tahvili/` از ریشهٔ خودشان سنجیده می‌شوند.
     """
     skipped = {".git", ".venv", "node_modules"}
     offenders: list[tuple[str, int, str]] = []
     scanned = 0
     for path in sorted(REPO_ROOT.rglob("*.py")):
-        if any(part in skipped for part in path.parts):
+        relative = path.relative_to(REPO_ROOT)
+        if relative.parts[0] == "tahvili" or any(part in skipped for part in relative.parts):
             continue
         scanned += 1
         rel = str(path.relative_to(REPO_ROOT))

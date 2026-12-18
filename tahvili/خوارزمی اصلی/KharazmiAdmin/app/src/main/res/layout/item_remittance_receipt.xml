@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/tvReceiptDetails"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_normal"
+        android:gravity="start"
+        android:lineSpacingExtra="3dp"
+        android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
+        android:textColor="@color/text_primary"
+        android:visibility="gone" />
+
+    <!-- Print Remittance Button -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnPrintRemittance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:maxLines="2"
+        android:layout_marginBottom="@dimen/spacing_normal"
+        android:textColor="@color/text_on_gold"
+        android:text="@string/receipt_print"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:icon="@drawable/ic_print"
+        app:iconGravity="textStart"
+        app:iconTint="@color/text_on_gold"
+        app:backgroundTint="@color/gold_primary"
+        app:cornerRadius="@dimen/spacing_normal"
+    />
+
+    <!-- Save as PDF Button -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSaveAsPdf"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:maxLines="2"
+        android:layout_marginBottom="@dimen/spacing_large"
+        android:textColor="@color/text_on_gold"
+        android:text="@string/receipt_pdf_save_open"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:icon="@drawable/ic_save_24"
+        app:iconGravity="textStart"
+        app:iconTint="@color/text_on_gold"
+        app:backgroundTint="@color/gold_primary"
+        app:cornerRadius="@dimen/spacing_normal"
+    />
+
+</LinearLayout>
