@@ -336,7 +336,9 @@ MIN_TEST_FILES = 100
 
 
 def test_files() -> list[pathlib.Path]:
-    listed = git("ls-files", "--", "*/test_*.py", "test_*.py").split()
+    # Each delivery project has its own test corpus. NUL framing also preserves
+    # spaces and non-ASCII characters in tracked source paths.
+    listed = filter(None, git("ls-files", "-z", "--", "*/test_*.py", "test_*.py", ":(exclude)tahvili/**").split("\0"))
     out, missing = [], []
     for f in listed:
         p = ROOT / f
