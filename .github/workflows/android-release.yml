@@ -26,6 +26,7 @@ jobs:
         working-directory: tahvili/خوارزمی اصلی
     steps:
       - name: Check signing secrets and create temporary keystore
+        working-directory: ${{ github.workspace }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -121,6 +122,7 @@ jobs:
           fi
           printf 'Certificate SHA-256: %s\n' "${digests[0]}"
       - name: Remove temporary signing files
+        working-directory: ${{ github.workspace }}
         if: always()
         shell: bash
         run: rm -f -- "$RUNNER_TEMP/kharazmi-release-keystore.jks" "$RUNNER_TEMP/kharazmi-release-verification.txt"
