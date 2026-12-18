@@ -13,7 +13,7 @@ from today_summary import parse_project_date
 
 NOT_FOUND = "جلسه مورد نظر یافت نشد"
 SETTLED = "این جلسه قبلاً با معلم تسویه شده و قابل حذف نیست؛ برای اصلاح، ابتدا با بخش مالی/تسویه هماهنگ کنید"
-DELETED = "جلسه با موفقیت حذف گردید و ترازها اصلاح شدند."
+DELETED = "جلسه حذف شد. دریافت‌های قبلی حفظ و هزینهٔ جلسه به تفکیک در کیف پول اصلاح شد."
 NO_PERMISSION = "فقط مدیر یا معلمِ مالک کلاس به این عملیات دسترسی دارد"
 
 
@@ -73,6 +73,8 @@ def _check_unsettled(db: Session, session: SessionLog) -> None:
 
 def _remove_whole_session(db: Session, session: SessionLog, admin_id: int | None) -> None:
     _check_unsettled(db, session)
+    # Unlike payouts already settled with the teacher, student deposits never block
+    # removal. Reverse only session charges, leaving receipts and payments intact.
     # Archive the session, all attendance and session charges together; wallet balances
     # are restored atomically. Retain rows so audit and foreign-key history stay valid.
     reverse_session_financial_impacts(cast(int, session.id), db, commit=False)

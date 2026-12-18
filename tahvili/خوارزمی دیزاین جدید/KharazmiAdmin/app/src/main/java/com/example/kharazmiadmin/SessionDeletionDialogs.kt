@@ -41,7 +41,7 @@ internal class SessionDeletionDialogs(private val screen: AppCompatActivity) {
             .show()
     }
 
-    private fun confirmSession(courseId: Int, session: SessionDeletionOption, direct: Boolean, trigger: View, onDeleted: () -> Unit) {
+    fun confirmSession(courseId: Int, session: SessionDeletionOption, direct: Boolean, trigger: View?, onDeleted: () -> Unit) {
         val effects = screen.getString(R.string.session_delete_effects, sessionLabel(session.session_id, session.session_code, session.date))
         AlertDialog.Builder(screen)
             .setTitle(if (direct) R.string.session_delete_action else R.string.session_delete_request_title)
@@ -50,7 +50,10 @@ internal class SessionDeletionDialogs(private val screen: AppCompatActivity) {
                 runAction(trigger) {
                     val result = api.removeOrRequest(courseId, session.session_id)
                     toast(result.message)
-                    if (result.status == "deleted") onDeleted()
+                    if (result.status == "deleted") {
+                        invalidateFinancialCaches()
+                        onDeleted()
+                    }
                 }
             }
             .setNegativeButton(R.string.common_cancel, null)
@@ -84,13 +87,19 @@ internal class SessionDeletionDialogs(private val screen: AppCompatActivity) {
 
     private fun decide(trigger: View, requestId: Int, approve: Boolean) = runAction(trigger) {
         toast(api.decide(requestId, SessionDeletionDecision(approve)).message)
+        if (approve) invalidateFinancialCaches()
     }
 
     private fun sessionLabel(id: Int, code: Int?, date: String?): String =
         screen.getString(R.string.session_delete_row, (code ?: id).toString(), date ?: "—")
 
-    private fun runAction(trigger: View, action: suspend () -> Unit) {
-        trigger.isEnabled = false
+    private fun invalidateFinancialCaches() {
+        listOf("class_report_", "class_students_full_", "student_full_profile_", "today_summary_admin_")
+            .forEach { CacheManager.clearByPrefix(screen, it) }
+    }
+
+    private fun runAction(trigger: View?, action: suspend () -> Unit) {
+        trigger?.isEnabled = false
         screen.lifecycleScope.launch {
             try {
                 action()
@@ -102,7 +111,7 @@ internal class SessionDeletionDialogs(private val screen: AppCompatActivity) {
                 }.getOrNull() else null
                 toast(detail ?: screen.getString(R.string.delreq_op_error))
             } finally {
-                trigger.isEnabled = true
+                trigger?.isEnabled = true
             }
         }
     }

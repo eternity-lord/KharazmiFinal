@@ -152,7 +152,6 @@
     <string name="attendance_pdf_list">لیست وضعیت دانش‌آموزان:</string>
     <string name="attendance_pdf_row">%1$s -&gt; بدهی: %2$s/%3$s | واریز: %4$s/%5$s</string>
     <string name="attendance_receipt_error">خطا در صدور فیش چاپی جلسه</string>
-    <string name="main_already_home">شما در صفحه پیشخوان هستید</string>
     <string name="main_live_count">کلاس‌های\nدر حال برگزاری (%1$d)</string>
     <string name="main_live">کلاس‌های\nدر حال برگزاری</string>
     <string name="main_started">%1$d شروع‌شده</string>
@@ -1204,7 +1203,6 @@
     <string name="ds_main_section_finance">مالی و شهریه</string>
     <string name="ds_main_section_academic">آموزشی</string>
     <string name="ds_main_section_admin">مدیریت ارشد</string>
-    <string name="ds_main_menu_dashboard">پیشخوان</string>
     <string name="ds_main_menu_register">ثبت‌نام سریع</string>
     <string name="ds_main_menu_students">دانش‌آموزان</string>
     <string name="ds_main_menu_teachers">لیست مربیان</string>
@@ -1323,8 +1321,11 @@
     <string name="ds_profile_finance_title">وضعیت حساب دانش‌آموز</string>
     <string name="ds_profile_finance_note">ماندهٔ کیف‌ها سراسری است و به یک کلاس خاص نسبت داده نمی‌شود؛ عدد منفی یعنی بدهی کیف.</string>
     <string name="profile_total_debt">بدهی کل: %1$s تومان</string>
-    <string name="profile_global_teacher_wallet">مانده کیف عمومی معلم: %1$s تومان</string>
-    <string name="profile_global_institute_wallet">مانده کیف عمومی آموزشگاه: %1$s تومان</string>
+    <string name="profile_wallet_credit">+%1$s تومان (اعتبار دانش‌آموز)</string>
+    <string name="profile_wallet_debt">%1$s تومان (بدهی دانش‌آموز)</string>
+    <string name="profile_wallet_zero">%1$s تومان</string>
+    <string name="profile_global_teacher_wallet">مانده کیف عمومی معلم: %1$s</string>
+    <string name="profile_global_institute_wallet">مانده کیف عمومی آموزشگاه: %1$s</string>
     <string name="ds_profile_issue_invoice">صدور فیش و ثبت حواله</string>
     <string name="ds_profile_installments_header">اقساط و سررسیدها</string>
     <string name="ds_profile_comm_header">تاریخچه ارتباطات با اولیا</string>
@@ -1631,7 +1632,7 @@
     <string name="session_delete_pending">درخواست حذف این جلسه قبلاً ثبت شده و منتظر تأیید مدیر است.</string>
     <string name="session_delete_effects">%1$s
 
-کل جلسه و حضور و غیاب همهٔ دانش‌آموزان حذف می‌شود و هزینه‌های ثبت‌شده برای این جلسه برمی‌گردد.</string>
+کل جلسه و حضور و غیاب همهٔ دانش‌آموزان حذف می‌شود. رسیدهای پرداخت باقی می‌مانند و هزینهٔ جلسه جداگانه به کیف پول معلم و آموزشگاه برمی‌گردد. ماندهٔ مثبت، اعتبار دانش‌آموز است.</string>
     <string name="session_delete_request_title">درخواست حذف کل جلسه</string>
     <string name="session_delete_request_body">%1$s
 
@@ -1650,4 +1651,17 @@
     <string name="receipt_class_code">کد کلاس: %1$s</string>
     <string name="receipt_class_student_count">تعداد دانش‌آموز کلاس: %1$s نفر</string>
     <string name="invoice_split_requires_positive_shares">برای صدور دو حواله، مبلغ هر دو سهم باید بیشتر از صفر باشد. اگر فقط یک سهم پرداخت می‌شود همان کیف پول را انتخاب کنید.</string>
+    <string name="session_search_surname">جست‌وجو با فامیل دانش‌آموز</string>
+    <string name="session_search_code">ورود با کد جلسه</string>
+    <string name="session_search_surname_hint">نام خانوادگی دانش‌آموز</string>
+    <string name="session_search_find">جست‌وجو</string>
+    <string name="session_search_invalid_surname">نام خانوادگی را وارد کنید (حداکثر ۱۰۰ حرف).</string>
+    <string name="session_search_no_students">دانش‌آموزی با این نام و جلسهٔ قابل مشاهده پیدا نشد.</string>
+    <string name="session_search_failed">دریافت جلسات ناموفق بود. اتصال و نسخهٔ سرور را بررسی کنید.</string>
+    <string name="session_search_student_row">%1$s (کد دانش‌آموز: %2$s)</string>
+    <string name="session_search_pick_student">دانش‌آموز را انتخاب کنید</string>
+    <string name="session_search_pick_session">جلسات %1$s (جدیدترین ابتدا)</string>
+    <string name="session_search_no_sessions">جلسه‌ای برای این دانش‌آموز پیدا نشد.</string>
+    <string name="session_search_actions">اقدام روی جلسه</string>
+    <string name="session_search_teacher_settled">این جلسه با معلم تسویه شده است. این وضعیت با پرداخت شهریهٔ دانش‌آموز متفاوت است.</string>
 </resources>
