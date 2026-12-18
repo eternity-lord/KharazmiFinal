@@ -1188,3 +1188,17 @@ def test_remittance_shortcut_sits_beside_statement_and_teacher_uses_scoped_api()
     assert "if (teacherMode) api.getTeacherRemittances" in source
     assert "if (revert) api.removeRemittance(id) else api.deleteTransaction(id)" in source
     assert "holder.btnEdit.isVisible = canManage" in source
+
+
+def test_past_session_entry_uses_shared_search_and_keeps_direct_code_entry():
+    for dashboard in ("MainActivity.kt", "TeacherDashboardActivity.kt"):
+        assert "PastSessionDialogs(this).show()" in _kotlin_source(dashboard)
+    chooser = _kotlin_source("PastSessionDialogs.kt")
+    for token in ("api.findStudents(text)", "api.studentSessions(student.id)", "row.can_edit", "row.can_delete",
+                  "SessionDeletionDialogs(screen).confirmSession", 'putExtra("TARGET_SESSION_CODE", code)'):
+        assert token in chooser
+    assert "menu_1_dashboard" not in _kotlin_source("MainActivity.kt")
+    layout = ET.parse(os.path.join(RES_DIR, "layout", "activity_main.xml"))
+    ids = {item.get("{http://schemas.android.com/apk/res/android}id") for item in layout.iter()}
+    assert "@+id/menu_1_dashboard" not in ids
+    assert "@+id/menu_16_dashboard" in ids

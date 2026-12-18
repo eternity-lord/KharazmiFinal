@@ -2230,3 +2230,61 @@ def test_session_delete_rejection_settlement_and_direct_admin_flow(session_delet
     assert client.post(legacy_url, headers=admin).status_code == 404
     assert len(client.get(queue, headers=admin).json()) == 1  # settled request remains reviewable
     assert session_row(world.db, legacy.id).is_deleted is True
+
+
+def test_surname_session_lookup_is_newest_first_and_scoped_to_student_and_teacher(session_delete_client, world):
+    db = world.db
+    student = db.get(models.Student, 101)
+    student.last_name = "ملكی‌پور"
+    db.commit()
+    first = submit(world, items((101, "Present")))
+    second = submit(world, items((101, "Absent")), OTHER_JALALI)
+    # Another student's attendance and an archived attendance do not match.
+    db.add(models.Attendance(session_id=second["session_id"], student_id=102, status="Absent", is_deleted=True))
+    db.commit()
+    client = session_delete_client
+    admin = {"Authorization": f"Bearer {TOKEN}"}
+    owner = {"Authorization": "Bearer delete-owner-token"}
+    unrelated = {"Authorization": "Bearer delete-other-token"}
+    secretary = {"Authorization": "Bearer delete-secretary-token"}
+    url = "/attendance/session_search/students"
+    for headers in (admin, owner, secretary):
+        result = client.get(url, params={"query": "ملکی پور"}, headers=headers)
+        assert result.status_code == 200, result.text
+        assert [row["id"] for row in result.json()] == [101]
+        rows = client.get(f"{url}/101/sessions", headers=headers).json()["sessions"]
+        assert [row["session_id"] for row in rows] == [second["session_id"], first["session_id"]]
+        assert rows[0]["course_code"] == "AT10001" and rows[0]["teacher_name"] == "معلم تست"
+        assert rows[0]["can_edit"] and rows[0]["can_delete"] == (headers != secretary)
+    assert client.get(url, params={"query": "ملکی پور"}, headers=unrelated).json() == []
+    assert client.get(f"{url}/101/sessions", headers=unrelated).json()["sessions"] == []
+    assert client.get(f"{url}/102/sessions", headers=admin).json()["sessions"] == []
+    assert client.get(url, params={"query": "%_"}, headers=admin).json() == []
+
+
+def test_deleted_paid_session_preserves_both_receipts_and_credits_next_class(session_delete_client, world):
+    db = world.db
+    admin = {"Authorization": f"Bearer {TOKEN}"}
+    entry = submit(world, items((101, "Present")))
+    recorded = finance.submit_payment(FinanceSubmitData(
+        student_id=101, amount=100, amount_teacher=60, amount_institute=40, target_wallet="both",
+        description="شهریه جلسه", payment_method="نقدی", date=TODAY_JALALI, enrollment_id=world.enroll1.id,
+    ), db=db, _="admin", authorization=f"Bearer {TOKEN}")
+    assert_invariant(db, 101, expected=(0, 0, 0))
+    # Even a legacy deposit linked directly to a session is not a session charge.
+    db.get(models.Transaction, recorded["receipt_ids"][0]).session_id = entry["session_id"]
+    db.commit()
+    url = f"/attendance/classes/1/sessions/{entry['session_id']}/delete"
+    result = session_delete_client.post(url, headers=admin)
+    assert result.status_code == 200, result.text
+    db.expire_all()
+    assert_invariant(db, 101, expected=(60, 40, 100))
+    assert db.get(models.Enrollment, world.enroll1.id).total_paid == 100
+    for receipt_id, wallet, amount in zip(recorded["receipt_ids"], ("teacher", "institute"), (60, 40), strict=True):
+        row = db.get(models.Transaction, receipt_id)
+        assert (row.type, row.target_wallet, row.amount, row.is_deleted, row.is_reversed) == ("deposit", wallet, amount, False, False)
+    assert session_delete_client.post(url, headers=admin).status_code == 404
+    assert_invariant(db, 101, expected=(60, 40, 100))
+    submit(world, items((101, "Present")), OTHER_JALALI)
+    assert_invariant(db, 101, expected=(0, 0, 0))
+    assert foreign_keys_ok(db)

@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.LayoutInflater
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
@@ -223,11 +222,6 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.menu_16_dashboard)?.let { dashboardCard ->
             dashboardCard.visibility = if (subRole == "admin") View.VISIBLE else View.GONE
         }
-        // ۱. پیشخوان
-        findViewById<View>(R.id.menu_1_dashboard).setOnClickListener {
-            Toast.makeText(this, getString(R.string.main_already_home), Toast.LENGTH_SHORT).show()
-        }
-
         // ۲. ثبت‌نام سریع
         findViewById<View>(R.id.menu_2_register).setOnClickListener {
             showRegisterDialog()
@@ -655,35 +649,11 @@ class MainActivity : BaseActivity() {
         startActivity(Intent(this, ArchivedClassesActivity::class.java))
     }
 
-    private fun showEditSessionDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_ip_input, null)
-        val etInput = view.findViewById<android.widget.EditText>(R.id.etIpInput)
-        etInput.hint = getString(R.string.main_session_code_hint)
-        etInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.main_edit_session_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.main_edit_session_go)) { _, _ ->
-                val codeStr = etInput.text.toString().trim()
-                val code = codeStr.toIntOrNull()
-                if (code != null) {
-                    val intent = Intent(this, AttendanceActivity::class.java).apply {
-                        putExtra("MODE", "EDIT_SESSION")
-                        putExtra("TARGET_SESSION_CODE", code)
-                    }
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(this, getString(R.string.main_session_invalid), Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
-    }
+    private fun showEditSessionDialog() = PastSessionDialogs(this).show()
 
     private fun animateEntrance() {
         val menuIds = intArrayOf(
-            R.id.menu_1_dashboard, R.id.menu_2_register, R.id.menu_3_students, R.id.menu_4_teachers,
+            R.id.menu_2_register, R.id.menu_3_students, R.id.menu_4_teachers,
             R.id.menu_class_registration, R.id.menu_class_attendance, R.id.menu_people_archive,
             R.id.menu_5_management, R.id.menu_6_reports, R.id.menu_7_sms, R.id.menu_8_settings,
             R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_remittance_management, R.id.menu_11_grades, R.id.menu_12_sessions,

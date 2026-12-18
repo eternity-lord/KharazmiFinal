@@ -74,6 +74,15 @@ class StudentProfileActivity : BaseActivity() {
 
     private var cachedProfile: FullStudentProfile? = null
 
+    private fun walletDisplay(value: Long): String {
+        val amount = String.format(java.util.Locale.getDefault(), "%,d", value)
+        return when {
+            value > 0 -> getString(R.string.profile_wallet_credit, amount)
+            value < 0 -> getString(R.string.profile_wallet_debt, amount)
+            else -> getString(R.string.profile_wallet_zero, amount)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_student_profile)
@@ -291,8 +300,8 @@ class StudentProfileActivity : BaseActivity() {
                     // Wallets are student-wide, never attributed to an individual class.
                     tvTotalDebt.text = getString(R.string.profile_total_debt, StudentProfileFormat.formatCurrency(data.totalDebt))
                     tvTotalDebt.setTextColor(UiColors.resolve(this@StudentProfileActivity, R.color.text_primary))
-                    tvDebtTeacher.text = getString(R.string.profile_global_teacher_wallet, String.format(java.util.Locale.US, "%,d", data.walletTeacher))
-                    tvDebtInstitute.text = getString(R.string.profile_global_institute_wallet, String.format(java.util.Locale.US, "%,d", data.walletInstitute))
+                    tvDebtTeacher.text = getString(R.string.profile_global_teacher_wallet, walletDisplay(data.walletTeacher))
+                    tvDebtInstitute.text = getString(R.string.profile_global_institute_wallet, walletDisplay(data.walletInstitute))
                     tvDebtTeacher.visibility = View.VISIBLE
                     tvDebtInstitute.visibility = View.VISIBLE
                     // ===========================================

@@ -3,7 +3,7 @@ import json
 import time as time_module
 from typing import Any, cast
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import desc
 from sqlalchemy.exc import IntegrityError
@@ -44,7 +44,7 @@ from schemas import (
 # و تست‌ها هم `attendance.finalize_live_session` را صدا می‌زنند؛ پس همهٔ مسیرهای قبلی
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
-from services import session_deletions, session_submission
+from services import session_deletions, session_lookup, session_submission
 from services.class_rate_corrections import correct_session_teacher_share
 from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
@@ -825,6 +825,22 @@ def delete_session_endpoint(
     authorization: str | None = Header(None),
 ):
     return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
+
+
+@router.get("/attendance/session_search/students")
+def search_session_students(
+    query: str = Query(min_length=1, max_length=100), db: Session = Depends(get_db),
+    authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return session_lookup.find_students(db, query, role, authorization)
+
+
+@router.get("/attendance/session_search/students/{student_id}/sessions")
+def search_student_sessions(
+    student_id: int, db: Session = Depends(get_db),
+    authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return session_lookup.sessions_for_student(db, student_id, role, authorization)
 
 
 @router.get("/attendance/classes/{course_id}/deletable_sessions")

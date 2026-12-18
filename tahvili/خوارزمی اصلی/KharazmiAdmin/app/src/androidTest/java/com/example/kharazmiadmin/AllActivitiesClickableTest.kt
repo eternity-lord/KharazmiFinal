@@ -114,7 +114,6 @@ class AllActivitiesClickableTest {
                     R.id.btnSubmitClass,
                     R.id.btnIssueInvoice,
                     R.id.btnSaveParams,
-                    R.id.menu_1_dashboard,
                     R.id.menu_2_register,
                     R.id.menu_3_students,
                     R.id.menu_4_teachers,

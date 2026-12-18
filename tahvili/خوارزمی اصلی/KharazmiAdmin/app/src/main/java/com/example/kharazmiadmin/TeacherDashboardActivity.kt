@@ -3,7 +3,6 @@ package com.example.kharazmiadmin
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -437,31 +436,7 @@ class TeacherDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun showEditSessionDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_ip_input, null)
-        val etInput = view.findViewById<android.widget.EditText>(R.id.etIpInput)
-        etInput.hint = getString(R.string.main_session_code_hint)
-        etInput.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.main_edit_session_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.main_edit_session_go)) { _, _ ->
-                val codeStr = etInput.text.toString().trim()
-                val code = codeStr.toIntOrNull()
-                if (code != null) {
-                    val intent = Intent(this, AttendanceActivity::class.java).apply {
-                        putExtra("MODE", "EDIT_SESSION")
-                        putExtra("TARGET_SESSION_CODE", code)
-                    }
-                    startActivity(intent)
-                } else {
-                    Toast.makeText(this, getString(R.string.main_session_invalid), Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
-    }
+    private fun showEditSessionDialog() = PastSessionDialogs(this).show()
 
     private fun fetchClasses() {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
