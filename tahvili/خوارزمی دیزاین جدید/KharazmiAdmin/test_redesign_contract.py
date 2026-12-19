@@ -555,3 +555,28 @@ class TestRedesignContract(unittest.TestCase):
         for id_ in ('cardKpiRevenue', 'cardKpiOverdue', 'cardKpiStudents', 'cardKpiAlerts'):
             self.assertEqual(view(refresh, id_).get(ANDROID + 'layout_width'), 'match_parent')
         self.assertTrue(view(refresh, 'rvDashboardCritical').tag.endswith('RecyclerView'))
+
+    def test_student_step_motion_is_optional_and_does_not_gate_registration(self):
+        source = (MAIN / 'java/com/example/kharazmiadmin/StudentRegisterActivity.kt').read_text(encoding='utf-8')
+        self.assertRegex(source, r'viewFlipper\.showNext\(\)\s+updateUiState\(1\)\s+animateVisibleStep\(\)')
+        self.assertRegex(source, r'viewFlipper\.showPrevious\(\)\s+updateUiState\(0\)\s+animateVisibleStep\(\)')
+        motion = source.split('private fun animateVisibleStep()', 1)[1].split('private fun initViews()', 1)[0]
+        self.assertIn('step.animate().cancel()', motion)
+        self.assertIn('step.alpha = 1f', motion)
+        self.assertLess(motion.index('!ValueAnimator.areAnimatorsEnabled()'), motion.index('step.alpha = 0.75f'))
+        self.assertNotIn('registerStudentAndEnrollDirectly', motion)
+        self.assertNotIn('withEndAction', motion)
+
+    def test_people_rebuild_keeps_refresh_and_profile_tab_order(self):
+        people = ET.parse(RES / 'layout/activity_person_list.xml').getroot()
+        refresh = next(v for v in people.iter() if v.get(ANDROID + 'id') == '@+id/swipeRefreshLayout')
+        self.assertEqual(len(refresh), 1)
+        self.assertEqual(refresh[0].get(ANDROID + 'id'), '@+id/rvList')
+        export = next(v for v in people.iter() if v.get(ANDROID + 'id') == '@+id/llPersonExportContainer')
+        self.assertEqual(export.get(ANDROID + 'visibility'), 'gone')
+        profile = ET.parse(RES / 'layout/activity_student_profile.xml').getroot()
+        tabs = next(v for v in profile.iter() if v.get(ANDROID + 'id') == '@+id/tabLayoutProfile')
+        self.assertEqual([v.get(ANDROID + 'text') for v in tabs], [
+            '@string/ds_profile_tab_info', '@string/ds_profile_tab_finance', '@string/ds_profile_tab_grades',
+            '@string/ds_profile_tab_installments', '@string/ds_profile_tab_comm', '@string/ds_profile_tab_timeline',
+        ])

@@ -2145,4 +2145,11 @@
     <string name="rebuild_settings_mobile_help">پس از تغییر شماره، با شمارهٔ جدید وارد شوید.</string>
     <string name="rebuild_teacher_actions">میان‌برهای تدریس و امور مالی</string>
     <string name="rebuild_admin_overview">شاخص‌های کلیدی آموزشگاه</string>
+    <string name="rebuild_people_search_title">جست‌وجوی افراد</string>
+    <string name="rebuild_people_search">نام یا کد ملی</string>
+    <string name="rebuild_people_excel">خروجی اکسل</string>
+    <string name="rebuild_people_pdf">چاپ PDF</string>
+    <string name="rebuild_student_identity">مشخصات دانش‌آموز</string>
+    <string name="rebuild_student_review">مرور پیش از ثبت</string>
+    <string name="rebuild_student_review_help">مشخصات و کلاس انتخاب‌شده را بررسی کنید. اگر لازم است، به مرحلهٔ ویرایش برگردید.</string>
 </resources>
