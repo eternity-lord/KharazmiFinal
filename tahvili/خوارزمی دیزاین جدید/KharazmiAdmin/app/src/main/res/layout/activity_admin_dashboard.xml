@@ -1,528 +1,279 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="rtl"
     android:background="@color/ds_bg_base">
-
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
         app:elevation="4dp">
-
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
-
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvDashboardTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/dashboard_title"
                 android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+                android:accessibilityHeading="true" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
-
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeDashboard"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="16dp">
-
+            android:paddingBottom="@dimen/spacing_normal"
+            android:fillViewport="true">
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="12dp">
-
-                <!-- Top controls -->
+                android:paddingHorizontal="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="8dp">
-
+                    android:orientation="vertical"
+                    android:layout_marginTop="@dimen/spacing_normal"
+                    android:layout_marginBottom="@dimen/spacing_small">
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDashboardRefresh"
-                        style="@style/Widget.Kharazmi.Button.Gold"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/dashboard_refresh"
-                        android:layout_marginEnd="6dp" />
-
+                        android:layout_marginBottom="@dimen/spacing_small" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDashboardBack"
-                        style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
+                        style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/action_back"
-                        android:layout_marginStart="6dp" />
+                        android:layout_marginBottom="@dimen/spacing_small" />
                 </LinearLayout>
-
                 <ProgressBar
                     android:id="@+id/progressDashboard"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:visibility="gone" />
-
                 <TextView
                     android:id="@+id/tvDashboardEmpty"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="12dp"
+                    android:padding="@dimen/spacing_normal"
                     android:gravity="center"
                     android:text="@string/dashboard_loading"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                    android:visibility="gone" />
-
-                <!-- KPI Grid 2x2 -->
-                <GridLayout
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                    android:visibility="gone"
+                    android:accessibilityLiveRegion="polite" />
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:columnCount="2"
-                    android:rowCount="2"
-                    android:useDefaultMargins="true"
-                    android:alignmentMode="alignMargins"
-                    android:layout_marginTop="8dp">
-
-                    <!-- 💰 درآمد امروز -->
+                    android:layout_marginTop="@dimen/spacing_normal"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:accessibilityHeading="true"
+                    android:text="@string/rebuild_admin_overview"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardKpiRevenue"
-                        style="@style/Widget.Kharazmi.Card.Gold"
-                        android:layout_width="0dp"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_columnWeight="1"
-                        android:layout_rowWeight="1"
-                        android:layout_margin="4dp"
-                        app:cardCornerRadius="16dp"
-                        app:strokeColor="@color/status_success"
-                        app:strokeWidth="1.5dp"
-                        app:cardBackgroundColor="@color/gold_bg_elevated">
-
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:focusable="true"
+                        android:minHeight="@dimen/min_touch_target">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="14dp"
-                            android:gravity="center">
-
+                            android:padding="@dimen/spacing_normal"
+                            android:gravity="start">
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="💰"
-                                android:textSize="22sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_today_revenue"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/gold_primary"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Label"
                                 android:layout_marginTop="4dp"
-                                android:gravity="center" />
-
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiRevenueValue"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                                android:textColor="@color/status_success"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:layout_marginTop="6dp"
                                 android:fontFeatureSettings="tnum"
-                                android:textStyle="bold" />
-
+                                android:textStyle="bold"
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiRevenueSub"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_today_revenue_sub"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/text_secondary"
-                                android:gravity="center"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                android:gravity="start"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-
-                    <!-- ⚠️ معوقات -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardKpiOverdue"
-                        style="@style/Widget.Kharazmi.Card.Gold"
-                        android:layout_width="0dp"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_columnWeight="1"
-                        android:layout_rowWeight="1"
-                        android:layout_margin="4dp"
-                        app:cardCornerRadius="16dp"
-                        app:strokeColor="@color/status_danger"
-                        app:strokeWidth="1.5dp"
-                        app:cardBackgroundColor="@color/gold_bg_elevated">
-
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:focusable="true"
+                        android:minHeight="@dimen/min_touch_target">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="14dp"
-                            android:gravity="center">
-
+                            android:padding="@dimen/spacing_normal"
+                            android:gravity="start">
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="⚠️"
-                                android:textSize="22sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_overdue"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/gold_primary"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Label"
                                 android:layout_marginTop="4dp"
-                                android:gravity="center" />
-
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiOverdueAmount"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                                android:textColor="@color/status_danger"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:layout_marginTop="6dp"
                                 android:fontFeatureSettings="tnum"
-                                android:textStyle="bold" />
-
+                                android:textStyle="bold"
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiOverdueSub"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/text_secondary"
-                                android:gravity="center"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                android:gravity="start"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-
-                    <!-- 👨‍🎓 دانش‌آموزان فعال -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardKpiStudents"
-                        style="@style/Widget.Kharazmi.Card.Gold"
-                        android:layout_width="0dp"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_columnWeight="1"
-                        android:layout_rowWeight="1"
-                        android:layout_margin="4dp"
-                        app:cardCornerRadius="16dp"
-                        app:strokeColor="@color/status_info"
-                        app:strokeWidth="1.5dp"
-                        app:cardBackgroundColor="@color/gold_bg_elevated">
-
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:focusable="true"
+                        android:minHeight="@dimen/min_touch_target">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="14dp"
-                            android:gravity="center">
-
+                            android:padding="@dimen/spacing_normal"
+                            android:gravity="start">
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="👨‍🎓"
-                                android:textSize="22sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_active_students"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/gold_primary"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Label"
                                 android:layout_marginTop="4dp"
-                                android:gravity="center" />
-
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiStudentsValue"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                                android:textColor="@color/status_info"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:layout_marginTop="6dp"
                                 android:fontFeatureSettings="tnum"
-                                android:textStyle="bold" />
-
+                                android:textStyle="bold"
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiStudentsSub"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_students_sub"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/text_secondary"
-                                android:gravity="center"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                android:gravity="start"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-
-                    <!-- 🚨 هشدارهای رادار -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardKpiAlerts"
-                        style="@style/Widget.Kharazmi.Card.Gold"
-                        android:layout_width="0dp"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_columnWeight="1"
-                        android:layout_rowWeight="1"
-                        android:layout_margin="4dp"
-                        app:cardCornerRadius="16dp"
-                        app:strokeColor="@color/status_warning"
-                        app:strokeWidth="1.5dp"
-                        app:cardBackgroundColor="@color/gold_bg_elevated">
-
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:focusable="true"
+                        android:minHeight="@dimen/min_touch_target">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
-                            android:padding="14dp"
-                            android:gravity="center">
-
+                            android:padding="@dimen/spacing_normal"
+                            android:gravity="start">
                             <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="🚨"
-                                android:textSize="22sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_radar_alerts"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/gold_primary"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Label"
                                 android:layout_marginTop="4dp"
-                                android:gravity="center" />
-
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiAlertsValue"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                                android:textColor="@color/status_warning"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:layout_marginTop="6dp"
                                 android:fontFeatureSettings="tnum"
-                                android:textStyle="bold" />
-
+                                android:textStyle="bold"
+                                android:gravity="start" />
                             <TextView
                                 android:id="@+id/tvKpiAlertsSub"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_alerts_sub"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                                android:textColor="@color/text_secondary"
-                                android:gravity="center"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                android:gravity="start"
                                 android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                </GridLayout>
-
-                <!-- اقدامات سریع -->
+                </LinearLayout>
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card.Surface2"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     app:cardCornerRadius="16dp"
                     app:strokeWidth="1dp"
                     app:strokeColor="@color/gold_border_subtle">
-
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:padding="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/dashboard_quick_actions"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                            android:textColor="@color/gold_primary" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginTop="10dp">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnDashboardDunning"
-                                style="@style/Widget.Kharazmi.Button.Gold"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/dashboard_action_dunning"
-                                app:icon="@android:drawable/ic_menu_send"
-                                app:iconGravity="textStart" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnDashboardAudit"
-                                style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="@string/dashboard_action_audit"
-                                app:icon="@android:drawable/ic_menu_search"
-                                app:iconGravity="textStart" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnDashboardDebtors"
-                                style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="@string/dashboard_action_debtors"
-                                app:icon="@android:drawable/ic_menu_sort_by_size"
-                                app:iconGravity="textStart" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Financial Audit Trail (Admin only) — ورود به تاریخچه تغییرات مالی -->
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/audit_trail_title"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                            android:textColor="@color/gold_primary" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnDashboardAuditTrail"
-                            style="@style/Widget.Kharazmi.Button.Gold"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="@string/dashboard_action_audit_trail"
-                            app:icon="@android:drawable/ic_menu_recent_history"
-                            app:iconGravity="textStart" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Export to Excel/CSV (Admin only) — سه خروجی سرور (/exports/*) -->
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="14dp">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/export_card_title"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                            android:textColor="@color/gold_primary" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/export_card_subtitle"
-                            android:textColor="@color/gold_primary_light"
-                            android:textSize="11sp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginTop="10dp">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnExportDebtors"
-                                style="@style/Widget.Kharazmi.Button.Gold"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/export_debtors"
-                                app:icon="@android:drawable/ic_menu_sort_by_size"
-                                app:iconGravity="textStart" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnExportOverdue"
-                                style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="@string/export_overdue"
-                                app:icon="@android:drawable/ic_menu_my_calendar"
-                                app:iconGravity="textStart" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnExportAlerts"
-                                style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="@string/export_alerts"
-                                app:icon="@android:drawable/ic_menu_search"
-                                app:iconGravity="textStart" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Bottom: Top 5 Critical -->
-                <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardCornerRadius="16dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="14dp">
-
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/dashboard_critical_title"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                            android:textColor="@color/gold_primary" />
-
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:accessibilityHeading="true" />
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -530,7 +281,6 @@
                             android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                             android:textColor="@color/text_secondary"
                             android:layout_marginTop="2dp" />
-
                         <TextView
                             android:id="@+id/tvDashboardCriticalEmpty"
                             android:layout_width="match_parent"
@@ -540,7 +290,6 @@
                             android:text="@string/dashboard_critical_empty"
                             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                             android:visibility="gone" />
-
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rvDashboardCritical"
                             android:layout_width="match_parent"
@@ -550,9 +299,150 @@
                             android:nestedScrollingEnabled="false" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.Card.Gold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardCornerRadius="16dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/gold_border_subtle">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/dashboard_quick_actions"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:accessibilityHeading="true" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_marginTop="10dp">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDashboardDunning"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/dashboard_action_dunning"
+                                app:icon="@android:drawable/ic_menu_send"
+                                app:iconGravity="textStart" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDashboardAudit"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/dashboard_action_audit"
+                                app:icon="@android:drawable/ic_menu_search"
+                                app:iconGravity="textStart" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDashboardDebtors"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/dashboard_action_debtors"
+                                app:icon="@android:drawable/ic_menu_sort_by_size"
+                                app:iconGravity="textStart" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.Card.Gold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardCornerRadius="16dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/gold_border_subtle">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/audit_trail_title"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:accessibilityHeading="true" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDashboardAuditTrail"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/dashboard_action_audit_trail"
+                            app:icon="@android:drawable/ic_menu_recent_history"
+                            app:iconGravity="textStart" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.Card.Gold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardCornerRadius="16dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/gold_border_subtle">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/export_card_title"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:accessibilityHeading="true" />
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/export_card_subtitle"
+                            android:textColor="@color/gold_primary_light"
+                            android:textSize="11sp" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:layout_marginTop="10dp">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnExportDebtors"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/export_debtors"
+                                app:icon="@android:drawable/ic_menu_sort_by_size"
+                                app:iconGravity="textStart" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnExportOverdue"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/export_overdue"
+                                app:icon="@android:drawable/ic_menu_my_calendar"
+                                app:iconGravity="textStart" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnExportAlerts"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/export_alerts"
+                                app:icon="@android:drawable/ic_menu_search"
+                                app:iconGravity="textStart" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
