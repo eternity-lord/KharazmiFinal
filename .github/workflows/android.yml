@@ -377,4 +377,21 @@ jobs:
             "$sdkm" "platforms;android-34"
           fi
       - name: Run all redesign JVM unit tests
-        run: ./gradlew --no-daemon --console=plain :app:testDebugUnitTest
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-redesign-unit.log
+      - name: Expose redesign failure in the check summary
+        if: failure()
+        run: |
+          if [ -f /tmp/gradle-redesign-unit.log ]; then
+            python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('/tmp/gradle-redesign-unit.log').read_text().splitlines()
+          pattern = r'^e: | FAILED|error:|^FAILURE:|^\* What went wrong|Could not|Execution failed|^> No |^> SDK'
+          lines = [line for line in log if re.search(pattern, line)]
+          text = '\n'.join((lines or log[-30:])[:25])[:6000]
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Redesign JVM test gate failed::{text}')
+          PY
+          fi
