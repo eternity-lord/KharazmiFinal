@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.github.mikephil.charting.charts.BarChart
 import com.github.mikephil.charting.charts.LineChart
@@ -22,11 +21,10 @@ import com.github.mikephil.charting.data.PieDataSet
 import com.github.mikephil.charting.data.PieEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.http.GET
-import retrofit2.http.Query
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -39,7 +37,7 @@ data class ChartDataResponse(
     val shares_chart: SharesData?
 )
 
-data class IncomeData(val day: String, val amount: Float)
+data class IncomeData(val day: String, val amount: Long)
 data class StudentStat(val label: String, val count: Float)
 
 data class AttendanceTrendItem(
@@ -77,13 +75,20 @@ class ChartActivity : BaseActivity() {
     private lateinit var api: ChartApi
     private var isAdmin: Boolean = false
     private var branchId: Int = 1
+    private var selectedRange = 30
+    private var chartJob: Job? = null
+    private var funnelJob: Job? = null
+    private lateinit var state: PeopleLoadState
+    private lateinit var charts: View
+    private lateinit var rangeLabel: TextView
+    private var chartData: ChartDataResponse? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_chart)
 
         val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        isAdmin = (prefs.getString("USER_SUB_ROLE", "admin") ?: "admin") == "admin"
+        isAdmin = prefs.getString("USER_SUB_ROLE", null) == "admin"
         branchId = intent.getIntExtra(
             "BRANCH_ID",
             prefs.getInt("USER_BRANCH_ID", 1)
@@ -95,12 +100,18 @@ class ChartActivity : BaseActivity() {
         classId = intent.getIntExtra("CLASS_ID", -1)
         val className = intent.getStringExtra("CLASS_NAME")
 
-        if (classId != -1) {
-            findViewById<TextView>(R.id.tvAttendanceChartTitle)?.text = getString(R.string.chart_att_title, className ?: "")
+        if (classId > 0) {
+            val name = className?.takeIf { it.isNotBlank() } ?: classId.toString()
+            findViewById<TextView>(R.id.tvAttendanceChartTitle).text = getString(R.string.chart_att_title, name)
+            findViewById<TextView>(R.id.tvChartScope).text = getString(R.string.redesign_chart_class_scope, name)
         }
 
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(ChartApi::class.java)
+        state = PeopleLoadState(this) { loadAnalyticsForRange(selectedRange) }
+        charts = findViewById(R.id.analyticsChartResults)
+        rangeLabel = findViewById(R.id.tvChartRange)
+        findViewById<Button>(R.id.btnChartTextDetails).setOnClickListener { showChartValues() }
 
         // فیلترهای بالا
         findViewById<Button>(R.id.btnFilterWeek).setOnClickListener {
@@ -114,51 +125,70 @@ class ChartActivity : BaseActivity() {
         }
 
         // بارگذاری اولیه چارت‌ها با فیلتر ماه اخیر
-        loadAnalyticsForRange(30)
+        loadAnalyticsForRange(savedInstanceState?.getInt("chart_range_days") ?: 30)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("chart_range_days", selectedRange)
+        super.onSaveInstanceState(outState)
     }
 
     private fun loadAnalyticsForRange(daysAgo: Int) {
-        // Keep the existing chart API's date convention untouched.
-        loadChartData(getPastDateString(daysAgo), getTodayDateString())
-        if (isAdmin) {
-            loadEnrollmentFunnel(
-                getGregorianDateString(daysAgo),
-                getGregorianDateString(0)
-            )
+        selectedRange = daysAgo
+        chartJob?.cancel()
+        funnelJob?.cancel()
+        chartData = null
+        charts.visibility = View.GONE
+        state.loading()
+        val start = getPastDateString(daysAgo)
+        val end = getTodayDateString()
+        rangeLabel.text = getString(R.string.redesign_chart_range, start, end)
+        listOf(R.id.btnFilterWeek to 7, R.id.btnFilterMonth to 30, R.id.btnFilterQuarter to 90).forEach { (id, span) ->
+            val button = findViewById<Button>(id)
+            button.isSelected = daysAgo == span
+            button.contentDescription = if (button.isSelected)
+                getString(R.string.redesign_chart_selected, button.text) else button.text
         }
+        loadChartData(start, end)
+        if (isAdmin) loadEnrollmentFunnel(getGregorianDateString(daysAgo), getGregorianDateString(0))
     }
 
     private fun loadEnrollmentFunnel(startDate: String, endDate: String) {
-        findViewById<TextView>(R.id.tvFunnelAverage).text = getString(R.string.chart_funnel_loading)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        val total = findViewById<TextView>(R.id.tvFunnelTotal)
+        val converted = findViewById<TextView>(R.id.tvFunnelConverted)
+        val rate = findViewById<TextView>(R.id.tvFunnelRate)
+        val average = findViewById<TextView>(R.id.tvFunnelAverage)
+        val chart = findViewById<BarChart>(R.id.enrollmentFunnelChart)
+        val retry = findViewById<Button>(R.id.btnChartFunnelRetry)
+        listOf(total, converted, rate).forEach { it.setText(R.string.ds_value_placeholder) }
+        chart.visibility = View.GONE
+        retry.visibility = View.GONE
+        average.setText(R.string.chart_funnel_loading)
+        funnelJob = lifecycleScope.launch {
             try {
                 val funnel = api.getEnrollmentFunnel(startDate, endDate, branchId)
-                withContext(Dispatchers.Main) {
-                    findViewById<TextView>(R.id.tvFunnelTotal).text =
-                        funnel.total_leads.toString()
-                    findViewById<TextView>(R.id.tvFunnelConverted).text =
-                        funnel.converted_leads.toString()
-                    findViewById<TextView>(R.id.tvFunnelRate).text =
-                        String.format(Locale.US, "%.2f%%", funnel.conversion_rate)
-                    findViewById<TextView>(R.id.tvFunnelAverage).text =
-                        when {
-                            funnel.timed_conversions == 0 ->
-                                getString(R.string.chart_conv_none)
-                            funnel.average_conversion_hours < 24.0 ->
-                                getString(R.string.chart_conv_hours, String.format(Locale.US, "%.1f", funnel.average_conversion_hours))
-                            else ->
-                                getString(R.string.chart_conv_days, String.format(Locale.US, "%.1f", funnel.average_conversion_days))
-                        }
+                ensureActive()
+                total.text = funnel.total_leads.toString()
+                converted.text = funnel.converted_leads.toString()
+                rate.text = if (funnel.total_leads > 0) String.format(Locale.getDefault(), "%.2f%%", funnel.conversion_rate)
+                    else getString(R.string.ds_value_placeholder)
+                average.text = when {
+                    funnel.total_leads == 0 -> getString(R.string.redesign_chart_funnel_empty)
+                    funnel.timed_conversions == 0 -> getString(R.string.chart_conv_none)
+                    funnel.average_conversion_hours < 24.0 -> getString(R.string.chart_conv_hours, String.format(Locale.getDefault(), "%.1f", funnel.average_conversion_hours))
+                    else -> getString(R.string.chart_conv_days, String.format(Locale.getDefault(), "%.1f", funnel.average_conversion_days))
+                }
+                if (funnel.total_leads > 0) {
                     setupEnrollmentFunnelChart(funnel)
+                    chart.visibility = View.VISIBLE
                 }
-            } catch (ignoredError: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (ignoredError is kotlinx.coroutines.CancellationException) throw ignoredError;
-                withContext(Dispatchers.Main) {
-                    findViewById<TextView>(R.id.tvFunnelAverage).text =
-                        getString(R.string.chart_funnel_error)
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                average.setText(R.string.chart_funnel_error)
+                retry.setOnClickListener { loadEnrollmentFunnel(startDate, endDate) }
+                retry.visibility = View.VISIBLE
             }
         }
     }
@@ -195,7 +225,6 @@ class ChartActivity : BaseActivity() {
         chart.xAxis.granularity = 1f
         chart.xAxis.setDrawGridLines(false)
         chart.setFitBars(true)
-        chart.animateY(700)
         chart.invalidate()
     }
 
@@ -206,44 +235,80 @@ class ChartActivity : BaseActivity() {
     }
 
     private fun loadChartData(startDate: String, endDate: String) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        chartJob = lifecycleScope.launch {
             try {
-                // ارسال درخواست فیلتر شده به سرور همراه class_id و بازه زمانی
-                val queryClassId = if (classId != -1) classId else null
+                val queryClassId = classId.takeIf { it > 0 }
                 val data = api.getChartData(queryClassId, startDate, endDate)
-
-                withContext(Dispatchers.Main) {
-                    setupBarChart(data.income_chart)
-                    setupPieChart(data.student_chart)
-                    
-                    // رسم چارت ۱: روند حضور و غیاب
-                    if (!data.attendance_trend.isNullOrEmpty()) {
-                        findViewById<View>(R.id.attendanceLineChart)?.visibility = View.VISIBLE
-                        setupAttendanceLineChart(data.attendance_trend)
-                    } else {
-                        findViewById<View>(R.id.attendanceLineChart)?.visibility = View.INVISIBLE
-                        Toast.makeText(this@ChartActivity, getString(R.string.chart_att_empty), Toast.LENGTH_SHORT).show()
-                    }
-
-                    // رسم چارت ۲: سهم وصولی معلم و آموزشگاه
-                    if (data.shares_chart != null && (data.shares_chart.teacher > 0 || data.shares_chart.institute > 0)) {
-                        findViewById<View>(R.id.sharesPieChart)?.visibility = View.VISIBLE
-                        setupSharesPieChart(data.shares_chart)
-                    } else {
-                        findViewById<View>(R.id.sharesPieChart)?.visibility = View.INVISIBLE
-                        Toast.makeText(this@ChartActivity, getString(R.string.chart_money_empty), Toast.LENGTH_SHORT).show()
-                    }
+                ensureActive()
+                chartData = data
+                val incomeEmpty = data.income_chart.isEmpty()
+                showMeasure(R.id.barChart, R.id.tvChartIncomeNote, incomeEmpty, R.string.chart_no_data,
+                    getString(R.string.redesign_chart_income_units))
+                if (!incomeEmpty) {
+                    if (data.income_chart.all { it.amount == 0L }) {
+                        findViewById<TextView>(R.id.tvChartIncomeNote).setText(R.string.redesign_chart_income_zero)
+                        findViewById<View>(R.id.barChart).visibility = View.GONE
+                    } else setupBarChart(data.income_chart)
                 }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ChartActivity, getString(R.string.chart_stats_error), Toast.LENGTH_SHORT).show()
-                    android.util.Log.e("ChartActivity", "loadChartData failed", e)
+                val students = data.student_chart.filter { it.count > 0 }
+                showMeasure(R.id.pieChart, R.id.tvChartStudentsNote, students.isEmpty(), R.string.redesign_chart_students_empty,
+                    getString(R.string.redesign_chart_students_scope))
+                if (students.isNotEmpty()) setupPieChart(students)
+                val attendance = data.attendance_trend.orEmpty()
+                showMeasure(R.id.attendanceLineChart, R.id.tvChartAttendanceNote, attendance.isEmpty(), R.string.chart_att_empty,
+                    getString(R.string.redesign_chart_attendance_units))
+                if (attendance.isNotEmpty()) setupAttendanceLineChart(attendance)
+                val shares = data.shares_chart
+                findViewById<View>(R.id.cardChartShares).visibility = if (shares == null) View.GONE else View.VISIBLE
+                if (shares != null) {
+                    val canPlot = shares.teacher >= 0 && shares.institute >= 0 && (shares.teacher > 0 || shares.institute > 0)
+                    val note = findViewById<TextView>(R.id.tvChartSharesNote)
+                    note.text = shareSummary(shares)
+                    findViewById<View>(R.id.sharesPieChart).visibility = if (canPlot) View.VISIBLE else View.GONE
+                    if (canPlot) setupSharesPieChart(shares)
                 }
+                charts.visibility = View.VISIBLE
+                state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                state.failed(R.string.chart_stats_error)
             }
         }
+    }
+
+    private fun showMeasure(chart: Int, note: Int, empty: Boolean, emptyLabel: Int, normal: String) {
+        findViewById<View>(chart).visibility = if (empty) View.GONE else View.VISIBLE
+        findViewById<TextView>(note).text = if (empty) getString(emptyLabel) else normal
+    }
+
+    private fun shareSummary(shares: SharesData): String = getString(R.string.redesign_chart_share_amounts,
+        String.format(Locale.getDefault(), "%,d", shares.teacher), String.format(Locale.getDefault(), "%,d", shares.institute))
+
+    private fun showChartValues() {
+        val data = chartData ?: return
+        val empty = getString(R.string.chart_no_data)
+        val sections = buildList {
+            add(getString(R.string.redesign_chart_income_title) + "\n" + data.income_chart.joinToString("\n") {
+                getString(R.string.redesign_chart_income_row, it.day.ifBlank { getString(R.string.chart_date_unknown) },
+                    String.format(Locale.getDefault(), "%,d", it.amount))
+            }.ifBlank { empty })
+            add(getString(R.string.redesign_chart_students_scope) + "\n" + data.student_chart.joinToString("\n") {
+                getString(R.string.redesign_chart_students_row, it.label, it.count.toInt())
+            }.ifBlank { empty })
+            add(getString(R.string.redesign_chart_attendance_units) + "\n" + data.attendance_trend.orEmpty().joinToString("\n") {
+                getString(R.string.redesign_chart_attendance_row, it.date.ifBlank { getString(R.string.chart_date_unknown) },
+                    String.format(Locale.getDefault(), "%.1f", it.percentage), it.present, it.absent)
+            }.ifBlank { empty })
+            data.shares_chart?.let { add(shareSummary(it)) }
+        }
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_chart_show_values)
+            .setMessage(listOf(rangeLabel.text, findViewById<TextView>(R.id.tvChartScope).text,
+                getString(R.string.redesign_chart_undated_note), sections.joinToString("\n\n")).joinToString("\n\n"))
+            .setPositiveButton(R.string.btn_dismiss, null)
+            .show()
     }
 
     // نمودار میله‌ای روند درآمد
@@ -254,7 +319,7 @@ class ChartActivity : BaseActivity() {
         val labels = ArrayList<String>()
 
         for (i in data.indices) {
-            entries.add(BarEntry(i.toFloat(), data[i].amount))
+            entries.add(BarEntry(i.toFloat(), data[i].amount.toFloat()))
             labels.add(data[i].day)
         }
 
@@ -269,13 +334,13 @@ class ChartActivity : BaseActivity() {
         barChart.description.isEnabled = false
         barChart.setNoDataText(getString(R.string.chart_no_data))
         barChart.setNoDataTextColor(UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary))
+        barChart.axisRight.isEnabled = false
         barChart.axisLeft.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         barChart.xAxis.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         barChart.legend.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         barChart.xAxis.valueFormatter = IndexAxisValueFormatter(labels)
         barChart.xAxis.position = XAxis.XAxisPosition.BOTTOM
         barChart.xAxis.granularity = 1f
-        barChart.animateY(1000)
         barChart.invalidate()
     }
 
@@ -309,7 +374,6 @@ class ChartActivity : BaseActivity() {
         pieChart.legend.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         pieChart.centerText = getString(R.string.chart_pie_all)
         pieChart.setCenterTextSize(15f)
-        pieChart.animateY(1000)
         pieChart.invalidate()
     }
 
@@ -345,13 +409,15 @@ class ChartActivity : BaseActivity() {
         lineChart.description.isEnabled = false
         lineChart.setNoDataText(getString(R.string.chart_no_data))
         lineChart.setNoDataTextColor(UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary))
+        lineChart.axisLeft.axisMinimum = 0f
+        lineChart.axisLeft.axisMaximum = 100f
+        lineChart.axisRight.isEnabled = false
         lineChart.axisLeft.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         lineChart.xAxis.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         lineChart.legend.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         lineChart.xAxis.valueFormatter = IndexAxisValueFormatter(labels)
         lineChart.xAxis.position = XAxis.XAxisPosition.BOTTOM
         lineChart.xAxis.granularity = 1f
-        lineChart.animateY(1000)
         lineChart.invalidate()
     }
 
@@ -386,7 +452,6 @@ class ChartActivity : BaseActivity() {
         pieChart.legend.textColor = UiColors.resolve(this@ChartActivity, R.color.ds_text_secondary)
         pieChart.centerText = getString(R.string.chart_pie_collected)
         pieChart.setCenterTextSize(15f)
-        pieChart.animateY(1000)
         pieChart.invalidate()
     }
 

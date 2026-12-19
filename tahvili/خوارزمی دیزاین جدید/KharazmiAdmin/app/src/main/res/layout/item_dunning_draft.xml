@@ -26,6 +26,8 @@
 
             <CheckBox
                 android:id="@+id/cbSelect"
+                android:minWidth="@dimen/min_touch_target"
+                android:minHeight="@dimen/min_touch_target"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layoutDirection="rtl" />
@@ -37,7 +39,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="نام دانش‌آموز"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
 
@@ -46,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="۲۵۰,۰۰۰ تومان"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textStyle="bold"
                 android:textColor="@color/gold_primary"
                 android:background="@color/gold_bg_subtle"
@@ -68,7 +70,7 @@
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="4dp"
                 android:text="⚠️ ۲ روز گذشته"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textStyle="bold"
                 android:textColor="@color/text_on_gold"
                 android:background="@color/gold_primary" />
@@ -79,7 +81,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:text="سررسید: ۱۴۰۳/۰۶/۲۲"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/text_secondary" />
 
             <TextView
@@ -89,7 +91,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="end"
                 android:text="📱 ۰۹۱۲..."
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/text_secondary"
                 android:fontFeatureSettings="tnum" />
         </LinearLayout>
@@ -106,7 +108,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="متن پیشنهادی پیامک..."
-            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
             android:textColor="@color/text_secondary"
             android:lineSpacingExtra="4dp"
             android:background="@color/gold_bg_subtle"

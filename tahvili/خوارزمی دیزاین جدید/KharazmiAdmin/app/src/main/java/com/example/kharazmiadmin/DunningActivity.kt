@@ -13,10 +13,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 class DunningActivity : BaseActivity() {
@@ -28,7 +26,10 @@ class DunningActivity : BaseActivity() {
     private lateinit var btnDeselectAll: MaterialButton
     private lateinit var btnRefresh: MaterialButton
     private lateinit var btnBack: MaterialButton
-    private lateinit var fabSend: ExtendedFloatingActionButton
+    private lateinit var fabSend: MaterialButton
+    private lateinit var tvSelection: TextView
+    private var busy = false
+    private var listReady = false
     private lateinit var tvTitle: TextView
 
     private lateinit var api: DunningApi
@@ -54,6 +55,7 @@ class DunningActivity : BaseActivity() {
         btnRefresh = findViewById(R.id.btnDunningRefresh)
         btnBack = findViewById(R.id.btnDunningBack)
         fabSend = findViewById(R.id.fabSend)
+        tvSelection = findViewById(R.id.tvDunningSelection)
         tvTitle = findViewById(R.id.tvDunningTitle)
 
         rvDrafts.layoutManager = LinearLayoutManager(this)
@@ -80,122 +82,97 @@ class DunningActivity : BaseActivity() {
         btnRefresh.setOnClickListener { loadDrafts() }
         btnBack.setOnClickListener { finish() }
 
-        fabSend.setOnClickListener {
-            if (selectedIds.isEmpty()) {
-                Toast.makeText(this, getString(R.string.dunning_no_selection), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            sendSelected()
-        }
+        fabSend.setOnClickListener { reviewSelected() }
+    }
+
+    private fun setStatus(message: CharSequence?) {
+        tvEmpty.text = message
+        tvEmpty.visibility = if (message.isNullOrBlank()) View.GONE else View.VISIBLE
     }
 
     private fun updateFabCount() {
-        fabSend.text = if (selectedIds.isEmpty()) {
-            getString(R.string.dunning_send_selected)
-        } else {
-            "${getString(R.string.dunning_send_selected)} (${selectedIds.size})"
-        }
+        tvSelection.text = getString(R.string.redesign_dunning_selected_count, selectedIds.size, drafts.size)
+        fabSend.isEnabled = listReady && !busy && selectedIds.isNotEmpty()
+        btnSelectAll.isEnabled = listReady && !busy && selectedIds.size < drafts.size
+        btnDeselectAll.isEnabled = listReady && !busy && selectedIds.isNotEmpty()
+        btnRefresh.isEnabled = !busy
     }
 
     private fun setLoading(isLoading: Boolean) {
+        busy = isLoading
         progress.visibility = if (isLoading) View.VISIBLE else View.GONE
-        fabSend.isEnabled = !isLoading
-        btnSelectAll.isEnabled = !isLoading
-        btnDeselectAll.isEnabled = !isLoading
-        btnRefresh.isEnabled = !isLoading
+        rvDrafts.adapter?.notifyDataSetChanged()
+        updateFabCount()
     }
 
     private fun loadDrafts() {
-        tvEmpty.text = getString(R.string.dunning_loading)
-        tvEmpty.visibility = View.VISIBLE
-        rvDrafts.visibility = View.GONE
+        if (busy) return
+        listReady = false
+        selectedIds.clear()
+        drafts = emptyList()
+        rvDrafts.adapter = null
+        setStatus(getString(R.string.dunning_loading))
         setLoading(true)
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch {
             try {
-                val list = api.getDrafts()
-                withContext(Dispatchers.Main) {
-                    setLoading(false)
-                    drafts = list
-                    selectedIds.clear()
-                    updateFabCount()
-                    if (list.isEmpty()) {
-                        tvEmpty.text = getString(R.string.dunning_empty)
-                        tvEmpty.visibility = View.VISIBLE
-                        rvDrafts.visibility = View.GONE
-                    } else {
-                        tvEmpty.visibility = View.GONE
-                        rvDrafts.visibility = View.VISIBLE
-                        rvDrafts.adapter = DunningAdapter(list)
-                    }
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    setLoading(false)
-                    val msg = when (e) {
-                        is HttpException -> when (e.code()) {
-                            403 -> "⛔ دسترسی فقط برای ادمین"
-                            401 -> "توکن منقضی شده — دوباره وارد شوید"
-                            else -> getString(R.string.dunning_error, "خطای سرور ${e.code()}")
-                        }
-                        else -> getString(R.string.dunning_error, e.message ?: "خطا در دریافت")
-                    }
-                    tvEmpty.text = msg
-                    tvEmpty.visibility = View.VISIBLE
-                    rvDrafts.visibility = View.GONE
-                    Toast.makeText(this@DunningActivity, msg, Toast.LENGTH_LONG).show()
-                }
+                drafts = api.getDrafts()
+                rvDrafts.adapter = DunningAdapter(drafts)
+                listReady = true
+                setStatus(if (drafts.isEmpty()) getString(R.string.dunning_empty) else null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                setStatus(getString(errorResource(error, R.string.redesign_dunning_fetch_error)))
+            } finally {
+                setLoading(false)
             }
         }
     }
 
-    private fun sendSelected() {
-        setLoading(true)
-        tvEmpty.text = getString(R.string.dunning_sending)
-        tvEmpty.visibility = View.VISIBLE
-
-        val idsToSend = selectedIds.toList()
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val resp = api.sendBatch(DunningSendRequest(idsToSend))
-                withContext(Dispatchers.Main) {
-                    setLoading(false)
-                    tvEmpty.visibility = View.GONE
-                    val msg = if (resp.sentCount > 0) {
-                        getString(R.string.dunning_sent_ok, resp.sentCount) + " — ${resp.message}"
-                    } else {
-                        resp.message
-                    }
-                    Toast.makeText(this@DunningActivity, msg, Toast.LENGTH_LONG).show()
-                    // Refresh: sent items disappear
-                    loadDrafts()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    setLoading(false)
-                    tvEmpty.visibility = View.GONE
-                    val msg = when (e) {
-                        is HttpException -> {
-                            val body = e.response()?.errorBody()?.string()
-                            val detail = try {
-                                org.json.JSONObject(body ?: "").optString("detail", e.message ?: "")
-                            } catch (_: Exception) { e.message ?: "" }
-                            when (e.code()) {
-                                403 -> "⛔ دسترسی فقط برای ادمین"
-                                401 -> "توکن منقضی شده — دوباره وارد شوید"
-                                else -> getString(R.string.dunning_error, detail.ifEmpty { "خطای سرور ${e.code()}" })
-                            }
-                        }
-                        else -> getString(R.string.dunning_error, e.message ?: "خطا در ارسال")
-                    }
-                    Toast.makeText(this@DunningActivity, msg, Toast.LENGTH_LONG).show()
-                    tvEmpty.text = msg
-                    tvEmpty.visibility = View.VISIBLE
-                }
-            }
+    private fun reviewSelected() {
+        if (busy || !listReady) return
+        val batch = drafts.filter { it.installmentId in selectedIds }
+        if (batch.isEmpty()) return
+        val message = batch.joinToString("\n\n") { draft ->
+            getString(R.string.redesign_dunning_preview_row, draft.studentName, draft.parentMobile,
+                draft.dueDate, draft.suggestedMessage)
         }
+        redesignAlertDialog(this)
+            .setTitle(getString(R.string.redesign_dunning_review_title, batch.size))
+            .setMessage(getString(R.string.redesign_dunning_preview_note) + "\n\n" + message)
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.redesign_dunning_confirm) { _, _ -> sendSelected(batch.map { it.installmentId }) }
+            .show()
+    }
+
+    private fun sendSelected(idsToSend: List<Int>) {
+        if (busy || !listReady || idsToSend.isEmpty()) return
+        setStatus(getString(R.string.dunning_sending))
+        setLoading(true)
+        lifecycleScope.launch {
+            val feedback = try {
+                val resp = api.sendBatch(DunningSendRequest(idsToSend))
+                getString(R.string.redesign_dunning_result, resp.sentCount, resp.skippedCount)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                getString(errorResource(error, R.string.redesign_dunning_send_unknown))
+            } finally {
+                setLoading(false)
+            }
+            // Refresh before another selection; a timeout is not evidence nothing was recorded.
+            findViewById<TextView>(R.id.tvDunningResult).apply {
+                text = feedback
+                visibility = View.VISIBLE
+            }
+            loadDrafts()
+        }
+    }
+
+    private fun errorResource(error: Exception, fallback: Int): Int = when ((error as? HttpException)?.code()) {
+        401 -> R.string.redesign_dunning_session
+        403 -> R.string.redesign_dunning_role
+        else -> fallback
     }
 
     inner class DunningAdapter(private val items: List<DunningDraft>) :
@@ -223,8 +200,8 @@ class DunningActivity : BaseActivity() {
             val item = items[position]
             holder.tvStudentName.text = item.studentName
             holder.tvAmount.text = formatAmount(item.amount)
-            holder.tvDueDate.text = "سررسید: ${item.dueDate}"
-            holder.tvParentMobile.text = "📱 ${item.parentMobile}"
+            holder.tvDueDate.text = getString(R.string.redesign_dunning_due, item.dueDate)
+            holder.tvParentMobile.text = getString(R.string.redesign_dunning_recipient, item.parentMobile)
             holder.tvSmsPreview.text = item.suggestedMessage
 
             // Category badge & colors
@@ -265,13 +242,15 @@ class DunningActivity : BaseActivity() {
             // Checkbox state - avoid triggering listener on recycle
             holder.cbSelect.setOnCheckedChangeListener(null)
             holder.cbSelect.isChecked = selectedIds.contains(item.installmentId)
+            holder.cbSelect.isEnabled = !busy && listReady
+            holder.cbSelect.contentDescription = getString(R.string.redesign_dunning_select_named, item.studentName, item.dueDate)
             holder.cbSelect.setOnCheckedChangeListener { _, isChecked ->
                 if (isChecked) selectedIds.add(item.installmentId) else selectedIds.remove(item.installmentId)
                 updateFabCount()
             }
             // Card click toggles selection
             holder.card.setOnClickListener {
-                holder.cbSelect.isChecked = !holder.cbSelect.isChecked
+                if (holder.cbSelect.isEnabled) holder.cbSelect.isChecked = !holder.cbSelect.isChecked
             }
         }
 

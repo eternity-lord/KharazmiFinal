@@ -2,7 +2,7 @@
 
 **دامنه:** فقط `tahvili/خوارزمی دیزاین جدید`؛ این سند موجودی رابط فعلی است، نه طرح جدید. مبنا: کد نسخهٔ ۱.۰.۶ و Manifest پس از فیکس جلسه. بررسی ایستا انجام شده؛ مسیرها با دستگاه اجرا نشده‌اند.
 
-**پوشش:** 54 مقصد مستقل (Activity)، 5 صفحهٔ دارای تب با مجموع 17 تب، و 111 فایل XML رابط (شامل فرم و پنجرهٔ اقدام اصلاح جلسه). دو حالت نمای فهرست افراد و حالت‌های درون‌صفحه‌ای یک Activity به‌شمار می‌آیند، نه صفحهٔ مستقل.
+**پوشش:** 54 مقصد مستقل (Activity)، 5 صفحهٔ دارای تب با مجموع 17 تب، و 118 فایل XML رابط (شامل فرم و پنجرهٔ اقدام اصلاح جلسه). دو حالت نمای فهرست افراد و حالت‌های درون‌صفحه‌ای یک Activity به‌شمار می‌آیند، نه صفحهٔ مستقل.
 
 برای فهرست جداگانهٔ تب‌ها، دیالوگ‌ها، اجزای XML و رفرنس‌های ناوبری، [ضمیمهٔ فنی](android-ui-reference.md) را ببینید. [مشخصات هر صفحه و ارجاع به مهارت‌ها](screen-design-specs.md) و [چک‌لیست پیشرفت](redesign-checklist.md) نیز جداگانه ثبت شده‌اند.
 
@@ -75,7 +75,7 @@
 | 37 | تنظیم تعرفه و سهم‌ها | [`ShareConfigActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ShareConfigActivity.kt) | [`activity_share_config.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_share_config.xml) |
 | 38 | گزارش‌ها و خروجی‌ها | [`ReportActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt) | [`activity_report.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_report.xml) |
 | 39 | آمار و نمودارها | [`ChartActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ChartActivity.kt) | [`activity_chart.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_chart.xml) |
-| 40 | رادار تقلب | [`AuditDashboardActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditDashboardActivity.kt) | [`activity_audit_dashboard.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_audit_dashboard.xml) |
+| 40 | هشدارهای نظارتی | [`AuditDashboardActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditDashboardActivity.kt) | [`activity_audit_dashboard.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_audit_dashboard.xml) |
 | 41 | تاریخچهٔ تغییرات مالی | [`AuditTrailActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt) | [`activity_audit_trail.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_audit_trail.xml) |
 
 ### آموزش، ارتباطات و پرتال‌ها (10 مقصد)

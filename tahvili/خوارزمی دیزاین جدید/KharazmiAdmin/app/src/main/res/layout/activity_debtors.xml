@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
+    android:padding="@dimen/spacing_normal"
     android:layoutDirection="rtl"
     android:background="@color/ds_bg_base">
 
@@ -11,26 +12,30 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="داشبورد بدهکاران"
-        android:textSize="22sp"
-        android:textStyle="bold"
-        android:textColor="@color/gold_primary" />
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:layout_marginTop="12dp">
-        <EditText
-            android:id="@+id/etDebtorsSearch"
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Kharazmi.DS.Input"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:hint="جستجوی دانش‌آموز، معلم یا کلاس"
-            android:inputType="text"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary" />
+            android:hint="@string/redesign_debtors_search_hint"
+            app:endIconMode="clear_text">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etDebtorsSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDebtorsSearch"
+            style="@style/Widget.Kharazmi.DS.Button.Primary"
+            android:layout_marginStart="@dimen/spacing_tiny"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="جستجو" />
@@ -43,41 +48,40 @@
         android:layout_marginTop="8dp">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDebtorsRefresh"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="تازه‌سازی" />
+            android:text="@string/redesign_debtors_clear" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDebtorsExport"
-            style="@style/Widget.Kharazmi.Button.Gold"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
-            android:text="خروجی بدهکاران" />
+            android:text="@string/redesign_debtors_export_all" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/tvDebtorsSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:textColor="@color/text_primary"
-        android:textStyle="bold" />
-    <TextView
-        android:id="@+id/tvDebtorsBreakdown"
-        android:layout_width="match_parent"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDebtorsDetails"
+        style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="@color/text_secondary" />
-    <TextView
-        android:id="@+id/tvDebtorsEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:padding="16dp"
-        android:gravity="center"
-        android:textColor="@color/text_secondary" />
+        android:enabled="false"
+        android:text="@string/redesign_debtors_details" />
+
+    <include layout="@layout/layout_people_load_state" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvDebtors"
         android:layout_width="match_parent"

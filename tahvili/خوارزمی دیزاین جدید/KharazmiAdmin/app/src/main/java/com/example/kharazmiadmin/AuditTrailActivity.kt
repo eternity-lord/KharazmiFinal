@@ -7,8 +7,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.Spinner
 import android.widget.TextView
@@ -64,6 +64,10 @@ class AuditTrailActivity : BaseActivity() {
     private var totalPages = 1
     private var totalCount = 0
     private var isLoading = false
+    private var appliedFilter: AuditTrailFilter? = null
+    private lateinit var filterPanel: View
+    private lateinit var toggleFilters: MaterialButton
+    private lateinit var filterSummary: TextView
     private var fromDate: String? = null   // yyyy/MM/dd جلالی
     private var toDate: String? = null
 
@@ -79,6 +83,20 @@ class AuditTrailActivity : BaseActivity() {
         setupApi()
         setupSpinners()
         setupListeners()
+        val transactionId = intent.getIntExtra("AUDIT_TRANSACTION_ID", -1)
+        if (savedInstanceState == null && transactionId > 0) {
+            spEntityType.setSelection(entityTypeValues.indexOf("transaction"))
+            etEntityId.setText(transactionId.toString())
+        }
+        fromDate = savedInstanceState?.getString("audit_from")
+        toDate = savedInstanceState?.getString("audit_to")
+        updateDateLabels()
+        showFilters(savedInstanceState?.getBoolean("audit_filters_open") ?: (transactionId > 0))
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // The framework restores the input fields and spinners before we take the first snapshot.
         loadLogs(reset = true)
     }
 
@@ -99,6 +117,9 @@ class AuditTrailActivity : BaseActivity() {
         btnFromDate = findViewById(R.id.btnAuditFromDate)
         btnToDate = findViewById(R.id.btnAuditToDate)
 
+        filterPanel = findViewById(R.id.auditFilterPanel)
+        toggleFilters = findViewById(R.id.btnAuditToggleFilters)
+        filterSummary = findViewById(R.id.tvAuditAppliedFilter)
         rvLogs.layoutManager = LinearLayoutManager(this)
     }
 
@@ -121,19 +142,23 @@ class AuditTrailActivity : BaseActivity() {
         spEntityType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, entityLabels)
         spAction.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, actionLabels)
 
-        val reload = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                loadLogs(reset = true)
-            }
+    }
 
-            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
-        }
-        spEntityType.onItemSelectedListener = reload
-        spAction.onItemSelectedListener = reload
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("audit_from", fromDate)
+        outState.putString("audit_to", toDate)
+        outState.putBoolean("audit_filters_open", filterPanel.visibility == View.VISIBLE)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun showFilters(show: Boolean) {
+        filterPanel.visibility = if (show) View.VISIBLE else View.GONE
+        toggleFilters.setText(if (show) R.string.redesign_audit_close_filters else R.string.redesign_audit_open_filters)
     }
 
     private fun setupListeners() {
         btnBack.setOnClickListener { finish() }
+        toggleFilters.setOnClickListener { showFilters(filterPanel.visibility != View.VISIBLE) }
         btnRefresh.setOnClickListener { loadLogs(reset = true) }
         btnLoadMore.setOnClickListener { loadLogs(reset = false) }
 
@@ -143,7 +168,7 @@ class AuditTrailActivity : BaseActivity() {
             etEntityId.setText("")
             etSearch.setText("")   // FIX (گروه۲/آیتم۸): جست‌وجوی نام هم پاک می‌شود
             updateDateLabels()
-            spEntityType.setSelection(0)   // خودِ listener باعث بارگذاری مجدد می‌شود
+            spEntityType.setSelection(0)
             spAction.setSelection(0)
             loadLogs(reset = true)
         }
@@ -196,7 +221,6 @@ class AuditTrailActivity : BaseActivity() {
                         )
                         if (isFrom) fromDate = value else toDate = value
                         updateDateLabels()
-                        loadLogs(reset = true)
                     }
                 }
 
@@ -206,15 +230,15 @@ class AuditTrailActivity : BaseActivity() {
     }
 
     private fun updateDateLabels() {
-        btnFromDate.text = fromDate ?: getString(R.string.audit_trail_date_from)
-        btnToDate.text = toDate ?: getString(R.string.audit_trail_date_to)
+        btnFromDate.text = fromDate?.let { getString(R.string.redesign_audit_from, it) } ?: getString(R.string.audit_trail_date_from)
+        btnToDate.text = toDate?.let { getString(R.string.redesign_audit_to, it) } ?: getString(R.string.audit_trail_date_to)
     }
 
     private fun selectedEntityType(): String? = entityTypeValues.getOrElse(spEntityType.selectedItemPosition) { null }
 
     private fun selectedAction(): String? = actionValues.getOrElse(spAction.selectedItemPosition) { null }
 
-    private fun selectedEntityId(): Int? = etEntityId.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.toIntOrNull()
+    private fun selectedEntityId(): Int? = StudentProfileFormat.normalizePersianDigits(etEntityId.text?.toString().orEmpty()).trim().toIntOrNull()
 
     /** FIX (گروه۲/آیتم۸): عبارت جست‌وجوی نام (خالی ⇒ null تا فیلتر اعمال نشود). */
     private fun selectedSearch(): String? = etSearch.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
@@ -234,49 +258,80 @@ class AuditTrailActivity : BaseActivity() {
     // ------------------------------------------------------------------
     private fun loadLogs(reset: Boolean) {
         if (isLoading) return
+        val filter = if (reset) currentFilter() else appliedFilter ?: return
+        if (reset && etEntityId.text?.isNotBlank() == true && (filter.entityId ?: 0) <= 0) {
+            etEntityId.error = getString(R.string.redesign_audit_invalid_id)
+            etEntityId.requestFocus()
+            return
+        }
+        if (reset && filter.startDate != null && filter.endDate != null && filter.startDate > filter.endDate) {
+            tvEmpty.setText(R.string.redesign_audit_invalid_dates)
+            tvEmpty.visibility = View.VISIBLE
+            return
+        }
         isLoading = true
+        setActionsEnabled(false)
         val pageToLoad = if (reset) 1 else currentPage + 1
-
+        tvEmpty.visibility = View.GONE
         if (reset) {
-            tvEmpty.visibility = View.GONE
+            appliedFilter = null
+            logs.clear()
+            adapter = null
+            rvLogs.adapter = null
+            tvSummary.setText(R.string.audit_trail_summary_empty)
+            filterSummary.visibility = View.GONE
+            btnLoadMore.visibility = View.GONE
             progress.visibility = View.VISIBLE
+            showFilters(false)
         } else {
-            btnLoadMore.isEnabled = false
-            btnLoadMore.text = getString(R.string.audit_trail_loading_more)
+            btnLoadMore.setText(R.string.audit_trail_loading_more)
         }
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch {
             try {
-                val response = repository.fetchPage(currentFilter(), pageToLoad, PAGE_SIZE)
-                withContext(Dispatchers.Main) {
-                    isLoading = false
-                    progress.visibility = View.GONE
-                    btnLoadMore.isEnabled = true
-                    btnLoadMore.text = getString(R.string.audit_trail_load_more)
-
-                    if (reset) logs.clear()
-                    logs.addAll(response.logs)
-                    currentPage = response.page
-                    totalPages = response.pages
-                    totalCount = response.total
-                    render()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    isLoading = false
-                    progress.visibility = View.GONE
-                    btnLoadMore.isEnabled = true
-                    btnLoadMore.text = getString(R.string.audit_trail_load_more)
-                    val message = errorMessage(e)
-                    if (logs.isEmpty()) {
-                        tvEmpty.text = message
-                        tvEmpty.visibility = View.VISIBLE
-                    }
-                    Toast.makeText(this@AuditTrailActivity, message, Toast.LENGTH_LONG).show()
-                }
+                val response = repository.fetchPage(filter, pageToLoad, PAGE_SIZE)
+                appliedFilter = filter
+                logs.addAll(response.logs)
+                currentPage = response.page
+                totalPages = response.pages
+                totalCount = response.total
+                filterSummary.text = appliedFilterLabel(filter)
+                filterSummary.visibility = View.VISIBLE
+                render()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val detail = errorMessage(error)
+                tvEmpty.text = if (reset) detail else getString(R.string.redesign_audit_more_error, detail)
+                tvEmpty.visibility = View.VISIBLE
+                if (reset) showFilters(true)
+            } finally {
+                isLoading = false
+                progress.visibility = View.GONE
+                btnLoadMore.setText(R.string.audit_trail_load_more)
+                setActionsEnabled(true)
             }
         }
+    }
+
+    private fun setActionsEnabled(enabled: Boolean) {
+        btnRefresh.isEnabled = enabled
+        btnClearFilters.isEnabled = enabled
+        btnLoadMore.isEnabled = enabled && appliedFilter != null
+        btnExport.isEnabled = enabled && appliedFilter != null && logs.isNotEmpty()
+    }
+
+    private fun appliedFilterLabel(filter: AuditTrailFilter): String {
+        val fields = listOfNotNull(
+            filter.entityType?.let { entityLabel(it) },
+            filter.action?.let { AuditTrailLabels.actionLabel(this, it) },
+            filter.entityId?.let { getString(R.string.redesign_audit_ref, it) },
+            filter.startDate?.let { getString(R.string.redesign_audit_from, it) },
+            filter.endDate?.let { getString(R.string.redesign_audit_to, it) },
+            filter.search?.let { getString(R.string.redesign_audit_query, it) }
+        )
+        return getString(R.string.redesign_audit_applied, fields.joinToString(" · ")
+            .ifBlank { getString(R.string.audit_trail_filter_all) })
     }
 
     private fun render() {
@@ -304,40 +359,29 @@ class AuditTrailActivity : BaseActivity() {
     // ------------------------------------------------------------------
     private fun exportFilteredLogs() {
         if (isLoading) return
+        val filter = appliedFilter ?: return
         isLoading = true
+        setActionsEnabled(false)
         progress.visibility = View.VISIBLE
 
-        lifecycleScope.launch(Dispatchers.IO) {
+        lifecycleScope.launch {
             try {
-                val collected = repository.collectForExport(currentFilter(), EXPORT_PAGE_SIZE, MAX_EXPORT_PAGES)
-
+                val collected = repository.collectForExport(filter, EXPORT_PAGE_SIZE, MAX_EXPORT_PAGES)
                 if (collected.isEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        isLoading = false
-                        progress.visibility = View.GONE
-                        Toast.makeText(this@AuditTrailActivity,
-                            getString(R.string.audit_trail_export_empty), Toast.LENGTH_LONG).show()
-                    }
+                    toast(getString(R.string.audit_trail_export_empty))
                     return@launch
                 }
-
-                val file = AuditTrailCsv.writeTo(this@AuditTrailActivity, collected)
-
-                withContext(Dispatchers.Main) {
-                    isLoading = false
-                    progress.visibility = View.GONE
-                    Toast.makeText(this@AuditTrailActivity,
-                        getString(R.string.audit_trail_export_saved, file.absolutePath), Toast.LENGTH_LONG).show()
-                    openExport(file)
-                }
+                val file = withContext(Dispatchers.IO) { AuditTrailCsv.writeTo(this@AuditTrailActivity, collected) }
+                toast(getString(R.string.audit_trail_export_saved, file.absolutePath))
+                openExport(file)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    isLoading = false
-                    progress.visibility = View.GONE
-                    Toast.makeText(this@AuditTrailActivity,
-                        getString(R.string.audit_trail_export_error, e.message ?: ""), Toast.LENGTH_LONG).show()
-                }
+                toast(getString(R.string.audit_trail_export_error, errorMessage(e)))
+            } finally {
+                isLoading = false
+                progress.visibility = View.GONE
+                setActionsEnabled(true)
             }
         }
     }
@@ -379,22 +423,37 @@ class AuditTrailActivity : BaseActivity() {
 
     /** دیالوگ دیف کامل: فقط فیلدهای واقعاً تغییریافته، قبل/بعد + نام‌ها و کاربر تغییردهنده. */
     private fun showDiffDialog(item: AuditTrailLog) {
-        val message = AuditTrailLabels.diffDialogMessage(this, item)
-
-        val dialog = redesignAlertDialog(this)
-            .setTitle(getString(R.string.audit_trail_dialog_title, actionIcon(item.action)))
-            .setMessage(message)
-            .setPositiveButton(getString(R.string.audit_trail_dialog_ok), null)
-            .setNeutralButton(getString(R.string.audit_trail_dialog_open_entity)) { _, _ ->
-                openEntity(item)
-            }
-        // «لینک مستقیم به صورت‌حساب دانش‌آموز» فقط وقتی سرور دانش‌آموز را پیدا کرده باشد
-        if (item.studentId != null) {
-            dialog.setNegativeButton(getString(R.string.audit_trail_dialog_open_statement)) { _, _ ->
+        val builder = redesignAlertDialog(this)
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_audit_diff, null)
+        view.findViewById<TextView>(R.id.tvAuditDiffMetadata).text = AuditTrailLabels.diffDialogMetadata(this, item)
+        val container = view.findViewById<LinearLayout>(R.id.auditDiffRows)
+        val fields = item.changedFields.filter { it != "id" }.ifEmpty { item.changedFields }
+        view.findViewById<TextView>(R.id.tvAuditDiffEmpty).visibility = if (fields.isEmpty()) View.VISIBLE else View.GONE
+        fields.forEach { field ->
+            val row = LayoutInflater.from(container.context).inflate(R.layout.item_audit_diff, container, false)
+            row.findViewById<TextView>(R.id.tvAuditDiffLabel).text = item.labels?.get(field)?.takeIf { it.isNotBlank() }
+                ?: AuditTrailLabels.friendlyFieldName(this, field)
+            row.findViewById<TextView>(R.id.tvAuditDiffBefore).text = getString(R.string.redesign_audit_before,
+                AuditTrailLabels.formatReferenceValue(item, field, item.oldValues?.get(field)))
+            row.findViewById<TextView>(R.id.tvAuditDiffAfter).text = getString(R.string.redesign_audit_after,
+                AuditTrailLabels.formatReferenceValue(item, field, item.newValues?.get(field)))
+            container.addView(row)
+        }
+        val dialog = builder.setTitle(getString(R.string.audit_trail_dialog_title, actionIcon(item.action)))
+            .setView(view)
+            .setPositiveButton(R.string.audit_trail_dialog_ok, null)
+            .show()
+        view.findViewById<View>(R.id.btnAuditDiffOpenEntity).setOnClickListener {
+            dialog.dismiss()
+            openEntity(item)
+        }
+        view.findViewById<View>(R.id.btnAuditDiffOpenStatement).apply {
+            visibility = if (item.studentId != null) View.VISIBLE else View.GONE
+            setOnClickListener {
+                dialog.dismiss()
                 openStudentStatement(item)
             }
         }
-        dialog.show()
     }
 
     /** باز کردن صفحه‌ی مرتبط — فقط لینک‌های امن و در دسترس (بدون پارامترِ ناشناخته). */

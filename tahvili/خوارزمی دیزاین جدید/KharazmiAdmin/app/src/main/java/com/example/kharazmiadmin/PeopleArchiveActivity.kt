@@ -75,7 +75,7 @@ class PeopleArchiveActivity : BaseActivity() {
         retry.isVisible = false
         more.isVisible = false
         status.isVisible = true
-        status.setText(R.string.people_archive_loading)
+        status.setText(if (append) R.string.redesign_people_archive_loading_more else R.string.people_archive_loading)
         loadJob = lifecycleScope.launch {
             try {
                 if (debounce) delay(300)
@@ -85,15 +85,20 @@ class PeopleArchiveActivity : BaseActivity() {
                 adapter.submitList(rows)
                 cursor = page.next_cursor
                 more.isVisible = cursor != null
-                status.isVisible = rows.isEmpty()
-                status.setText(R.string.people_archive_empty)
+                renderCount()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                status.text = errorText(error)
+                status.text = if (append) getString(R.string.redesign_people_archive_more_error, rows.size) else errorText(error)
                 retry.isVisible = true
             }
         }
+    }
+
+    private fun renderCount() {
+        status.isVisible = true
+        status.text = if (rows.isEmpty()) getString(R.string.people_archive_empty)
+                      else getString(R.string.redesign_people_archive_count, rows.size)
     }
 
     private fun showActions(person: ArchivedPerson) {
@@ -116,13 +121,15 @@ class PeopleArchiveActivity : BaseActivity() {
     }
 
     private fun change(selectedKind: String, person: ArchivedPerson, purge: Boolean) {
-        if (changing || selectedKind != kind || person !in rows) return
+        if (changing || selectedKind != kind || person !in rows || (purge && !person.can_purge)) return
         changing = true
         loadJob?.cancel()
         val inputs = listOf(search, more, retry, findViewById<View>(R.id.rbPeopleArchiveStudents), findViewById<View>(R.id.rbPeopleArchiveTeachers))
         inputs.forEach { it.isEnabled = false }
+        status.isVisible = true
+        status.setText(if (purge) R.string.redesign_people_archive_purging else R.string.redesign_people_archive_restoring)
         lifecycleScope.launch {
-            try {
+            val success = try {
                 val code = person.code ?: 0
                 val result = if (purge) api.purge(selectedKind, person.id, ArchivePurgeConfirmation(code))
                              else api.restore(selectedKind, person.id, ArchiveTarget(code))
@@ -131,15 +138,17 @@ class PeopleArchiveActivity : BaseActivity() {
                 CacheManager.clear(this@PeopleArchiveActivity, if (teacher) "teacher_full_profile_${person.id}" else "student_full_profile_${person.id}")
                 CacheManager.clearByPrefix(this@PeopleArchiveActivity, "today_summary_admin_")
                 Toast.makeText(this@PeopleArchiveActivity, result.message, Toast.LENGTH_LONG).show()
+                true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Toast.makeText(this@PeopleArchiveActivity, errorText(error), Toast.LENGTH_LONG).show()
+                status.text = errorText(error)
+                false
             } finally {
                 changing = false
                 inputs.forEach { it.isEnabled = true }
             }
-            load()
+            if (success) load()
         }
     }
 
@@ -161,15 +170,24 @@ class PeopleArchiveActivity : BaseActivity() {
             override fun areContentsTheSame(old: ArchivedPerson, new: ArchivedPerson) = old == new
         }) {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PersonHolder = PersonHolder(
-            LayoutInflater.from(parent.context).inflate(R.layout.row_people_archive, parent, false) as MaterialButton)
+            LayoutInflater.from(parent.context).inflate(R.layout.row_people_archive, parent, false))
 
         override fun onBindViewHolder(holder: PersonHolder, position: Int) {
             val person = getItem(position)
-            holder.button.text = if (person.can_purge) personLabel(person)
-                                 else getString(R.string.people_archive_person_protected, personLabel(person))
-            holder.button.setOnClickListener { onSelected(person) }
+            holder.name.text = person.name
+            holder.identity.text = getString(R.string.redesign_people_archive_identity,
+                person.code?.toString() ?: getString(R.string.people_archive_unknown),
+                person.branch_name ?: getString(R.string.people_archive_unknown))
+            holder.state.setText(if (person.can_purge) R.string.redesign_people_archive_archived else R.string.redesign_people_archive_protected)
+            holder.actions.contentDescription = getString(R.string.redesign_people_archive_actions_named, person.name)
+            holder.actions.setOnClickListener { onSelected(person) }
         }
     }
 
-    private class PersonHolder(val button: MaterialButton) : RecyclerView.ViewHolder(button)
+    private class PersonHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val name: TextView = view.findViewById(R.id.tvArchivedPersonName)
+        val identity: TextView = view.findViewById(R.id.tvArchivedPersonIdentity)
+        val state: TextView = view.findViewById(R.id.tvArchivedPersonState)
+        val actions: MaterialButton = view.findViewById(R.id.btnArchivedPersonActions)
+    }
 }

@@ -1,8 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.Kharazmi.DS.Button.Ghost"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="start|center_vertical"
-    android:minHeight="@dimen/min_touch_target"
-    android:textAllCaps="false" />
+    android:layout_marginBottom="@dimen/spacing_small">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_snug">
+
+        <TextView
+            android:id="@+id/tvArchivedPersonName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+
+        <TextView
+            android:id="@+id/tvArchivedPersonIdentity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+        <TextView
+            android:id="@+id/tvArchivedPersonState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_tiny"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnArchivedPersonActions"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:text="@string/redesign_people_archive_actions" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,16 +1,14 @@
 package com.example.kharazmiadmin
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
+import java.util.Locale
 
 // مدل داده منطبق با سرور
 data class ShareConfigData(
@@ -22,91 +20,104 @@ data class ShareConfigData(
 
 class ShareConfigActivity : BaseActivity() {
 
-    // آرایه‌ای از EditText ها برای دسترسی راحت‌تر
-    private val etList = ArrayList<EditText>()
+    private lateinit var fields: List<EditText>
+    private lateinit var form: View
+    private lateinit var save: Button
+    private lateinit var state: PeopleLoadState
+    private lateinit var api: ShareApi
+    private var original: List<Long>? = null
+    private var saving = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_share_config)
-
-        // پیدا کردن فیلدها به صورت هوشمند (از et1 تا et15)
-        for (i in 1..15) {
-            val id = resources.getIdentifier("et$i", "id", packageName)
-            etList.add(findViewById(id))
-        }
-
-        findViewById<Button>(R.id.btnSaveShare).setOnClickListener {
-            saveData()
-        }
-
+        fields = listOf(R.id.et1, R.id.et2, R.id.et3, R.id.et4, R.id.et5, R.id.et6, R.id.et7, R.id.et8,
+            R.id.et9, R.id.et10, R.id.et11, R.id.et12, R.id.et13, R.id.et14, R.id.et15).map { findViewById<EditText>(it) }
+        form = findViewById(R.id.shareConfigFields)
+        save = findViewById(R.id.btnSaveShare)
+        state = PeopleLoadState(this) { loadData() }
+        api = RetrofitClient.getInstance(this).create(ShareApi::class.java)
+        save.setOnClickListener { reviewChanges() }
         loadData()
     }
 
     private fun loadData() {
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(ShareApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        original = null
+        form.visibility = View.GONE
+        save.isEnabled = false
+        state.loading()
+        lifecycleScope.launch {
             try {
                 val data = api.getShares()
-                withContext(Dispatchers.Main) {
-                    // پر کردن فیلدها با مقادیر دریافتی از سرور
-                    etList[0].setText(data.count_1.toString())
-                    etList[1].setText(data.count_2.toString())
-                    etList[2].setText(data.count_3.toString())
-                    etList[3].setText(data.count_4.toString())
-                    etList[4].setText(data.count_5.toString())
-                    etList[5].setText(data.count_6.toString())
-                    etList[6].setText(data.count_7.toString())
-                    etList[7].setText(data.count_8.toString())
-                    etList[8].setText(data.count_9.toString())
-                    etList[9].setText(data.count_10.toString())
-                    etList[10].setText(data.count_11.toString())
-                    etList[11].setText(data.count_12.toString())
-                    etList[12].setText(data.count_13.toString())
-                    etList[13].setText(data.count_14.toString())
-                    etList[14].setText(data.count_15.toString())
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ShareConfigActivity, getString(R.string.shcfg_load_error), Toast.LENGTH_SHORT).show()
-                }
+                val amounts = listOf(data.count_1, data.count_2, data.count_3, data.count_4, data.count_5, data.count_6,
+                    data.count_7, data.count_8, data.count_9, data.count_10, data.count_11, data.count_12,
+                    data.count_13, data.count_14, data.count_15)
+                fields.zip(amounts).forEach { (input, amount) -> input.setText(amount.toString()) }
+                original = amounts
+                form.visibility = View.VISIBLE
+                save.isEnabled = true
+                state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.shcfg_load_error)
             }
         }
     }
 
-    private fun saveData() {
-        // خواندن مقادیر از فیلدها (اگر خالی بود 0 در نظر میگیرد)
-        val vals = etList.map { it.text.toString().toLongOrNull() ?: 0 }
+    private fun reviewChanges() {
+        val before = original ?: return
+        if (saving) return
+        val proposed = fields.map { input ->
+            val raw = StudentProfileFormat.normalizePersianDigits(input.text.toString()).trim()
+            val amount = raw.toLongOrNull()
+            if (amount == null || amount < 0) {
+                input.error = getString(R.string.redesign_share_invalid)
+                input.requestFocus()
+                return
+            }
+            input.error = null
+            amount
+        }
+        val changes = proposed.indices.filter { before[it] != proposed[it] }
+        if (changes.isEmpty()) {
+            state.show(R.string.redesign_share_no_changes, canRetry = false)
+            return
+        }
+        val summary = changes.joinToString("\n\n") { idx ->
+            getString(R.string.redesign_share_diff, idx + 1, money(before[idx]), money(proposed[idx]))
+        }
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_share_review_title)
+            .setMessage(getString(R.string.redesign_share_scope) + "\n\n" + summary)
+            .setPositiveButton(R.string.action_save) { _, _ -> saveData(proposed) }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
 
-        val data = ShareConfigData(
-            vals[0], vals[1], vals[2], vals[3], vals[4],
-            vals[5], vals[6], vals[7], vals[8], vals[9],
-            vals[10], vals[11], vals[12], vals[13], vals[14]
-        )
+    private fun money(amount: Long): String = String.format(Locale.getDefault(), "%,d", amount)
 
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(ShareApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun saveData(vals: List<Long>) {
+        if (saving || original == null) return
+        saving = true
+        save.isEnabled = false
+        fields.forEach { it.isEnabled = false }
+        state.show(R.string.redesign_share_saving, canRetry = false)
+        val data = ShareConfigData(vals[0], vals[1], vals[2], vals[3], vals[4], vals[5], vals[6], vals[7],
+            vals[8], vals[9], vals[10], vals[11], vals[12], vals[13], vals[14])
+        lifecycleScope.launch {
             try {
-                val res = api.updateShares(data)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ShareConfigActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
-                    finish()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ShareConfigActivity, getString(R.string.shcfg_save_error), Toast.LENGTH_SHORT).show()
-                }
+                val result = api.updateShares(data)
+                Toast.makeText(this@ShareConfigActivity, getString(R.string.common_ok_msg, result.message), Toast.LENGTH_LONG).show()
+                finish()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the draft; retry is an explicit review, never an automatic second write.
+                state.show(R.string.shcfg_save_error, canRetry = false)
+                saving = false
+                save.isEnabled = true
+                fields.forEach { it.isEnabled = true }
             }
         }
     }

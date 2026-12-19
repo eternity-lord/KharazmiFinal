@@ -1,24 +1,15 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.Dispatchers
+import androidx.core.widget.doAfterTextChanged
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
+import retrofit2.HttpException
 import java.text.DecimalFormat
 
 // API Models for Student Portal
@@ -56,7 +47,10 @@ class StudentPortalActivity : BaseActivity() {
     private lateinit var btnViewNotifications: View
 
     private lateinit var api: StudentPortalApi
-    private var studentMobile: String = ""
+    private var otpMobile: String? = null
+    private var busy = false
+    private var authenticatedHere = false
+    private lateinit var state: PeopleLoadState
     private var activeStudentProfile: ParentProfileResponse? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,8 +58,20 @@ class StudentPortalActivity : BaseActivity() {
         setContentView(R.layout.activity_student_portal)
 
         initViews()
+        state = PeopleLoadState(this) { loadDashboard() }
         setupApi()
         setupListeners()
+        if (savedInstanceState != null && savedInstanceState.getBoolean("portal_authenticated")) {
+            val role = getSharedPreferences("UserCreds", Context.MODE_PRIVATE).getString("USER_SUB_ROLE", null)
+            authenticatedHere = role == "student" && SecureLoginStore.getToken(this).isNotBlank()
+            if (authenticatedHere) loadDashboard()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        // No OTP, token, verified mobile or child list is persisted by this screen.
+        outState.putBoolean("portal_authenticated", authenticatedHere)
+        super.onSaveInstanceState(outState)
     }
 
     private fun initViews() {
@@ -96,214 +102,149 @@ class StudentPortalActivity : BaseActivity() {
     }
 
     private fun setupListeners() {
+        etMobile.doAfterTextChanged {
+            if (!busy && otpMobile != null && normalizedPortalInput(it) != otpMobile) {
+                resetOtp()
+                state.ready()
+            }
+        }
         btnRequestOtp.setOnClickListener {
-            val mobile = etMobile.text.toString().trim()
-            if (mobile.length in 10..11) {
-                requestOtpFromServer(mobile)
-            } else {
-                Toast.makeText(this, getString(R.string.portal_mobile_invalid), Toast.LENGTH_SHORT).show()
+            val mobile = normalizedPortalInput(etMobile.text)
+            if (mobile.length !in 10..11 || !mobile.all { it in '0'..'9' }) {
+                etMobile.error = getString(R.string.portal_mobile_invalid)
+                return@setOnClickListener
             }
+            requestOtp(mobile)
         }
-
         btnLoginPortal.setOnClickListener {
-            val otp = etOtp.text.toString().trim()
-            if (otp.length == 6) {
-                loginStudentWithOtp(otp)
-            } else {
-                Toast.makeText(this, getString(R.string.portal_code_length), Toast.LENGTH_SHORT).show()
+            val mobile = otpMobile ?: return@setOnClickListener
+            val otp = normalizedPortalInput(etOtp.text)
+            if (otp.length != 6 || !otp.all { it in '0'..'9' }) {
+                etOtp.error = getString(R.string.portal_code_length)
+                return@setOnClickListener
             }
+            verifyOtp(mobile, otp)
         }
 
-        // Accordion Details Handlers
-        btnViewClasses.setOnClickListener { showClassesDialog() }
-        btnViewAttendance.setOnClickListener { showAttendanceDialog() }
-        btnViewGrades.setOnClickListener { showGradesDialog() }
-        btnViewHomework.setOnClickListener { showHomeworkDialog() }
-        btnViewExams.setOnClickListener { showExamsDialog() }
-        btnViewInstallments.setOnClickListener { showInstallmentsDialog() }
-        btnViewNotifications.setOnClickListener { showNotificationsDialog() }
+        listOf(btnViewClasses to PortalSection.CLASSES, btnViewAttendance to PortalSection.ATTENDANCE,
+            btnViewGrades to PortalSection.GRADES, btnViewHomework to PortalSection.HOMEWORK,
+            btnViewExams to PortalSection.EXAMS, btnViewInstallments to PortalSection.INSTALLMENTS,
+            btnViewNotifications to PortalSection.NOTIFICATIONS).forEach { (button, section) ->
+            button.setOnClickListener { activeStudentProfile?.let { showPortalDetails(this, it, section) } }
+        }
     }
 
-    private fun requestOtpFromServer(mobile: String) {
-        studentMobile = mobile
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun resetOtp() {
+        otpMobile = null
+        etOtp.text?.clear()
+        llOtpContainer.visibility = View.GONE
+        btnRequestOtp.setText(R.string.redesign_portal_send_code)
+    }
+
+    private fun returnToLogin() {
+        authenticatedHere = false
+        activeStudentProfile = null
+        resetOtp()
+        flipper.visibility = View.VISIBLE
+        flipper.displayedChild = 0
+    }
+
+    private fun runRequest(onFailure: (Int?) -> Unit, action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        listOf(etMobile, etOtp, btnRequestOtp, btnLoginPortal).forEach { it.isEnabled = false }
+        state.loading()
+        lifecycleScope.launch {
             try {
-                val res = api.requestOtp(StudentOtpRequest(mobile))
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StudentPortalActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
-                    llOtpContainer.visibility = View.VISIBLE
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                onFailure((error as? HttpException)?.code())
+            } finally {
+                busy = false
+                listOf(etMobile, etOtp, btnRequestOtp, btnLoginPortal).forEach { it.isEnabled = true }
+                if (flipper.visibility == View.VISIBLE && flipper.displayedChild == 0 && otpMobile != null)
                     etOtp.requestFocus()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StudentPortalActivity, getString(R.string.sportal_not_found), Toast.LENGTH_LONG).show()
-                }
             }
         }
     }
 
-    private fun loginStudentWithOtp(otp: String) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.studentLogin(StudentLoginRequest(studentMobile, otp))
-                withContext(Dispatchers.Main) {
-                    if (!saveStudentToken(res.token ?: "")) return@withContext
-                    loadStudentDashboard()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StudentPortalActivity, getString(R.string.portal_code_wrong), Toast.LENGTH_SHORT).show()
-                }
-            }
+    private fun requestOtp(mobile: String) {
+        if (busy) return
+        resetOtp()
+        runRequest(onFailure = { code -> state.show(portalOtpError(code, verifying = false), canRetry = false) }) {
+            api.requestOtp(StudentOtpRequest(mobile))
+            otpMobile = mobile
+            llOtpContainer.visibility = View.VISIBLE
+            btnRequestOtp.setText(R.string.redesign_portal_resend)
+            state.show(R.string.redesign_portal_code_sent, canRetry = false)
         }
     }
 
-    // FIX M22: توکن فقط رمزشده؛ false یعنی Keystore در دسترس نیست و نباید وارد داشبورد شد.
-    private fun saveStudentToken(token: String): Boolean {
-        try {
-            SecureLoginStore.saveToken(this, token)
-        } catch (error: Exception) {
-            Toast.makeText(this, getString(R.string.common_session_save_fail), Toast.LENGTH_LONG).show()
+    private fun verifyOtp(mobile: String, otp: String) =
+        runRequest(onFailure = { code ->
+            state.show(portalOtpError(code, verifying = true), canRetry = false)
+        }) {
+            val res = api.studentLogin(StudentLoginRequest(mobile, otp))
+            check(res.status == "success")
+            etOtp.text?.clear()
+            if (saveSession(res.token)) renderDashboard()
+        }
+
+    private fun saveSession(token: String?): Boolean {
+        if (token.isNullOrBlank()) {
+            returnToLogin()
+            state.show(R.string.redesign_portal_sign_in_again, canRetry = false)
             return false
         }
-        getSharedPreferences("UserCreds", Context.MODE_PRIVATE).edit()
-            .putString("USER_SUB_ROLE", "student")
-            .apply()
+        try {
+            SecureLoginStore.saveToken(this, token)
+        } catch (_: Exception) {
+            returnToLogin()
+            state.show(R.string.common_session_save_fail, canRetry = false)
+            return false
+        }
+        getSharedPreferences("UserCreds", Context.MODE_PRIVATE).edit().putString("USER_SUB_ROLE", "student").apply()
+        authenticatedHere = true
         PushTokenRegistration.refreshAndRegister(applicationContext)
-        // FIX M21: توکن در هر ریکوئست تازه خوانده می‌شود؛ نیازی به reset نیست.
-        RetrofitClient.getInstance(this)
         return true
     }
 
-    private fun loadStudentDashboard() {
+    private fun loadDashboard() {
+        if (!authenticatedHere || busy) return
+        flipper.visibility = View.GONE
+        runRequest(::showDashboardError) { renderDashboard() }
+    }
+
+    private fun showDashboardError(code: Int?) {
+        if (code == 401 || code == 403) {
+            returnToLogin()
+            state.show(if (code == 401) R.string.redesign_portal_sign_in_again else R.string.redesign_portal_access_denied,
+                canRetry = false)
+        } else state.failed(R.string.redesign_portal_profile_error)
+    }
+
+    private suspend fun renderDashboard() {
+        activeStudentProfile = null
+        flipper.visibility = View.GONE
         setupApi()
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val profile = api.getStudentProfile()
-                withContext(Dispatchers.Main) {
-                    activeStudentProfile = profile
-                    flipper.displayedChild = 1 // Main Dashboard State
-                    
-                    tvStudentName.text = getString(R.string.portal_person_name, profile.info.name)
-                    tvStudentCode.text = getString(R.string.portal_national, profile.info.national_code)
-                    
-                    val formatter = DecimalFormat("#,###")
-                    tvWalletBalance.text = getString(R.string.portal_money, formatter.format(profile.wallet.balance))
-                    tvTotalDebt.text = getString(R.string.portal_money, formatter.format(profile.wallet.total_debt))
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StudentPortalActivity, getString(R.string.sportal_profile_error), Toast.LENGTH_SHORT).show()
-                }
-            }
+        val profile = try {
+            api.getStudentProfile()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            showDashboardError((error as? HttpException)?.code())
+            return
         }
-    }
-
-    // Dialog details helpers
-    private fun showClassesDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.classes
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_classes))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_classes))
-        } else {
-            builder.setItems(list.toTypedArray(), null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showAttendanceDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.attendance
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_attendance))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_attendance))
-        } else {
-            val items = list.map { getString(R.string.common_course_status_row, it.date, it.course_title, it.status) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showGradesDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.grades
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_grades))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_grades))
-        } else {
-            val items = list.map { getString(R.string.portal_grade_row, it.course_name, it.exam_title, it.score, it.max_score) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showHomeworkDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.homework
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_homework))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_homework))
-        } else {
-            val items = list.map { getString(R.string.portal_homework_row, it.course_title, it.title, it.due_date, it.status) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showExamsDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.exams
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_exams))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_exams))
-        } else {
-            val items = list.map { getString(R.string.portal_exam_row, it.course_title, it.title, it.date, it.max_score) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showInstallmentsDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.installments
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_installments))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_installments))
-        } else {
-            val formatter = DecimalFormat("#,###")
-            val items = list.map { getString(R.string.portal_installment_row, it.course_title, formatter.format(it.amount), it.due_date, it.status) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
-    }
-
-    private fun showNotificationsDialog() {
-        val profile = activeStudentProfile ?: return
-        val list = profile.notifications
-        val builder = redesignAlertDialog(this)
-            .setTitle(getString(R.string.sportal_title_notices))
-        if (list.isEmpty()) {
-            builder.setMessage(getString(R.string.portal_empty_notices))
-        } else {
-            val items = list.map { getString(R.string.common_announce_row, it.title, it.date, it.body) }.toTypedArray()
-            builder.setItems(items, null)
-        }
-        builder.setPositiveButton(getString(R.string.btn_dismiss), null).show()
+        activeStudentProfile = profile
+        tvStudentName.text = getString(R.string.portal_person_name, profile.info.name)
+        tvStudentCode.text = getString(R.string.portal_national, profile.info.national_code)
+        val formatter = DecimalFormat("#,###")
+        tvWalletBalance.text = getString(R.string.portal_money, formatter.format(profile.wallet.balance))
+        tvTotalDebt.text = getString(R.string.portal_money, formatter.format(profile.wallet.total_debt))
+        flipper.displayedChild = 1
+        flipper.visibility = View.VISIBLE
+        state.ready()
     }
 }

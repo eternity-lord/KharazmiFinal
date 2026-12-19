@@ -2,6 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <LinearLayout
@@ -17,57 +18,75 @@
             android:text="@string/class_finance_title"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Kharazmi.DS.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_normal">
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_normal">
-                <TextView
-                    android:id="@+id/tvClassFinanceDebt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/class_finance_loading"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
-                <TextView
-                    android:id="@+id/tvClassFinanceStats"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_normal"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:text="@string/class_finance_count_note"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        <include layout="@layout/layout_people_load_state" />
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Kharazmi.DS.Card"
+        <LinearLayout
+            android:id="@+id/classFinanceContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_normal">
-            <LinearLayout
+            android:orientation="vertical"
+            android:visibility="gone">
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_normal">
-                <TextView
-                    style="@style/Widget.Kharazmi.DS.SectionHeader"
-                    android:text="@string/class_finance_transactions" />
-                <TextView
-                    android:id="@+id/tvClassFinanceTransactions"
+                android:layout_marginTop="@dimen/spacing_normal">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_small"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
+                    <TextView
+                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:text="@string/redesign_class_finance_scope" />
+                    <TextView
+                        android:id="@+id/tvClassFinanceDebt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <TextView
+                        android:id="@+id/tvClassFinanceStats"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:text="@string/class_finance_count_note"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_normal">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
+                    <TextView
+                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:text="@string/class_finance_transactions" />
+                    <TextView
+                        android:id="@+id/tvClassFinanceTransactions"
+                        android:text="@string/class_finance_no_transactions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <LinearLayout
+                        android:id="@+id/classFinanceTransactionRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -16,12 +16,8 @@ import java.util.Locale
  */
 object AuditTrailLabels {
 
-    /** متنِ دیالوگِ دیف کامل: فقط فیلدهای واقعاً تغییریافته، قبل/بعد + نام‌ها و کاربر تغییردهنده.
-     *
-     * از AuditTrailActivity.showDiffDialog بیرون کشیده شد (فاز P4d برش ۲): ساختِ متن خالص است،
-     * ولی خودِ AlertDialog و ناوبری در Activity ماندند چون به lifecycle و Intent نیاز دارند. */
-    fun diffDialogMessage(context: Context, item: AuditTrailLog): String {
-        val changed = item.changedFields.filter { it != "id" }.ifEmpty { item.changedFields }
+    /** هویت رکورد و اطلاعات ثبت؛ ردیف‌های قبل/بعد جداگانه نمایش داده می‌شوند. */
+    fun diffDialogMetadata(context: Context, item: AuditTrailLog): String {
         val builder = StringBuilder()
         builder.append(context.getString(R.string.audit_trail_dialog_meta,
             displayActionLabel(context, item), entityLabel(context, item.entityType), item.entityId ?: 0))
@@ -42,19 +38,6 @@ object AuditTrailLabels {
         if (refs.isNotBlank()) {
             builder.append("\n").append(context.getString(R.string.audit_trail_dialog_refs, refs))
         }
-        builder.append("\n\n")
-        if (changed.isEmpty()) {
-            builder.append(context.getString(R.string.audit_trail_no_field_detail))
-        } else {
-            for (field in changed) {
-                val before = formatReferenceValue(item, field, item.oldValues?.get(field))
-                val after = formatReferenceValue(item, field, item.newValues?.get(field))
-                // برچسب فارسی ستون از سرور (labels) و در نبودش mapping محلی
-                val label = item.labels?.get(field)?.takeIf { it.isNotBlank() } ?: friendlyFieldName(context, field)
-                builder.append("• $label: $before → $after\n")
-            }
-        }
-
         return builder.toString()
     }
 
