@@ -51,7 +51,7 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('R.layout.dialog_ip_input', past)
         self.assertIn('View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_RTL', past)
         ip = ET.parse(RES / 'layout/dialog_ip_input.xml')
-        field = ip.find('./EditText')
+        field = ip.find(f".//EditText[@{ANDROID}id='@+id/etIpInput']")
         self.assertEqual(field.get(ANDROID + 'textDirection'), 'ltr')
 
     def test_checklist_covers_every_screen_once(self):
@@ -476,3 +476,43 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('setDefaultNightMode', source)
         self.assertNotIn('RetrofitClient', source)
         self.assertIn('previewState.failed', source)
+
+    def test_access_rebuild_keeps_bound_controls_and_input_contracts(self):
+        edit = 'com.google.android.material.textfield.TextInputEditText'
+        button = 'com.google.android.material.button.MaterialButton'
+        bound_controls = {
+            'activity_login': {
+                'etMobile': (edit, 'phone'), 'etPassword': (edit, 'textPassword'),
+                'cbRememberMe': ('CheckBox', None), 'btnIpSettings': ('ImageView', None),
+                'btnLogin': ('com.example.kharazmiadmin.GoldButton', None),
+                'btnParentPortal': (button, None), 'btnStudentPortal': (button, None),
+                'tvRegisterLink': ('TextView', None),
+            },
+            'activity_settings': {
+                **{id_: (button, None) for id_ in (
+                    'btnChangePass', 'btnChangeMobile', 'btnTeacherCredentials',
+                    'btnSettingsInstitute', 'btnAbout', 'btnSettingsCatalog', 'btnLogout',
+                )},
+                'tvAppVersion': ('TextView', None),
+            },
+            'dialog_change_password': {
+                'etMobile': (edit, 'phone'), 'etOldPass': (edit, 'textPassword'),
+                'etNewPass': (edit, 'textPassword'),
+            },
+            'dialog_change_mobile': {
+                'etMobile': (edit, 'phone'), 'etOldPass': (edit, 'textPassword'),
+                'etNewMobile': (edit, 'phone'),
+            },
+            'dialog_ip_input': {'etIpInput': ('EditText', 'textUri')},
+        }
+        for layout, controls in bound_controls.items():
+            with self.subTest(layout=layout):
+                root = ET.parse(RES / 'layout' / f'{layout}.xml').getroot()
+                self.assertEqual(root.tag, 'androidx.core.widget.NestedScrollView')
+                self.assertEqual(root.get(ANDROID + 'layoutDirection'), 'rtl')
+                self.assertEqual(len(root), 1, 'ScrollView requires one direct child')
+                for id_, (tag, input_type) in controls.items():
+                    matches = [element for element in root.iter() if element.get(ANDROID + 'id') == f'@+id/{id_}']
+                    self.assertEqual(len(matches), 1, id_)
+                    self.assertEqual(matches[0].tag, tag, id_)
+                    self.assertEqual(matches[0].get(ANDROID + 'inputType'), input_type, id_)

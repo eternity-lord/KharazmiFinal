@@ -1,55 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:fillViewport="true" android:layoutDirection="rtl" android:background="@color/ds_bg_base">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="@dimen/spacing_normal">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:accessibilityHeading="true" android:layout_marginTop="@dimen/spacing_normal"
-            android:layout_marginBottom="@dimen/spacing_small" android:text="@string/redesign_settings_title"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+    android:background="@color/ds_bg_base" android:layoutDirection="rtl"
+    android:fillViewport="true" android:clipToPadding="false">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/redesign_settings_title" android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" android:accessibilityHeading="true" />
+
         <include layout="@layout/layout_people_load_state" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:accessibilityHeading="true" android:layout_marginTop="@dimen/spacing_normal"
-            android:layout_marginBottom="@dimen/spacing_small" android:text="@string/redesign_settings_account"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnChangePass"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/set_pwd_title" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnChangeMobile"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/set_mobile_title" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnTeacherCredentials"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/redesign_settings_teacher" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnSettingsInstitute"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/redesign_settings_institute" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:accessibilityHeading="true" android:layout_marginTop="@dimen/spacing_normal"
-            android:layout_marginBottom="@dimen/spacing_small" android:text="@string/redesign_settings_app"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnAbout"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/set_about_title" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnSettingsCatalog"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/ds_cat_title" />
-        <TextView android:id="@+id/tvAppVersion" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:accessibilityHeading="true" android:layout_marginTop="@dimen/spacing_normal"
-            android:layout_marginBottom="@dimen/spacing_small" android:text="@string/redesign_settings_session"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnLogout"
-            style="@style/Widget.Kharazmi.DS.Button.Danger" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
-            android:gravity="start|center_vertical" android:text="@string/redesign_settings_logout" />
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Kharazmi.DS.Card.Surface2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_normal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/redesign_settings_account" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rebuild_settings_account_help" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"  />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnChangePass" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/set_pwd_title" android:layout_marginTop="@dimen/spacing_normal" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnChangeMobile" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/set_mobile_title" android:layout_marginTop="@dimen/spacing_small" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnTeacherCredentials" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/redesign_settings_teacher" android:layout_marginTop="@dimen/spacing_small" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnSettingsInstitute" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/redesign_settings_institute" android:layout_marginTop="@dimen/spacing_small" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Kharazmi.DS.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_normal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/redesign_settings_app" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnAbout" style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/set_about_title" android:layout_marginTop="@dimen/spacing_small" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnSettingsCatalog" style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/ds_cat_title"  />
+
+                <TextView android:id="@+id/tvAppVersion" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Kharazmi.DS.Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_normal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/redesign_settings_session" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" />
+
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rebuild_settings_session_help" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"  />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnLogout" style="@style/Widget.Kharazmi.DS.Button.Danger" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/redesign_settings_logout" android:layout_marginTop="@dimen/spacing_normal" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

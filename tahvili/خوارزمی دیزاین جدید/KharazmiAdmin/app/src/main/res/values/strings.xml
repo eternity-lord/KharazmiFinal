@@ -2137,4 +2137,10 @@
     <string name="redesign_crm_consultation">در مشاوره</string>
     <string name="redesign_crm_waiting">در انتظار</string>
     <string name="redesign_crm_lost">انصراف</string>
+    <string name="rebuild_login_portal_help">دانش‌آموزان و اولیا از مسیر جداگانهٔ خود وارد می‌شوند.</string>
+    <string name="rebuild_settings_account_help">رمز عبور، شمارهٔ ورود و دسترسی‌های مربوط به حساب را مدیریت کنید.</string>
+    <string name="rebuild_settings_session_help">خروج، نشست همین دستگاه را می‌بندد.</string>
+    <string name="rebuild_server_help">نشانی سرور را از مسئول آموزشگاه بگیرید و در این کادر وارد کنید.</string>
+    <string name="rebuild_settings_password_help">برای تغییر رمز، شمارهٔ ورود و رمز فعلی را وارد کنید.</string>
+    <string name="rebuild_settings_mobile_help">پس از تغییر شماره، با شمارهٔ جدید وارد شوید.</string>
 </resources>
