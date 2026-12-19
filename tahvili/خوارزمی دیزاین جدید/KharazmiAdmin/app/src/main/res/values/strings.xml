@@ -2152,4 +2152,15 @@
     <string name="rebuild_student_identity">مشخصات دانش‌آموز</string>
     <string name="rebuild_student_review">مرور پیش از ثبت</string>
     <string name="rebuild_student_review_help">مشخصات و کلاس انتخاب‌شده را بررسی کنید. اگر لازم است، به مرحلهٔ ویرایش برگردید.</string>
+    <string name="rebuild_edit_identity">اطلاعات هویتی</string>
+    <string name="rebuild_student_balance_title">نمای مالی دانش‌آموز</string>
+    <string name="rebuild_student_balance_institute">تراز مالی با آموزشگاه</string>
+    <string name="rebuild_student_balance_classes">تراز مالی کلاس‌ها و مربیان</string>
+    <string name="rebuild_student_balance_readonly">مبالغ این بخش فقط برای مشاهده‌اند و با ذخیرهٔ مشخصات تغییر نمی‌کنند.</string>
+    <string name="rebuild_edit_teacher_intro">مشخصات معلم را در بخش مربوط ویرایش کنید.</string>
+    <string name="rebuild_teacher_contact">تماس و اطلاعات شخصی</string>
+    <string name="rebuild_teacher_employment">اطلاعات شغلی و مالی</string>
+    <string name="rebuild_teacher_register_contact_hint">شماره همراه و وضعیت تأهل را وارد کنید.</string>
+    <string name="rebuild_teacher_register_job_hint">نوع همکاری و شمارهٔ کارت را بررسی کنید. قبل از ثبت نهایی اطلاعات نمایش داده می‌شود.</string>
+    <string name="rebuild_teacher_communication">تاریخچهٔ ارتباط با معلم</string>
 </resources>

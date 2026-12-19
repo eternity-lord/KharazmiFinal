@@ -558,9 +558,13 @@ class TestRedesignContract(unittest.TestCase):
 
     def test_student_step_motion_is_optional_and_does_not_gate_registration(self):
         source = (MAIN / 'java/com/example/kharazmiadmin/StudentRegisterActivity.kt').read_text(encoding='utf-8')
-        self.assertRegex(source, r'viewFlipper\.showNext\(\)\s+updateUiState\(1\)\s+animateVisibleStep\(\)')
-        self.assertRegex(source, r'viewFlipper\.showPrevious\(\)\s+updateUiState\(0\)\s+animateVisibleStep\(\)')
-        motion = source.split('private fun animateVisibleStep()', 1)[1].split('private fun initViews()', 1)[0]
+        self.assertRegex(source, r'viewFlipper\.showNext\(\)\s+updateUiState\(1\)\s+viewFlipper\.animateVisibleRegistrationStep\(\)')
+        self.assertRegex(source, r'viewFlipper\.showPrevious\(\)\s+updateUiState\(0\)\s+viewFlipper\.animateVisibleRegistrationStep\(\)')
+        teacher = (MAIN / 'java/com/example/kharazmiadmin/TeacherRegisterActivity.kt').read_text(encoding='utf-8')
+        self.assertEqual(teacher.count('viewFlipper.animateVisibleRegistrationStep()'), 3)
+        self.assertEqual(len(re.findall(r'viewFlipper\.show(?:Next|Previous)\(\)\s+updateNavigationButtons\(\)\s+viewFlipper\.animateVisibleRegistrationStep\(\)', teacher)), 3)
+        self.assertIn('if (validateJob()) {\n                        showConfirmationDialog()', teacher)
+        motion = (MAIN / 'java/com/example/kharazmiadmin/RegistrationStepMotion.kt').read_text(encoding='utf-8')
         self.assertIn('step.animate().cancel()', motion)
         self.assertIn('step.alpha = 1f', motion)
         self.assertLess(motion.index('!ValueAnimator.areAnimatorsEnabled()'), motion.index('step.alpha = 0.75f'))
@@ -580,3 +584,30 @@ class TestRedesignContract(unittest.TestCase):
             '@string/ds_profile_tab_info', '@string/ds_profile_tab_finance', '@string/ds_profile_tab_grades',
             '@string/ds_profile_tab_installments', '@string/ds_profile_tab_comm', '@string/ds_profile_tab_timeline',
         ])
+
+    def test_edit_rebuild_keeps_loaded_form_gates_and_controls(self):
+        for name in ('edit_student', 'edit_teacher'):
+            with self.subTest(layout=name):
+                root = ET.parse(RES / 'layout' / f'activity_{name}.xml').getroot()
+                views = {v.get(ANDROID + 'id'): v for v in root.iter() if v.get(ANDROID + 'id')}
+                form = views['@+id/personEditFields']
+                self.assertEqual(form.tag, 'ScrollView')
+                self.assertEqual(form.get(ANDROID + 'visibility'), 'invisible')
+                self.assertEqual(len(form), 1)
+                self.assertTrue(views['@+id/btnSaveParams'].tag.endswith('MaterialButton'))
+                if name == 'edit_student':
+                    self.assertTrue(views['@+id/btnCancelEdit'].tag.endswith('MaterialButton'))
+                    self.assertEqual(views['@+id/llTeachersFinancialContainer'].tag, 'LinearLayout')
+                    self.assertEqual(views['@+id/tvOverallDebtInstitute'].tag, 'TextView')
+
+    def test_teacher_profile_rebuild_preserves_settlement_and_tab_views(self):
+        root = ET.parse(RES / 'layout/activity_teacher_profile.xml').getroot()
+        views = {v.get(ANDROID + 'id'): v for v in root.iter() if v.get(ANDROID + 'id')}
+        self.assertEqual(len(views['@+id/tabLayoutTeacher']), 3)
+        self.assertEqual(views['@+id/tabLayoutTeacher'][1].get(ANDROID + 'id'), '@+id/tabSettlement')
+        for id_ in ('rvClassList', 'rvPendingSettlementSessions', 'rvSettlementHistory', 'rvTeacherCommunicationHistory'):
+            self.assertTrue(views[f'@+id/{id_}'].tag.endswith('RecyclerView'))
+        scroll = next(v for v in root if v.tag.endswith('NestedScrollView'))
+        self.assertEqual(len(scroll), 1)
+        self.assertEqual(views['@+id/llSettlementContainer'].get(ANDROID + 'visibility'), 'gone')
+        self.assertTrue(views['@+id/btnSubmitSettlement'].tag.endswith('MaterialButton'))

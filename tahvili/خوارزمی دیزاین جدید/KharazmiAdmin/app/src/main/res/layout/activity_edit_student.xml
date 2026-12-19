@@ -1,111 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
-
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:elevation="0dp">
-
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="@drawable/bg_ds_header">
-
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_ds_header"
+            android:minHeight="?attr/actionBarSize">
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="مشاهده و ویرایش دانش‌آموز"
-                android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+                android:accessibilityHeading="true"
+                android:gravity="start" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
-
     <include layout="@layout/layout_people_load_state" />
-
     <ScrollView
         android:id="@+id/personEditFields"
         android:visibility="invisible"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
-
+        android:fillViewport="true"
+        android:clipToPadding="false">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
-
-            <!-- Section 1: Personal and Contact Details inside a card -->
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="اطلاعات هویتی و تماس"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/gold_primary"
-                android:layout_marginHorizontal="@dimen/spacing_small"
-                android:layout_marginBottom="@dimen/spacing_small" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="20dp">
-
+                android:text="@string/rebuild_edit_identity"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                android:layout_marginHorizontal="@dimen/spacing_small"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:accessibilityHeading="true"
+                android:gravity="start" />
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card.Surface2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_normal">
-
-                    <LinearLayout
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:baselineAligned="false"
-                        android:layout_marginBottom="@dimen/spacing_normal">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                        android:hint="نام"
+                        android:layout_marginBottom="@dimen/spacing_small">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etEditFirstName"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:hint="نام">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etEditFirstName"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textPersonName"
-                                android:textColor="@color/text_primary"
-                                android:maxLines="1" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                            android:inputType="textPersonName"
+                            android:textColor="@color/text_primary"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="نام خانوادگی"
+                        android:layout_marginBottom="@dimen/spacing_small">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etEditLastName"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:hint="نام خانوادگی">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etEditLastName"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textPersonName"
-                                android:textColor="@color/text_primary"
-                                android:maxLines="1" />
-                        </com.google.android.material.textfield.TextInputLayout>
-                    </LinearLayout>
-
+                            android:inputType="textPersonName"
+                            android:textColor="@color/text_primary"
+                            android:maxLines="1" />
+                    </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
@@ -120,8 +101,6 @@
                             android:textColor="@color/text_primary"
                             android:maxLines="1" />
                     </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- Locked Field: National Code clearly distinguished with lock icon and helper text -->
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
@@ -141,7 +120,6 @@
                             android:fontFeatureSettings="tnum"
                             android:maxLength="10" />
                     </com.google.android.material.textfield.TextInputLayout>
-
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
@@ -159,15 +137,12 @@
                             android:fontFeatureSettings="tnum"
                             android:textColor="@color/text_primary" />
                     </com.google.android.material.textfield.TextInputLayout>
-
-                    <!-- Student Mobile with Calling button -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:layout_marginBottom="@dimen/spacing_normal">
-
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="0dp"
@@ -183,7 +158,6 @@
                                 android:textColor="@color/text_primary"
                                 android:maxLength="11" />
                         </com.google.android.material.textfield.TextInputLayout>
-
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="54dp"
                             android:layout_height="54dp"
@@ -193,7 +167,6 @@
                             app:cardBackgroundColor="@color/gold_bg_elevated"
                             app:strokeWidth="1dp"
                             app:strokeColor="@color/gold_primary">
-
                             <ImageView
                                 android:id="@+id/btnDialMobile1"
                                 android:layout_width="match_parent"
@@ -203,18 +176,17 @@
                                 app:tint="@color/gold_primary"
                                 android:scaleType="centerInside"
                                 android:clickable="true"
-                                android:focusable="true"/>
+                                android:focusable="true"
+                                android:minHeight="@dimen/min_touch_target"
+                                android:minWidth="@dimen/min_touch_target" />
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
-
-                    <!-- Parent Mobile with Calling button -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
                         android:layout_marginBottom="8dp">
-
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="0dp"
@@ -230,7 +202,6 @@
                                 android:textColor="@color/text_primary"
                                 android:maxLength="11" />
                         </com.google.android.material.textfield.TextInputLayout>
-
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="54dp"
                             android:layout_height="54dp"
@@ -240,7 +211,6 @@
                             app:cardBackgroundColor="@color/gold_bg_elevated"
                             app:strokeWidth="1dp"
                             app:strokeColor="@color/gold_primary">
-
                             <ImageView
                                 android:id="@+id/btnDialMobile2"
                                 android:layout_width="match_parent"
@@ -250,46 +220,46 @@
                                 app:tint="@color/gold_primary"
                                 android:scaleType="centerInside"
                                 android:clickable="true"
-                                android:focusable="true"/>
+                                android:focusable="true"
+                                android:minHeight="@dimen/min_touch_target"
+                                android:minWidth="@dimen/min_touch_target" />
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
-
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Section 2: Non-editable Financial summaries (Strict Tabular Contrast) -->
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="تراز مالی و واریزی‌ها (فقط نمایشی)"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/gold_primary"
-                android:layout_marginHorizontal="@dimen/spacing_small"
-                android:layout_marginBottom="@dimen/spacing_small" />
-
-            <!-- Institute Financial Status -->
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="20dp">
-
+                android:text="@string/rebuild_student_balance_title"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                android:layout_marginHorizontal="@dimen/spacing_small"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:accessibilityHeading="true"
+                android:gravity="start" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/rebuild_student_balance_readonly"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                android:layout_marginBottom="@dimen/spacing_small" />
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card.Surface2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_normal">
-
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="🏢 تراز مالی با آموزشگاه"
+                        android:text="@string/rebuild_student_balance_institute"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:layout_marginBottom="@dimen/spacing_small"/>
-
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:accessibilityHeading="true"
+                        android:gravity="start" />
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -300,8 +270,11 @@
                             android:layout_height="wrap_content"
                             android:text="مجموع کل واریزی به آموزشگاه:"
                             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textColor="@color/text_secondary"/>
-                        <View android:layout_width="0dp" android:layout_weight="1" android:layout_height="1dp"/>
+                            android:textColor="@color/text_secondary" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="1dp" />
                         <TextView
                             android:id="@+id/tvOverallPaidInstitute"
                             android:layout_width="wrap_content"
@@ -310,11 +283,12 @@
                             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                             android:textStyle="bold"
                             android:textColor="@color/status_success"
-                            android:fontFeatureSettings="tnum"/>
+                            android:fontFeatureSettings="tnum" />
                     </LinearLayout>
-
-                    <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle"/>
-
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="0.5dp"
+                        android:background="@color/gold_border_subtle" />
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -325,8 +299,11 @@
                             android:layout_height="wrap_content"
                             android:text="مجموع کل بدهی به آموزشگاه:"
                             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textColor="@color/text_secondary"/>
-                        <View android:layout_width="0dp" android:layout_weight="1" android:layout_height="1dp"/>
+                            android:textColor="@color/text_secondary" />
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="1dp" />
                         <TextView
                             android:id="@+id/tvOverallDebtInstitute"
                             android:layout_width="wrap_content"
@@ -335,41 +312,33 @@
                             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                             android:textStyle="bold"
                             android:textColor="?attr/colorError"
-                            android:fontFeatureSettings="tnum"/>
+                            android:fontFeatureSettings="tnum" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Teacher and Classes Financial Status -->
-
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.DS.Card"
+                style="@style/Widget.Kharazmi.DS.Card.Surface2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_large"
-                app:cardCornerRadius="20dp">
-
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_normal">
-
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="🎓 تراز مالی کلاس‌ها و مربیان"
+                        android:text="@string/rebuild_student_balance_classes"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:layout_marginBottom="4dp"/>
-
-                    <!-- این بخش توسط کدهای کاتلین داینامیک پر می‌شود -->
+                        android:layout_marginBottom="4dp"
+                        android:accessibilityHeading="true"
+                        android:gravity="start" />
                     <LinearLayout
                         android:id="@+id/llTeachersFinancialContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
-
                         <TextView
                             android:id="@+id/tvNoTeacherFinancial"
                             android:layout_width="match_parent"
@@ -378,23 +347,21 @@
                             android:gravity="center"
                             android:textColor="@color/text_disabled"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                            android:padding="@dimen/spacing_small"/>
+                            android:padding="@dimen/spacing_small" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
         </LinearLayout>
     </ScrollView>
-
-    <!-- Bottom Buttons: styled using central style R.style.Widget.Kharazmi.Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:background="@drawable/bg_redesign_action_footer"
         android:padding="@dimen/spacing_normal"
-        android:elevation="8dp">
-
+        android:elevation="8dp"
+        android:paddingStart="@dimen/spacing_normal"
+        android:paddingEnd="@dimen/spacing_normal">
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancelEdit"
             style="@style/Widget.Kharazmi.DS.Button.Secondary"
@@ -402,8 +369,8 @@
             android:layout_weight="1"
             android:layout_height="wrap_content"
             android:text="لغو"
-            android:layout_marginEnd="6dp" />
-
+            android:layout_marginEnd="6dp"
+            android:minHeight="@dimen/min_touch_target" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSaveParams"
             style="@style/Widget.Kharazmi.DS.Button.Primary"
@@ -415,7 +382,7 @@
             android:layout_marginStart="6dp"
             app:icon="@drawable/ic_save_24"
             app:iconTint="@color/text_on_gold"
-            app:iconGravity="textStart" />
+            app:iconGravity="textStart"
+            android:minHeight="@dimen/min_touch_target" />
     </LinearLayout>
-
 </LinearLayout>
