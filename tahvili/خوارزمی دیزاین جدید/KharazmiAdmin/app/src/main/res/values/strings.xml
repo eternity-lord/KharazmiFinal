@@ -2143,4 +2143,6 @@
     <string name="rebuild_server_help">نشانی سرور را از مسئول آموزشگاه بگیرید و در این کادر وارد کنید.</string>
     <string name="rebuild_settings_password_help">برای تغییر رمز، شمارهٔ ورود و رمز فعلی را وارد کنید.</string>
     <string name="rebuild_settings_mobile_help">پس از تغییر شماره، با شمارهٔ جدید وارد شوید.</string>
+    <string name="rebuild_teacher_actions">میان‌برهای تدریس و امور مالی</string>
+    <string name="rebuild_admin_overview">شاخص‌های کلیدی آموزشگاه</string>
 </resources>

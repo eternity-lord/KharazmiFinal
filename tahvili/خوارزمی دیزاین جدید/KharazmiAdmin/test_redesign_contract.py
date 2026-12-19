@@ -516,3 +516,42 @@ class TestRedesignContract(unittest.TestCase):
                     self.assertEqual(len(matches), 1, id_)
                     self.assertEqual(matches[0].tag, tag, id_)
                     self.assertEqual(matches[0].get(ANDROID + 'inputType'), input_type, id_)
+
+    def test_dashboard_rebuild_keeps_role_and_refresh_controls(self):
+        def layout(name):
+            return ET.parse(RES / 'layout' / f'activity_{name}.xml').getroot()
+
+        def view(root, id_):
+            matches = [node for node in root.iter() if node.get(ANDROID + 'id') == f'@+id/{id_}']
+            self.assertEqual(len(matches), 1, id_)
+            return matches[0]
+
+        home = layout('main')
+        scroll = view(home, 'dsDashboardScroll')
+        self.assertTrue(scroll.tag.endswith('NestedScrollView'))
+        self.assertEqual(len(scroll), 1)
+        self.assertEqual(view(scroll, 'cardTodaySummary').tag.split('.')[-1], 'MaterialCardView')
+        grid = view(scroll, 'dashboardGrid')
+        self.assertEqual(grid.get('{http://schemas.android.com/apk/res-auto}columnCount'), '1')
+        for id_ in ('menu_class_registration', 'menu_class_attendance', 'menu_people_archive'):
+            self.assertEqual(view(grid, id_).get(ANDROID + 'visibility'), 'gone')
+        self.assertTrue(view(home, 'nav_view').tag.endswith('NavigationView'))
+
+        teacher = layout('teacher_dashboard')
+        for id_ in ('btnRefresh', 'btnLogout'):
+            self.assertEqual(view(teacher, id_).get(ANDROID + 'layout_width'), '@dimen/min_touch_target')
+        for id_ in ('cardTeacherTodayStatus', 'cardPendingApproval'):
+            self.assertEqual(view(teacher, id_).get(ANDROID + 'visibility'), 'gone')
+        for id_ in ('cardRegisterStudent', 'cardRegisterClass', 'cardAttendance', 'cardFastInvoice',
+                    'cardTeacherRemittances', 'cardIncompleteClasses', 'cardReports'):
+            self.assertEqual(view(teacher, id_).get(ANDROID + 'layout_height'), 'wrap_content')
+        self.assertTrue(view(teacher, 'rvMyClasses').tag.endswith('RecyclerView'))
+
+        admin = layout('admin_dashboard')
+        refresh = view(admin, 'swipeDashboard')
+        self.assertTrue(refresh.tag.endswith('SwipeRefreshLayout'))
+        self.assertEqual(len(refresh), 1)
+        self.assertEqual(view(refresh, 'tvDashboardEmpty').get(ANDROID + 'accessibilityLiveRegion'), 'polite')
+        for id_ in ('cardKpiRevenue', 'cardKpiOverdue', 'cardKpiStudents', 'cardKpiAlerts'):
+            self.assertEqual(view(refresh, id_).get(ANDROID + 'layout_width'), 'match_parent')
+        self.assertTrue(view(refresh, 'rvDashboardCritical').tag.endswith('RecyclerView'))
