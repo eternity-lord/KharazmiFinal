@@ -791,7 +791,11 @@ def get_pending_settlement(
     teacher_name = f"{teacher.first_name or ''} {teacher.last_name or ''}".strip() or "نامشخص"
 
     # کیف پول واحد معلم: جمع مبالغ تسویه‌شده (برای نمایش در کنار طلب فعلی)
-    settled_total = sum((s.total_amount or 0) for s in db.query(Settlement).filter(Settlement.teacher_id == teacher_id).all())
+    # Reversed payouts remain in history, but are no longer settled earnings.
+    # NULL on pre-reversal legacy rows is equivalent to not reversed.
+    settled_total = db.query(func.coalesce(func.sum(Settlement.total_amount), 0)).filter(
+        Settlement.teacher_id == teacher_id, Settlement.is_reversed.is_not(True),
+    ).scalar()
 
     # 2. پیدا کردن تمام کلاس‌های این معلم
     courses = db.query(Course).filter(Course.teacher_id == teacher_id).all()

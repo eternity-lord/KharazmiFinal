@@ -1,5 +1,6 @@
 """Financial lifecycle checks through the production routers with synthetic data only."""
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -255,13 +256,52 @@ def test_teacher_settlement_reversal_does_not_alter_student_debt(api):
     assert report(api)["info"]["total_revenue"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="Pending settlement summary still sums reversed settlement rows")
 def test_reversed_settlement_should_not_double_count_teacher_earnings(api):
     saved = submit(api, "1405/06/10")
+    initial = ledger_views(api, 101)
+    initial_revenue = report(api)["info"]["total_revenue"]
     base = "/teachers/1"
-    settled = request(api, "POST", f"{base}/settle", json={"session_ids": [saved["session_id"]]})
-    request(api, "POST", f"{base}/settlements/{settled['settlement_id']}/reverse",
+    payload = {"session_ids": [saved["session_id"]]}
+
+    def assert_totals(open_amount, settled_amount):
+        pending = request(api, "GET", f"{base}/pending_settlement")
+        summary = next(s for s in request(api, "GET", "/finance/reports/teacher_settlements_summary")
+                       if s["teacher_id"] == 1)
+        earned = open_amount + settled_amount
+        assert (pending["total_amount"], pending["settled_total_amount"], pending["earned_total_amount"]) == (
+            open_amount, settled_amount, earned,
+        )
+        assert (summary["pending_total_amount"], summary["settled_total_amount"], summary["earned_total_amount"]) == (
+            open_amount, settled_amount, earned,
+        )
+        # Readable by the app in both versions; the student account must not be touched by teacher settlement.
+        assert ledger_views(api, 101) == initial
+        assert report(api)["info"]["total_revenue"] == initial_revenue
+
+    assert_totals(700_000, 0)
+    first = request(api, "POST", f"{base}/settle", json=payload)
+    assert_totals(0, 700_000)
+    request(api, "POST", f"{base}/settlements/{first['settlement_id']}/reverse",
             params={"reason": "synthetic reconciliation"})
-    pending = request(api, "GET", f"{base}/pending_settlement")
-    assert pending["total_amount"] == 700_000
-    assert (pending["settled_total_amount"], pending["earned_total_amount"]) == (0, 700_000)
+    assert_totals(700_000, 0)
+    second = request(api, "POST", f"{base}/settle", json=payload)
+    assert_totals(0, 700_000)
+    history = request(api, "GET", f"{base}/settlement_history")
+    assert [(s["settlement_id"], s["is_reversed"]) for s in history] == [
+        (second["settlement_id"], False), (first["settlement_id"], True),
+    ]
+
+
+@pytest.mark.parametrize("edition", ["خوارزمی اصلی", "خوارزمی دیزاین جدید"])
+def test_teacher_settlement_app_contract(edition):
+    root = (Path(__file__).resolve().parents[3] / edition / "KharazmiAdmin/app/src/main/java"
+            / "com/example/kharazmiadmin")
+    api_source = (root / "ProfileApi.kt").read_text(encoding="utf-8")
+    models_source = (root / "AppModels.kt").read_text(encoding="utf-8")
+    screen = (root / "TeacherProfileActivity.kt").read_text(encoding="utf-8")
+    assert '@GET("teachers/{id}/pending_settlement")' in api_source
+    assert '@GET("teachers/{id}/settlement_history")' in api_source
+    pending_model = models_source.split("data class TeacherPendingSettlementResponse(", 1)[1].split(")", 1)[0]
+    assert "val total_amount: Long" in pending_model
+    assert "settled_total_amount" not in pending_model and "earned_total_amount" not in pending_model
+    assert "data.total_amount" in screen and 'if (item.is_reversed) "برگشت‌خورده"' in screen

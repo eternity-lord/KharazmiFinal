@@ -1437,9 +1437,11 @@ def get_teacher_settlements_summary(
             # FIX: Bug 14 - exclude archived SessionLog rows from this active view.
             session_count = db.query(SessionLog).filter(SessionLog.is_deleted == False).filter(SessionLog.course_id.in_(course_ids)).count()
 
-        # مبالغ تسویه شده قبلی مربی
-        settlements = db.query(models.Settlement).filter(models.Settlement.teacher_id == t.id).all()
-        settled_total = sum(s.total_amount for s in settlements)
+        # Reversed payouts still exist in history, not in active totals.
+        all_settlements = db.query(models.Settlement).filter(
+            models.Settlement.teacher_id == t.id,
+        ).order_by(models.Settlement.id).all()
+        settled_total = sum((s.total_amount or 0) for s in all_settlements if not s.is_reversed)
 
         # کیف پول واحد معلم: طلب فعلی = جمع جلسات دارای حضور تسویه‌نشده (همان منطق pending_settlement)
         pending_total = 0
@@ -1462,6 +1464,6 @@ def get_teacher_settlements_summary(
             "pending_total_amount": pending_total,
             "settled_total_amount": settled_total,
             "earned_total_amount": settled_total + pending_total,
-            "last_settled_at": _jalali_dt_str(settlements[-1].settled_at) if settlements else "---"  # FIX (audit-v2/refund-date-followup): شمسی.
+            "last_settled_at": _jalali_dt_str(all_settlements[-1].settled_at) if all_settlements else "---"  # FIX (audit-v2/refund-date-followup): شمسی.
         })
     return result
