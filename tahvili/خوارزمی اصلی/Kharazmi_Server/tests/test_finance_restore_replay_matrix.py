@@ -1,9 +1,13 @@
 """Probe archive/restore boundaries and payment replay with synthetic API fixtures."""
 import pytest
 from sqlalchemy.orm import Session
+from test_finance_cross_view_scenarios import api as shared_finance_api
+from test_finance_cross_view_scenarios import assert_student, pay, report, request, session_payload, submit
 
-from models import Course, Enrollment, PaymentOperation, PaymentOperationReceipt, Student, Transaction
-from test_finance_cross_view_scenarios import api, assert_student, pay, report, request, session_payload, submit
+from models import Enrollment, PaymentOperation, PaymentOperationReceipt, Student, Transaction
+
+# Expose the shared pytest fixture without rebinding its import name in each test.
+api = shared_finance_api
 
 
 RESTORE = "/admin/deleted_classes/1/restore"

@@ -3,12 +3,30 @@ from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy.orm import Session
-
-from models import Attendance, Course, Enrollment, Installment, SessionLog, Settlement, Transaction, TransactionInstallmentAllocation
+from test_finance_cross_view_scenarios import api as shared_finance_api
 from test_finance_cross_view_scenarios import (
-    api, assert_student, ledger_views, pay, report, request, submit,
+    assert_student,
+    ledger_views,
+    pay,
+    report,
+    request,
+    submit,
+)
+
+from models import (
+    Attendance,
+    Course,
+    Enrollment,
+    Installment,
+    SessionLog,
+    Settlement,
+    Transaction,
+    TransactionInstallmentAllocation,
 )
 from today_summary import gregorian_to_jalali
+
+# Expose the shared pytest fixture without rebinding its import name in each test.
+api = shared_finance_api
 
 
 def post_payment(api, teacher, institute):

@@ -7,11 +7,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
+from test_wallet_finance_audit import make_engine, seed_world
 
 from dependencies import ensure_student_shadow_users, get_db
 from models import Attendance, Course, Enrollment, InstituteShare, SessionLog, Student, Transaction, UserSession
 from routers import admin, attendance, classes, finance, reports, students, teachers
-from test_wallet_finance_audit import make_engine, seed_world
 from today_summary import gregorian_to_jalali
 
 
@@ -57,7 +57,7 @@ def request(api, method, path, *, status=200, **kwargs):
 
 def session_payload(day, statuses=("Present", "Present")):
     return {"course_id": 1, "date": day,
-            "items": [{"student_id": sid, "status": state, "excused": state == "Absent"} for sid, state in zip((101, 102), statuses)]}
+            "items": [{"student_id": sid, "status": state, "excused": state == "Absent"} for sid, state in zip((101, 102), statuses, strict=True)]}
 
 
 def submit(api, day, statuses=("Present", "Present"), **kwargs):

@@ -1,10 +1,14 @@
 """Compare reports and invoice data with an independent chronological allocation model."""
 import pytest
 from sqlalchemy.orm import Session
+from test_finance_cross_view_scenarios import api as shared_finance_api
+from test_finance_cross_view_scenarios import ledger_views, pay, report, request, submit
+from test_finance_lifecycle_matrix import post_payment
 
 from models import Course, Enrollment, Transaction
-from test_finance_cross_view_scenarios import api, ledger_views, pay, report, request, submit
-from test_finance_lifecycle_matrix import post_payment
+
+# Expose the shared pytest fixture without rebinding its import name in each test.
+api = shared_finance_api
 
 
 DATED_CHARGES = [("1405/06/10", 350_000, 100_000), ("1405/06/11", 450_000, 100_000),
