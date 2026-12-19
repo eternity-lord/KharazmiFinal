@@ -268,6 +268,7 @@ class LoginActivity : BaseActivity() {
                         putString("USER_ROLE", response.role)
                         putString("USER_SUB_ROLE", response.sub_role ?: "admin")
                         putInt("USER_BRANCH_ID", response.branch_id ?: 1)
+                        putInt("USER_ID", response.user_id)
                         apply()
                     }
                     PushTokenRegistration.refreshAndRegister(applicationContext)

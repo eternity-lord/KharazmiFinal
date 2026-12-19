@@ -2,7 +2,7 @@
 <!-- ====================================================================================
      DESIGN SYSTEM (Phase 1) — Catalog
      کاتالوگ زندهٔ توکن‌ها و کامپوننت‌ها برای بازبینی طراح/توسعه‌دهنده.
-     این چیدمان فقط نمایشی است؛ هیچ منطق یا اتصال داده‌ای در آن وجود ندارد.
+     نمونه‌های تعاملی آفلاین؛ هیچ داده‌ای از حساب خوانده یا ثبت نمی‌شود.
      سه شناسهٔ imgAvatarSample1..3 برای DesignSystemActivity حفظ شده‌اند.
      ==================================================================================== -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -40,7 +40,8 @@
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
         android:padding="@dimen/spacing_normal">
 
@@ -48,6 +49,32 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityHeading="true" android:text="@string/redesign_catalog_preview"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/redesign_catalog_scope" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCatalogTheme"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilCatalogSample"
+                style="@style/Widget.Kharazmi.DS.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/redesign_catalog_sample_hint">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/etCatalogSample"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCatalogValidate"
+                style="@style/Widget.Kharazmi.DS.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/redesign_catalog_validate" />
+            <TextView android:id="@+id/tvCatalogResult" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCatalogState"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/redesign_catalog_states" />
+            <include layout="@layout/layout_people_load_state" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnCatalogDialog"
+                style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_large" android:text="@string/redesign_catalog_dialog" />
 
             <!-- ==================== ۱. رنگ‌ها ==================== -->
             <TextView

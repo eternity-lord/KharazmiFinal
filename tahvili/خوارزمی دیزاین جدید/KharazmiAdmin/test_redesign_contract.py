@@ -417,3 +417,62 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('ConflictCheckRequest(teacher.id, room?.id, day, time)', source)
         self.assertIn('redesign_calendar_exact_note', source)
         self.assertNotIn('R.layout.activity_add_class', source)
+
+    def test_notifications_require_explicit_read_action_and_keep_unknown_count_distinct(self):
+        source = next((MAIN / 'java').rglob('NotificationCenterActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('item.is_read != true', source)
+        self.assertIn('setNeutralButton(R.string.redesign_notif_mark_read) { _, _ -> updateRead(item.id) }', source)
+        self.assertIn('redesign_notif_all_scope', source)
+        self.assertIn('redesign_notif_count_unknown', source)
+        self.assertIn('outState.putInt("notification_filter", selectedFilter)', source)
+
+    def test_conversation_scope_is_bound_before_send_and_stale_reads_are_discarded(self):
+        source = next((MAIN / 'java').rglob('MessageActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (active?.id != id) return@launch', source)
+        self.assertIn('readJob?.cancel()', source)
+        self.assertIn('if (id != loadedChat) return', source)
+        self.assertIn('api.sendMessage(id, MessageSendRequest(body))', source)
+        self.assertIn('ConversationCreateRequest(plainName, "private", listOf(person.id), listOf(recipientRole))', source)
+        self.assertIn('setPositiveButton(R.string.redesign_msg_confirm_send)', source)
+
+    def test_sms_review_never_falls_back_to_debtors_or_claims_delivery(self):
+        source = next((MAIN / 'java').rglob('SmsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (group == null)', source)
+        self.assertIn('SmsRequest(group.key, text)', source)
+        self.assertIn('setPositiveButton(R.string.redesign_sms_confirm) { _, _ -> sendSms(request) }', source)
+        self.assertIn('redesign_sms_simulation', source)
+        self.assertIn('sendUncertain && !historyVerifiedAfterError', source)
+
+    def test_crm_conversion_uses_the_reviewed_lead_and_preserves_status_on_notes(self):
+        source = next((MAIN / 'java').rglob('CrmLeadsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (lead.status == "NEW") "CONTACTED" else null', source)
+        self.assertIn('api.addNotes(lead.id, request)', source)
+        self.assertIn('if (selection?.id == lead.id)', source)
+        self.assertIn('api.convertLead(lead.id)', source)
+        self.assertIn('outState.putInt("lead_filter", filterIndex)', source)
+
+    def test_settings_does_not_save_secrets_in_dialog_state(self):
+        for name in ('dialog_change_mobile', 'dialog_change_password'):
+            root = ET.parse(RES / 'layout' / (name + '.xml'))
+            secrets = [v for v in root.iter() if 'Password' in v.get(ANDROID + 'inputType', '')]
+            self.assertTrue(secrets)
+            self.assertTrue(all(v.get(ANDROID + 'saveEnabled') == 'false' for v in secrets))
+        source = next((MAIN / 'java').rglob('SettingsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('withTimeoutOrNull(3000)', source)
+        self.assertIn('SecureLoginStore.clearToken', source)
+        self.assertIn('dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)', source)
+
+    def test_institute_form_does_not_overwrite_unrelated_server_defaults(self):
+        source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('val original = baseline ?: return', source)
+        self.assertIn('baseline == original', source)
+        self.assertIn('"teachers_active").forEach { add(it, JsonNull.INSTANCE) }', source)
+        self.assertIn('patch.toString()', source)
+        self.assertIn('state.failed(R.string.redesign_institute_logo_refresh_error)', source)
+
+    def test_design_gallery_is_local_and_does_not_change_global_theme(self):
+        source = next((MAIN / 'java').rglob('DesignSystemActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('delegate.localNightMode = previewMode', source)
+        self.assertNotIn('setDefaultNightMode', source)
+        self.assertNotIn('RetrofitClient', source)
+        self.assertIn('previewState.failed', source)

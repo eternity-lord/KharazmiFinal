@@ -10,9 +10,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -43,27 +42,44 @@ data class UnreadCountResponse(
 
 
 class NotificationCenterActivity : BaseActivity() {
-
     private lateinit var rv: RecyclerView
-    private lateinit var btnMarkAll: MaterialButton
-    private lateinit var btnFilter: MaterialButton
-    // FIX(admin-notifications): نمایش شمارش خوانده‌نشده‌ها + حالت خالی
-    private lateinit var tvUnreadCount: TextView
-    private lateinit var tvEmpty: TextView
-
+    private lateinit var markAll: MaterialButton
+    private lateinit var filter: MaterialButton
+    private lateinit var count: TextView
+    private lateinit var state: PeopleLoadState
     private lateinit var api: NotificationCenterApi
-    private var allNotifications: List<NotificationItem> = emptyList()
-    private var activeFilterType: String? = null
+    private var items: List<NotificationItem>? = null
+    private var unread: Int? = null
+    private var busy = false
+    private var selectedFilter = 0
+    private val filters = listOf(R.string.notif_f_all, R.string.notif_f_att, R.string.notif_f_money,
+        R.string.notif_f_sys, R.string.redesign_notif_unread)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_notification_list)
+        selectedFilter = (savedInstanceState?.getInt("notification_filter") ?: 0).coerceIn(filters.indices)
+        state = PeopleLoadState(this) { loadNotifications() }
+        api = RetrofitClient.getInstance(this).create(NotificationCenterApi::class.java)
+        rv = findViewById(R.id.rvNotifications)
+        rv.layoutManager = LinearLayoutManager(this)
+        markAll = findViewById(R.id.btnMarkAllRead)
+        filter = findViewById(R.id.btnFilterNotifs)
+        count = findViewById(R.id.tvUnreadCount)
+        filter.setOnClickListener { showFilterDialog() }
+        markAll.setOnClickListener {
+            if (busy || items == null) return@setOnClickListener
+            redesignAlertDialog(this)
+                .setTitle(R.string.notif_readall_title)
+                .setMessage(R.string.redesign_notif_all_scope)
+                .setPositiveButton(R.string.redesign_notif_mark_all) { _, _ -> updateRead(null) }
+                .setNegativeButton(R.string.common_cancel, null).show()
+        }
+    }
 
-        initViews()
-        setupApi()
-        setupListeners()
-        // FIX(admin-notifications): بارگذاری به onResume منتقل شد (قبلاً فقط یک‌بار در onCreate
-        // بود ⇒ بعد از ثبت/تغییر داده یا بازگشت به صفحه، لیست کهنه می‌ماند و اعلان تازه دیده نمی‌شد).
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("notification_filter", selectedFilter)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
@@ -71,174 +87,100 @@ class NotificationCenterActivity : BaseActivity() {
         loadNotifications()
     }
 
-    private fun initViews() {
-        rv = findViewById(R.id.rvNotifications)
-        btnMarkAll = findViewById(R.id.btnMarkAllRead)
-        btnFilter = findViewById(R.id.btnFilterNotifs)
-        tvUnreadCount = findViewById(R.id.tvUnreadCount)
-        tvEmpty = findViewById(R.id.tvNotifEmpty)
+    private fun loadNotifications() = runWork(R.string.notif_list_error) { refresh() }
 
-        rv.layoutManager = LinearLayoutManager(this)
-    }
-
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(NotificationCenterApi::class.java)
-    }
-
-    private fun setupListeners() {
-        btnMarkAll.setOnClickListener {
-            redesignAlertDialog(this)
-                .setTitle(getString(R.string.notif_readall_title))
-                .setMessage(getString(R.string.notif_readall_msg))
-                .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
-                    markAllAsRead()
-                }
-                .setNegativeButton(getString(R.string.common_cancel), null)
-                .show()
+    private suspend fun refresh() {
+        val list = api.getNotifications()
+        unread = try {
+            api.getUnreadCount().unread
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
         }
-
-        btnFilter.setOnClickListener {
-            showFilterDialog()
-        }
+        items = list
+        render()
     }
 
-    private fun loadNotifications() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun runWork(error: Int, action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        markAll.isEnabled = false
+        filter.isEnabled = false
+        state.loading()
+        lifecycleScope.launch {
             try {
-                val list = api.getNotifications()
-                // شمارش خوانده‌نشده‌ها خطای جدا دارد: شکست آن نباید لیست را از بین ببرد.
-                val unread = try {
-                    api.getUnreadCount().unread ?: 0
-                } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
-                    0
-                }
-                withContext(Dispatchers.Main) {
-                    allNotifications = list
-                    updateUnreadCount(unread)
-                    applyFilterAndBind()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    // FIX(admin-notifications): خطا لیست را پاک می‌کند تا داده‌ی کهنه/گیج‌کننده
-                    // نماند و پیام روشن نشان داده می‌شود (قبلاً فقط Toast بود و لیست قبلی می‌ماند).
-                    allNotifications = emptyList()
-                    updateUnreadCount(0)
-                    applyFilterAndBind()
-                    Toast.makeText(this@NotificationCenterActivity, getString(R.string.notif_list_error), Toast.LENGTH_SHORT).show()
-                }
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(error)
+            } finally {
+                busy = false
+                markAll.isEnabled = unread?.let { it > 0 } ?: items.orEmpty().any { it.is_read != true }
+                filter.isEnabled = items != null
             }
         }
     }
 
-    // FIX(admin-notifications): نمایش تعداد خوانده‌نشده‌ها بالای لیست
-    private fun updateUnreadCount(count: Int) {
-        if (count > 0) {
-            tvUnreadCount.visibility = View.VISIBLE
-            tvUnreadCount.text = getString(R.string.notif_unread_count, count)
-        } else {
-            tvUnreadCount.visibility = View.GONE
+    private fun updateRead(id: Int?) = runWork(R.string.notif_status_error) {
+        if (id == null) api.markAllRead() else api.markRead(id)
+        items = items?.map { if (id == null || it.id == id) it.copy(is_read = true) else it }
+        unread = if (id == null) 0 else null
+        render()
+        // A failed readback must never trigger another write.
+        try {
+            refresh()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state.failed(R.string.notif_list_error)
         }
     }
 
-    // FIX(admin-notifications): گروه‌بندی فیلتر با typeهای واقعیِ سرور
-    // (installment/payment/attendance/grade/homework/exam/message/announcement/automation).
-    // قبلاً فقط تطبیق دقیق با "system" بود ⇒ type="automation" (نوع اصلی اعلان ادمین)
-    // زیر فیلتر «سیستمی و کلاس» نمایش داده نمی‌شد.
-    private fun matchesFilter(item: NotificationItem): Boolean {
-        val filter = activeFilterType ?: return true
-        val type = item.type?.lowercase()
-        return when (filter) {
-            "money" -> type in MONEY_TYPES
-            "attendance" -> type in ATTENDANCE_TYPES
-            else -> type == null || (type !in MONEY_TYPES && type !in ATTENDANCE_TYPES)
-        }
-    }
-
-    private fun applyFilterAndBind() {
-        val filtered = allNotifications.filter { matchesFilter(it) }
-        if (filtered.isEmpty()) {
-            tvEmpty.visibility = View.VISIBLE
-            tvEmpty.text = if (allNotifications.isEmpty()) {
-                getString(R.string.notif_empty)
-            } else {
-                getString(R.string.notif_empty_filter)
-            }
-            rv.visibility = View.GONE
-        } else {
-            tvEmpty.visibility = View.GONE
-            rv.visibility = View.VISIBLE
-        }
-        rv.adapter = NotificationAdapter(filtered) { notif ->
-            showNotificationDetailDialog(notif)
-        }
-    }
-
-    private fun markAllAsRead() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                api.markAllRead()
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@NotificationCenterActivity, getString(R.string.notif_all_read), Toast.LENGTH_SHORT).show()
-                    loadNotifications() // Reload
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@NotificationCenterActivity, getString(R.string.notif_status_error), Toast.LENGTH_SHORT).show()
-                }
+    private fun render() {
+        val source = items ?: return
+        count.text = unread?.let { getString(R.string.redesign_notif_count, it) }
+            ?: getString(R.string.redesign_notif_count_unknown)
+        count.visibility = View.VISIBLE
+        filter.text = getString(R.string.notif_filter_on, getString(filters[selectedFilter]))
+        val rows = source.filter { item ->
+            when (selectedFilter) {
+                1 -> item.type?.lowercase() in ATTENDANCE_TYPES
+                2 -> item.type?.lowercase() in MONEY_TYPES
+                3 -> item.type?.lowercase() !in MONEY_TYPES && item.type?.lowercase() !in ATTENDANCE_TYPES
+                4 -> item.is_read != true
+                else -> true
             }
         }
+        rv.adapter = NotificationAdapter(rows) { if (!busy) showNotificationDetailDialog(it) }
+        if (rows.isNotEmpty()) state.ready()
+        else state.show(if (source.isEmpty()) R.string.notif_empty else R.string.notif_empty_filter, canRetry = false)
     }
 
     private fun showNotificationDetailDialog(item: NotificationItem) {
-        // Mark as read immediately on open
-        // FIX(admin-notifications): is_read ممکن است NULL باشد (رکورد legacy) ⇒ «خوانده‌نشده»
-        // حساب می‌شود (is_read != true) و نه با `!item.is_read` روی Boolean nullable.
-        if (item.is_read != true) {
-            // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    api.markRead(item.id)
-                    withContext(Dispatchers.Main) {
-                        loadNotifications() // Reload list silently
-                    }
-                } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.e("NotificationCenterActivity", "showNotificationDetailDialog failed", e) }
-            }
-        }
-
-        // Show Details Dialog
-        // FIX(admin-notifications): متن‌ها null-safe شدند (title/body/created_at می‌توانند NULL باشند).
-        redesignAlertDialog(this)
+        val dialog = redesignAlertDialog(this)
             .setTitle(item.title ?: getString(R.string.notif_untitled))
-            .setMessage("${item.created_at ?: ""}\n\n${item.body ?: ""}")
-            .setPositiveButton(getString(R.string.common_understood), null)
-            .show()
+            .setMessage(listOf(getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty(), item.body.orEmpty())
+                .filter { it.isNotBlank() }.joinToString("\n\n"))
+            .setPositiveButton(R.string.btn_dismiss, null)
+        if (item.is_read != true) dialog.setNeutralButton(R.string.redesign_notif_mark_read) { _, _ -> updateRead(item.id) }
+        dialog.show()
     }
 
     private fun showFilterDialog() {
-        val types = arrayOf(getString(R.string.notif_f_all), getString(R.string.notif_f_att), getString(R.string.notif_f_money), getString(R.string.notif_f_sys))
-        // FIX(admin-notifications): کلید گروه «مالی» = money (شامل installment و payment)
-        val typeCodes = arrayOf(null, "attendance", "money", "system")
-
         redesignAlertDialog(this)
-            .setTitle(getString(R.string.notif_filter_title))
-            .setItems(types) { _, which ->
-                activeFilterType = typeCodes[which]
-                btnFilter.text = if (activeFilterType == null) getString(R.string.notif_filter_btn) else getString(R.string.notif_filter_on, types[which])
-                applyFilterAndBind()
-            }
-            .show()
+            .setTitle(R.string.notif_filter_title)
+            .setSingleChoiceItems(filters.map { getString(it) }.toTypedArray(), selectedFilter) { dialog, which ->
+                selectedFilter = which
+                dialog.dismiss()
+                render()
+            }.setNegativeButton(R.string.btn_dismiss, null).show()
     }
 }
+
+private fun notificationReadLabel(read: Boolean?): Int =
+    if (read == true) R.string.redesign_notif_read else R.string.redesign_notif_unread
 
 class NotificationAdapter(
     private val list: List<NotificationItem>,
@@ -262,7 +204,8 @@ class NotificationAdapter(
         // FIX(admin-notifications): فیلدهای nullable با fallback امن (بدون NPE/متن null خالی)
         val ctx = holder.itemView.context
         holder.title.text = item.title ?: ctx.getString(R.string.notif_untitled)
-        holder.date.text = item.created_at ?: ""
+        holder.date.text = listOf(ctx.getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty())
+            .filter { it.isNotBlank() }.joinToString(" · ")
         holder.body.text = item.body ?: ""
 
         // کنترل دیداری نشانگر اعلان‌های خوانده نشده (is_read=NULL ⇒ خوانده‌نشده)

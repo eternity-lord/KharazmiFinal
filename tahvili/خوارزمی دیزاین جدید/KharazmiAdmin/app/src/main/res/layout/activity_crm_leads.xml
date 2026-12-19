@@ -10,25 +10,29 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="داشبورد جذب و مدیریت سرنخ‌ها (CRM)"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/layout_people_load_state" />
 
     <ViewFlipper
         android:id="@+id/crmFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- STATE 1: Leads List & Pipeline -->
         <LinearLayout
@@ -37,96 +41,25 @@
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
 
-            <!-- Card for creating new Lead -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="18dp"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="➕ تعریف سرنخ جذب جدید"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/gold_primary"
-                        android:layout_marginBottom="@dimen/spacing_normal"/>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="نام متقاضی">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etLeadName"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/text_primary"/>
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="شماره همراه">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etLeadMobile"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="phone"
-                            android:fontFeatureSettings="tnum"
-                            android:textColor="@color/text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="دوره مورد علاقه">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etLeadCourse"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textColor="@color/text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSubmitLead"
-                        style="@style/Widget.Kharazmi.Button.Gold"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:textColor="@color/text_on_gold"
-                        android:text="ثبت سرنخ جدید در سیستم"
-                        app:backgroundTint="@color/gold_primary" />
-
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSubmitLead" style="@style/Widget.Kharazmi.DS.Button.Primary"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/redesign_crm_add" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCrmFilter" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="لیست کل سرنخ‌ها و خط لوله جذب"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
@@ -137,8 +70,7 @@
                     android:id="@+id/rvLeads"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="@dimen/spacing_small"
-                    android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    android:padding="@dimen/spacing_small"/>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
@@ -156,9 +88,8 @@
                 android:padding="@dimen/spacing_normal">
 
                 <!-- Lead details card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -177,7 +108,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvLeadDetailName"
                             android:text="نام متقاضی"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/text_primary"
                             android:textStyle="bold" />
 
@@ -186,7 +117,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvLeadDetailMobile"
                             android:text="📱 همراه: 09121111111"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:fontFeatureSettings="tnum"
                             android:layout_marginTop="8dp"/>
 
@@ -195,7 +126,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvLeadDetailCourse"
                             android:text="🎓 دوره مورد علاقه: فیزیک کنکور"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textColor="@color/gold_primary"
                             android:layout_marginTop="4dp"/>
 
@@ -204,7 +135,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvLeadDetailStatus"
                             android:text="وضعیت جاری: NEW"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textStyle="bold"
                             android:textColor="@color/status_success"
                             android:layout_marginTop="4dp"/>
@@ -213,9 +144,8 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Notes & Follow-up logging card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -231,12 +161,12 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="📝 یادداشت پیگیری و مشاوره"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="خلاصه مکالمه / مشاوره">
@@ -249,7 +179,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
@@ -264,21 +194,18 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSaveLeadNotes"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
-                            android:textColor="@color/text_on_gold"
-                            android:text="ثبت و بروزرسانی پیگیری"
-                            app:backgroundTint="@color/gold_primary" />
+                            android:text="ثبت و بروزرسانی پیگیری" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Convert to Student Action Card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -296,7 +223,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="🎓 تبدیل سرنخ به دانش‌آموز رسمی"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_small"/>
 
@@ -304,24 +231,22 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="با کلیک روی دکمه زیر، پرونده‌ی دانش‌آموز جدیدی با کد تحصیلی ترتیبی صادر شده و در وضعیت فعال قرار می‌گیرد."
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnConvertLead"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="تبدیل به شاگرد رسمی آموزشگاه"
-                            app:backgroundTint="@color/gold_primary"
-                            android:textColor="@color/text_on_gold" />
+                            android:text="تبدیل به شاگرد رسمی آموزشگاه" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBackLeadsList"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="بازگشت به خط لوله جذب" />

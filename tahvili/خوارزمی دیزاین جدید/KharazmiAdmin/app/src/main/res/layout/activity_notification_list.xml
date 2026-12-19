@@ -10,18 +10,19 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="مرکز اعلان‌ها"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -36,7 +37,7 @@
         <!-- Mark all as read button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnMarkAllRead"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
@@ -49,7 +50,7 @@
         <!-- Filtering spinner or dropdown button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFilterNotifs"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:layout_height="wrap_content"
@@ -63,19 +64,22 @@
     <!-- FIX(admin-notifications): شمارش اعلان‌های خوانده‌نشده (روی پاسخ /notifications/unread_count) -->
     <TextView
         android:id="@+id/tvUnreadCount"
+        android:accessibilityLiveRegion="polite"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="@dimen/spacing_normal"
         android:layout_marginBottom="@dimen/spacing_small"
-        android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
         android:textColor="?attr/colorPrimary"
         android:visibility="gone" />
 
-    <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
+    <include layout="@layout/layout_people_load_state" />
+
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Kharazmi.Card.Gold"
+        style="@style/Widget.Kharazmi.DS.Card"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         app:cardCornerRadius="20dp"
         android:layout_margin="@dimen/spacing_normal">
 
@@ -87,21 +91,9 @@
                 android:id="@+id/rvNotifications"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="@dimen/spacing_small"
-                android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                android:padding="@dimen/spacing_small"/>
 
-            <!-- FIX(admin-notifications): حالت خالی روشن — قبلاً لیست خالی/خطا هیچ پیامی نداشت -->
-            <TextView
-                android:id="@+id/tvNotifEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center"
-                android:padding="@dimen/spacing_normal"
-                android:text="@string/notif_empty"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                android:textColor="@color/text_secondary"
-                android:visibility="gone" />
+
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
