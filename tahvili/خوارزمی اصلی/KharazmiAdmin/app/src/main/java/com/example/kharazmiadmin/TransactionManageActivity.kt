@@ -341,7 +341,12 @@ class TransactionManageActivity : BaseActivity() {
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) { Toast.makeText(this@TransactionManageActivity, getString(R.string.txn_edit_error), Toast.LENGTH_SHORT).show() }
+                val detail = if (e is HttpException && e.code() == 409) runCatching {
+                    JSONObject(e.response()?.errorBody()?.string().orEmpty()).opt("detail") as? String
+                }.getOrNull() else null
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@TransactionManageActivity, detail ?: getString(R.string.txn_edit_error), Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

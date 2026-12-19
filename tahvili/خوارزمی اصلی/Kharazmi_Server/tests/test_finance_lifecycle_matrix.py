@@ -161,17 +161,64 @@ def test_installment_partial_then_manual_pays_only_remainder(api):
     assert report(api)["info"]["total_revenue"] == 300_000
 
 
-@pytest.mark.xfail(strict=True, reason="Receipt edit changes cash and debt but leaves old installment allocations")
-def test_reducing_installment_receipt_does_not_keep_excess_coverage(api):
+def receipt_allocation_state(api, receipt):
+    with Session(api.engine) as db:
+        trans = db.get(Transaction, receipt)
+        allocations = db.query(TransactionInstallmentAllocation).filter_by(transaction_id=receipt).all()
+        return (trans.amount, trans.description, trans.date, trans.is_reversed,
+                {a.installment_id: a.amount for a in allocations})
+
+
+@pytest.mark.parametrize("new_amount", [250_000, 500_000, 450_000])
+def test_installment_receipt_edit_conflict_leaves_all_views_unchanged(api, new_amount):
     ids = with_contract_installments(api)
     post_payment(api, 0, 450_000)
     receipt = only_receipt(api)
-    request(api, "PUT", f"/admin/transactions/{receipt}", json={
-        "amount": 250_000, "description": "synthetic correction", "date": "1405/06/13",
-    })
+    before = receipt_allocation_state(api, receipt)
+    assert before[-1] == {ids[0]: 300_000, ids[1]: 150_000}
+    before_profile = ledger_views(api, 101)
+    before_installments = request(api, "GET", "/students/101/installments")
+
+    for _ in range(2):
+        error = request(api, "PUT", f"/admin/transactions/{receipt}", status=409, json={
+            "amount": new_amount, "description": "synthetic correction", "date": "1405/06/13",
+        })
+        assert "قسط" in error["detail"] and "استرداد" in error["detail"]
+        assert receipt_allocation_state(api, receipt) == before
+        assert installment_coverage(api, ids) == [(300_000, True), (150_000, False)]
+        assert request(api, "GET", "/students/101/installments") == before_installments
+        assert ledger_views(api, 101) == before_profile
+        assert report(api)["info"]["total_revenue"] == 450_000
+
+
+def test_installment_receipt_refund_then_replacement_keeps_receipt_history(api):
+    ids = with_contract_installments(api)
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    request(api, "POST", f"/finance/transaction/{receipt}/refund")
+    request(api, "POST", f"/finance/transaction/{receipt}/refund", status=400)
+    assert installment_coverage(api, ids) == [(0, False), (0, False)]
+
+    post_payment(api, 0, 250_000)
+    assert receipt_allocation_state(api, receipt)[3:] == (True, {ids[0]: 300_000, ids[1]: 150_000})
+    assert installment_coverage(api, ids) == [(250_000, False), (0, False)]
+    installments = request(api, "GET", "/students/101/installments")
+    assert [(row["paid_amount"], row["remaining"], row["is_paid"]) for row in installments] == [
+        (250_000, 50_000, False), (0, 300_000, False),
+    ]
     assert ledger_views(api, 101)[0]["total_debt"] == 350_000
     assert report(api)["info"]["total_revenue"] == 250_000
-    assert installment_coverage(api, ids) == [(250_000, False), (0, False)]
+
+
+def test_receipt_without_installment_allocations_keeps_existing_edit_path(api):
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    assert receipt_allocation_state(api, receipt)[-1] == {}
+    request(api, "PUT", f"/admin/transactions/{receipt}", json={
+        "amount": 250_000, "description": "normal correction", "date": "1405/06/13",
+    })
+    assert receipt_allocation_state(api, receipt)[0:2] == (250_000, "normal correction")
+    assert report(api)["info"]["total_revenue"] == 250_000
 
 
 @pytest.mark.xfail(strict=True, reason="Deleting a receipt referenced by installment allocations returns HTTP 500")

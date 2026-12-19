@@ -6,7 +6,7 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from dependencies import check_admin_access, get_db
-from models import Enrollment, Student, Transaction
+from models import Enrollment, Student, Transaction, TransactionInstallmentAllocation
 from schemas import TransactionTestData, TransactionUpdate
 
 """لایهٔ سرویسِ «مدیریت تراکنش‌ها از سمت ادمین».
@@ -206,6 +206,15 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     # FIX: Bug 22 - payment edits stay positive; signed charges/reversals keep their existing semantics.
     if trans.type in ("deposit", "enrollment_payment", "tuition") and data.amount <= 0:
         raise HTTPException(status_code=400, detail="مبلغ پرداخت باید بیشتر از صفر باشد")
+
+    # Installment coverage and refund history depend on the original receipt amount.
+    # Refuse a generic edit before touching the receipt, enrollment, or wallet.
+    allocation = db.query(TransactionInstallmentAllocation.id).filter_by(transaction_id=id).first()
+    if allocation is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید برای پرداخت قسط استفاده شده و قابل ویرایش نیست. برای اصلاح، رسید را استرداد و رسید درست را ثبت کنید.",
+        )
 
     old_amount = trans.amount
     new_amount = data.amount
