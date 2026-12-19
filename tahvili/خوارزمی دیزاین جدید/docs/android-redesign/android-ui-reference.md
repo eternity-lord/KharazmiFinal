@@ -273,7 +273,7 @@
 | [`StudentProfileActivity.kt:942`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L942) | `confirmAndRemindInstallment` | `redesignAlertDialog` | `installment_remind_title` |
 | [`StudentProfileActivity.kt:995`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L995) | `showCreateInstallmentDialog` | `redesignAlertDialog` | `installment_create_title` |
 | [`SubmitGradeActivity.kt:74`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SubmitGradeActivity.kt#L74) | `onCreate` | `redesignAlertDialog` | redesign_grade_review |
-| [`StudentRegisterActivity.kt:203`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt#L203) | `setupDatePicker` | `redesignPersianDatePicker` | — |
+| [`StudentRegisterActivity.kt:222`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt#L222) | `setupDatePicker` | `redesignPersianDatePicker` | — |
 | [`TeacherCredentialsActivity.kt:212`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L212) | `setupButtons` | `redesignAlertDialog` | `tcred_confirm_title` |
 | [`TeacherCredentialsActivity.kt:225`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L225) | `setupButtons` | `redesignAlertDialog` | `redesign_credentials_reset_title` |
 | [`TeacherCredentialsActivity.kt:267`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L267) | `resetPassword` | `redesignAlertDialog` | `tcred_pwd_ok_title` |

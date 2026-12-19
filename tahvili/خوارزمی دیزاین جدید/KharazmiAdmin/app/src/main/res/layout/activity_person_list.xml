@@ -1,56 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
-
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_none"
-    >
+        app:elevation="@dimen/elevation_none">
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvHeaderTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="لیست کاربران"
                 android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+                android:accessibilityHeading="true" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
-
-    <!-- Search Card Wrapper -->
-
     <com.google.android.material.card.MaterialCardView
-        style="@style/Widget.Kharazmi.DS.Card"
+        style="@style/Widget.Kharazmi.DS.Card.Surface2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/spacing_normal"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="2dp">
-
+        android:layout_margin="@dimen/spacing_small">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/spacing_normal"
+            android:padding="@dimen/spacing_small"
             android:orientation="vertical">
-
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/rebuild_people_search_title"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                android:accessibilityHeading="true"
+                android:layout_marginBottom="@dimen/spacing_small" />
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Kharazmi.DS.Input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="جستجو (نام یا کدملی)"
+                android:hint="@string/rebuild_people_search"
                 app:startIconDrawable="@drawable/ic_search_24"
                 app:startIconTint="@color/ds_text_secondary"
                 app:endIconMode="clear_text">
-
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etSearch"
                     android:layout_width="match_parent"
@@ -58,75 +58,57 @@
                     android:textColor="@color/text_primary"
                     android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout
+                android:id="@+id/llPersonExportContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                android:layout_marginTop="@dimen/spacing_small">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPersonExportExcel"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rebuild_people_excel"
+                    android:layout_marginEnd="@dimen/spacing_small"
+                    app:icon="@drawable/ic_save_24"
+                    app:iconGravity="textStart" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPersonExportPdf"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rebuild_people_pdf"
+                    app:icon="@drawable/ic_print"
+                    app:iconGravity="textStart" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tvPersonResultCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="@dimen/spacing_small"
+                android:paddingEnd="@dimen/spacing_small"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                android:visibility="gone"
+                android:paddingTop="@dimen/spacing_small"
+                android:accessibilityLiveRegion="polite" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
-
-    <!-- خروجی Excel و PDF مخصوص معلمان -->
-    <LinearLayout
-        android:id="@+id/llPersonExportContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/spacing_normal"
-        android:layout_marginBottom="4dp"
-        android:visibility="gone">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPersonExportExcel"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:text="خروجی Excel"
-            android:textColor="@color/gold_primary"
-            app:strokeColor="@color/gold_primary"
-            android:layout_marginEnd="6dp"
-            app:cornerRadius="24dp"
-            android:paddingVertical="10dp"
-            app:icon="@drawable/ic_save_24"
-            app:iconTint="@color/gold_primary"
-            app:iconGravity="textStart"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPersonExportPdf"
-            style="@style/Widget.Kharazmi.Button.Gold.Outline"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:text="چاپ PDF"
-            android:textColor="@color/gold_primary"
-            app:strokeColor="@color/gold_primary"
-            android:layout_marginStart="6dp"
-            app:cornerRadius="24dp"
-            android:paddingVertical="10dp"
-            app:icon="@drawable/ic_print"
-            app:iconTint="@color/gold_primary"
-            app:iconGravity="textStart"/>
-    </LinearLayout>
-
     <include layout="@layout/layout_people_load_state" />
-
-    <TextView
-        android:id="@+id/tvPersonResultCount"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="@dimen/spacing_normal"
-        android:paddingEnd="@dimen/spacing_normal"
-        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-        android:visibility="gone" />
-
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshLayout"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
-
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:padding="@dimen/spacing_small"
-            android:clipToPadding="false" />
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/spacing_normal" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
-
 </LinearLayout>
