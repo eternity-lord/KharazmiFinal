@@ -10,26 +10,30 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvExamTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="آزمون‌های آنلاین خوارزمی"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/layout_people_load_state" />
 
     <ViewFlipper
         android:id="@+id/examFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- STATE 1: Exam List -->
         <LinearLayout
@@ -42,14 +46,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="آزمون‌های آنلاین مستمر"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
@@ -60,19 +63,16 @@
                     android:id="@+id/rvExams"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="@dimen/spacing_small"
-                    android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    android:padding="@dimen/spacing_small"/>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Quick Report Card button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnViewReportCard"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_on_gold"
-                android:text="📊 مشاهده و دانلود کارنامه رسمی من"
-                app:backgroundTint="@color/gold_primary" />
+                android:text="@string/redesign_exam_report_title" />
 
         </LinearLayout>
 
@@ -89,9 +89,8 @@
                 android:padding="@dimen/spacing_normal">
 
                 <!-- Timer / Title header card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -110,7 +109,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvActiveExamTitle"
                             android:text="آزمون ریاضی فصل دوم"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/text_primary"
                             android:textStyle="bold"
                             android:layout_width="0dp"
@@ -121,7 +120,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvExamTimer"
                             android:text="⏳ زمان: ۶۰ دقیقه"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:fontFeatureSettings="tnum"
                             android:textColor="@color/gold_primary"
                             android:textStyle="bold"/>
@@ -130,9 +129,8 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Questions list / container -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -148,8 +146,9 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:id="@+id/tvQuestionNumber"
+                            android:accessibilityLiveRegion="polite"
                             android:text="سوال شماره ۱:"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_small"/>
 
@@ -158,7 +157,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvQuestionText"
                             android:text="حاصل عبارت زیر را بدست آورید؟"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:layout_marginBottom="@dimen/spacing_large"/>
 
                         <!-- Options for Multiple Choice -->
@@ -168,41 +167,12 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
                             android:layout_marginBottom="@dimen/spacing_large"
-                            android:visibility="gone">
-
-                            <RadioButton
-                                android:id="@+id/rbOption1"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="گزینه اول"
-                                android:padding="8dp"/>
-
-                            <RadioButton
-                                android:id="@+id/rbOption2"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="گزینه دوم"
-                                android:padding="8dp"/>
-
-                            <RadioButton
-                                android:id="@+id/rbOption3"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="گزینه سوم"
-                                android:padding="8dp"/>
-
-                            <RadioButton
-                                android:id="@+id/rbOption4"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="گزینه چهارم"
-                                android:padding="8dp"/>
-                        </RadioGroup>
+                            android:visibility="gone" />
 
                         <!-- Input for Short Answer / Descriptive -->
                         <com.google.android.material.textfield.TextInputLayout
                             android:id="@+id/tilShortAnswer"
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="پاسخ کوتاه یا تشریحی شما"
@@ -210,6 +180,8 @@
                             android:layout_marginBottom="@dimen/spacing_large">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etAnswerText"
+                                android:saveEnabled="false"
+                                android:inputType="textMultiLine"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:textColor="@color/text_primary"/>
@@ -222,16 +194,21 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:orientation="vertical">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExamPrevious"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/redesign_exam_previous" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmitExam"
-                        style="@style/Widget.Kharazmi.Button.Gold"
+                        style="@style/Widget.Kharazmi.DS.Button.Primary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="ثبت و تحویل نهایی پاسخ‌برگ"
-                        app:backgroundTint="@color/gold_primary"
-                        android:textColor="@color/text_on_gold" />
+                        android:text="ثبت و تحویل نهایی پاسخ‌برگ" />
 
                 </LinearLayout>
 

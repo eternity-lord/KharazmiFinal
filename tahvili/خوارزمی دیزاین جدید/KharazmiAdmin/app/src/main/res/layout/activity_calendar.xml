@@ -10,25 +10,29 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="تقویم آموزشی و برنامه هفتگی"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/layout_people_load_state" />
 
     <ViewFlipper
         android:id="@+id/calendarFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- STATE 1: Calendar View and Events List -->
         <LinearLayout
@@ -37,16 +41,39 @@
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCalendarDate"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/redesign_calendar_pick_day" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCalendarAll"
+                style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/redesign_calendar_all" />
+
+            <TextView
+                android:id="@+id/tvCalendarScope"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
             <!-- Check Conflicts and Room management fast actions -->
             <LinearLayout
+                android:id="@+id/calendarStaffActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
+                android:visibility="gone"
                 android:layout_marginBottom="@dimen/spacing_normal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCheckConflicts"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
@@ -58,7 +85,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnManageRooms"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
@@ -73,17 +100,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="رویدادها و برنامه‌های کلاسی من"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
             <!-- List wrapped inside beautiful clean Card -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 app:cardCornerRadius="20dp"
                 android:layout_marginBottom="@dimen/spacing_normal">
 
@@ -91,8 +118,7 @@
                     android:id="@+id/rvEvents"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="@dimen/spacing_small"
-                    android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    android:padding="@dimen/spacing_small"/>
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
@@ -105,10 +131,9 @@
             android:padding="@dimen/spacing_normal">
 
             <!-- Create Room Section (Visible for Admin/Secretary) -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAddRoom"
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
@@ -127,12 +152,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="➕ تعریف اتاق / کلاس فیزیکی جدید"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:textColor="@color/gold_primary"
                         android:layout_marginBottom="@dimen/spacing_normal"/>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="نام کلاس (مثال: اتاق ۲۰۴)">
@@ -144,7 +169,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
@@ -158,7 +183,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
@@ -172,13 +197,11 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmitRoom"
-                        style="@style/Widget.Kharazmi.Button.Gold"
+                        style="@style/Widget.Kharazmi.DS.Button.Primary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
-                        android:textColor="@color/text_on_gold"
-                        android:text="ثبت و پیکربندی اتاق"
-                        app:backgroundTint="@color/gold_primary" />
+                        android:text="ثبت و پیکربندی اتاق" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -187,14 +210,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="اتاق‌ها و کلاس‌های فیزیکی آموزشگاه"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
@@ -205,18 +227,15 @@
                     android:id="@+id/rvRooms"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:padding="@dimen/spacing_small"
-                    android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    android:padding="@dimen/spacing_small"/>
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBackToCalendar"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_on_gold"
-                android:text="بازگشت به تقویم آموزشی"
-                app:backgroundTint="@color/gold_primary" />
+                android:text="بازگشت به تقویم آموزشی" />
 
         </LinearLayout>
 

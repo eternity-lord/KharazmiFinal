@@ -7,7 +7,7 @@ import retrofit2.http.*
 
 interface ExamNetworkApi {
     @GET("exams/student/list")
-    suspend fun getExams(): List<HomeworkItem>
+    suspend fun getExams(): List<ExamListItem>
 
     @POST("exams/attempts/{exam_id}/start")
     suspend fun startAttempt(@Path("exam_id") examId: Int): AttemptStartResponse

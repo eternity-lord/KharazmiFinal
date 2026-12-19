@@ -1,22 +1,24 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.OnBackPressedCallback
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
+import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.*
-import retrofit2.http.*
-import java.text.DecimalFormat
+
+data class ExamListItem(val id: Int, val title: String, val course_title: String, val date: String,
+    val duration: Int, val max_score: Float, val status: String)
 
 // API Models for Exam System
 data class AttemptStartResponse(
@@ -71,336 +73,336 @@ data class AttemptSubmitResponse(
 )
 
 
+/** Retained across a rotation; answers and attempt identifiers are not written into a Bundle. */
+class ExamDraft : ViewModel() {
+    var attemptId = -1
+    var title = ""
+    var duration = 0
+    var questions = emptyList<QuestionItem>()
+    var index = 0
+    var submissionUncertain = false
+    var frozenPayload: List<AnswerItem>? = null
+    val answers = mutableMapOf<Int, String>()
+}
+
 class ExamActivity : BaseActivity() {
-
     private lateinit var flipper: ViewFlipper
-    private lateinit var rvExams: RecyclerView
-    private lateinit var btnViewReportCard: Button
-
-    // Attempt State views
-    private lateinit var tvActiveExamTitle: TextView
-    private lateinit var tvExamTimer: TextView
-    private lateinit var tvQuestionNumber: TextView
-    private lateinit var tvQuestionText: TextView
-    private lateinit var rgOptions: RadioGroup
-    private lateinit var rbOption1: RadioButton
-    private lateinit var rbOption2: RadioButton
-    private lateinit var rbOption3: RadioButton
-    private lateinit var rbOption4: RadioButton
-    private lateinit var tilShortAnswer: View
-    private lateinit var etAnswerText: TextInputEditText
-    private lateinit var btnSubmit: Button
-
+    private lateinit var rows: RecyclerView
+    private lateinit var report: Button
+    private lateinit var next: Button
+    private lateinit var previous: Button
+    private lateinit var options: RadioGroup
+    private lateinit var answer: TextInputEditText
+    private lateinit var state: PeopleLoadState
     private lateinit var api: ExamNetworkApi
-    private var role: String = "student"
-    private var studentId: Int = -1
-    private var activeAttemptId: Int = -1
-    private var activeQuestions: List<QuestionItem> = emptyList()
-    private var currentQuestionIndex: Int = 0
-    private val submittedAnswers = ArrayList<AnswerItem>()
+    private lateinit var draft: ExamDraft
+    private var role = "student"
+    private var studentId = -1
+    private var busy = false
+    private var exporting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_exam_list)
-
-        val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        role = credsPrefs.getString("USER_SUB_ROLE", "student") ?: "student"
-        studentId = credsPrefs.getInt("USER_ID", -1)
-
-        initViews()
-        setupApi()
-        setupListeners()
-        loadExams()
-    }
-
-    private fun initViews() {
+        val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+        role = prefs.getString("USER_SUB_ROLE", "student") ?: "student"
+        studentId = prefs.getInt("USER_ID", -1)
         flipper = findViewById(R.id.examFlipper)
-        rvExams = findViewById(R.id.rvExams)
-        btnViewReportCard = findViewById(R.id.btnViewReportCard)
-
-        tvActiveExamTitle = findViewById(R.id.tvActiveExamTitle)
-        tvExamTimer = findViewById(R.id.tvExamTimer)
-        tvQuestionNumber = findViewById(R.id.tvQuestionNumber)
-        tvQuestionText = findViewById(R.id.tvQuestionText)
-        rgOptions = findViewById(R.id.rgOptions)
-        rbOption1 = findViewById(R.id.rbOption1)
-        rbOption2 = findViewById(R.id.rbOption2)
-        rbOption3 = findViewById(R.id.rbOption3)
-        rbOption4 = findViewById(R.id.rbOption4)
-        tilShortAnswer = findViewById(R.id.tilShortAnswer)
-        etAnswerText = findViewById(R.id.etAnswerText)
-        btnSubmit = findViewById(R.id.btnSubmitExam)
-
-        rvExams.layoutManager = LinearLayoutManager(this)
-
-        if (role in listOf("student", "parent")) {
-            btnViewReportCard.visibility = View.VISIBLE
-        } else {
-            btnViewReportCard.visibility = View.GONE
+        rows = findViewById(R.id.rvExams)
+        report = findViewById(R.id.btnViewReportCard)
+        next = findViewById(R.id.btnSubmitExam)
+        previous = findViewById(R.id.btnExamPrevious)
+        options = findViewById(R.id.rgOptions)
+        answer = findViewById(R.id.etAnswerText)
+        rows.layoutManager = LinearLayoutManager(this)
+        state = PeopleLoadState(this) { loadExams() }
+        api = RetrofitClient.getInstance(this).create(ExamNetworkApi::class.java)
+        draft = ViewModelProvider(this)[ExamDraft::class.java]
+        report.visibility = if (role in listOf("student", "parent")) View.VISIBLE else View.GONE
+        report.setOnClickListener { loadAndDisplayReportCard() }
+        previous.setOnClickListener {
+            if (!busy && draft.index > 0) {
+                snapshotAnswer()
+                draft.index--
+                displayActiveQuestion()
+            }
         }
+        next.setOnClickListener {
+            if (!busy) {
+                snapshotAnswer()
+                if (draft.index < draft.questions.lastIndex) {
+                    draft.index++
+                    displayActiveQuestion()
+                } else reviewExam()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (busy) return
+                if (flipper.displayedChild == 0) { finish(); return }
+                redesignAlertDialog(this@ExamActivity)
+                    .setTitle(R.string.redesign_exam_exit_title)
+                    .setMessage(R.string.redesign_exam_exit_note)
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .setPositiveButton(R.string.action_back) { _, _ -> finish() }.show()
+            }
+        })
+        if (draft.attemptId > 0 && draft.questions.isNotEmpty()) {
+            flipper.displayedChild = 1
+            displayActiveQuestion()
+            if (draft.submissionUncertain) state.show(R.string.redesign_exam_submit_uncertain, canRetry = false)
+        } else loadExams()
     }
 
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(ExamNetworkApi::class.java)
-    }
-
-    private fun setupListeners() {
-        btnViewReportCard.setOnClickListener {
-            loadAndDisplayReportCard()
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        if (flipper.displayedChild == 1 && !busy) snapshotAnswer()
+        super.onSaveInstanceState(outState)
     }
 
     private fun loadExams() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        if (busy || flipper.displayedChild != 0) return
+        if (role !in listOf("student", "parent")) {
+            state.show(R.string.redesign_exam_not_available, canRetry = false)
+            return
+        }
+        setBusy(true)
+        state.loading()
+        rows.adapter = null
+        lifecycleScope.launch {
             try {
                 val list = api.getExams()
-                withContext(Dispatchers.Main) {
-                    if (list.isEmpty()) {
-                        Toast.makeText(this@ExamActivity, getString(R.string.exam_empty), Toast.LENGTH_SHORT).show()
-                    }
-                    rvExams.adapter = HomeworkAdapter(list) { exam ->
-                        if (exam.status.lowercase() == "pending") {
-                            promptStartExam(exam.id, exam.title)
-                        } else {
-                            Toast.makeText(this@ExamActivity, getString(R.string.exam_joined), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ExamActivity, getString(R.string.exam_list_error), Toast.LENGTH_SHORT).show()
-                }
+                rows.adapter = ExamRows(list) { item -> if (!busy) showExamEntry(item) }
+                if (list.isEmpty()) state.show(R.string.exam_empty, canRetry = false) else state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.exam_list_error)
+            } finally {
+                setBusy(false)
             }
         }
     }
 
-    private fun promptStartExam(examId: Int, title: String) {
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.exam_start_title, title))
-            .setMessage(getString(R.string.exam_start_msg))
-            .setPositiveButton(getString(R.string.exam_start_btn)) { _, _ ->
-                startExamAttemptOnServer(examId)
-            }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
+    private fun showExamEntry(item: ExamListItem) {
+        val detail = listOf(item.course_title, item.date, getString(R.string.redesign_exam_duration, item.duration),
+            getString(examStatus(item.status))).filter { it.isNotBlank() }.joinToString("\n")
+        val dialog = redesignAlertDialog(this).setTitle(item.title)
+        if (role == "student" && item.status == "pending") {
+            dialog.setMessage(detail + "\n\n" + getString(R.string.redesign_exam_start_note))
+                .setPositiveButton(R.string.exam_start_btn) { _, _ -> startExamAttemptOnServer(item) }
+                .setNegativeButton(R.string.common_cancel, null)
+        } else dialog.setMessage(detail).setPositiveButton(R.string.btn_dismiss, null)
+        dialog.show()
     }
 
-    private fun startExamAttemptOnServer(examId: Int) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun startExamAttemptOnServer(item: ExamListItem) {
+        if (busy || role != "student" || item.status != "pending") return
+        setBusy(true)
+        state.show(R.string.redesign_exam_starting, canRetry = false)
+        lifecycleScope.launch {
             try {
-                val res = api.startAttempt(examId)
-                withContext(Dispatchers.Main) {
-                    activeAttemptId = res.attempt_id
-                    activeQuestions = res.questions
-                    currentQuestionIndex = 0
-                    submittedAnswers.clear()
-                    
-                    flipper.displayedChild = 1 // Switch to active exam state
-                    displayActiveQuestion()
+                val result = api.startAttempt(item.id)
+                draft.attemptId = result.attempt_id
+                draft.title = item.title
+                draft.duration = result.duration
+                draft.questions = result.questions
+                draft.index = 0
+                draft.answers.clear()
+                draft.submissionUncertain = false
+                draft.frozenPayload = null
+                if (result.questions.isEmpty() || result.attempt_id <= 0) {
+                    rows.adapter = null
+                    state.failed(R.string.redesign_exam_question_empty)
+                    return@launch
                 }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ExamActivity, getString(R.string.exam_start_error), Toast.LENGTH_SHORT).show()
-                }
+                flipper.displayedChild = 1
+                displayActiveQuestion()
+                state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                rows.adapter = null
+                state.failed(R.string.redesign_exam_start_unknown)
+            } finally {
+                setBusy(false)
             }
         }
     }
 
     private fun displayActiveQuestion() {
-        if (currentQuestionIndex >= activeQuestions.size) {
-            submitAllAnswersToServer()
-            return
-        }
-
-        val q = activeQuestions[currentQuestionIndex]
-        tvQuestionNumber.text = getString(R.string.exam_q_number, currentQuestionIndex + 1, activeQuestions.size)
-        tvQuestionText.text = q.question_text
-
-        // Style the input widgets based on type
-        if (q.type == "multiple_choice" || q.type == "true_false") {
-            rgOptions.visibility = View.VISIBLE
-            tilShortAnswer.visibility = View.GONE
-            rgOptions.clearCheck()
-
-            if (q.options.size >= 2) {
-                rbOption1.text = q.options[0]
-                rbOption2.text = q.options[1]
-                rbOption1.visibility = View.VISIBLE
-                rbOption2.visibility = View.VISIBLE
-            } else {
-                rbOption1.visibility = View.GONE
-                rbOption2.visibility = View.GONE
+        val question = draft.questions.getOrNull(draft.index) ?: return
+        findViewById<TextView>(R.id.tvActiveExamTitle).text = draft.title
+        findViewById<TextView>(R.id.tvExamTimer).text = getString(R.string.redesign_exam_duration, draft.duration)
+        findViewById<TextView>(R.id.tvQuestionNumber).text = getString(R.string.exam_q_number, draft.index + 1, draft.questions.size)
+        findViewById<TextView>(R.id.tvQuestionText).text = question.question_text
+        val objective = question.type in listOf("multiple_choice", "true_false") && question.options.isNotEmpty()
+        options.visibility = if (objective) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tilShortAnswer).visibility = if (objective) View.GONE else View.VISIBLE
+        options.clearCheck()
+        options.removeAllViews()
+        val saved = draft.answers[question.id]
+        if (objective) {
+            question.options.forEach { label ->
+                val radio = MaterialRadioButton(this).apply {
+                    id = View.generateViewId()
+                    text = label
+                    minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
+                }
+                options.addView(radio, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                if (label == saved) options.check(radio.id)
             }
-
-            if (q.options.size >= 4) {
-                rbOption3.text = q.options[2]
-                rbOption4.text = q.options[3]
-                rbOption3.visibility = View.VISIBLE
-                rbOption4.visibility = View.VISIBLE
-            } else {
-                rbOption3.visibility = View.GONE
-                rbOption4.visibility = View.GONE
-            }
-        } else {
-            rgOptions.visibility = View.GONE
-            tilShortAnswer.visibility = View.VISIBLE
-            etAnswerText.text = null
-        }
-
-        btnSubmit.text = if (currentQuestionIndex == activeQuestions.size - 1) getString(R.string.exam_finish_btn) else getString(R.string.exam_next_btn)
-        btnSubmit.setOnClickListener {
-            saveCurrentAnswerAndGoNext()
-        }
+        } else answer.setText(saved.orEmpty())
+        previous.visibility = if (draft.index > 0) View.VISIBLE else View.GONE
+        next.setText(if (draft.index == draft.questions.lastIndex) R.string.redesign_exam_review else R.string.exam_next_btn)
+        enableAnswerInput(!busy)
     }
 
-    private fun saveCurrentAnswerAndGoNext() {
-        val q = activeQuestions[currentQuestionIndex]
-        var answer = ""
-
-        if (q.type == "multiple_choice" || q.type == "true_false") {
-            answer = when (rgOptions.checkedRadioButtonId) {
-                R.id.rbOption1 -> rbOption1.text.toString()
-                R.id.rbOption2 -> rbOption2.text.toString()
-                R.id.rbOption3 -> rbOption3.text.toString()
-                R.id.rbOption4 -> rbOption4.text.toString()
-                else -> ""
-            }
-        } else {
-            answer = etAnswerText.text.toString().trim()
-        }
-
-        submittedAnswers.add(AnswerItem(q.id, answer))
-        currentQuestionIndex++
-        displayActiveQuestion()
+    private fun snapshotAnswer() {
+        val question = draft.questions.getOrNull(draft.index) ?: return
+        draft.answers[question.id] = if (options.visibility == View.VISIBLE)
+            options.findViewById<RadioButton>(options.checkedRadioButtonId)?.text?.toString().orEmpty()
+            else answer.text?.toString()?.trim().orEmpty()
     }
 
-    private fun submitAllAnswersToServer() {
-        Toast.makeText(this, getString(R.string.exam_submitting), Toast.LENGTH_SHORT).show()
-        val req = AttemptSubmitRequest(submittedAnswers)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun reviewExam() {
+        val attemptId = draft.attemptId
+        if (attemptId <= 0 || draft.questions.isEmpty()) return
+        val payload = draft.frozenPayload ?: draft.questions.map { AnswerItem(it.id, draft.answers[it.id].orEmpty()) }
+        val answers = payload.count { it.answer_text.isNotBlank() }
+        val items = payload.mapIndexed { index, item ->
+            getString(R.string.redesign_exam_review_row, index + 1, item.answer_text.ifBlank { getString(R.string.redesign_exam_blank) })
+        }
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_exam_review)
+            .setMessage(listOf(draft.title, getString(R.string.redesign_exam_review_count, answers, payload.size - answers),
+                items.joinToString("\n")).joinToString("\n\n"))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.exam_finish_btn) { _, _ -> submitAllAnswersToServer(attemptId, payload) }
+            .show()
+    }
+
+    private fun submitAllAnswersToServer(attemptId: Int, payload: List<AnswerItem>) {
+        if (busy || role != "student" || attemptId != draft.attemptId || payload.isEmpty()) return
+        val title = draft.title
+        draft.submissionUncertain = true
+        draft.frozenPayload = payload.toList()
+        setBusy(true)
+        state.show(R.string.exam_submitting, canRetry = false)
+        lifecycleScope.launch {
             try {
-                val res = api.submitAttempt(activeAttemptId, req)
-                withContext(Dispatchers.Main) {
-                    redesignAlertDialog(this@ExamActivity)
-                        .setTitle(getString(R.string.exam_done_title))
-                        .setMessage(getString(R.string.exam_result_msg, res.message, if (res.is_graded) getString(R.string.exam_score_is, res.score) else getString(R.string.exam_descriptive)))
-                        .setPositiveButton(getString(R.string.common_understood)) { _, _ ->
-                            flipper.displayedChild = 0 // Back to list
-                            loadExams()
-                        }
-                        .setCancelable(false)
-                        .show()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ExamActivity, getString(R.string.exam_submit_error), Toast.LENGTH_SHORT).show()
-                    flipper.displayedChild = 0
-                }
+                val result = api.submitAttempt(attemptId, AttemptSubmitRequest(payload))
+                draft.attemptId = -1
+                draft.questions = emptyList()
+                draft.answers.clear()
+                draft.submissionUncertain = false
+                draft.frozenPayload = null
+                flipper.displayedChild = 0
+                rows.adapter = null
+                state.ready()
+                val score = result.score
+                redesignAlertDialog(this@ExamActivity)
+                    .setTitle(R.string.exam_done_title)
+                    .setMessage(title + "\n\n" + getString(R.string.exam_result_msg, result.message,
+                        if (result.is_graded && score != null) getString(R.string.exam_score_is, score) else getString(R.string.exam_descriptive)))
+                    .setPositiveButton(R.string.common_understood) { _, _ -> loadExams() }
+                    .setCancelable(false).show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(R.string.redesign_exam_submit_uncertain, canRetry = false)
+            } finally {
+                setBusy(false)
             }
         }
     }
 
     private fun loadAndDisplayReportCard() {
+        if (busy || exporting || flipper.displayedChild != 0) return
         val targetId = if (role == "parent") intent.getIntExtra("STUDENT_ID", -1) else studentId
-        if (targetId == -1) {
-            Toast.makeText(this, getString(R.string.exam_sid_bad), Toast.LENGTH_SHORT).show()
+        if (targetId <= 0) {
+            state.show(R.string.exam_sid_bad, canRetry = false)
             return
         }
-
-        Toast.makeText(this, getString(R.string.exam_report_loading), Toast.LENGTH_SHORT).show()
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        setBusy(true)
+        state.show(R.string.exam_report_loading, canRetry = false)
+        lifecycleScope.launch {
             try {
                 val card = api.getReportCard(targetId)
-                withContext(Dispatchers.Main) {
-                    showGraphicalReportCard(card, targetId)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ExamActivity, getString(R.string.exam_report_error), Toast.LENGTH_SHORT).show()
-                }
+                state.ready()
+                showReportCard(card, targetId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(R.string.exam_report_error, canRetry = false)
+            } finally {
+                setBusy(false)
             }
         }
     }
 
-    private fun showGraphicalReportCard(card: ReportCardResponse, studentId: Int) {
-        val dialogView = LayoutInflater.from(this).inflate(R.layout.activity_student_profile, null)
-        
-        // Hide unrelated views to re-purpose profile as a gorgeous graphical Report Card!
-        dialogView.findViewById<View>(R.id.tabLayoutProfile).visibility = View.GONE
-        dialogView.findViewById<View>(R.id.btnIssueInvoice).visibility = View.GONE
-        dialogView.findViewById<View>(R.id.btnSendPortalLink).visibility = View.GONE
-        dialogView.findViewById<View>(R.id.btnDeleteStudent).visibility = View.GONE
-        dialogView.findViewById<View>(R.id.fabEditProfile).visibility = View.GONE
-        
-        val tvName = dialogView.findViewById<TextView>(R.id.tvProfileName)
-        val tvPhone = dialogView.findViewById<TextView>(R.id.tvProfilePhone)
-        val tvContent = dialogView.findViewById<TextView>(R.id.tvContent)
-        
-        tvName.text = card.student_name
-        tvPhone.text = getString(R.string.exam_card_row, card.national_code, card.overall_average)
-        
-        val builder = StringBuilder()
-        builder.append(getString(R.string.exam_rep_detail))
-        for (course in card.courses) {
-            builder.append(getString(R.string.exam_rep_course, course.course_title, course.teacher_name))
-            builder.append(getString(R.string.exam_rep_avg, course.average_score, course.attendance_percentage))
-            if (course.grades.isNotEmpty()) {
-                val gradesText = course.grades.joinToString("، ") { getString(R.string.exam_rep_grade, it.title, it.score) }
-                builder.append(getString(R.string.exam_rep_grades, gradesText))
+    private fun showReportCard(card: ReportCardResponse, studentId: Int) {
+        val text = buildString {
+            appendLine(getString(R.string.portal_person_name, card.student_name))
+            appendLine(getString(R.string.exam_card_row, card.national_code, card.overall_average))
+            if (card.courses.isEmpty()) appendLine(getString(R.string.redesign_exam_report_empty))
+            card.courses.forEach { course ->
+                append(getString(R.string.exam_rep_course, course.course_title, course.teacher_name))
+                append(getString(R.string.exam_rep_avg, course.average_score, course.attendance_percentage))
+                course.grades.forEach { appendLine(getString(R.string.redesign_grade_values, it.title, it.score, it.max_score)) }
             }
-            builder.append("\n")
+            append(getString(R.string.exam_rep_feedback, card.comments))
+            append(getString(R.string.exam_rep_final, card.final_status))
         }
-        builder.append(getString(R.string.exam_rep_feedback, card.comments))
-        builder.append(getString(R.string.exam_rep_final, card.final_status))
-        
-        tvContent.text = builder.toString()
-
-        val dialog = redesignAlertDialog(this)
-            .setView(dialogView)
-            .setCancelable(true)
-            .create()
-            
-        // Re-purpose cardFinancialStatus to act as download PDF button!
-        val cardPdf = dialogView.findViewById<MaterialCardView>(R.id.cardFinancialStatus)
-        val tvTotalDebt = dialogView.findViewById<TextView>(R.id.tvTotalDebt)
-        tvTotalDebt.text = getString(R.string.exam_pdf_hint)
-        tvTotalDebt.setTextColor(UiColors.resolve(this@ExamActivity, R.color.status_info))
-        
-        dialogView.findViewById<View>(R.id.tvDebtTeacher).visibility = View.GONE
-        dialogView.findViewById<View>(R.id.tvDebtInstitute).visibility = View.GONE
-
-        cardPdf.setOnClickListener {
-            downloadReportCardPdf(studentId)
-        }
-
-        dialog.show()
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_exam_report_title)
+            .setMessage(text)
+            .setPositiveButton(R.string.btn_dismiss, null)
+            .setNeutralButton(R.string.redesign_exam_pdf) { _, _ -> downloadReportCardPdf(studentId) }
+            .show()
     }
 
     private fun downloadReportCardPdf(studentId: Int) {
-        val token = SecureLoginStore.getToken(this)  // FIX M22: توکن از حافظه‌ی رمزشده.
-        
-        val retrofit = RetrofitClient.getInstance(this)
-        val baseUrl = retrofit.baseUrl().toString()
-        val url = "${baseUrl}students/$studentId/report_card/pdf"
-        
-        Toast.makeText(this, getString(R.string.exam_pdf_downloading), Toast.LENGTH_SHORT).show()
-        
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        startActivity(intent)
+        if (exporting || busy) return
+        val base = RetrofitClient.getInstance(this).baseUrl().toString()
+        ReportExporter.exportToExcel(this, "${base}students/$studentId/report_card/pdf",
+            "report-card-$studentId.pdf", mimeType = "application/pdf",
+            onStart = { exporting = true; setBusy(false); state.show(R.string.exam_pdf_downloading, canRetry = false) },
+            onComplete = { exporting = false; setBusy(false); state.ready() },
+            onError = { exporting = false; setBusy(false); state.show(R.string.redesign_exam_pdf_error, canRetry = false) })
+    }
+
+    private fun setBusy(value: Boolean) {
+        busy = value
+        next.isEnabled = !value
+        previous.isEnabled = !value
+        report.isEnabled = !value && !exporting
+        enableAnswerInput(!value)
+    }
+
+    private fun enableAnswerInput(enabled: Boolean) {
+        val editable = enabled && draft.frozenPayload == null
+        answer.isEnabled = editable
+        (0 until options.childCount).forEach { options.getChildAt(it).isEnabled = editable }
+    }
+}
+
+private fun examStatus(status: String): Int = when (status) {
+    "pending" -> R.string.redesign_exam_pending
+    "attempted" -> R.string.redesign_exam_attempted
+    else -> R.string.redesign_hw_status_unknown
+}
+
+private class ExamRows(private val items: List<ExamListItem>, private val onClick: (ExamListItem) -> Unit) :
+    RecyclerView.Adapter<ExamRows.Holder>() {
+    class Holder(val button: MaterialButton) : RecyclerView.ViewHolder(button)
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder = Holder(
+        LayoutInflater.from(parent.context).inflate(R.layout.item_exam_entry, parent, false) as MaterialButton)
+    override fun getItemCount(): Int = items.size
+    override fun onBindViewHolder(holder: Holder, position: Int) {
+        val item = items[position]
+        val context = holder.button.context
+        holder.button.text = listOf(item.title, item.course_title, item.date, context.getString(examStatus(item.status)))
+            .filter { it.isNotBlank() }.joinToString("\n")
+        holder.button.setOnClickListener { onClick(item) }
     }
 }
