@@ -258,25 +258,76 @@ def test_generic_delete_keeps_existing_path_for_unlinked_receipt(api):
     assert report(api)["info"]["total_revenue"] == 0
 
 
+def settlement_document_state(api):
+    with Session(api.engine) as db:
+        settlements = db.query(Settlement).order_by(Settlement.id).all()
+        documents = db.query(Transaction).filter(Transaction.student_id.is_(None)).order_by(Transaction.id).all()
+        return (
+            [(s.id, s.total_amount, s.payout_transaction_id, s.is_reversed) for s in settlements],
+            [(t.id, t.type, t.amount, t.settlement_id, t.date, t.description, t.is_deleted) for t in documents],
+        )
+
+
+@pytest.mark.parametrize("link", ["current", "legacy-type", "legacy-back-reference"])
 @pytest.mark.parametrize("action", ["edit", "delete"])
-@pytest.mark.xfail(strict=True, reason="Generic receipt mutation can desynchronize a linked teacher settlement payout")
-def test_linked_teacher_payout_is_protected_or_kept_reconciled(api, action):
+def test_generic_mutation_refuses_teacher_settlement_payout(api, link, action):
     saved = submit(api, "1405/06/10")
     settled = request(api, "POST", "/teachers/1/settle", json={"session_ids": [saved["session_id"]]})
     with Session(api.engine) as db:
-        payout_id = db.get(Settlement, settled["settlement_id"]).payout_transaction_id
+        settlement = db.get(Settlement, settled["settlement_id"])
+        payout_id = settlement.payout_transaction_id
+        payout = db.get(Transaction, payout_id)
+        if link != "current":
+            payout.settlement_id = None
+            if link == "legacy-type":
+                settlement.payout_transaction_id = None
+            else:
+                payout.type = "expense"
+            db.commit()
+
+    before = settlement_document_state(api)
+    profile = ledger_views(api, 101)
     path = f"/admin/transactions/{payout_id}"
     if action == "edit":
-        response = api.client.put(path, json={"amount": -500_000, "description": "synthetic", "date": "1405/06/11"})
+        error = request(api, "PUT", path, status=409,
+                        json={"amount": -500_000, "description": "synthetic", "date": "1405/06/11"})
     else:
-        response = api.client.delete(path)
-    assert response.status_code in (200, 400, 403, 409), response.text
-    with Session(api.engine) as db:
-        settlement = db.get(Settlement, settled["settlement_id"])
-        payout = db.get(Transaction, settlement.payout_transaction_id)
-        if not settlement.is_reversed:
-            assert payout is not None and not payout.is_deleted and -payout.amount == settlement.total_amount
-    assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
+        error = request(api, "DELETE", path, status=409)
+    assert "تسویه" in error["detail"] and "پروفایل معلم" in error["detail"]
+    assert settlement_document_state(api) == before
+    assert ledger_views(api, 101) == profile
+    assert report(api)["info"]["total_revenue"] == 0
+    assert request(api, "GET", "/teachers/1/pending_settlement")["total_amount"] == 0
+
+
+def test_dedicated_settlement_edit_and_reverse_preserve_protected_documents(api):
+    saved = submit(api, "1405/06/10")
+    profile = ledger_views(api, 101)
+    base = "/teachers/1"
+    settled = request(api, "POST", f"{base}/settle", json={"session_ids": [saved["session_id"]]})
+    first = settled["settlement_id"]
+    edit = request(api, "PUT", f"{base}/settlements/{first}/edit",
+                   json={"total_amount": 500_000, "reason": "synthetic settlement correction"})
+    replacement = edit["settlement_id"]
+    before = settlement_document_state(api)
+    assert [(row[0], row[1], row[3]) for row in before[0]] == [(first, 700_000, True), (replacement, 500_000, False)]
+    assert [(row[1], row[2]) for row in before[1]] == [
+        ("settlement_payout", -700_000), ("reversal", 700_000), ("settlement_payout", -500_000),
+    ]
+    for document in before[1]:
+        path = f"/admin/transactions/{document[0]}"
+        request(api, "DELETE", path, status=409)
+        request(api, "PUT", path, status=409, json={"amount": 1, "description": "synthetic", "date": "1405/06/11"})
+    assert settlement_document_state(api) == before
+
+    request(api, "POST", f"{base}/settlements/{replacement}/reverse", params={"reason": "synthetic reverse"})
+    pending = request(api, "GET", f"{base}/pending_settlement")
+    assert (pending["total_amount"], pending["settled_total_amount"]) == (700_000, 0)
+    after = settlement_document_state(api)
+    assert after[1][:-1] == before[1]
+    assert after[1][-1][1:4] == ("reversal", 500_000, replacement)
+    assert ledger_views(api, 101) == profile
+    assert report(api)["info"]["total_revenue"] == 0
 
 
 def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api):

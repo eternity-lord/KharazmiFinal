@@ -6,7 +6,14 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from dependencies import check_admin_access, get_db
-from models import Enrollment, PaymentOperationReceipt, Student, Transaction, TransactionInstallmentAllocation
+from models import (
+    Enrollment,
+    PaymentOperationReceipt,
+    Settlement,
+    Student,
+    Transaction,
+    TransactionInstallmentAllocation,
+)
 from schemas import TransactionTestData, TransactionUpdate
 
 """لایهٔ سرویسِ «مدیریت تراکنش‌ها از سمت ادمین».
@@ -47,12 +54,25 @@ def _has_installment_allocation(db: Session, transaction_id: int) -> bool:
     return db.query(TransactionInstallmentAllocation.id).filter_by(transaction_id=transaction_id).first() is not None
 
 
+def _protect_teacher_settlement_document(db: Session, trans: Transaction) -> None:
+    """Settlement payouts and reversal evidence belong to the dedicated teacher workflow."""
+    # Legacy rows may only have the reference from Settlement -> payout transaction.
+    if (trans.type in ("settlement_payout", "settlement_reversal") or trans.settlement_id
+            or db.query(Settlement.id).filter(Settlement.payout_transaction_id == trans.id).first() is not None):
+        raise HTTPException(
+            status_code=409,
+            detail="سند تسویهٔ معلم از این بخش قابل ویرایش یا حذف نیست. برای اصلاح، به بخش تسویه در پروفایل معلم بروید.",
+        )
+
+
 def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
     """بدنهٔ دامنه‌ایِ `delete_transaction`؛ توضیح HTTP در پوستهٔ روتر است."""
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
     trans = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == id).first()
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
+
+    _protect_teacher_settlement_document(db, trans)
 
     # Linked receipts are audit records. Their original rows and links survive a refund.
     # Reject physical deletion before claiming the row or changing any balances.
@@ -219,6 +239,8 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     trans = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == id).first()
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
+
+    _protect_teacher_settlement_document(db, trans)
 
     # FIX: Bug 22 - payment edits stay positive; signed charges/reversals keep their existing semantics.
     if trans.type in ("deposit", "enrollment_payment", "tuition") and data.amount <= 0:
