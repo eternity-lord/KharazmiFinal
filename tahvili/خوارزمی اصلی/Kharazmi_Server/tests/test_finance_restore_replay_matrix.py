@@ -169,16 +169,30 @@ def test_replaying_old_key_never_undoes_a_later_operation(api, operation):
 
 
 @pytest.mark.parametrize("target", ["both", "teacher", "institute"])
-@pytest.mark.xfail(strict=True, reason="The generic delete endpoint tries to remove a receipt still linked to a payment operation")
-def test_delete_receipt_linked_to_idempotent_operation_is_handled(api, monkeypatch, target):
-    first = request(api, "POST", "/finance/pay", json=payload(api, target=target))
+def test_generic_delete_preserves_payment_operation_receipts_and_retries(api, monkeypatch, target):
+    data = payload(api, target=target)
+    first = request(api, "POST", "/finance/pay", json=data)
+    ids = first["receipt_ids"]
     before = ledger_state(api)
+    assert before[:2] == (1, len(ids))
     with monkeypatch.context() as patch:
         patch.setattr(api.client._transport, "raise_server_exceptions", False)
-        response = api.client.delete(f"/admin/transactions/{first['receipt_id']}")
-    if response.status_code != 200:
-        assert ledger_state(api) == before
-    assert response.status_code in (200, 400, 409), response.text
+        for receipt in ids:
+            error = request(api, "DELETE", f"/admin/transactions/{receipt}", status=409)
+            assert "سابقهٔ ثبت پرداخت" in error["detail"] and "استرداد" in error["detail"]
+            assert ledger_state(api) == before
+
+    replay = request(api, "POST", "/finance/pay", json=data)
+    assert replay["duplicate"] is True and replay["receipt_ids"] == ids
+    assert ledger_state(api) == before
+
+    request(api, "DELETE", f"/finance/remittances/{ids[0]}")
+    after_refund = ledger_state(api)
+    assert after_refund[:2] == before[:2]
+    assert {row[0] for row in after_refund[2] if row[2]} == {ids[0]}
+    replay = request(api, "POST", "/finance/pay", json=data)
+    assert replay["duplicate"] is True and replay["receipt_ids"] == ids
+    assert ledger_state(api) == after_refund
 
 
 @pytest.mark.parametrize("field,value", [("date", "1405/06/13"), ("sessions_covered", 3)])

@@ -221,23 +221,41 @@ def test_receipt_without_installment_allocations_keeps_existing_edit_path(api):
     assert report(api)["info"]["total_revenue"] == 250_000
 
 
-@pytest.mark.xfail(strict=True, reason="Deleting a receipt referenced by installment allocations returns HTTP 500")
-def test_delete_linked_installment_receipt_is_either_safe_or_explained(api, monkeypatch):
+def test_generic_delete_refuses_installment_receipt_without_changing_ledger(api, monkeypatch):
     ids = with_contract_installments(api)
     post_payment(api, 0, 450_000)
     receipt = only_receipt(api)
-    # Explicitly allow either reversing all effects or refusing with a safe client error.
+    before = receipt_allocation_state(api, receipt)
+    assert before[-1] == {ids[0]: 300_000, ids[1]: 150_000}
+    before_profile = ledger_views(api, 101)
+    before_installments = request(api, "GET", "/students/101/installments")
+
     with monkeypatch.context() as patch:
         patch.setattr(api.client._transport, "raise_server_exceptions", False)
-        response = api.client.delete(f"/admin/transactions/{receipt}")
-    if response.status_code != 200:
-        assert installment_coverage(api, ids) == [(300_000, True), (150_000, False)]
-        assert ledger_views(api, 101)[0]["total_debt"] == 150_000
-        assert report(api)["info"]["total_revenue"] == 450_000
-    assert response.status_code in (200, 400, 409), response.text
-    if response.status_code == 200:
-        assert installment_coverage(api, ids) == [(0, False), (0, False)]
-        assert ledger_views(api, 101)[0]["total_debt"] == 600_000
+        for _ in range(2):
+            error = request(api, "DELETE", f"/admin/transactions/{receipt}", status=409)
+            assert "قسط" in error["detail"] and "استرداد" in error["detail"]
+            assert receipt_allocation_state(api, receipt) == before
+            assert ledger_views(api, 101) == before_profile
+            assert request(api, "GET", "/students/101/installments") == before_installments
+            assert report(api)["info"]["total_revenue"] == 450_000
+
+    # This is the existing Android remittance action, not generic physical deletion.
+    request(api, "DELETE", f"/finance/remittances/{receipt}")
+    request(api, "DELETE", f"/finance/remittances/{receipt}", status=404)
+    assert receipt_allocation_state(api, receipt)[3:] == (True, before[-1])
+    assert installment_coverage(api, ids) == [(0, False), (0, False)]
+    assert ledger_views(api, 101)[0]["total_debt"] == 600_000
+    assert report(api)["info"]["total_revenue"] == 0
+
+
+def test_generic_delete_keeps_existing_path_for_unlinked_receipt(api):
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    assert receipt_allocation_state(api, receipt)[-1] == {}
+    request(api, "DELETE", f"/admin/transactions/{receipt}")
+    request(api, "DELETE", f"/admin/transactions/{receipt}", status=404)
+    assert report(api)["info"]["total_revenue"] == 0
 
 
 @pytest.mark.parametrize("action", ["edit", "delete"])

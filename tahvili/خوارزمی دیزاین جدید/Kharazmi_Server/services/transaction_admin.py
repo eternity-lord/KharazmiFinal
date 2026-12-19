@@ -6,7 +6,7 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from dependencies import check_admin_access, get_db
-from models import Enrollment, Student, Transaction, TransactionInstallmentAllocation
+from models import Enrollment, PaymentOperationReceipt, Student, Transaction, TransactionInstallmentAllocation
 from schemas import TransactionTestData, TransactionUpdate
 
 """لایهٔ سرویسِ «مدیریت تراکنش‌ها از سمت ادمین».
@@ -43,12 +43,29 @@ def _split_amount_integer(amount: int, share_a: int, share_b: int):
     return part_a, amount - part_a
 
 
+def _has_installment_allocation(db: Session, transaction_id: int) -> bool:
+    return db.query(TransactionInstallmentAllocation.id).filter_by(transaction_id=transaction_id).first() is not None
+
+
 def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
     """بدنهٔ دامنه‌ایِ `delete_transaction`؛ توضیح HTTP در پوستهٔ روتر است."""
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
     trans = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == id).first()
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
+
+    # Linked receipts are audit records. Their original rows and links survive a refund.
+    # Reject physical deletion before claiming the row or changing any balances.
+    if _has_installment_allocation(db, id):
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید برای پرداخت قسط استفاده شده و قابل حذف نیست. برای برگشت وجه، حواله را استرداد کنید.",
+        )
+    if db.query(PaymentOperationReceipt.transaction_id).filter_by(transaction_id=id).first() is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید به سابقهٔ ثبت پرداخت وصل است و قابل حذف نیست. برای برگشت وجه، حواله را استرداد کنید.",
+        )
 
     # فریز مبلغ در لحظه‌ی اعتبارسنجی (سطر در انتهای تابع hard-delete می‌شود).
     t_amount = trans.amount
@@ -209,8 +226,7 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
 
     # Installment coverage and refund history depend on the original receipt amount.
     # Refuse a generic edit before touching the receipt, enrollment, or wallet.
-    allocation = db.query(TransactionInstallmentAllocation.id).filter_by(transaction_id=id).first()
-    if allocation is not None:
+    if _has_installment_allocation(db, id):
         raise HTTPException(
             status_code=409,
             detail="این رسید برای پرداخت قسط استفاده شده و قابل ویرایش نیست. برای اصلاح، رسید را استرداد و رسید درست را ثبت کنید.",
