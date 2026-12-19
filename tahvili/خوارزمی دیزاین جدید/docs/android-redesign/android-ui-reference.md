@@ -90,8 +90,6 @@
 | [`dialog_audit_diff.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_audit_diff.xml) | AuditTrailActivity.kt |
 | [`dialog_calendar_conflict.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_calendar_conflict.xml) | CalendarActivity.kt |
 | [`dialog_crm_lead.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_crm_lead.xml) | CrmLeadsActivity.kt |
-| [`dialog_crm_lead.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_crm_lead.xml) | CrmLeadsActivity.kt |
-| [`dialog_crm_lead.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_crm_lead.xml) | CrmLeadsActivity.kt |
 | [`dialog_change_mobile.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_mobile.xml) | SettingsActivity.kt |
 | [`dialog_change_password.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_password.xml) | SettingsActivity.kt |
 | [`dialog_change_teacher_rate.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_teacher_rate.xml) | ClassDetailActivity.kt |
