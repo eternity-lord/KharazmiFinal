@@ -10,18 +10,19 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="تنظیمات آموزشگاه"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -50,6 +51,7 @@
 
                 <ImageView
                     android:id="@+id/imgLogo"
+                    android:importantForAccessibility="no"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:scaleType="centerCrop"
@@ -57,18 +59,24 @@
                     android:contentDescription="لوگوی آموزشگاه"/>
             </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInstituteLogo" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/iset_logo_title" />
+            <include layout="@layout/layout_people_load_state" />
+
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="برای تغییر لوگو روی تصویر بالا کلیک کنید"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/gold_primary"
                 android:layout_marginBottom="@dimen/spacing_normal"/>
 
             <!-- Form Card Wrapper -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
@@ -81,7 +89,7 @@
 
                     <!-- Name Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -97,7 +105,7 @@
 
                     <!-- Phone Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -113,7 +121,7 @@
 
                     <!-- Email Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -128,7 +136,7 @@
 
                     <!-- Address Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="آدرس فیزیکی"
@@ -144,10 +152,10 @@
 
                     <!-- 🆕 آستانه‌ی پایان خودکار کلاس زنده (دقیقه) -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="آستانه‌ی پایان خودکار کلاس زنده (دقیقه)">
+                        android:hint="آستانه‌ی پایان خودکار کلاس زنده (دقیقه)" app:helperText="@string/redesign_institute_live_help">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etLiveMaxMinutes"
                             android:layout_width="match_parent"
@@ -158,11 +166,11 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="هشدار تسویه‌نشده معلم پس از چند روز">
+                        android:hint="هشدار تسویه‌نشده معلم پس از چند روز" app:helperText="@string/redesign_institute_days_help">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etTeacherSettlementAlertDays"
                             android:layout_width="match_parent"
@@ -178,13 +186,11 @@
             <!-- Save Button (Modern Pill Styled) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSave"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_on_gold"
                 android:text="ذخیره تنظیمات"
                 android:textSize="15sp"
-                app:backgroundTint="@color/gold_primary"
                 app:elevation="@dimen/elevation_button"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_normal"/>

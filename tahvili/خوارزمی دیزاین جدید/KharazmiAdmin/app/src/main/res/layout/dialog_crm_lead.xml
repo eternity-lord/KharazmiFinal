@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="rtl">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal">
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Kharazmi.DS.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="نام متقاضی">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLeadName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_primary"/>
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Kharazmi.DS.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_normal"
+                android:hint="شماره همراه">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLeadMobile"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="phone"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@color/text_primary" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Kharazmi.DS.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_normal"
+                android:hint="دوره مورد علاقه">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLeadCourse"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/text_primary" />
+            </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+</ScrollView>

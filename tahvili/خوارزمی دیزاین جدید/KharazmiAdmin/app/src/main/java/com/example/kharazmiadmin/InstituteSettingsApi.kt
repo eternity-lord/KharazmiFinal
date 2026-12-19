@@ -15,7 +15,7 @@ interface InstituteSettingsApi {
     suspend fun getSettings(): InstituteSettings
 
     @PUT("admin/institute_settings")
-    suspend fun updateSettings(@Body data: InstituteSettings): SimpleResponse
+    suspend fun updateSettings(@Body data: okhttp3.RequestBody): SimpleResponse
 
     @retrofit2.http.Multipart
     @POST("admin/institute_settings/upload_logo")

@@ -1,6 +1,5 @@
 package com.example.kharazmiadmin
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -10,17 +9,19 @@ import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.gson.JsonNull
+import com.google.gson.JsonObject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
-import retrofit2.http.PUT
-
+import okhttp3.MediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import java.io.ByteArrayOutputStream
 
 class InstituteSettingsActivity : BaseActivity() {
-
     private lateinit var etName: TextInputEditText
     private lateinit var etPhone: TextInputEditText
     private lateinit var etEmail: TextInputEditText
@@ -28,21 +29,16 @@ class InstituteSettingsActivity : BaseActivity() {
     private lateinit var etLiveMaxMinutes: TextInputEditText
     private lateinit var etTeacherSettlementAlertDays: TextInputEditText
     private lateinit var imgLogo: ImageView
+    private lateinit var logoAction: MaterialButton
     private lateinit var btnSave: MaterialButton
-
+    private lateinit var state: PeopleLoadState
     private lateinit var api: InstituteSettingsApi
-    private var cachedSettings: InstituteSettings? = null
+    private var baseline: InstituteSettings? = null
+    private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_institute_settings)
-
-        initViews()
-        setupApi()
-        fetchSettings()
-    }
-
-    private fun initViews() {
         etName = findViewById(R.id.etName)
         etPhone = findViewById(R.id.etPhone)
         etEmail = findViewById(R.id.etEmail)
@@ -50,144 +46,103 @@ class InstituteSettingsActivity : BaseActivity() {
         etLiveMaxMinutes = findViewById(R.id.etLiveMaxMinutes)
         etTeacherSettlementAlertDays = findViewById(R.id.etTeacherSettlementAlertDays)
         imgLogo = findViewById(R.id.imgLogo)
+        logoAction = findViewById(R.id.btnInstituteLogo)
         btnSave = findViewById(R.id.btnSave)
-
-        imgLogo.setOnClickListener {
-            showImageSelectDialog()
-        }
-
-        btnSave.setOnClickListener {
-            saveSettings()
-        }
+        api = RetrofitClient.getInstance(this).create(InstituteSettingsApi::class.java)
+        state = PeopleLoadState(this) { fetchSettings(preserveEdits = baseline != null) }
+        logoAction.setOnClickListener { if (!busy && baseline != null) showImageSelectDialog() }
+        btnSave.setOnClickListener { reviewSettings() }
+        fetchSettings()
     }
 
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(InstituteSettingsApi::class.java)
-    }
-
-    private fun fetchSettings() {
-        val cacheKey = "institute_settings"
-        val type = object : com.google.gson.reflect.TypeToken<InstituteSettings>() {}.type
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.Main) {
-            CachedApiCall.execute(
-                context = this@InstituteSettingsActivity,
-                cacheKey = cacheKey,
-                type = type,
-                networkCall = { api.getSettings() },
-                onSuccess = { data, isOffline, timestamp ->
-                    cachedSettings = data
-                    etName.setText(data.name)
-                    etPhone.setText(data.phone)
-                    etEmail.setText(data.official_email ?: "")
-                    etAddress.setText(data.address)
-                    etLiveMaxMinutes.setText((data.liveSessionMaxMinutes ?: 180).toString())
-                    etTeacherSettlementAlertDays.setText(
-                        (data.teacherSettlementAlertDays ?: 30).toString()
-                    )
-
-                    if (!data.logo_path.isNullOrEmpty()) {
-                        val baseUrl = RetrofitClient.getInstance(this@InstituteSettingsActivity).baseUrl().toString()
-                        val imgUrl = baseUrl + "uploads/profiles/" + data.logo_path
-                        val glideAuthToken = SecureLoginStore.getToken(this@InstituteSettingsActivity)  // FIX M22.
-                        // FIX M3: Glide با هدر احراز (اندپوینت /uploads دیگر عمومی نیست).
-                        val glideUrl = com.bumptech.glide.load.model.GlideUrl(
-                            imgUrl,
-                            com.bumptech.glide.load.model.LazyHeaders.Builder()
-                                .addHeader("Authorization", "Bearer $glideAuthToken")
-                                .build()
-                        )
-                        Glide.with(this@InstituteSettingsActivity)
-                            .load(glideUrl)
-                            .placeholder(android.R.drawable.sym_def_app_icon)
-                            .error(android.R.drawable.sym_def_app_icon)
-                            .centerCrop()
-                            .into(imgLogo)
-                    }
-
-                    if (isOffline) {
-                        CachedApiCall.showOfflineBanner(this@InstituteSettingsActivity, timestamp)
-                    } else {
-                        CachedApiCall.hideOfflineBanner(this@InstituteSettingsActivity)
-                    }
-                },
-                onFailure = {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.iset_load_error), Toast.LENGTH_SHORT).show()
-                }
-            )
+    private fun fetchSettings(preserveEdits: Boolean = false) = runWork(R.string.iset_load_error, canRetry = true) {
+        val data = api.getSettings()
+        baseline = data
+        if (!preserveEdits) {
+            etName.setText(data.name)
+            etPhone.setText(data.phone)
+            etEmail.setText(data.official_email.orEmpty())
+            etAddress.setText(data.address)
+            etLiveMaxMinutes.setText(data.liveSessionMaxMinutes?.toString().orEmpty())
+            etTeacherSettlementAlertDays.setText(data.teacherSettlementAlertDays?.toString().orEmpty())
         }
+        bindLogo(data.logo_path)
+        state.ready()
     }
 
-    private fun saveSettings() {
+    private fun bindLogo(path: String?) {
+        if (path.isNullOrBlank()) {
+            Glide.with(this).clear(imgLogo)
+            imgLogo.setImageResource(android.R.drawable.sym_def_app_icon)
+            return
+        }
+        val base = RetrofitClient.getInstance(this).baseUrl().toString()
+        val thumb = com.bumptech.glide.load.model.GlideUrl(base + "uploads/profiles/" + path,
+            com.bumptech.glide.load.model.LazyHeaders.Builder()
+                .addHeader("Authorization", "Bearer ${SecureLoginStore.getToken(this)}").build())
+        Glide.with(this).load(thumb).placeholder(android.R.drawable.sym_def_app_icon)
+            .error(android.R.drawable.sym_def_app_icon).centerCrop().into(imgLogo)
+    }
+
+    private fun reviewSettings() {
+        val original = baseline ?: return
+        if (busy) return
         val name = etName.text.toString().trim()
-        val phone = etPhone.text.toString().trim()
+        val phone = InputValidation.normalizeDigits(etPhone.text.toString())
         val email = etEmail.text.toString().trim()
         val address = etAddress.text.toString().trim()
-
-        if (name.isEmpty() || phone.isEmpty() || address.isEmpty()) {
-            Toast.makeText(this, getString(R.string.iset_fill), Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val liveMax = etLiveMaxMinutes.text.toString().trim().toIntOrNull() ?: 180
-        val settlementAlertDays =
-            etTeacherSettlementAlertDays.text.toString().trim().toIntOrNull() ?: 30
-        if (settlementAlertDays !in 1..3650) {
-            Toast.makeText(
-                this,
-                getString(R.string.iset_warn_range),
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        val data = InstituteSettings(
-            id = cachedSettings?.id ?: 1,
-            name = name,
-            phone = phone,
-            address = address,
-            official_email = email,
-            logo_path = cachedSettings?.logo_path,
-            liveSessionMaxMinutes = liveMax,
-            teacherSettlementAlertDays = settlementAlertDays
-        )
-
-        btnSave.isEnabled = false
-        btnSave.text = getString(R.string.iset_saving)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.updateSettings(data)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
-                    
-                    // ابطال کامل کش تنظیمات
-                    CacheManager.clear(this@InstituteSettingsActivity, "institute_settings")
-                    CacheManager.clearByPrefix(
-                        this@InstituteSettingsActivity,
-                        "today_summary_admin_"
-                    )
-                    
-                    btnSave.isEnabled = true
-                    btnSave.text = getString(R.string.iset_save)
-                    
-                    fetchSettings() // لود مجدد
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.iset_save_error), Toast.LENGTH_SHORT).show()
-                    btnSave.isEnabled = true
-                    btnSave.text = getString(R.string.iset_save)
-                }
+        val liveText = InputValidation.normalizeDigits(etLiveMaxMinutes.text.toString())
+        val settlementText = InputValidation.normalizeDigits(etTeacherSettlementAlertDays.text.toString())
+        val live = liveText.toIntOrNull()
+        val settlement = settlementText.toIntOrNull()
+        when {
+            name.isEmpty() -> { etName.error = getString(R.string.redesign_institute_required); return }
+            phone.isEmpty() -> { etPhone.error = getString(R.string.redesign_institute_required); return }
+            address.isEmpty() -> { etAddress.error = getString(R.string.redesign_institute_required); return }
+            email.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
+                etEmail.error = getString(R.string.redesign_institute_email); return
             }
+            (liveText.isNotBlank() || original.liveSessionMaxMinutes != null) && (live == null || live <= 0) -> { etLiveMaxMinutes.error = getString(R.string.redesign_institute_live_invalid); return }
+            (settlementText.isNotBlank() || original.teacherSettlementAlertDays != null) && (settlement == null || settlement !in 1..3650) -> { etTeacherSettlementAlertDays.error = getString(R.string.iset_warn_range); return }
         }
+        val next = original.copy(name = name, phone = phone, address = address, official_email = email,
+            liveSessionMaxMinutes = live, teacherSettlementAlertDays = settlement)
+        val missing = getString(R.string.ds_value_placeholder)
+        val rows = buildList {
+            fun diff(label: String, before: String?, after: String?) {
+                if (before.orEmpty() != after.orEmpty()) add(getString(R.string.redesign_institute_diff, label,
+                    before?.takeIf { it.isNotBlank() } ?: missing, after?.takeIf { it.isNotBlank() } ?: missing))
+            }
+            diff(getString(R.string.redesign_institute_name), original.name, next.name)
+            diff(getString(R.string.redesign_institute_phone), original.phone, next.phone)
+            diff(getString(R.string.redesign_institute_address), original.address, next.address)
+            diff(getString(R.string.redesign_institute_email_label), original.official_email, next.official_email)
+            diff(getString(R.string.redesign_institute_minutes), original.liveSessionMaxMinutes?.toString(), live?.toString())
+            diff(getString(R.string.redesign_institute_days), original.teacherSettlementAlertDays?.toString(), settlement?.toString())
+        }
+        if (rows.isEmpty()) { state.show(R.string.redesign_institute_no_changes, canRetry = false); return }
+        redesignAlertDialog(this).setTitle(R.string.redesign_institute_review)
+            .setMessage(rows.joinToString("\n\n"))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.action_save) { _, _ -> if (baseline == original) saveSettings(next) }.show()
+    }
+
+    private fun saveSettings(data: InstituteSettings) = runWork(R.string.iset_save_error) {
+        // The current server gives omitted fields defaults; explicitly leave unrelated settings unchanged.
+        val patch = JsonObject().apply {
+            addProperty("name", data.name)
+            addProperty("phone", data.phone)
+            addProperty("official_email", data.official_email.orEmpty())
+            addProperty("address", data.address)
+            addProperty("live_session_max_minutes", data.liveSessionMaxMinutes)
+            addProperty("teacher_settlement_alert_days", data.teacherSettlementAlertDays)
+            listOf("footer_text", "card_number", "manager_mobile_1", "manager_mobile_2", "card_number_1",
+                "card_holder_1", "card_number_2", "card_holder_2", "teachers_active").forEach { add(it, JsonNull.INSTANCE) }
+        }
+        api.updateSettings(RequestBody.create(MediaType.parse("application/json"), patch.toString()))
+        baseline = data
+        invalidateSettings()
+        state.show(R.string.redesign_institute_saved, canRetry = false)
     }
 
     // --- مدیریت بارگذاری لوگو ---
@@ -196,6 +151,7 @@ class InstituteSettingsActivity : BaseActivity() {
         redesignAlertDialog(this)
             .setTitle(getString(R.string.iset_logo_title))
             .setItems(options) { _, which ->
+                if (busy || baseline == null) return@setItems
                 if (which == 0) {
                     if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 101)
@@ -247,72 +203,90 @@ class InstituteSettingsActivity : BaseActivity() {
     }
 
     private fun uploadImageUri(uri: Uri) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val inputStream = contentResolver.openInputStream(uri)
-                val file = java.io.File(cacheDir, "temp_logo.jpg")
-                val outputStream = java.io.FileOutputStream(file)
-                inputStream?.copyTo(outputStream)
-                outputStream.flush()
-                outputStream.close()
-                inputStream?.close()
-                
-                uploadFileToServer(file)
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.iset_img_error), Toast.LENGTH_SHORT).show()
+        val type = contentResolver.getType(uri)
+        val ext = when (type) {
+            "image/jpeg" -> "jpg"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            else -> { state.show(R.string.redesign_institute_logo_format, canRetry = false); return }
+        }
+        reviewLogo {
+            val contents = withContext(Dispatchers.IO) {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        ensureActive()
+                        val size = input.read(buffer)
+                        if (size < 0) break
+                        if (output.size() + size > 5 * 1024 * 1024) return@withContext null
+                        output.write(buffer, 0, size)
+                    }
+                    output.toByteArray()
                 }
             }
+            if ((contents == null || contents.isEmpty())) state.show(R.string.redesign_institute_logo_format, canRetry = false)
+            else uploadLogo(contents, ext, type.orEmpty())
         }
     }
 
-    private fun uploadImageBitmap(bitmap: android.graphics.Bitmap) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val file = java.io.File(cacheDir, "temp_logo.jpg")
-                val outputStream = java.io.FileOutputStream(file)
-                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, outputStream)
-                outputStream.flush()
-                outputStream.close()
-                
-                uploadFileToServer(file)
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.iset_img_error), Toast.LENGTH_SHORT).show()
-                }
+    private fun uploadImageBitmap(bitmap: android.graphics.Bitmap) = reviewLogo {
+        val contents = withContext(Dispatchers.IO) {
+            ByteArrayOutputStream().use { output ->
+                if (bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, output)) output.toByteArray() else null
             }
+        }
+        if ((contents == null || contents.isEmpty()) || contents.size > 5 * 1024 * 1024)
+            state.show(R.string.redesign_institute_logo_format, canRetry = false)
+        else uploadLogo(contents, "jpg", "image/jpeg")
+    }
+
+    private fun reviewLogo(action: suspend () -> Unit) {
+        if (busy || baseline == null) return
+        redesignAlertDialog(this).setTitle(R.string.iset_logo_title)
+            .setMessage(R.string.redesign_institute_logo_replace)
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.action_save) { _, _ -> runWork(R.string.iset_upload_error, action = action) }.show()
+    }
+
+    private suspend fun uploadLogo(contents: ByteArray, ext: String, mime: String) {
+        val part = MultipartBody.Part.createFormData("file", "institute-logo.$ext", RequestBody.create(MediaType.parse(mime), contents))
+        api.uploadLogo(part)
+        invalidateSettings()
+        try {
+            // Update only the logo; do not overwrite unfinished text edits.
+            val path = api.getSettings().logo_path
+            baseline = baseline?.copy(logo_path = path)
+            bindLogo(path)
+            state.show(R.string.redesign_institute_logo_saved, canRetry = false)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state.failed(R.string.redesign_institute_logo_refresh_error)
         }
     }
 
-    private fun uploadFileToServer(file: java.io.File) {
-        val requestFile = okhttp3.RequestBody.create(okhttp3.MediaType.parse("image/*"), file)
-        val body = okhttp3.MultipartBody.Part.createFormData("file", file.name, requestFile)
-        
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun invalidateSettings() {
+        CacheManager.clear(this, "institute_settings")
+        CacheManager.clearByPrefix(this, "today_summary_admin_")
+    }
+
+    private fun runWork(error: Int, canRetry: Boolean = false, action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        val controls = listOf(etName, etPhone, etEmail, etAddress, etLiveMaxMinutes, etTeacherSettlementAlertDays, btnSave, logoAction)
+        controls.forEach { it.isEnabled = false }
+        state.loading()
+        lifecycleScope.launch {
             try {
-                val response = api.uploadLogo(body)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.common_ok_msg, response.message), Toast.LENGTH_SHORT).show()
-                    
-                    // ابطال کش تنظیمات
-                    CacheManager.clear(this@InstituteSettingsActivity, "institute_settings")
-                    
-                    fetchSettings() // رفرش خودکار لوگو
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@InstituteSettingsActivity, getString(R.string.iset_upload_error), Toast.LENGTH_SHORT).show()
-                }
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(error, canRetry)
+            } finally {
+                busy = false
+                controls.forEach { it.isEnabled = baseline != null }
             }
         }
     }

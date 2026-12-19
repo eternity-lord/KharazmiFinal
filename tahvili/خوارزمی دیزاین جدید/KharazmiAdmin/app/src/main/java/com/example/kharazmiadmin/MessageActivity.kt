@@ -1,25 +1,24 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
+import androidx.activity.OnBackPressedCallback
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.HttpException
-import retrofit2.http.*
 
 // API Models for Messenger
 data class ConversationItem(
@@ -67,220 +66,219 @@ data class PinToggleResponse(
 
 
 class MessageActivity : BaseActivity() {
-
     private lateinit var flipper: ViewFlipper
-    private lateinit var rvConversations: RecyclerView
-    private lateinit var cardBroadcast: MaterialCardView
-    private lateinit var etBroadcast: TextInputEditText
-    private lateinit var btnBroadcast: Button
-
-    // Chat Details views
-    private lateinit var rvHistory: RecyclerView
-    private lateinit var etCompose: TextInputEditText
-    private lateinit var btnSend: Button
-    private lateinit var btnBack: Button
-
+    private lateinit var inbox: RecyclerView
+    private lateinit var history: RecyclerView
+    private lateinit var compose: TextInputEditText
+    private lateinit var announcement: TextInputEditText
+    private lateinit var send: Button
+    private lateinit var broadcast: Button
+    private lateinit var create: Button
+    private lateinit var state: PeopleLoadState
     private lateinit var api: MessageApi
-    private var role: String = "student"
-    private var currentUserId: Int = -1
-    private var activeConversationId: Int = -1
-    private var convAdapter: ConversationAdapter? = null
+    private var role = "student"
+    private var currentUserId = -1
+    private var active: ConversationItem? = null
+    private var readJob: Job? = null
+    private var writing = false
+    private var loadedChat: Int? = null
+    private val drafts = mutableMapOf<Int, String>()
+    private val staffDirectory get() = role in listOf("admin", "secretary")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_message_list)
-
-        val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        role = credsPrefs.getString("USER_SUB_ROLE", "student") ?: "student"
-        currentUserId = credsPrefs.getInt("USER_ID", -1)
-
-        initViews()
-        setupApi()
-        setupListeners()
-        loadConversations()
-    }
-
-    private fun initViews() {
+        val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+        role = prefs.getString("USER_SUB_ROLE", null) ?: prefs.getString("USER_ROLE", null) ?: "student"
+        currentUserId = prefs.getInt("USER_ID", -1)
         flipper = findViewById(R.id.messageFlipper)
-        rvConversations = findViewById(R.id.rvConversations)
-        cardBroadcast = findViewById(R.id.cardBroadcastMessage)
-        etBroadcast = findViewById(R.id.etBroadcastBody)
-        btnBroadcast = findViewById(R.id.btnSubmitBroadcast)
+        inbox = findViewById(R.id.rvConversations)
+        history = findViewById(R.id.rvChatHistory)
+        inbox.layoutManager = LinearLayoutManager(this)
+        history.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
+        compose = findViewById(R.id.etComposeMessage)
+        announcement = findViewById(R.id.etBroadcastBody)
+        send = findViewById(R.id.btnSendMessage)
+        broadcast = findViewById(R.id.btnSubmitBroadcast)
+        create = findViewById(R.id.btnConversationCreate)
+        create.visibility = if (staffDirectory) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.cardBroadcastMessage).visibility = if (role in listOf("admin", "teacher")) View.VISIBLE else View.GONE
+        api = RetrofitClient.getInstance(this).create(MessageApi::class.java)
+        state = PeopleLoadState(this) { reload() }
+        findViewById<View>(R.id.btnBackToInbox).setOnClickListener { closeChat() }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (writing) return
+                if (active == null) finish() else closeChat()
+            }
+        })
+        send.setOnClickListener { submitChat() }
+        broadcast.setOnClickListener { reviewBroadcast() }
+        create.setOnClickListener { chooseRecipientRole() }
+        reload()
+    }
 
-        rvHistory = findViewById(R.id.rvChatHistory)
-        etCompose = findViewById(R.id.etComposeMessage)
-        btnSend = findViewById(R.id.btnSendMessage)
-        btnBack = findViewById(R.id.btnBackToInbox)
+    private fun closeChat() {
+        if (writing) return
+        active?.let { drafts[it.id] = compose.text.toString() }
+        active = null
+        loadedChat = null
+        history.adapter = null
+        compose.text?.clear()
+        flipper.displayedChild = 0
+        findViewById<TextView>(R.id.tvMessageTitle).setText(R.string.redesign_msg_inbox)
+        reload()
+    }
 
-        rvConversations.layoutManager = LinearLayoutManager(this)
-        rvHistory.layoutManager = LinearLayoutManager(this)
+    private fun openChat(item: ConversationItem) {
+        if (writing) return
+        active = item
+        loadedChat = null
+        history.adapter = null
+        compose.setText(drafts[item.id].orEmpty())
+        findViewById<TextView>(R.id.tvMessageTitle).text = item.title.ifBlank { getString(R.string.redesign_msg_untitled) }
+        flipper.displayedChild = 1
+        reload()
+    }
 
-        if (role in listOf("admin", "teacher")) {
-            cardBroadcast.visibility = View.VISIBLE
+    private fun reload() {
+        if (writing) return
+        readJob?.cancel()
+        val id = active?.id
+        state.loading()
+        readJob = lifecycleScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                if (id == null) {
+                    val rows = api.getConversations()
+                    ensureActive()
+                    inbox.adapter = ConversationAdapter(rows, ::openChat, ::togglePin)
+                    if (rows.isEmpty()) state.show(R.string.msg_no_conv, canRetry = false) else state.ready()
+                } else {
+                    val rows = api.getHistory(id)
+                    ensureActive()
+                    if (active?.id != id) return@launch
+                    history.adapter = ChatAdapter(rows, currentUserId, role)
+                    if (rows.isNotEmpty()) history.scrollToPosition(rows.lastIndex)
+                    loadedChat = id
+                    if (rows.isEmpty()) state.show(R.string.redesign_msg_empty_chat, canRetry = false) else state.ready()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                state.failed(if (id == null) R.string.msg_inbox_error else R.string.msg_list_error)
+            } finally {
+                if (isActive) {
+                    readJob = null
+                    updateControls()
+                }
+            }
+        }
+        readJob?.start()
+        updateControls()
+    }
+
+    private fun togglePin(item: ConversationItem) = write(R.string.msg_pin_error) {
+        api.setPin(item.id, PinToggleRequest(!item.is_pinned))
+    }
+
+    private fun submitChat() {
+        val id = active?.id ?: return
+        if (id != loadedChat) return
+        val body = compose.text.toString().trim()
+        if (body.isBlank()) { compose.error = getString(R.string.msg_empty); return }
+        write(R.string.redesign_msg_unknown) {
+            api.sendMessage(id, MessageSendRequest(body))
+            if (active?.id == id) compose.text?.clear()
+        }
+    }
+
+    private fun reviewBroadcast() {
+        val target = when (role) {
+            "admin" -> "everyone" to R.string.redesign_msg_everyone
+            "teacher" -> "class" to R.string.redesign_msg_my_classes
+            else -> return
+        }
+        val body = announcement.text.toString().trim()
+        if (body.isBlank()) { announcement.error = getString(R.string.msg_empty); return }
+        val request = BroadcastMessageRequest(target.first, null, body)
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_msg_broadcast_review)
+            .setMessage(getString(R.string.redesign_msg_broadcast_scope, getString(target.second), request.body))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.redesign_msg_confirm_send) { _, _ ->
+                write(R.string.redesign_msg_unknown) {
+                    api.sendBroadcast(request)
+                    announcement.text?.clear()
+                }
+            }.show()
+    }
+
+    private fun chooseRecipientRole() {
+        if (writing || !staffDirectory || active != null) return
+        val labels = listOf(R.string.redesign_msg_student, R.string.redesign_msg_teacher)
+        redesignAlertDialog(this).setTitle(R.string.redesign_msg_recipient)
+            .setItems(labels.map { getString(it) }.toTypedArray()) { _, index ->
+                loadRecipients(if (index == 0) "student" else "teacher", labels[index])
+            }.setNegativeButton(R.string.common_cancel, null).show()
+    }
+
+    private fun loadRecipients(recipientRole: String, roleLabel: Int) = write(R.string.redesign_msg_directory_error, reloadAfter = false) {
+        val directory = RetrofitClient.getInstance(this).create(AdminListApi::class.java)
+        val rows = (if (recipientRole == "student") directory.getStudents(null) else directory.getTeachers(null))
+            .filter { it.id > 0 && !it.is_suspended }
+        if (rows.isEmpty()) {
+            state.show(R.string.redesign_msg_no_recipients, canRetry = false)
         } else {
-            cardBroadcast.visibility = View.GONE
+            val labels = rows.map { getString(R.string.redesign_msg_person, it.name?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.redesign_msg_untitled), it.id) }
+            state.ready()
+            redesignAlertDialog(this)
+                .setTitle(roleLabel)
+                .setItems(labels.toTypedArray()) { _, index -> reviewConversation(rows[index], recipientRole, labels[index]) }
+                .setNegativeButton(R.string.common_cancel, null).show()
         }
     }
 
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(MessageApi::class.java)
+    private fun reviewConversation(person: PersonListItem, recipientRole: String, label: String) {
+        val plainName = person.name?.takeIf { it.isNotBlank() } ?: label
+        val request = ConversationCreateRequest(plainName, "private", listOf(person.id), listOf(recipientRole))
+        redesignAlertDialog(this).setTitle(R.string.redesign_msg_new)
+            .setMessage(label).setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.redesign_msg_create) { _, _ ->
+                if (staffDirectory) write(R.string.redesign_msg_unknown) { api.createConversation(request) }
+            }.show()
     }
 
-    private fun setupListeners() {
-        btnBack.setOnClickListener {
-            flipper.displayedChild = 0 // Return to Inbox
-            loadConversations()
-        }
-
-        btnSend.setOnClickListener {
-            val text = etCompose.text.toString().trim()
-            if (text.isNotEmpty() && activeConversationId != -1) {
-                sendMessageToServer(text)
-            }
-        }
-
-        btnBroadcast.setOnClickListener {
-            val text = etBroadcast.text.toString().trim()
-            if (text.isNotEmpty()) {
-                sendBroadcastOnServer(text)
-            } else {
-                Toast.makeText(this, getString(R.string.msg_empty), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun loadConversations() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun write(failure: Int, reloadAfter: Boolean = true, action: suspend () -> Unit) {
+        if (writing) return
+        readJob?.cancel()
+        writing = true
+        updateControls()
+        state.loading()
+        lifecycleScope.launch {
+            var written = false
             try {
-                val list = api.getConversations()
-                withContext(Dispatchers.Main) {
-                    if (list.isEmpty()) {
-                        Toast.makeText(this@MessageActivity, getString(R.string.msg_no_conv), Toast.LENGTH_SHORT).show()
-                    }
-                    convAdapter = ConversationAdapter(
-                        list,
-                        onClick = { conv -> openConversationDetails(conv.id, conv.title) },
-                        onLongClick = { conv -> togglePin(conv) }
-                    )
-                    rvConversations.adapter = convAdapter
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MessageActivity, getString(R.string.msg_inbox_error), Toast.LENGTH_SHORT).show()
-                }
+                action()
+                written = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(failure, canRetry = true)
+            } finally {
+                writing = false
+                updateControls()
             }
+            if (written && reloadAfter) reload()
         }
     }
 
-    // FIX (H2/pin-app): long-press روی گفتگو → تاگل پین؛ فقط همان آیتم آپدیت می‌شود (بدون رفرش کامل).
-    private fun togglePin(conv: ConversationItem) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.setPin(conv.id, PinToggleRequest(!conv.is_pinned))
-                withContext(Dispatchers.Main) {
-                    convAdapter?.updatePin(conv.id, res.is_pinned)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MessageActivity, getString(R.string.msg_pin_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun openConversationDetails(conversationId: Int, title: String) {
-        activeConversationId = conversationId
-        flipper.displayedChild = 1 // Switch to Chat details flipper
-        findViewById<TextView>(R.id.tvMessageTitle).text = title
-        loadChatHistory()
-    }
-
-    private fun loadChatHistory() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val msgs = api.getHistory(activeConversationId)
-                withContext(Dispatchers.Main) {
-                    rvHistory.adapter = ChatAdapter(msgs, currentUserId, role)
-                    rvHistory.scrollToPosition(msgs.size - 1)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MessageActivity, getString(R.string.msg_list_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun messageError(error: Exception, fallback: String): String {
-        if (error is HttpException) {
-            val raw = error.response()?.errorBody()?.string()
-            val detail = try {
-                org.json.JSONObject(raw ?: "").optString("detail")
-            } catch (_: Exception) { "" }
-            return detail.ifBlank { "$fallback (${error.code()})" }
-        }
-        return error.message?.takeIf { it.isNotBlank() } ?: fallback
-    }
-
-    private fun sendMessageToServer(body: String) {
-        btnSend.isEnabled = false  // FIX L9: ضد دابل‌کلیک.
-        val req = MessageSendRequest(body)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val response = api.sendMessage(activeConversationId, req)
-                withContext(Dispatchers.Main) {
-                    etCompose.text = null
-                    btnSend.isEnabled = true
-                    Toast.makeText(this@MessageActivity, response.message, Toast.LENGTH_SHORT).show()
-                    loadChatHistory() // Reload
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    val detail = messageError(e, getString(R.string.msg_send_error))
-                    Toast.makeText(this@MessageActivity, detail, Toast.LENGTH_LONG).show()
-                    btnSend.isEnabled = true
-                }
-            }
-        }
-    }
-
-    private fun sendBroadcastOnServer(body: String) {
-        btnBroadcast.isEnabled = false  // FIX L9: ضد دابل‌کلیک (اطلاعیه تکراری).
-        val target = if (role == "admin") "everyone" else "class"
-        val req = BroadcastMessageRequest(target, null, body)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val response = api.sendBroadcast(req)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MessageActivity, response.message, Toast.LENGTH_LONG).show()
-                    etBroadcast.text = null
-                    btnBroadcast.isEnabled = true
-                    loadConversations() // Reload list
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    val detail = messageError(e, getString(R.string.msg_group_error))
-                    Toast.makeText(this@MessageActivity, detail, Toast.LENGTH_LONG).show()
-                    btnBroadcast.isEnabled = true
-                }
-            }
-        }
+    private fun updateControls() {
+        send.isEnabled = !writing && active?.id != null && active?.id == loadedChat && readJob?.isActive != true
+        broadcast.isEnabled = !writing
+        create.isEnabled = !writing
+        compose.isEnabled = !writing
+        announcement.isEnabled = !writing
     }
 }
 
@@ -290,21 +288,14 @@ class ConversationAdapter(
     private val onLongClick: (ConversationItem) -> Unit
 ) : RecyclerView.Adapter<ConversationAdapter.VH>() {
 
-    private val items = list.toMutableList()
-
-    fun updatePin(conversationId: Int, pinned: Boolean) {
-        val i = items.indexOfFirst { it.id == conversationId }
-        if (i != -1) {
-            items[i] = items[i].copy(is_pinned = pinned)
-            notifyItemChanged(i)
-        }
-    }
+    private val items = list
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvConvTitle)
         val msg: TextView = v.findViewById(R.id.tvConvLastMessage)
         val time: TextView = v.findViewById(R.id.tvConvTime)
         val pin: ImageView = v.findViewById(R.id.imgPinned)
+        val pinAction: Button = v.findViewById(R.id.btnConversationPin)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -325,7 +316,8 @@ class ConversationAdapter(
         }
 
         holder.itemView.setOnClickListener { onClick(item) }
-        holder.itemView.setOnLongClickListener { onLongClick(item); true }
+        holder.pinAction.setText(if (item.is_pinned) R.string.redesign_msg_unpin else R.string.redesign_msg_pin)
+        holder.pinAction.setOnClickListener { onLongClick(item) }
     }
 
     override fun getItemCount() = items.size
