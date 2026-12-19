@@ -10,7 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from dependencies import ensure_student_shadow_users, get_db
 from models import Attendance, Course, Enrollment, InstituteShare, SessionLog, Student, Transaction, UserSession
-from routers import admin, attendance, classes, finance, students, teachers
+from routers import admin, attendance, classes, finance, reports, students, teachers
 from test_wallet_finance_audit import make_engine, seed_world
 from today_summary import gregorian_to_jalali
 
@@ -36,7 +36,7 @@ def api():
         enrollments = {101: world.enrollment.id, 102: second.id}
 
     app = FastAPI()
-    for module in (admin, attendance, classes, finance, students, teachers):
+    for module in (admin, attendance, classes, finance, reports, students, teachers):
         app.include_router(module.router)
 
     def memory_db():
