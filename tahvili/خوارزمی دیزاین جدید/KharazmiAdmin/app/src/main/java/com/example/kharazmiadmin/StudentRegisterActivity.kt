@@ -1,13 +1,10 @@
 package com.example.kharazmiadmin
 
-import android.animation.ValueAnimator
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
@@ -92,7 +89,7 @@ class StudentRegisterActivity : BaseActivity() {
                     populateReviewPage()
                     viewFlipper.showNext()
                     updateUiState(1)
-                    animateVisibleStep()
+                    viewFlipper.animateVisibleRegistrationStep()
                 }
             } else {
                 // اگر در مرحله دوم هستیم: ثبت نهایی ترکیبی تراکنشی
@@ -103,26 +100,8 @@ class StudentRegisterActivity : BaseActivity() {
         btnPrevious.setOnClickListener {
             viewFlipper.showPrevious()
             updateUiState(0)
-            animateVisibleStep()
+            viewFlipper.animateVisibleRegistrationStep()
         }
-    }
-
-    // Decorative feedback only: state and actions are already available, even mid-fade.
-    private fun animateVisibleStep() {
-        for (index in 0 until viewFlipper.childCount) {
-            val step = viewFlipper.getChildAt(index)
-            step.animate().cancel()
-            step.alpha = 1f
-        }
-        // API 24–25 have no equivalent preference API; default to no added motion there.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !ValueAnimator.areAnimatorsEnabled()) return
-        val step = viewFlipper.currentView ?: return
-        step.alpha = 0.75f
-        step.animate()
-            .alpha(1f)
-            .setInterpolator(DecelerateInterpolator())
-            .setDuration(resources.getInteger(android.R.integer.config_shortAnimTime).toLong())
-            .start()
     }
 
     private fun initViews() {

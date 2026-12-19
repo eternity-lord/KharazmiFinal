@@ -273,7 +273,7 @@
 | [`StudentProfileActivity.kt:942`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L942) | `confirmAndRemindInstallment` | `redesignAlertDialog` | `installment_remind_title` |
 | [`StudentProfileActivity.kt:995`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L995) | `showCreateInstallmentDialog` | `redesignAlertDialog` | `installment_create_title` |
 | [`SubmitGradeActivity.kt:74`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SubmitGradeActivity.kt#L74) | `onCreate` | `redesignAlertDialog` | redesign_grade_review |
-| [`StudentRegisterActivity.kt:222`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt#L222) | `setupDatePicker` | `redesignPersianDatePicker` | — |
+| [`StudentRegisterActivity.kt:201`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt#L201) | `setupDatePicker` | `redesignPersianDatePicker` | — |
 | [`TeacherCredentialsActivity.kt:212`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L212) | `setupButtons` | `redesignAlertDialog` | `tcred_confirm_title` |
 | [`TeacherCredentialsActivity.kt:225`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L225) | `setupButtons` | `redesignAlertDialog` | `redesign_credentials_reset_title` |
 | [`TeacherCredentialsActivity.kt:267`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L267) | `resetPassword` | `redesignAlertDialog` | `tcred_pwd_ok_title` |
@@ -288,8 +288,8 @@
 | [`TeacherProfileActivity.kt:663`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherProfileActivity.kt#L663) | `deleteTeacher` | `redesignAlertDialog` | `tprof_del_title` |
 | [`TeacherProfileActivity.kt:693`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherProfileActivity.kt#L693) | `performDeleteTeacher` | `redesignAlertDialog` | `tprof_del_failed_title` |
 | [`TeacherRegisterActivity.kt:58`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L58) | `onCreate` | `redesignPersianDatePicker` | — |
-| [`TeacherRegisterActivity.kt:262`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L262) | `showConfirmationDialog` | `redesignAlertDialog` | `treg_review_title` |
-| [`TeacherRegisterActivity.kt:325`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L325) | `submitTeacher` | `redesignAlertDialog` | `treg_success_title` |
+| [`TeacherRegisterActivity.kt:265`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L265) | `showConfirmationDialog` | `redesignAlertDialog` | `treg_review_title` |
+| [`TeacherRegisterActivity.kt:328`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L328) | `submitTeacher` | `redesignAlertDialog` | `treg_success_title` |
 | [`TeacherShareAbsenceDialog.kt:22`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherShareAbsenceDialog.kt#L22) | `showTeacherShareAbsences` | `redesignAlertDialog` | `teacher_share_absences_title` |
 | [`TransactionManageActivity.kt:258`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L258) | `onBindViewHolder` | `redesignAlertDialog` | برگشت حواله / حذف تراکنش |
 | [`TransactionManageActivity.kt:333`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L333) | `showEditDialog` | `redesignAlertDialog` | `txn_edit_title` |

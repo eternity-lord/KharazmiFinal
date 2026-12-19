@@ -88,6 +88,7 @@ class TeacherRegisterActivity : BaseActivity() {
 
                         viewFlipper.showNext()
                         updateNavigationButtons()
+                        viewFlipper.animateVisibleRegistrationStep()
                     }
                 }
                 1 -> {
@@ -95,6 +96,7 @@ class TeacherRegisterActivity : BaseActivity() {
 
                         viewFlipper.showNext()
                         updateNavigationButtons()
+                        viewFlipper.animateVisibleRegistrationStep()
                     }
                 }
                 2 -> {
@@ -110,6 +112,7 @@ class TeacherRegisterActivity : BaseActivity() {
 
                 viewFlipper.showPrevious()
                 updateNavigationButtons()
+                viewFlipper.animateVisibleRegistrationStep()
             }
         }
     }
