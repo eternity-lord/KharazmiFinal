@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Kharazmi.Card.Gold"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
@@ -26,7 +25,7 @@
                 android:id="@+id/tvRoomName"
                 android:text="اتاق ۲۰۴"
                 android:textStyle="bold"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/text_primary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
@@ -49,7 +48,7 @@
         <TextView
             android:id="@+id/tvRoomLocation"
             android:text="📍 موقعیت: طبقه دوم، واحد شرقی"
-            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
             android:textColor="@color/text_secondary"
             android:layout_marginTop="6dp"
             android:layout_width="match_parent"

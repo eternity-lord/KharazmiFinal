@@ -1,12 +1,14 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
-import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -14,10 +16,15 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import retrofit2.http.*
+import okhttp3.MediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import java.io.ByteArrayOutputStream
+import java.util.UUID
 import java.text.DecimalFormat
 
 // API Models for Homework
@@ -71,256 +78,226 @@ data class GradeSubmissionRequest(
 
 
 class HomeworkActivity : BaseActivity() {
-
     private lateinit var flipper: ViewFlipper
     private lateinit var rvHomeworks: RecyclerView
-    private lateinit var cardAdd: MaterialCardView
     private lateinit var etTitle: TextInputEditText
     private lateinit var etDesc: TextInputEditText
-    private lateinit var etDueDate: TextInputEditText
-    private lateinit var btnSubmit: Button
-
-    // Details page
-    private lateinit var tvHwDetailTitle: TextView
-    private lateinit var tvHwDetailDesc: TextView
-    private lateinit var tvHwDetailDueDate: TextView
-    private lateinit var btnBack: Button
-
-    // Conditional details parts
-    private lateinit var llStudentSubmit: View
-    private lateinit var btnUpload: Button
-    private lateinit var llTeacherSubmissions: View
-    private lateinit var rvSubmissions: RecyclerView
-
+    private lateinit var etDue: TextInputEditText
+    private lateinit var submit: Button
+    private lateinit var upload: Button
+    private lateinit var back: Button
     private lateinit var api: HomeworkNetworkApi
-    private var role: String = "student"
-    private var activeCourseId: Int = -1
-    private var studentIdForParent: Int = -1
+    private lateinit var state: PeopleLoadState
+    private var role = "student"
+    private var courseId = -1
+    private var parentStudentId = -1
+    private var activeHomework: HomeworkItem? = null
+    private var reading = false
+    private var writing = false
+    private val createdHere = mutableListOf<HomeworkItem>()
+    private val chooseFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        val homework = activeHomework
+        if (uri != null && role == "student" && homework != null && !writing && flipper.displayedChild == 1) {
+            reviewFile(homework, uri)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_homework_list)
-
-        // Read active role and credentials
-        val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        role = credsPrefs.getString("USER_SUB_ROLE", "student") ?: "student"
-
-        activeCourseId = intent.getIntExtra("COURSE_ID", -1)
-        studentIdForParent = intent.getIntExtra("STUDENT_ID", -1)
-
-        initViews()
-        setupApi()
-        setupListeners()
+        role = getSharedPreferences("UserCreds", Context.MODE_PRIVATE).getString("USER_SUB_ROLE", null) ?: "student"
+        courseId = intent.getIntExtra("COURSE_ID", -1)
+        parentStudentId = intent.getIntExtra("STUDENT_ID", -1)
+        flipper = findViewById(R.id.homeworkFlipper)
+        rvHomeworks = findViewById(R.id.rvHomeworks)
+        rvHomeworks.layoutManager = LinearLayoutManager(this)
+        etTitle = findViewById(R.id.etHwTitle)
+        etDesc = findViewById(R.id.etHwDesc)
+        etDue = findViewById(R.id.etHwDueDate)
+        submit = findViewById(R.id.btnSubmitHomework)
+        upload = findViewById(R.id.btnUploadFile)
+        back = findViewById(R.id.btnBackToList)
+        findViewById<View>(R.id.cardAddHomework).visibility = if (role == "teacher" && courseId > 0) View.VISIBLE else View.GONE
+        state = PeopleLoadState(this) { loadHomeworks() }
+        api = RetrofitClient.getInstance(this).create(HomeworkNetworkApi::class.java)
+        submit.setOnClickListener { createHomework() }
+        back.setOnClickListener {
+            if (!writing) {
+                activeHomework = null
+                flipper.displayedChild = 0
+                loadHomeworks()
+            }
+        }
+        upload.setOnClickListener {
+            if (!writing && role == "student" && activeHomework?.status != "graded") chooseFile.launch("*/*")
+        }
         loadHomeworks()
     }
 
-    private fun initViews() {
-        flipper = findViewById(R.id.homeworkFlipper)
-        rvHomeworks = findViewById(R.id.rvHomeworks)
-        cardAdd = findViewById(R.id.cardAddHomework)
-        etTitle = findViewById(R.id.etHwTitle)
-        etDesc = findViewById(R.id.etHwDesc)
-        etDueDate = findViewById(R.id.etHwDueDate)
-        btnSubmit = findViewById(R.id.btnSubmitHomework)
-
-        tvHwDetailTitle = findViewById(R.id.tvHwDetailTitle)
-        tvHwDetailDesc = findViewById(R.id.tvHwDetailDesc)
-        tvHwDetailDueDate = findViewById(R.id.tvHwDetailDueDate)
-        btnBack = findViewById(R.id.btnBackToList)
-
-        llStudentSubmit = findViewById(R.id.llStudentSubmitSection)
-        btnUpload = findViewById(R.id.btnUploadFile)
-        llTeacherSubmissions = findViewById(R.id.llTeacherSubmissionsSection)
-        rvSubmissions = findViewById(R.id.rvSubmissions)
-
-        rvHomeworks.layoutManager = LinearLayoutManager(this)
-        rvSubmissions.layoutManager = LinearLayoutManager(this)
-
-        // Show/hide based on role
-        if (role == "teacher") {
-            cardAdd.visibility = View.VISIBLE
-        } else {
-            cardAdd.visibility = View.GONE
-        }
-    }
-
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(HomeworkNetworkApi::class.java)
-    }
-
-    private fun setupListeners() {
-        btnSubmit.setOnClickListener {
-            val title = etTitle.text.toString().trim()
-            val desc = etDesc.text.toString().trim()
-            val due = etDueDate.text.toString().trim()
-
-            if (title.isEmpty() || due.isEmpty()) {
-                Toast.makeText(this, getString(R.string.hw_fill), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (activeCourseId == -1) {
-                Toast.makeText(this, getString(R.string.hw_class_bad), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            createHomeworkOnServer(title, desc, due)
-        }
-
-        btnBack.setOnClickListener {
-            flipper.displayedChild = 0 // Transition back to Homework list
-        }
-    }
-
-    private fun createHomeworkOnServer(title: String, desc: String, due: String) {
-        val req = HomeworkCreateRequest(activeCourseId, title, desc, due)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.createHomework(req)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HomeworkActivity, getString(R.string.hw_created), Toast.LENGTH_LONG).show()
-                    etTitle.text = null
-                    etDesc.text = null
-                    etDueDate.text = null
-                    loadHomeworks() // Reload list
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HomeworkActivity, getString(R.string.hw_create_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
     private fun loadHomeworks() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        if (reading || writing) return
+        if (role == "teacher") {
+            bindRows(createdHere)
+            state.show(if (courseId > 0) R.string.redesign_hw_teacher_scope else R.string.hw_class_bad, canRetry = false)
+            return
+        }
+        if (role !in listOf("student", "parent") || (role == "parent" && parentStudentId <= 0)) {
+            state.show(R.string.redesign_hw_context_missing, canRetry = false)
+            return
+        }
+        reading = true
+        rvHomeworks.adapter = null
+        state.loading()
+        lifecycleScope.launch {
             try {
-                val list = when (role) {
-                    "parent" -> api.getParentChildHomeworks(studentIdForParent)
-                    else -> api.getStudentHomeworks()
-                }
-                withContext(Dispatchers.Main) {
-                    // Filter list by active course if any is passed
-                    val filteredList = if (activeCourseId != -1) {
-                        // Normally course filtering can be done here if needed
-                        list
-                    } else {
-                        list
-                    }
-                    bindHomeworksList(filteredList)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HomeworkActivity, getString(R.string.hw_load_error), Toast.LENGTH_SHORT).show()
-                }
+                val rows = if (role == "parent") api.getParentChildHomeworks(parentStudentId) else api.getStudentHomeworks()
+                bindRows(rows)
+                if (rows.isEmpty()) state.show(R.string.redesign_hw_empty, canRetry = false) else state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.hw_load_error)
+            } finally {
+                reading = false
             }
         }
     }
 
-    private fun bindHomeworksList(list: List<HomeworkItem>) {
-        rvHomeworks.adapter = HomeworkAdapter(list) { hw ->
-            showHomeworkDetails(hw)
+    private fun bindRows(rows: List<HomeworkItem>) {
+        rvHomeworks.adapter = HomeworkAdapter(rows.toList()) { item -> if (!writing) showHomeworkDetails(item) }
+    }
+
+    private fun createHomework() {
+        if (role != "teacher" || courseId <= 0 || writing) return
+        val title = etTitle.text.toString().trim()
+        val due = etDue.text.toString().trim()
+        if (title.isEmpty()) { etTitle.error = getString(R.string.redesign_hw_title_required); return }
+        if (JalaliUtils.parseProjectDate(due) == null) { etDue.error = getString(R.string.redesign_hw_date_invalid); return }
+        val request = HomeworkCreateRequest(courseId, title, etDesc.text.toString().trim(), due)
+        setWriting(true, R.string.redesign_hw_creating)
+        lifecycleScope.launch {
+            try {
+                val result = api.createHomework(request)
+                val row = HomeworkItem(result.id, result.course_title, result.title, result.description, result.due_date,
+                    result.max_score, result.status, null, null)
+                createdHere.add(0, row)
+                bindRows(createdHere)
+                etTitle.text?.clear()
+                etDesc.text?.clear()
+                etDue.text?.clear()
+                state.show(R.string.hw_created, canRetry = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(R.string.redesign_hw_create_unknown, canRetry = false)
+            } finally {
+                setWriting(false)
+            }
         }
     }
 
     private fun showHomeworkDetails(hw: HomeworkItem) {
-        flipper.displayedChild = 1 // Transition to details flipper state
-        tvHwDetailTitle.text = hw.title
-        tvHwDetailDesc.text = hw.description
-        tvHwDetailDueDate.text = getString(R.string.hw_due_row, hw.due_date)
-
-        // Conditional views for role
-        if (role == "student") {
-            llStudentSubmit.visibility = View.VISIBLE
-            llTeacherSubmissions.visibility = View.GONE
-            
-            btnUpload.setOnClickListener {
-                // Trigger file submission simulated flow
-                submitMockSubmission(hw.id)
-            }
-        } else if (role == "teacher") {
-            llStudentSubmit.visibility = View.GONE
-            llTeacherSubmissions.visibility = View.VISIBLE
-            loadSubmissionsForTeacher(hw.id)
-        } else {
-            // Parent view is read-only
-            llStudentSubmit.visibility = View.GONE
-            llTeacherSubmissions.visibility = View.GONE
-        }
+        activeHomework = hw
+        state.ready()
+        findViewById<TextView>(R.id.tvHwDetailTitle).text = hw.title
+        findViewById<TextView>(R.id.tvHwDetailDesc).text = listOf(hw.course_title, hw.description).filter { it.isNotBlank() }.joinToString("\n\n")
+        findViewById<TextView>(R.id.tvHwDetailDueDate).text = getString(R.string.hw_due_row, hw.due_date)
+        findViewById<TextView>(R.id.tvHomeworkDetailStatus).text = listOfNotNull(
+            getString(homeworkStatus(hw.status)), hw.score?.let { getString(R.string.redesign_hw_score, it, hw.max_score) },
+            hw.feedback?.takeIf { it.isNotBlank() }
+        ).joinToString("\n")
+        findViewById<View>(R.id.llStudentSubmitSection).visibility =
+            if (role == "student" && hw.status != "graded") View.VISIBLE else View.GONE
+        findViewById<View>(R.id.llTeacherSubmissionsSection).visibility = if (role == "teacher") View.VISIBLE else View.GONE
+        flipper.displayedChild = 1
     }
 
-    private fun submitMockSubmission(homeworkId: Int) {
-        // Simulate a secure file upload successfully!
-        Toast.makeText(this, getString(R.string.hw_file_loading), Toast.LENGTH_SHORT).show()
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.Main) {
-            delay(1000)
-            Toast.makeText(this@HomeworkActivity, getString(R.string.hw_file_done), Toast.LENGTH_LONG).show()
-            flipper.displayedChild = 0 // Go back
-            loadHomeworks()
-        }
-    }
-
-    private fun loadSubmissionsForTeacher(homeworkId: Int) {
-        // Mock submissions list for teacher grading
-        val mockSubmissions = listOf(
-            HomeworkSubmissionItem(1, homeworkId, 1, "الارا صیامی", "/uploads/homework/elara_math.pdf", "submitted", null, null),
-            HomeworkSubmissionItem(2, homeworkId, 2, "فخرالنسا پوریافرانی", "/uploads/homework/fakhri_math.pdf", "submitted", null, null)
-        )
-        rvSubmissions.adapter = SubmissionsAdapter(mockSubmissions) { sub ->
-            showGradingDialog(sub)
-        }
-    }
-
-    private fun showGradingDialog(sub: HomeworkSubmissionItem) {
-        val view = LayoutInflater.from(this).inflate(R.layout.activity_submit_grade, null)
-        
-        val etScore = view.findViewById<TextInputEditText>(R.id.etScore)
-        val etDesc = view.findViewById<TextInputEditText>(R.id.etDesc)
-        val tvHeader = view.findViewById<TextView>(R.id.tvSubmitGradeHeader)
-        
-        view.findViewById<TextView>(R.id.etExamTitle).visibility = View.GONE // Hide exam title input for homework grading
-        
-        tvHeader.text = getString(R.string.hw_grade_for, sub.student_name)
-        etScore.setText("20")
-
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.hw_grade_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.hw_grade_btn)) { _, _ ->
-                val scoreVal = etScore.text.toString().toFloatOrNull() ?: 20.0f
-                val feedbackText = etDesc.text.toString().trim()
-                submitGradeToSever(sub.id, scoreVal, feedbackText)
-            }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
-    }
-
-    private fun submitGradeToSever(submissionId: Int, score: Float, feedback: String) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun reviewFile(hw: HomeworkItem, uri: Uri) {
+        setWriting(true, R.string.redesign_hw_file_reviewing)
+        lifecycleScope.launch {
             try {
-                api.gradeSubmission(submissionId, GradeSubmissionRequest(score, feedback))
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HomeworkActivity, getString(R.string.hw_grade_done), Toast.LENGTH_LONG).show()
-                    flipper.displayedChild = 0 // Go back
-                    loadHomeworks()
+                val fileName = withContext(Dispatchers.IO) {
+                    contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    }
+                }?.substringAfterLast('/') ?: ""
+                val extension = fileName.substringAfterLast('.', "").lowercase()
+                if (extension !in setOf("pdf", "docx", "png", "jpg", "jpeg", "xlsx")) {
+                    state.show(R.string.redesign_hw_file_type, canRetry = false)
+                    return@launch
                 }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HomeworkActivity, getString(R.string.hw_grade_error), Toast.LENGTH_SHORT).show()
-                }
+                state.ready()
+                redesignAlertDialog(this@HomeworkActivity)
+                    .setTitle(R.string.redesign_hw_review_title)
+                    .setMessage(getString(R.string.redesign_hw_review_body, hw.title, hw.course_title, fileName))
+                    .setNegativeButton(R.string.common_cancel, null)
+                    .setPositiveButton(R.string.redesign_hw_send) { _, _ -> sendFile(hw, uri, extension) }
+                    .show()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(R.string.redesign_hw_file_unreadable, canRetry = false)
+            } finally {
+                setWriting(false)
             }
         }
+    }
+
+    private fun sendFile(hw: HomeworkItem, uri: Uri, extension: String) {
+        if (writing || role != "student" || activeHomework?.id != hw.id || hw.status == "graded") return
+        setWriting(true, R.string.hw_file_loading)
+        lifecycleScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    val max = 10 * 1024 * 1024
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            ensureActive()
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            if (output.size() + read > max) return@withContext null
+                            output.write(buffer, 0, read)
+                        }
+                        output.toByteArray().takeIf { it.isNotEmpty() }
+                    }
+                }
+                if (bytes == null) {
+                    state.show(R.string.redesign_hw_file_size, canRetry = false)
+                    return@launch
+                }
+                val part = MultipartBody.Part.createFormData("file", "homework.${UUID.randomUUID()}.$extension",
+                    RequestBody.create(MediaType.parse("application/octet-stream"), bytes))
+                val result = api.submitHomework(hw.id, part)
+                Toast.makeText(this@HomeworkActivity, result.message, Toast.LENGTH_SHORT).show()
+                activeHomework = null
+                flipper.displayedChild = 0
+                setWriting(false)
+                loadHomeworks()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(R.string.redesign_hw_upload_unknown, canRetry = false)
+            } finally {
+                setWriting(false)
+            }
+        }
+    }
+
+    private fun setWriting(active: Boolean, label: Int = 0) {
+        writing = active
+        listOf(submit, upload, back).forEach { it.isEnabled = !active }
+        listOf(etTitle, etDesc, etDue).forEach { it.isEnabled = !active }
+        if (active) state.show(label, canRetry = false)
+    }
+
+    private fun homeworkStatus(status: String): Int = when (status) {
+        "submitted" -> R.string.hw_st_submitted
+        "late" -> R.string.hw_st_late
+        "graded" -> R.string.hw_st_graded
+        "pending" -> R.string.hw_st_pending
+        else -> R.string.redesign_hw_status_unknown
     }
 }
 

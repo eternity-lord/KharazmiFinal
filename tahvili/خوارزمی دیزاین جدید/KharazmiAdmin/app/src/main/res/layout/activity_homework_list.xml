@@ -10,27 +10,31 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvHomeworkTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="تکالیف و سامانه‌ی LMS"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Flipper for state transitioning -->
+    <include layout="@layout/layout_people_load_state" />
+
     <ViewFlipper
         android:id="@+id/homeworkFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- STATE 1: Homework List (Students/Teachers/Parents) -->
         <LinearLayout
@@ -40,10 +44,9 @@
             android:padding="@dimen/spacing_normal">
 
             <!-- Teacher Add Homework card (Visible for teachers only) -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAddHomework"
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
@@ -62,12 +65,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="➕ تعریف تکلیف کلاسی جدید"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:textColor="@color/gold_primary"
                         android:layout_marginBottom="@dimen/spacing_normal"/>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="عنوان تکلیف">
@@ -79,7 +82,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
@@ -92,7 +95,7 @@
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
@@ -107,13 +110,11 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSubmitHomework"
-                        style="@style/Widget.Kharazmi.Button.Gold"
+                        style="@style/Widget.Kharazmi.DS.Button.Primary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
-                        android:textColor="@color/text_on_gold"
-                        android:text="ثبت و ابلاغ تکلیف کلاسی"
-                        app:backgroundTint="@color/gold_primary" />
+                        android:text="ثبت و ابلاغ تکلیف کلاسی" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -123,14 +124,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="تکالیف ثبت شده"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 app:cardCornerRadius="20dp"
@@ -159,9 +159,8 @@
                 android:padding="@dimen/spacing_normal">
 
                 <!-- Homework overview card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -178,7 +177,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvHwDetailTitle"
                             android:text="عنوان تکلیف"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/text_primary"
                             android:textStyle="bold" />
 
@@ -187,7 +186,7 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvHwDetailDesc"
                             android:text="توضیحات تکمیلی..."
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:layout_marginTop="8dp"/>
 
                         <TextView
@@ -195,18 +194,23 @@
                             android:layout_height="wrap_content"
                             android:id="@+id/tvHwDetailDueDate"
                             android:text="📅 سررسید: ۱۴۰۵/۰۶/۰۵"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                             android:fontFeatureSettings="tnum"
                             android:textColor="@color/gold_primary"
                             android:layout_marginTop="8dp"/>
+
+                        <TextView
+                            android:id="@+id/tvHomeworkDetailStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Submissions listing or upload attachment card (Conditional) -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -230,7 +234,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="📤 ارسال پاسخ تکلیف"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                                 android:textColor="@color/gold_primary"
                                 android:layout_marginBottom="@dimen/spacing_normal"/>
 
@@ -238,12 +242,12 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="برای ارسال پاسخ، فایلی با حجم کمتر از ۱۰ مگابایت (PDF، تصویر یا Word) بارگذاری کنید."
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                                 android:layout_marginBottom="@dimen/spacing_normal"/>
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnUploadFile"
-                                style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="انتخاب و ارسال فایل"
@@ -264,15 +268,15 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="👥 پاسخ‌های ارسال شده شاگردان"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                                 android:textColor="@color/gold_primary"
                                 android:layout_marginBottom="@dimen/spacing_normal"/>
 
-                            <androidx.recyclerview.widget.RecyclerView
-                                android:id="@+id/rvSubmissions"
+                            <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:minHeight="150dp"/>
+                                android:text="@string/redesign_hw_teacher_submissions_unavailable"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -280,12 +284,10 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnBackToList"
-                    style="@style/Widget.Kharazmi.Button.Gold"
+                    style="@style/Widget.Kharazmi.DS.Button.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_on_gold"
-                    android:text="بازگشت به لیست تکالیف"
-                    app:backgroundTint="@color/gold_primary" />
+                    android:text="بازگشت به لیست تکالیف" />
 
             </LinearLayout>
         </ScrollView>

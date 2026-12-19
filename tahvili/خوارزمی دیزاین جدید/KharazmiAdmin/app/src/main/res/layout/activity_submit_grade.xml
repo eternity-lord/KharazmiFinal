@@ -10,24 +10,26 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ثبت نمره جدید"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true">
 
         <LinearLayout
@@ -43,15 +45,25 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ثبت نمره کلاسی دانش‌آموز"
-                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginTop="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_normal"/>
 
+            <include layout="@layout/layout_people_load_state" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGradeChooseContext"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/redesign_grade_choose_class"
+                android:visibility="gone" />
+
             <!-- Form Card Wrapper -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+                android:id="@+id/gradeFormCard"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="20dp"
@@ -65,7 +77,7 @@
 
                     <!-- Exam Title -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
@@ -81,16 +93,15 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:layout_marginBottom="@dimen/spacing_normal"
                         android:baselineAligned="false">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginLeft="6dp"
+                            android:layout_marginBottom="@dimen/spacing_small"
                             android:hint="نمره دانش‌آموز">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etScore"
@@ -102,11 +113,9 @@
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginRight="6dp"
                             android:hint="نمره کل (پیش‌فرض 20)">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMaxScore"
@@ -121,15 +130,17 @@
 
                     <!-- Description -->
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.Input.Gold"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="توضیحات (اختیاری)">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etDesc"
                             android:layout_width="match_parent"
-                            android:layout_height="100dp"
-                            android:gravity="top|right"
+                            android:layout_height="wrap_content"
+                            android:minLines="3"
+                            android:gravity="top|start"
+                            android:inputType="textMultiLine"
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -139,14 +150,11 @@
             <!-- Submit Button styled with central pill style -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitGradeFinal"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_on_gold"
                 android:text="ثبت نمره"
-                app:backgroundTint="@color/gold_primary"
                 app:icon="@drawable/ic_save_24"
-                app:iconTint="@color/text_on_gold"
                 app:iconGravity="textStart"
                 app:elevation="@dimen/elevation_button"
                 android:layout_marginHorizontal="@dimen/spacing_small"

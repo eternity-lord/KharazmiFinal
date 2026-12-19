@@ -1,107 +1,111 @@
 package com.example.kharazmiadmin
 
+import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
-import android.widget.TextView // FIX: Bug 22 - resolve the grade form header type.
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.http.Body
-import retrofit2.http.POST
+import retrofit2.HttpException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// ❌ کلاس GradeSubmitData از اینجا حذف شد (چون در AppModels.kt وجود دارد)
-
-
 class SubmitGradeActivity : BaseActivity() {
+    private lateinit var state: PeopleLoadState
+    private var saving = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_submit_grade)
-
+        state = PeopleLoadState(this) {}
         val studentId = intent.getIntExtra("STUDENT_ID", -1)
         val courseId = intent.getIntExtra("COURSE_ID", -1)
-        val studentName = intent.getStringExtra("STUDENT_NAME") ?: getString(R.string.classes_students)
-
-        if (studentId == -1 || courseId == -1) {
-            Toast.makeText(this, getString(R.string.sgrade_incomplete), Toast.LENGTH_SHORT).show()
-            finish()
+        val header = findViewById<TextView>(R.id.tvSubmitGradeHeader)
+        val submit = findViewById<Button>(R.id.btnSubmitGradeFinal)
+        val selectClass = findViewById<Button>(R.id.btnGradeChooseContext)
+        if (studentId <= 0 || courseId <= 0) {
+            header.setText(R.string.redesign_grade_choose_help)
+            findViewById<View>(R.id.gradeFormCard).visibility = View.GONE
+            submit.visibility = View.GONE
+            selectClass.visibility = View.VISIBLE
+            selectClass.setOnClickListener {
+                startActivity(Intent(this, ClassManagementActivity::class.java))
+                finish()
+            }
             return
         }
-
-        val tvHeader = findViewById<TextView>(R.id.tvSubmitGradeHeader)
-        if (tvHeader != null) {
-            tvHeader.text = getString(R.string.sgrade_header, studentName)
-        }
-
-        // تنظیم عنوان صفحه (اختیاری)
-        // supportActionBar?.title = "ثبت نمره برای $studentName"
-
-        findViewById<Button>(R.id.btnSubmitGradeFinal).setOnClickListener {
-            val title = findViewById<TextInputEditText>(R.id.etExamTitle).text.toString()
-            val scoreStr = findViewById<TextInputEditText>(R.id.etScore).text.toString()
-            val maxScoreStr = findViewById<TextInputEditText>(R.id.etMaxScore).text.toString()
-            val desc = findViewById<TextInputEditText>(R.id.etDesc).text.toString()
-
-            if (title.isEmpty() || scoreStr.isEmpty()) {
-                Toast.makeText(this, getString(R.string.sgrade_required), Toast.LENGTH_SHORT).show()
+        val student = intent.getStringExtra("STUDENT_NAME")?.takeIf { it.isNotBlank() } ?: studentId.toString()
+        val course = intent.getStringExtra("COURSE_NAME")?.takeIf { it.isNotBlank() } ?: courseId.toString()
+        val contextLabel = getString(R.string.redesign_grade_context, student, course)
+        header.text = contextLabel
+        val title = findViewById<TextInputEditText>(R.id.etExamTitle)
+        val score = findViewById<TextInputEditText>(R.id.etScore)
+        val maximum = findViewById<TextInputEditText>(R.id.etMaxScore)
+        val description = findViewById<TextInputEditText>(R.id.etDesc)
+        val fields = listOf(title, score, maximum, description)
+        submit.setOnClickListener {
+            if (saving) return@setOnClickListener
+            val examTitle = title.text.toString().trim()
+            if (examTitle.isEmpty()) {
+                title.error = getString(R.string.redesign_grade_title_error)
+                title.requestFocus()
                 return@setOnClickListener
             }
-
-            // FIX: Bug 22 - invalid/over-limit input must not crash or be submitted as a grade.
-            val score = InputValidation.normalizeDigits(scoreStr).toFloatOrNull()
-            val maximum = if (maxScoreStr.isBlank()) 20f else InputValidation.normalizeDigits(maxScoreStr).toFloatOrNull()
-            if (score == null || maximum == null || !InputValidation.isValidScore(score, maximum)) {
-                findViewById<TextInputEditText>(R.id.etScore).error = getString(R.string.sgrade_score_error)
+            val max = InputValidation.normalizeDigits(maximum.text.toString()).replace('٫', '.').toFloatOrNull()
+            if (max == null || !max.isFinite() || max <= 0f) {
+                maximum.error = getString(R.string.redesign_grade_max_error)
+                maximum.requestFocus()
                 return@setOnClickListener
             }
-
-            // حالا GradeSubmitData را از AppModels.kt می‌خواند
-            val data = GradeSubmitData(
-                student_id = studentId,
-                course_id = courseId,
-                exam_title = title,
-                score = score, // FIX: Bug 22 - use the already validated values.
-                max_score = maximum,
-                date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date()),
-                description = desc
-            )
-
-            sendGrade(data)
+            val value = InputValidation.normalizeDigits(score.text.toString()).replace('٫', '.').toFloatOrNull()
+            if (value == null || !InputValidation.isValidScore(value, max)) {
+                score.error = getString(R.string.sgrade_score_error)
+                score.requestFocus()
+                return@setOnClickListener
+            }
+            val data = GradeSubmitData(student_id = studentId, course_id = courseId, exam_title = examTitle,
+                score = value, max_score = max, date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date()),
+                description = description.text.toString().trim())
+            redesignAlertDialog(this)
+                .setTitle(R.string.redesign_grade_review)
+                .setMessage(contextLabel + "\n\n" + getString(R.string.redesign_grade_values, examTitle, value, max))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.redesign_grade_confirm) { _, _ -> sendGrade(data, submit, fields) }
+                .show()
         }
     }
 
-    private fun sendGrade(data: GradeSubmitData) {
-        // FIX L9: ضد دابل‌کلیک — حین ارسال غیرفعال؛ موفقیت finish می‌کند پس بازگشت فقط در خطا.
-        findViewById<Button>(R.id.btnSubmitGradeFinal).isEnabled = false
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(GradeApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun sendGrade(data: GradeSubmitData, submit: Button, fields: List<TextInputEditText>) {
+        if (saving) return
+        saving = true
+        submit.isEnabled = false
+        fields.forEach { it.isEnabled = false }
+        state.show(R.string.redesign_grade_saving, canRetry = false)
+        lifecycleScope.launch {
             try {
+                val api = RetrofitClient.getInstance(this@SubmitGradeActivity).create(GradeApi::class.java)
                 val res = api.submitGrade(data)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@SubmitGradeActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
-                    
-                    // ابطال کش کارنامه دانش‌آموز
-                    CacheManager.clear(this@SubmitGradeActivity, "student_grades_${data.student_id}")
-                    
-                    finish()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@SubmitGradeActivity, getString(R.string.sgrade_error), Toast.LENGTH_SHORT).show()
-                    findViewById<Button>(R.id.btnSubmitGradeFinal).isEnabled = true
-                }
+                CacheManager.clear(this@SubmitGradeActivity, "student_grades_${data.student_id}")
+                Toast.makeText(this@SubmitGradeActivity, res.message, Toast.LENGTH_LONG).show()
+                finish()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val code = (error as? HttpException)?.code()
+                state.show(when (code) {
+                    401, 403 -> R.string.redesign_grade_forbidden
+                    400, 404, 422 -> R.string.sgrade_error
+                    else -> R.string.redesign_grade_unknown
+                }, canRetry = false)
+                if (code in listOf(400, 404, 422)) submit.isEnabled = true
+            } finally {
+                saving = false
+                fields.forEach { it.isEnabled = true }
             }
         }
     }

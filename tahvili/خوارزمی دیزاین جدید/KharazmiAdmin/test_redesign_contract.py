@@ -372,3 +372,48 @@ class TestRedesignContract(unittest.TestCase):
         dashboard = source.split('private suspend fun renderDashboard()', 1)[1]
         self.assertLess(dashboard.index('flipper.visibility = View.GONE'), dashboard.index('api.getChildProfile()'))
         self.assertLess(dashboard.index('activeChildProfile = profile'), dashboard.index('flipper.displayedChild = 2'))
+
+    def test_grade_review_binds_student_course_and_validated_values(self):
+        source = next((MAIN / 'java').rglob('SubmitGradeActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (studentId <= 0 || courseId <= 0)', source)
+        self.assertIn('ClassManagementActivity::class.java', source)
+        self.assertIn('maximum.error', source)
+        self.assertIn('InputValidation.isValidScore(value, max)', source)
+        self.assertIn('GradeSubmitData(student_id = studentId, course_id = courseId', source)
+        self.assertIn('setPositiveButton(R.string.redesign_grade_confirm) { _, _ -> sendGrade(data, submit, fields) }', source)
+        self.assertIn('redesign_grade_unknown', source)
+
+    def test_homework_upload_has_review_and_never_grades_fixture_students(self):
+        source = next((MAIN / 'java').rglob('HomeworkActivity.kt')).read_text(encoding='utf-8')
+        api = next((MAIN / 'java').rglob('HomeworkNetworkApi.kt')).read_text(encoding='utf-8')
+        self.assertNotIn('submitMockSubmission', source)
+        self.assertNotIn('mockSubmissions', source)
+        self.assertNotIn('api.gradeSubmission(', source)
+        self.assertIn('ActivityResultContracts.GetContent()', source)
+        self.assertIn('setPositiveButton(R.string.redesign_hw_send) { _, _ -> sendFile(hw, uri, extension) }', source)
+        self.assertIn('activeHomework?.id != hw.id', source)
+        self.assertIn('output.size() + read > max', source)
+        self.assertIn('api.submitHomework(hw.id, part)', source)
+        self.assertIn('@POST("homework/submissions/{homework_id}/submit")', api)
+
+    def test_exam_only_submits_reviewed_answers_and_retains_attempt_on_unknown_result(self):
+        source = next((MAIN / 'java').rglob('ExamActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (busy || role != "student" || item.status != "pending") return', source)
+        self.assertIn('ViewModelProvider(this)[ExamDraft::class.java]', source)
+        self.assertIn('draft.frozenPayload ?: draft.questions.map', source)
+        self.assertIn('setPositiveButton(R.string.exam_finish_btn) { _, _ -> submitAllAnswersToServer(attemptId, payload) }', source)
+        submit = source.split('private fun submitAllAnswersToServer(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertLess(submit.index('api.submitAttempt('), submit.index('draft.attemptId = -1'))
+        self.assertIn('redesign_exam_submit_uncertain', submit)
+        self.assertIn('mimeType = "application/pdf"', source)
+
+    def test_calendar_date_and_conflict_scopes_follow_real_records(self):
+        source = next((MAIN / 'java').rglob('CalendarActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('entries.filter { dateFor(it) == date }', source)
+        self.assertIn('if (item.type.equals("class", ignoreCase = true)) return null', source)
+        self.assertIn('JalaliUtils.gregorianToJalali', source)
+        self.assertIn('teacherApi.getTeachers()', source)
+        self.assertIn('R.layout.dialog_calendar_conflict', source)
+        self.assertIn('ConflictCheckRequest(teacher.id, room?.id, day, time)', source)
+        self.assertIn('redesign_calendar_exact_note', source)
+        self.assertNotIn('R.layout.activity_add_class', source)

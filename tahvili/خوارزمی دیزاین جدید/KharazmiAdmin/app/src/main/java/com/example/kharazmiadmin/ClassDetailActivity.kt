@@ -972,7 +972,7 @@ class ClassDetailActivity : BaseActivity() {
                 )
 
                 withContext(Dispatchers.Main) {
-                    val dialog = androidx.appcompat.app.redesignAlertDialog(this@ClassDetailActivity)
+                    val dialog = redesignAlertDialog(this@ClassDetailActivity)
                         .setTitle(getString(R.string.cdetail_att_title, studentName))
                         .setMessage(buildAttendanceHistoryMessage(response))
                         .setPositiveButton(getString(R.string.btn_dismiss), null)
@@ -981,6 +981,7 @@ class ClassDetailActivity : BaseActivity() {
                                 putExtra("STUDENT_ID", studentId)
                                 putExtra("COURSE_ID", classId)
                                 putExtra("STUDENT_NAME", studentName)
+                                putExtra("COURSE_NAME", reportData?.info?.title)
                             }
                             startActivity(intent)
                         }

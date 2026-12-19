@@ -1,7 +1,6 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,14 +9,13 @@ import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.http.*
-import java.text.DecimalFormat
+import ir.hamsaa.persiandatepicker.Listener
+import ir.hamsaa.persiandatepicker.PersianDatePickerDialog
+import ir.hamsaa.persiandatepicker.util.PersianCalendar
+import java.util.Calendar
 
 // API Models for Calendar
 data class RoomCreateRequest(
@@ -59,238 +57,252 @@ data class ConflictCheckResponse(
 
 
 class CalendarActivity : BaseActivity() {
-
     private lateinit var flipper: ViewFlipper
     private lateinit var rvEvents: RecyclerView
-    private lateinit var btnCheckConflicts: Button
-    private lateinit var btnManageRooms: Button
-
-    // Room State Views
-    private lateinit var cardAddRoom: MaterialCardView
-    private lateinit var etRoomName: TextInputEditText
-    private lateinit var etRoomCapacity: TextInputEditText
-    private lateinit var etRoomLocation: TextInputEditText
-    private lateinit var btnSubmitRoom: Button
     private lateinit var rvRooms: RecyclerView
+    private lateinit var btnConflicts: Button
+    private lateinit var btnRooms: Button
     private lateinit var btnBack: Button
-
+    private lateinit var btnDate: Button
+    private lateinit var btnAll: Button
+    private lateinit var btnRoomSubmit: Button
     private lateinit var api: CalendarApi
-    private var role: String = "student"
+    private lateinit var state: PeopleLoadState
+    private var staff = false
+    private var busy = false
+    private var entries: List<CalendarEventItem> = emptyList()
+    private var eventsLoaded = false
+    private var selectedDate: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_calendar)
-
-        val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        role = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
-
-        initViews()
-        setupApi()
-        setupListeners()
+        val role = getSharedPreferences("UserCreds", Context.MODE_PRIVATE).getString("USER_SUB_ROLE", null)
+        staff = role in listOf("admin", "secretary")
+        flipper = findViewById(R.id.calendarFlipper)
+        rvEvents = findViewById(R.id.rvEvents)
+        rvRooms = findViewById(R.id.rvRooms)
+        btnConflicts = findViewById(R.id.btnCheckConflicts)
+        btnRooms = findViewById(R.id.btnManageRooms)
+        btnBack = findViewById(R.id.btnBackToCalendar)
+        btnDate = findViewById(R.id.btnCalendarDate)
+        btnAll = findViewById(R.id.btnCalendarAll)
+        btnRoomSubmit = findViewById(R.id.btnSubmitRoom)
+        rvEvents.layoutManager = LinearLayoutManager(this)
+        rvRooms.layoutManager = LinearLayoutManager(this)
+        val staffActions = findViewById<View>(R.id.calendarStaffActions)
+        staffActions.visibility = if (staff) View.VISIBLE else View.GONE
+        api = RetrofitClient.getInstance(this).create(CalendarApi::class.java)
+        state = PeopleLoadState(this) { if (flipper.displayedChild == 0) loadEvents() else loadRooms() }
+        selectedDate = savedInstanceState?.getString("calendar_selected_date")
+        btnDate.setOnClickListener { pickDate() }
+        btnAll.setOnClickListener { selectedDate = null; renderEvents() }
+        btnConflicts.setOnClickListener { loadConflictOptions() }
+        btnRooms.setOnClickListener { if (!busy && staff) { flipper.displayedChild = 1; loadRooms() } }
+        btnBack.setOnClickListener { if (!busy) { flipper.displayedChild = 0; renderEvents() } }
+        btnRoomSubmit.setOnClickListener { createRoom() }
         loadEvents()
     }
 
-    private fun initViews() {
-        flipper = findViewById(R.id.calendarFlipper)
-        rvEvents = findViewById(R.id.rvEvents)
-        btnCheckConflicts = findViewById(R.id.btnCheckConflicts)
-        btnManageRooms = findViewById(R.id.btnManageRooms)
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("calendar_selected_date", selectedDate)
+        super.onSaveInstanceState(outState)
+    }
 
-        cardAddRoom = findViewById(R.id.cardAddRoom)
-        etRoomName = findViewById(R.id.etRoomName)
-        etRoomCapacity = findViewById(R.id.etRoomCapacity)
-        etRoomLocation = findViewById(R.id.etRoomLocation)
-        btnSubmitRoom = findViewById(R.id.btnSubmitRoom)
-        rvRooms = findViewById(R.id.rvRooms)
-        btnBack = findViewById(R.id.btnBackToCalendar)
+    private fun pickDate() {
+        if (busy) return
+        val today = PersianCalendar()
+        val parts = selectedDate?.split('/')?.mapNotNull { it.toIntOrNull() }
+        val (year, month, day) = if (parts != null && parts.size == 3) Triple(parts[0], parts[1], parts[2])
+            else Triple(today.persianYear, today.persianMonth, today.persianDay)
+        redesignPersianDatePicker(this)
+            .setPositiveButtonString(getString(R.string.audit_trail_pick_ok))
+            .setNegativeButton(getString(R.string.audit_trail_pick_cancel))
+            .setTodayButton(getString(R.string.audit_trail_pick_today))
+            .setTodayButtonVisible(true)
+            .setMinYear(1395).setMaxYear(today.persianYear + 1)
+            .setInitDate(year, month, day)
+            .setTitleType(PersianDatePickerDialog.WEEKDAY_DAY_MONTH_YEAR)
+            .setShowInBottomSheet(true)
+            .setListener(object : Listener {
+                override fun onDateSelected(persianCalendar: PersianCalendar?) {
+                    val date = persianCalendar ?: return
+                    selectedDate = JalaliUtils.formatJalali(date.persianYear, date.persianMonth, date.persianDay)
+                    renderEvents()
+                }
+                override fun onDismissed() = Unit
+            }).show()
+    }
 
-        rvEvents.layoutManager = LinearLayoutManager(this)
-        rvRooms.layoutManager = LinearLayoutManager(this)
+    private fun loadEvents() = runWork(R.string.cal_error, canRetry = true) {
+        entries = api.getCalendarEvents()
+        eventsLoaded = true
+        renderEvents()
+    }
 
-        if (role in listOf("admin", "secretary")) {
-            cardAddRoom.visibility = View.VISIBLE
-        } else {
-            cardAddRoom.visibility = View.GONE
+    private fun renderEvents() {
+        val date = selectedDate
+        val visible = if (date == null) entries else entries.filter { dateFor(it) == date }
+        btnDate.text = date?.let { getString(R.string.redesign_calendar_day, it) } ?: getString(R.string.redesign_calendar_pick_day)
+        btnAll.visibility = if (date == null) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.tvCalendarScope).setText(
+            if (date == null) R.string.redesign_calendar_all_scope else R.string.redesign_calendar_day_scope)
+        rvEvents.adapter = CalendarAdapter(visible, { scheduleFor(it) }) { item -> showEvent(item) }
+        when {
+            !eventsLoaded -> state.failed(R.string.cal_error)
+            visible.isEmpty() -> state.show(if (date == null) R.string.cal_not_found else R.string.redesign_calendar_day_empty, canRetry = false)
+            else -> state.ready()
         }
     }
 
-    private fun setupApi() {
-        val retrofit = RetrofitClient.getInstance(this)
-        api = retrofit.create(CalendarApi::class.java)
+    private fun dateFor(item: CalendarEventItem): String? {
+        if (item.type.equals("class", ignoreCase = true)) return null
+        val parsed = JalaliUtils.parseProjectDate(item.schedule) ?: return null
+        val (jy, jm, jd) = JalaliUtils.gregorianToJalali(parsed.get(Calendar.YEAR), parsed.get(Calendar.MONTH) + 1, parsed.get(Calendar.DAY_OF_MONTH))
+        return JalaliUtils.formatJalali(jy, jm, jd)
     }
 
-    private fun setupListeners() {
-        btnCheckConflicts.setOnClickListener {
-            showConflictCheckDialog()
-        }
+    private fun scheduleFor(item: CalendarEventItem): String = dateFor(item)
+        ?: item.schedule.ifBlank { getString(R.string.ds_value_placeholder) }
 
-        btnManageRooms.setOnClickListener {
-            flipper.displayedChild = 1 // Switch to Room Management
-            loadRooms()
-        }
-
-        btnBack.setOnClickListener {
-            flipper.displayedChild = 0 // Back to Calendar
-        }
-
-        btnSubmitRoom.setOnClickListener {
-            val name = etRoomName.text.toString().trim()
-            val capStr = etRoomCapacity.text.toString().trim()
-            val loc = etRoomLocation.text.toString().trim()
-
-            if (name.isEmpty() || capStr.isEmpty() || loc.isEmpty()) {
-                Toast.makeText(this, getString(R.string.cal_fill), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            createRoomOnServer(name, capStr.toInt(), loc)
-        }
-    }
-
-    private fun loadEvents() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val list = api.getCalendarEvents()
-                withContext(Dispatchers.Main) {
-                    if (list.isEmpty()) {
-                        Toast.makeText(this@CalendarActivity, getString(R.string.cal_not_found), Toast.LENGTH_SHORT).show()
-                    }
-                    rvEvents.adapter = CalendarAdapter(list)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CalendarActivity, getString(R.string.cal_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun loadRooms() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val list = api.getRoomsList()
-                withContext(Dispatchers.Main) {
-                    rvRooms.adapter = RoomsAdapter(list)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CalendarActivity, getString(R.string.cal_room_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun createRoomOnServer(name: String, capacity: Int, location: String) {
-        val req = RoomCreateRequest(name, capacity, location)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                api.createRoom(req)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CalendarActivity, getString(R.string.cal_room_done), Toast.LENGTH_SHORT).show()
-                    etRoomName.text = null
-                    etRoomCapacity.text = null
-                    etRoomLocation.text = null
-                    loadRooms() // Reload
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CalendarActivity, getString(R.string.cal_room_fail), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-    }
-
-    private fun showConflictCheckDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.activity_add_class, null)
-        
-        // Customize the layout fields for conflict checking dialog
-        val etTitle = view.findViewById<TextInputEditText>(R.id.etClassTitle)
-        val etTeacherPrice = view.findViewById<TextInputEditText>(R.id.etTeacherPrice)
-        val acTeacher = view.findViewById<AutoCompleteTextView>(R.id.acTeacher)
-        val acGrade = view.findViewById<AutoCompleteTextView>(R.id.acGrade)
-        val acEduType = view.findViewById<AutoCompleteTextView>(R.id.acEduType)
-        
-        etTitle.visibility = View.GONE
-        etTeacherPrice.visibility = View.GONE
-        acGrade.visibility = View.GONE
-        acEduType.visibility = View.GONE
-        
-        // Re-purpose elements for day/time input
-        val acDay = acTeacher
-        val etTime = etTeacherPrice
-        
-        acDay.visibility = View.VISIBLE
-        etTime.visibility = View.VISIBLE
-        
-        // Setup spinner values
-        val days = arrayOf("شنبه", "یکشنبه", "دوشنبه", "سه شنبه", "چهارشنبه", "پنجشنبه", "جمعه")
-        acDay.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, days))
-        acDay.setText("شنبه", false)
-        acDay.hint = getString(R.string.cal_day_hint)
-        
-        etTime.setText("16:00")
-        etTime.hint = getString(R.string.cal_time_hint)
-        etTime.inputType = android.text.InputType.TYPE_CLASS_DATETIME
-
+    private fun showEvent(item: CalendarEventItem) {
+        val scope = if (item.type.equals("class", ignoreCase = true)) R.string.redesign_calendar_weekly else R.string.redesign_calendar_event_date
         redesignAlertDialog(this)
-            .setTitle(getString(R.string.cal_conflict_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.cal_conflict_check)) { _, _ ->
-                val day = acDay.text.toString().trim()
-                val time = etTime.text.toString().trim()
-                
-                checkConflictsOnServer(day, time)
-            }
-            .setNegativeButton(getString(R.string.common_cancel), null)
+            .setTitle(item.title)
+            .setMessage(listOf(getString(scope, scheduleFor(item)), item.detail).filter { it.isNotBlank() }.joinToString("\n\n"))
+            .setPositiveButton(R.string.btn_dismiss, null)
             .show()
     }
 
-    private fun checkConflictsOnServer(day: String, time: String) {
-        val req = ConflictCheckRequest(
-            teacher_id = 1, // Simulated mock values for verification
-            room_id = 1,
-            days_of_week = day,
-            class_time = time
-        )
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun loadRooms() = runWork(R.string.cal_room_error, canRetry = true) { renderRooms() }
+
+    private suspend fun renderRooms() {
+        val rooms = api.getRoomsList()
+        rvRooms.adapter = RoomsAdapter(rooms)
+        if (rooms.isEmpty()) state.show(R.string.redesign_calendar_rooms_empty, canRetry = false) else state.ready()
+    }
+
+    private fun createRoom() {
+        if (!staff || busy || flipper.displayedChild != 1) return
+        val etName = findViewById<TextInputEditText>(R.id.etRoomName)
+        val etCapacity = findViewById<TextInputEditText>(R.id.etRoomCapacity)
+        val etLocation = findViewById<TextInputEditText>(R.id.etRoomLocation)
+        val name = etName.text.toString().trim()
+        val capacity = InputValidation.normalizeDigits(etCapacity.text.toString()).toIntOrNull()
+        val location = etLocation.text.toString().trim()
+        if (name.isBlank()) { etName.error = getString(R.string.cal_fill); return }
+        if (capacity == null || capacity <= 0) { etCapacity.error = getString(R.string.redesign_calendar_capacity_invalid); return }
+        if (location.isBlank()) { etLocation.error = getString(R.string.cal_fill); return }
+        runWork(R.string.cal_room_fail, canRetry = false) {
+            api.createRoom(RoomCreateRequest(name, capacity, location))
+            listOf(etName, etCapacity, etLocation).forEach { it.text?.clear() }
             try {
-                val res = api.checkConflicts(req)
-                withContext(Dispatchers.Main) {
-                    val alertBuilder = redesignAlertDialog(this@CalendarActivity)
-                    if (res.has_conflict) {
-                        alertBuilder.setTitle(getString(R.string.cal_conflict_found))
-                        alertBuilder.setMessage(res.details.joinToString("\n\n"))
-                        alertBuilder.setIcon(android.R.drawable.ic_dialog_alert)
-                    } else {
-                        alertBuilder.setTitle(getString(R.string.cal_conflict_free))
-                        alertBuilder.setMessage(res.message)
-                        alertBuilder.setIcon(android.R.drawable.checkbox_on_background)
-                    }
-                    alertBuilder.setPositiveButton(getString(R.string.common_ok), null).show()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@CalendarActivity, getString(R.string.cal_conflict_error), Toast.LENGTH_SHORT).show()
-                }
+                renderRooms()
+                state.show(R.string.cal_room_done, canRetry = false)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.cal_room_error)
+            }
+        }
+    }
+
+    private fun loadConflictOptions() {
+        if (!staff) return
+        runWork(R.string.redesign_calendar_choices_error, canRetry = false) {
+            val teacherApi = RetrofitClient.getInstance(this).create(AddClassApi::class.java)
+            val teachers = teacherApi.getTeachers().filter { it.id > 0 }
+            val rooms = api.getRoomsList().filter { it.active && it.id > 0 }
+            state.ready()
+            if (teachers.isEmpty()) {
+                state.show(R.string.redesign_calendar_teachers_empty, canRetry = false)
+            } else showConflictCheckDialog(teachers, rooms)
+        }
+    }
+
+    private fun showConflictCheckDialog(teachers: List<TeacherSimple>, rooms: List<RoomItem>) {
+        val view = layoutInflater.inflate(R.layout.dialog_calendar_conflict, null)
+        val teacherInput = view.findViewById<Spinner>(R.id.spCalendarTeacher)
+        val roomInput = view.findViewById<Spinner>(R.id.spCalendarRoom)
+        val dayInput = view.findViewById<TextInputEditText>(R.id.etCalendarPattern)
+        val timeInput = view.findViewById<TextInputEditText>(R.id.etCalendarHour)
+        val selectionError = view.findViewById<TextView>(R.id.tvCalendarSelectionError)
+        val names = teachers.map { teacher ->
+            val name = listOfNotNull(teacher.first_name, teacher.last_name).joinToString(" ").trim()
+            getString(R.string.redesign_calendar_choice, name, teacher.id)
+        }
+        val roomLabels = rooms.map { getString(R.string.redesign_calendar_choice, it.name, it.id) }
+        fun spinner(input: Spinner, items: List<String>) {
+            input.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, items).apply {
+                setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+            }
+        }
+        spinner(teacherInput, listOf(getString(R.string.redesign_calendar_choose_teacher)) + names)
+        spinner(roomInput, listOf(getString(R.string.redesign_calendar_no_room)) + roomLabels)
+        val dialog = redesignAlertDialog(this)
+            .setTitle(R.string.cal_conflict_title)
+            .setView(view)
+            .setPositiveButton(R.string.cal_conflict_check, null)
+            .setNegativeButton(R.string.common_cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val teacher = teachers.getOrNull(teacherInput.selectedItemPosition - 1)
+                if (teacher == null) { selectionError.visibility = View.VISIBLE; return@setOnClickListener }
+                selectionError.visibility = View.GONE
+                val room = rooms.getOrNull(roomInput.selectedItemPosition - 1)
+                val day = dayInput.text.toString().trim()
+                val time = timeInput.text.toString().trim()
+                if (day.isBlank()) { dayInput.error = getString(R.string.redesign_calendar_pattern_required); return@setOnClickListener }
+                if (time.isBlank()) { timeInput.error = getString(R.string.redesign_calendar_hour_required); return@setOnClickListener }
+                val review = getString(R.string.redesign_calendar_conflict_scope, names[teacherInput.selectedItemPosition - 1],
+                    room?.name ?: getString(R.string.redesign_calendar_no_room), day, time)
+                dialog.dismiss()
+                checkConflictsOnServer(ConflictCheckRequest(teacher.id, room?.id, day, time), review)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun checkConflictsOnServer(request: ConflictCheckRequest, summary: String) {
+        if (!staff) return
+        runWork(R.string.cal_conflict_error, canRetry = false) {
+            val result = api.checkConflicts(request)
+            state.ready()
+            val findings = if (result.has_conflict) result.details.joinToString("\n\n").ifBlank { result.message }
+                else getString(R.string.redesign_calendar_no_exact_clash)
+            redesignAlertDialog(this)
+                .setTitle(if (result.has_conflict) R.string.cal_conflict_found else R.string.redesign_calendar_no_match_title)
+                .setMessage(summary + "\n\n" + findings + "\n\n" + getString(R.string.redesign_calendar_exact_note))
+                .setPositiveButton(R.string.common_ok, null).show()
+        }
+    }
+
+    private fun runWork(error: Int, canRetry: Boolean, block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        val buttons = listOf(btnDate, btnAll, btnConflicts, btnRooms, btnBack, btnRoomSubmit)
+        buttons.forEach { it.isEnabled = false }
+        state.loading()
+        lifecycleScope.launch {
+            try {
+                block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(error, canRetry)
+            } finally {
+                busy = false
+                buttons.forEach { it.isEnabled = true }
             }
         }
     }
 }
 
 class CalendarAdapter(
-    private val list: List<CalendarEventItem>
+    private val list: List<CalendarEventItem>,
+    private val schedule: (CalendarEventItem) -> String,
+    private val onClick: (CalendarEventItem) -> Unit
 ) : RecyclerView.Adapter<CalendarAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
@@ -309,7 +321,8 @@ class CalendarAdapter(
         val item = list[position]
         holder.title.text = item.title
         holder.detail.text = item.detail
-        holder.schedule.text = holder.itemView.context.getString(R.string.cal_time_row, item.schedule)
+        holder.schedule.text = holder.itemView.context.getString(R.string.cal_time_row, schedule(item))
+        holder.itemView.setOnClickListener { onClick(item) }
 
         val typeVal = item.type.lowercase()
         holder.type.text = when (typeVal) {

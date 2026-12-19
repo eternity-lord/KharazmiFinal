@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="rtl">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_normal">
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/redesign_calendar_exact_note"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/spCalendarTeacher"
+            android:text="@string/redesign_calendar_choose_teacher" />
+        <Spinner
+            android:id="@+id/spCalendarTeacher"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:popupBackground="@drawable/bg_redesign_dropdown" />
+        <TextView
+            android:id="@+id/tvCalendarSelectionError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/redesign_calendar_teacher_required"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Error"
+            android:visibility="gone" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/spCalendarRoom"
+            android:text="@string/redesign_calendar_choose_room" />
+        <Spinner
+            android:id="@+id/spCalendarRoom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:popupBackground="@drawable/bg_redesign_dropdown" />
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/cal_day_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCalendarPattern"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:hint="@string/cal_time_hint">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etCalendarHour"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:textDirection="ltr" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+</ScrollView>
