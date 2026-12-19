@@ -1,0 +1,267 @@
+"""Financial lifecycle checks through the production routers with synthetic data only."""
+from datetime import datetime
+from types import SimpleNamespace
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+from test_wallet_finance_audit import make_engine, seed_world
+
+from dependencies import ensure_student_shadow_users, get_db
+from models import Attendance, Course, Enrollment, InstituteShare, SessionLog, Student, Transaction, UserSession
+from routers import admin, attendance, classes, finance, reports, students, teachers
+from today_summary import gregorian_to_jalali
+
+
+@pytest.fixture
+def api():
+    engine = make_engine(poolclass=StaticPool)
+    with Session(engine) as db:
+        world = seed_world(db)
+        world.course.teacher_session_price = 350_000
+        world.enrollment.total_tuition = 0
+        tariff = db.query(InstituteShare).one()
+        tariff.count_1 = 100_000
+        tariff.count_2 = 200_000
+        db.add(Student(id=102, student_code=100102, first_name="Test", last_name="Two",
+                       national_code="test-102", student_mobile="09121110102", branch_id=1,
+                       wallet_teacher=0, wallet_institute=0, wallet_balance=0))
+        db.flush()
+        second = Enrollment(student_id=102, course_id=1, branch_id=1, total_tuition=0,
+                            total_paid=0, register_date="1405/06/01")
+        db.add(second)
+        db.commit()
+        enrollments = {101: world.enrollment.id, 102: second.id}
+
+    app = FastAPI()
+    for module in (admin, attendance, classes, finance, reports, students, teachers):
+        app.include_router(module.router)
+
+    def memory_db():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = memory_db
+    with TestClient(app, headers={"Authorization": "Bearer wallet-admin-token"}) as client:
+        yield SimpleNamespace(client=client, engine=engine, enrollments=enrollments)
+    engine.dispose()
+
+
+def request(api, method, path, *, status=200, **kwargs):
+    response = api.client.request(method, path, **kwargs)
+    assert response.status_code == status, (path, response.text)
+    return response.json()
+
+
+def session_payload(day, statuses=("Present", "Present")):
+    return {"course_id": 1, "date": day,
+            "items": [{"student_id": sid, "status": state, "excused": state == "Absent"} for sid, state in zip((101, 102), statuses, strict=True)]}
+
+
+def submit(api, day, statuses=("Present", "Present"), **kwargs):
+    return request(api, "POST", "/attendance/submit_session", json=session_payload(day, statuses), **kwargs)
+
+
+def pay(api, student_id, day, *, key=None, teacher=350_000, institute=100_000):
+    payload = {"student_id": student_id, "amount": teacher + institute, "amount_teacher": teacher,
+               "amount_institute": institute, "target_wallet": "both", "date": day,
+               "enrollment_id": api.enrollments[student_id], "payment_method": "نقدی", "description": "synthetic",
+               "idempotency_key": key}
+    return request(api, "POST", "/finance/pay", json=payload)
+
+
+def ledger_views(api, sid):
+    profile = request(api, "GET", f"/admin/students/{sid}/full_profile")
+    detail = request(api, "GET", f"/students/{sid}/enrollments/{api.enrollments[sid]}/finance")
+    roster = request(api, "GET", "/classes/1/students_full")["students"]
+    row = next(r for r in roster if r["student_id"] == sid)
+    assert row["present_count"] == detail["sessions_present"]
+    assert row["debt_teacher"] == detail["debt_teacher"]
+    assert row["debt_institute"] == detail["debt_institute"]
+    return profile, detail
+
+
+def assert_student(api, sid, *, present, paid, unpaid, debt):
+    profile, detail = ledger_views(api, sid)
+    assert (detail["sessions_present"], detail["sessions_paid"], detail["sessions_unpaid"]) == (present, paid, unpaid)
+    assert profile["total_debt"] == debt == detail["debt_teacher"] + detail["debt_institute"]
+    return profile, detail
+
+
+def report(api):
+    return request(api, "GET", "/classes/1/full_report")
+
+
+@pytest.mark.parametrize("third_mode,third_fee", [("manual", 450_000), ("live-fixed", 550_000)])
+def test_two_students_different_payments_and_one_missing_charge(api, third_mode, third_fee):
+    for day in ("1405/06/10", "1405/06/11"):
+        submit(api, day)
+        pay(api, 102, day)
+    if third_mode == "manual":
+        third = submit(api, "1405/06/12")
+    else:
+        with Session(api.engine) as db:
+            db.get(Course, 1).teacher_session_total = 900_000
+            db.commit()
+        live = request(api, "POST", "/attendance/1/start_live")["live_session_id"]
+        roster = {"items": {str(sid): {"status": "Present"} for sid in (101, 102)}}
+        request(api, "POST", f"/attendance/{live}/live_status", json=roster)
+        third = request(api, "POST", f"/attendance/{live}/end_live", json=roster)
+    assert_student(api, 101, present=3, paid=0, unpaid=3, debt=900_000 + third_fee)
+    assert_student(api, 102, present=3, paid=2, unpaid=1, debt=third_fee)
+    before = report(api)
+    with Session(api.engine) as db:
+        charges = db.query(Transaction).filter_by(session_id=third["session_id"], type="session_charge").order_by(Transaction.student_id).all()
+        assert [(row.student_id, row.amount) for row in charges] == [(101, -third_fee), (102, -third_fee)]
+        charge_id = charges[0].id
+    request(api, "DELETE", f"/admin/transactions/{charge_id}")
+    assert_student(api, 101, present=3, paid=0, unpaid=2, debt=900_000)
+    assert_student(api, 102, present=3, paid=2, unpaid=1, debt=third_fee)
+    after = report(api)
+    assert before["sessions"] == after["sessions"]  # History uses the original assessment, not current active charges.
+    assert before["info"]["total_revenue"] == after["info"]["total_revenue"] == 900_000
+
+
+@pytest.mark.parametrize("tuition", [0, 600_000], ids=["session-only", "contract"])
+def test_late_enrollment_leaves_past_attendance_and_charges_untouched(api, tuition):
+    for day in ("1405/06/10", "1405/06/11", "1405/06/12"):
+        submit(api, day)
+    pay(api, 102, "1405/06/13")
+    before = report(api)
+    old_students = [ledger_views(api, sid) for sid in (101, 102)]
+    with Session(api.engine) as db:
+        db.add(Student(id=103, student_code=100103, first_name="Test", last_name="Three",
+                       national_code="test-103", student_mobile="09121110103", branch_id=1,
+                       wallet_teacher=0, wallet_institute=0, wallet_balance=0))
+        db.commit()
+    joined = request(api, "POST", "/enrollments/add", json={"student_id": 103, "course_id": 1,
+                     "register_date": "1405/06/13", "shift": "عصر", "total_tuition": tuition,
+                     "without_base_tuition": tuition == 0, "paid_amount": 0, "payment_method": "-", "receiver": "-"})
+    api.enrollments[103] = joined["enrollment_id"]
+    with Session(api.engine) as db:
+        assert db.query(SessionLog).count() == 3
+        assert db.query(Attendance).count() == 6
+        assert db.query(Transaction).filter_by(type="session_charge").count() == 6
+        assert db.query(Transaction).filter_by(student_id=103).count() == 0
+    after = report(api)
+    assert before["sessions"] == after["sessions"]
+    assert before["info"]["total_revenue"] == after["info"]["total_revenue"] == 450_000
+    assert after["info"]["debt_to_institute"] == before["info"]["debt_to_institute"] + tuition
+    assert [ledger_views(api, sid) for sid in (101, 102)] == old_students
+    profile, detail = ledger_views(api, 103)
+    assert profile["total_debt"] == tuition
+    assert (detail["sessions_held"], detail["sessions_present"], detail["sessions_absent"]) == (3, 0, 0)
+    assert detail["sessions_unpaid"] == (None if tuition else 0)
+    history = request(api, "POST", "/attendance/student_history", json={"student_id": 103, "course_id": 1})
+    assert [entry["status"] for entry in history["attendance_history"]] == ["ثبت نشده"] * 3
+    assert [entry["session_cost"] for entry in history["attendance_history"]] == [450_000] * 3
+
+
+def test_duplicate_correct_and_delete_never_double_charge(api):
+    day = "1405/06/10"
+    saved = submit(api, day)
+    submit(api, day, status=409)
+    assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
+    url = f"/attendance/session/{saved['session_code']}"
+    request(api, "PUT", url, json=session_payload(day, ("Late", "Absent")))
+    request(api, "PUT", url, json=session_payload(day, ("Late", "Absent")))
+    with Session(api.engine) as db:
+        assert db.query(Transaction).filter_by(session_id=saved["session_id"], type="session_charge", is_deleted=False, is_reversed=False).count() == 1
+    assert_student(api, 102, present=0, paid=0, unpaid=0, debt=0)
+    request(api, "DELETE", url)
+    assert_student(api, 101, present=0, paid=0, unpaid=0, debt=0)
+    assert report(api)["info"]["session_count"] == 0
+
+
+def test_partial_split_replay_refund_then_cashflow_agrees(api):
+    submit(api, "1405/06/10")
+    for _ in range(2):
+        pay(api, 101, "1405/06/11", key="synthetic-partial-replay", teacher=100_000, institute=50_000)
+    assert_student(api, 101, present=1, paid=0, unpaid=1, debt=300_000)
+    assert report(api)["info"]["total_revenue"] == 150_000
+    with Session(api.engine) as db:
+        receipts = db.query(Transaction).filter_by(student_id=101, type="deposit").all()
+        assert len(receipts) == 2
+        teacher = next(tx.id for tx in receipts if tx.target_wallet == "teacher")
+    request(api, "POST", f"/finance/transaction/{teacher}/refund")
+    _, detail = assert_student(api, 101, present=1, paid=0, unpaid=1, debt=400_000)
+    assert (detail["debt_teacher"], detail["debt_institute"]) == (350_000, 50_000)
+    assert report(api)["info"]["total_revenue"] == 50_000
+
+
+@pytest.mark.xfail(strict=True, reason="Class finance exposes contract debt as the total for session-only enrollment")
+def test_class_finance_total_should_agree_with_nonzero_session_debt(api):
+    submit(api, "1405/06/10")
+    profile, detail = assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
+    assert detail["debt"] == profile["total_debt"]
+
+
+@pytest.mark.xfail(strict=True, reason="Legacy QR changes posted attendance but does not reconcile the session charge")
+def test_legacy_qr_present_should_reconcile_existing_posted_session_charge(api, monkeypatch):
+    today = datetime.utcnow().date()
+    date = "{:04d}/{:02d}/{:02d}".format(*gregorian_to_jalali(today))
+    saved = submit(api, date, ("Absent", "Present"))
+    with Session(api.engine) as db:
+        student = db.get(Student, 101)
+        ensure_student_shadow_users(db, student)
+        db.add(UserSession(token="synthetic-student-token", user_id=student.user_id, sub_role="student", created_at=datetime.now()))
+        db.commit()
+    monkeypatch.setattr(attendance, "_QR_CHECKIN_ATTEMPTS", {})
+    request(api, "POST", "/attendance/qr_check-in", headers={"Authorization": "Bearer synthetic-student-token"},
+            json={"session_code": saved["session_code"], "token": "fixture", "salt": "fixture", "expires_at": 0})
+    assert ledger_views(api, 101)[1]["sessions_present"] == 1
+    with Session(api.engine) as db:
+        assert db.query(Transaction).filter_by(student_id=101, session_id=saved["session_id"],
+                                               type="session_charge", is_deleted=False, is_reversed=False).count() == 1
+
+
+@pytest.mark.parametrize("teacher_prepaid,institute_prepaid,shares", [
+    (True, False, (0, 100_000)), (False, True, (350_000, 0)), (True, True, (0, 0)),
+])
+def test_prepayment_flags_suppress_only_the_matching_share(api, teacher_prepaid, institute_prepaid, shares):
+    with Session(api.engine) as db:
+        course = db.get(Course, 1)
+        course.rule_prepay_teacher = teacher_prepaid
+        course.rule_prepay_institute = institute_prepaid
+        db.commit()
+    saved = submit(api, "1405/06/10")
+    assert saved["details"]["total_session_cost"] == 2 * sum(shares)
+    for sid in (101, 102):
+        profile, detail = ledger_views(api, sid)
+        assert detail["sessions_present"] == 1
+        assert profile["total_debt"] == sum(shares)
+        assert (detail["debt_teacher"], detail["debt_institute"]) == shares
+    assert report(api)["info"]["total_revenue"] == 0
+
+
+def test_teacher_settlement_reversal_does_not_alter_student_debt(api):
+    saved = submit(api, "1405/06/10")
+    initial = ledger_views(api, 101)
+    base = "/teachers/1"
+    pending = f"{base}/pending_settlement"
+    assert request(api, "GET", pending)["total_amount"] == 700_000
+    payload = {"session_ids": [saved["session_id"]]}
+    settled = request(api, "POST", f"{base}/settle", json=payload)
+    assert settled["total_amount"] == 700_000
+    request(api, "POST", f"{base}/settle", json=payload, status=400)
+    assert request(api, "GET", pending)["total_amount"] == 0
+    reversal = request(api, "POST", f"{base}/settlements/{settled['settlement_id']}/reverse",
+                       params={"reason": "synthetic reconciliation"})
+    assert reversal["session_ids"] == [saved["session_id"]]
+    assert request(api, "GET", pending)["total_amount"] == 700_000
+    assert ledger_views(api, 101) == initial
+    assert report(api)["info"]["total_revenue"] == 0
+
+
+@pytest.mark.xfail(strict=True, reason="Pending settlement summary still sums reversed settlement rows")
+def test_reversed_settlement_should_not_double_count_teacher_earnings(api):
+    saved = submit(api, "1405/06/10")
+    base = "/teachers/1"
+    settled = request(api, "POST", f"{base}/settle", json={"session_ids": [saved["session_id"]]})
+    request(api, "POST", f"{base}/settlements/{settled['settlement_id']}/reverse",
+            params={"reason": "synthetic reconciliation"})
+    pending = request(api, "GET", f"{base}/pending_settlement")
+    assert pending["total_amount"] == 700_000
+    assert (pending["settled_total_amount"], pending["earned_total_amount"]) == (0, 700_000)
