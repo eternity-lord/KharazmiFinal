@@ -11,6 +11,7 @@
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 from sqlalchemy import create_engine
@@ -24,28 +25,15 @@ PASSWORD = "strong-pass-123"
 FULL_NAME = "مدیر آزمایشی"
 
 
-def _fresh_db_path(name):
-    path = f"/tmp/{name}.db"
-    if os.path.exists(path):
-        os.remove(path)
-    return path
-
-
 class TestCreateAdminScript(unittest.TestCase):
     def setUp(self):
-        self.db_path = _fresh_db_path("kharazmi_create_admin_test")
+        db_dir = tempfile.TemporaryDirectory(prefix="kharazmi_create_admin_test-")
+        self.addCleanup(db_dir.cleanup)
+        self.db_path = os.path.join(db_dir.name, "test.db")
         self.env = dict(os.environ)
         self.env["DATABASE_URL"] = f"sqlite:///{self.db_path}"
         self.env.setdefault("JWT_SECRET_KEY", "create-admin-script-secret")
         self.env.pop("PYTHONPATH", None)
-        if os.path.exists(self.db_path):
-            os.remove(self.db_path)
-
-    def tearDown(self):
-        for suffix in ("", "-wal", "-shm"):
-            path = self.db_path + suffix
-            if os.path.exists(path):
-                os.remove(path)
 
     def run_script(self, stdin_text):
         return subprocess.run(
