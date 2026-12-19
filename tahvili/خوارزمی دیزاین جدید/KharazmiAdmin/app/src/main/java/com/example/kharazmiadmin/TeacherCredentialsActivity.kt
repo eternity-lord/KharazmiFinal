@@ -2,19 +2,20 @@ package com.example.kharazmiadmin
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -60,8 +61,14 @@ class TeacherCredentialsActivity : BaseActivity() {
     private lateinit var btnReset: MaterialButton
 
     private lateinit var api: TeacherCredentialsApi
-    private var searchJob: Job? = null
+    private lateinit var state: PeopleLoadState
+    private lateinit var btnReveal: MaterialButton
+    private val searchRequests by lazy { DebouncedRequest(lifecycleScope) }
+    private var credentialsJob: Job? = null
     private var selectedTeacherId: Int = -1
+    private var renderedTeacherId: Int = -1
+    private var working = false
+    private var password: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,6 +85,11 @@ class TeacherCredentialsActivity : BaseActivity() {
 
         initViews()
         setupApi()
+        state = PeopleLoadState(this) {
+            val query = etSearch.text?.toString().orEmpty().trim()
+            if (query.isNotEmpty()) searchTeachers(query, debounce = false)
+            else if (selectedTeacherId > 0) loadTeacherCredentials(selectedTeacherId)
+        }
         setupSearch()
         setupButtons()
     }
@@ -93,6 +105,7 @@ class TeacherCredentialsActivity : BaseActivity() {
         tvCurrentPassword = findViewById(R.id.tvCurrentPassword)
         btnSave = findViewById(R.id.btnSaveCredentials)
         btnReset = findViewById(R.id.btnResetPassword)
+        btnReveal = findViewById(R.id.btnRevealTeacherPassword)
 
         rvResults.layoutManager = LinearLayoutManager(this)
     }
@@ -103,150 +116,162 @@ class TeacherCredentialsActivity : BaseActivity() {
     }
 
     private fun setupSearch() {
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                searchJob?.cancel()
-                if (s.isNullOrEmpty()) {
-                    rvResults.visibility = View.GONE
-                    return
-                }
-
-                // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-                searchJob = lifecycleScope.launch(Dispatchers.IO) {
-                    delay(500)
-                    try {
-                        val results = api.searchTeachers(s.toString())
-                        withContext(Dispatchers.Main) {
-                            if (results.isNotEmpty()) {
-                                rvResults.visibility = View.VISIBLE
-                                rvResults.adapter = CredentialsSearchAdapter(results) { item ->
-                                    onTeacherSelected(item.id)
-                                }
-                            } else {
-                                rvResults.visibility = View.GONE
-                            }
-                        }
-                    } catch (e: Exception) {
-                        // FIX: Bug 19 - cancellation is not a network/UI error.
-                        if (e is kotlinx.coroutines.CancellationException) throw e
-                        android.util.Log.e("TeacherCredentialsActivity", "afterTextChanged failed", e)
-                    }
-                }
+        etSearch.doAfterTextChanged { text ->
+            val query = text?.toString().orEmpty().trim()
+            if (query.isNotEmpty()) {
+                selectedTeacherId = -1
+                credentialsJob?.cancel()
+                hideCredentials()
             }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
+            searchTeachers(query, debounce = true)
+        }
+    }
+
+    private fun searchTeachers(query: String, debounce: Boolean) {
+        rvResults.visibility = View.GONE
+        rvResults.adapter = null
+        if (query.isEmpty()) state.ready() else state.loading()
+        searchRequests.submit(debounce && query.isNotEmpty()) {
+            if (query.isEmpty()) return@submit
+            try {
+                val results = api.searchTeachers(query)
+                if (results.isEmpty()) {
+                    state.show(R.string.redesign_credentials_no_results, canRetry = false)
+                } else {
+                    state.ready()
+                    rvResults.adapter = CredentialsSearchAdapter(results) { item -> onTeacherSelected(item.id) }
+                    rvResults.visibility = View.VISIBLE
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.redesign_credentials_search_error)
+            }
+        }
     }
 
     private fun onTeacherSelected(teacherId: Int) {
+        if (working) return
         selectedTeacherId = teacherId
-        rvResults.visibility = View.GONE
         etSearch.setText("")
-        loadTeacherCredentials()
+        etSearch.clearFocus()
+        loadTeacherCredentials(teacherId)
     }
 
-    private fun loadTeacherCredentials() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun hideCredentials() {
+        renderedTeacherId = -1
+        password = null
+        setPasswordVisible(false)
+        llContainer.visibility = View.GONE
+    }
+
+    private fun setPasswordVisible(visible: Boolean) {
+        tvCurrentPassword.visibility = if (visible) View.VISIBLE else View.GONE
+        tvCurrentPassword.text = if (visible) password else null
+        btnReveal.setText(if (visible) R.string.redesign_credentials_hide_password else R.string.redesign_credentials_show_password)
+    }
+
+    private fun loadTeacherCredentials(teacherId: Int) {
+        credentialsJob?.cancel()
+        hideCredentials()
+        state.loading()
+        credentialsJob = lifecycleScope.launch {
             try {
-                val creds = api.getCredentials(selectedTeacherId)
-                withContext(Dispatchers.Main) {
-                    llContainer.visibility = View.VISIBLE
-                    // FIX(null-data): فیلدهای ناقص نباید «null» نشان دهند یا به ویو null برسد.
-                    tvName.text = creds.name ?: getString(R.string.common_person_unknown)
-                    tvCode.text = getString(R.string.tcred_code_row, creds.teacher_code ?: getString(R.string.tcred_unset))
-                    etMobile.setText(creds.mobile ?: "")
-                    etCardNumber.setText(creds.card_number ?: "")
-                    tvCurrentPassword.text = creds.password
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TeacherCredentialsActivity, getString(R.string.tcred_load_error), Toast.LENGTH_SHORT).show()
-                }
+                val creds = api.getCredentials(teacherId)
+                if (selectedTeacherId != teacherId) return@launch
+                tvName.text = creds.name ?: getString(R.string.common_person_unknown)
+                tvCode.text = getString(R.string.tcred_code_row, creds.teacher_code ?: getString(R.string.tcred_unset))
+                etMobile.setText(creds.mobile.orEmpty())
+                etCardNumber.setText(creds.card_number.orEmpty())
+                password = creds.password
+                btnReveal.isEnabled = !password.isNullOrBlank()
+                renderedTeacherId = teacherId
+                llContainer.visibility = View.VISIBLE
+                state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.failed(R.string.tcred_load_error)
             }
         }
     }
 
     private fun setupButtons() {
+        btnReveal.setOnClickListener { setPasswordVisible(tvCurrentPassword.visibility != View.VISIBLE) }
         btnSave.setOnClickListener {
-            val mobile = etMobile.text.toString().trim()
-            val card = etCardNumber.text.toString().trim()
-
+            val teacherId = renderedTeacherId
+            if (teacherId <= 0 || working) return@setOnClickListener
+            val mobile = etMobile.text?.toString().orEmpty().trim()
+            val card = etCardNumber.text?.toString().orEmpty().trim()
             if (mobile.isEmpty()) {
-                Toast.makeText(this, getString(R.string.tcred_mobile_empty), Toast.LENGTH_SHORT).show()
+                etMobile.error = getString(R.string.tcred_mobile_empty)
+                etMobile.requestFocus()
                 return@setOnClickListener
             }
-
+            etMobile.error = null
             redesignAlertDialog(this)
-                .setTitle(getString(R.string.tcred_confirm_title))
-                .setMessage(getString(R.string.tcred_confirm_msg))
-                .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
-                    saveCredentials(mobile, card)
+                .setTitle(R.string.tcred_confirm_title)
+                .setMessage(getString(R.string.redesign_credentials_save_named, tvName.text, tvCode.text, mobile))
+                .setPositiveButton(R.string.action_save) { _, _ ->
+                    saveCredentials(teacherId, mobile, card)
                 }
-                .setNegativeButton(getString(R.string.common_cancel), null)
+                .setNegativeButton(R.string.common_cancel, null)
                 .show()
         }
 
         btnReset.setOnClickListener {
+            val teacherId = renderedTeacherId
+            if (teacherId <= 0 || working) return@setOnClickListener
             redesignAlertDialog(this)
-                .setTitle(getString(R.string.tcred_pwd_title))
-                .setMessage(getString(R.string.tcred_pwd_msg))
-                .setPositiveButton(getString(R.string.tcred_pwd_yes)) { _, _ ->
-                    resetPassword()
-                }
-                .setNegativeButton(getString(R.string.common_cancel), null)
+                .setTitle(R.string.redesign_credentials_reset_title)
+                .setMessage(getString(R.string.redesign_credentials_reset_named, tvName.text, tvCode.text))
+                .setPositiveButton(R.string.tcred_pwd_yes) { _, _ -> resetPassword(teacherId) }
+                .setNegativeButton(R.string.common_cancel, null)
                 .show()
         }
     }
 
-    private fun saveCredentials(mobile: String, card: String) {
-        val req = TeacherCredentialsUpdateRequest(mobile, card.ifEmpty { null })
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.updateCredentials(selectedTeacherId, req)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TeacherCredentialsActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
-                    loadTeacherCredentials() // Reload
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TeacherCredentialsActivity, getString(R.string.tcred_save_error), Toast.LENGTH_SHORT).show()
-                }
+    private fun changeCredentials(teacherId: Int, errorMessage: Int, change: suspend () -> Unit) {
+        if (working || teacherId != selectedTeacherId || teacherId != renderedTeacherId) return
+        working = true
+        val inputs = listOf(etSearch, etMobile, etCardNumber, btnSave, btnReset, btnReveal)
+        inputs.forEach { it.isEnabled = false }
+        setPasswordVisible(false)
+        state.show(R.string.redesign_credentials_saving, canRetry = false)
+        lifecycleScope.launch {
+            val changed = try {
+                change()
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                state.show(errorMessage, canRetry = false)
+                false
+            } finally {
+                working = false
+                inputs.forEach { it.isEnabled = true }
+                btnReveal.isEnabled = !password.isNullOrBlank()
             }
+            if (changed) loadTeacherCredentials(teacherId)
         }
     }
 
-    private fun resetPassword() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val res = api.resetPassword(selectedTeacherId)
-                withContext(Dispatchers.Main) {
-                    // Show confirmation dialog with new password
-                    redesignAlertDialog(this@TeacherCredentialsActivity)
-                        .setTitle(getString(R.string.tcred_pwd_ok_title))
-                        .setMessage(getString(R.string.tcred_pwd_ok_msg, res.new_password))
-                        .setPositiveButton(getString(R.string.common_understood), null)
-                        .setCancelable(false)
-                        .show()
-                        
-                    loadTeacherCredentials() // Reload
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TeacherCredentialsActivity, getString(R.string.tcred_pwd_error), Toast.LENGTH_SHORT).show()
-                }
-            }
+    private fun saveCredentials(teacherId: Int, mobile: String, card: String) =
+        changeCredentials(teacherId, R.string.tcred_save_error) {
+            val result = api.updateCredentials(teacherId, TeacherCredentialsUpdateRequest(mobile, card.ifEmpty { null }))
+            Toast.makeText(this, getString(R.string.common_ok_msg, result.message), Toast.LENGTH_LONG).show()
         }
+
+    private fun resetPassword(teacherId: Int) = changeCredentials(teacherId, R.string.tcred_pwd_error) {
+        val result = api.resetPassword(teacherId)
+        redesignAlertDialog(this)
+            .setTitle(R.string.tcred_pwd_ok_title)
+            .setMessage(getString(R.string.redesign_credentials_reset_done, tvName.text, result.new_password))
+            .setPositiveButton(R.string.common_understood, null)
+            .setCancelable(false)
+            .show()
     }
+
 }
 
 class CredentialsSearchAdapter(

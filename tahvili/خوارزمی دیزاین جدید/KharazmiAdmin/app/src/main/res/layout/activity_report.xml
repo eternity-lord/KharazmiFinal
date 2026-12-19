@@ -195,6 +195,14 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnReportRetryTeachers"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/redesign_report_retry_teachers"
+                        android:visibility="gone" />
+
                     <!-- CTA اصلی صفحه -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFetchFinancialSummary"
@@ -214,10 +222,12 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:text="خروجی Excel همین بازه" />
+                        android:enabled="false"
+                        android:text="@string/redesign_report_export" />
 
                     <TextView
                         android:id="@+id/tvReportStatus"
+                        android:accessibilityLiveRegion="polite"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
@@ -229,9 +239,19 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <TextView
+                android:id="@+id/tvReportAppliedScope"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:paddingBottom="@dimen/spacing_small"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                android:visibility="gone" />
+
             <!-- ============ ۳) آمار مالی ماهانه ============ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardMonthlySummary"
+                android:visibility="gone"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -586,6 +606,15 @@
                             android:minHeight="@dimen/min_touch_target"
                             android:text="@string/ds_rpt_search_btn"/>
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvReportStatementStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                        android:visibility="gone" />
 
                     <!-- نتیجه صورت‌حساب (پیش‌فرض پنهان؛ با کد نمایان می‌شود) -->
                     <LinearLayout

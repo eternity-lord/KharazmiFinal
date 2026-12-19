@@ -14,8 +14,8 @@
         <com.google.android.material.appbar.AppBarLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/gold_primary"
-            app:elevation="4dp">
+            android:background="@drawable/bg_ds_header"
+            app:elevation="@dimen/elevation_none">
 
             <androidx.appcompat.widget.Toolbar
                 android:layout_width="match_parent"
@@ -26,8 +26,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/dunning_title"
-                    android:textColor="?attr/colorOnPrimary"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
+                    android:textColor="@color/ds_text_primary"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
             </androidx.appcompat.widget.Toolbar>
         </com.google.android.material.appbar.AppBarLayout>
 
@@ -40,7 +40,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSelectAll"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
@@ -49,7 +49,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDeselectAll"
-                style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
@@ -67,16 +67,16 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDunningRefresh"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:text="🔄 بروزرسانی"
+                android:text="@string/redesign_dunning_refresh"
                 android:layout_marginEnd="6dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDunningBack"
-                style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
@@ -97,12 +97,22 @@
             android:layout_height="wrap_content"
             android:padding="16dp"
             android:gravity="center"
+            android:accessibilityLiveRegion="polite"
             android:text="@string/dunning_loading"
-            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvDunningResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:paddingHorizontal="@dimen/spacing_normal"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
             android:visibility="gone" />
 
         <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Kharazmi.Card.Gold"
+            style="@style/Widget.Kharazmi.DS.Card"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -116,15 +126,21 @@
                 android:padding="8dp"
                 android:clipToPadding="false" />
         </com.google.android.material.card.MaterialCardView>
+        <TextView
+            android:id="@+id/tvDunningSelection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="@dimen/spacing_normal"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/fabSend"
+            style="@style/Widget.Kharazmi.DS.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="@dimen/spacing_normal"
+            android:enabled="false"
+            android:text="@string/redesign_dunning_review" />
     </LinearLayout>
-
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fabSend"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_margin="16dp"
-        android:text="@string/dunning_send_selected"
-        app:icon="@android:drawable/ic_menu_send" />
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

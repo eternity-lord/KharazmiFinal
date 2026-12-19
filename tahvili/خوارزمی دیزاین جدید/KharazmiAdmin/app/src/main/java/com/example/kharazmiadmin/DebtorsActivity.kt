@@ -1,6 +1,9 @@
 package com.example.kharazmiadmin
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.view.LayoutInflater
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -11,9 +14,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
-import kotlinx.coroutines.Dispatchers
+import androidx.core.view.isVisible
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import retrofit2.http.GET
 import retrofit2.http.Query
 import java.util.Locale
@@ -83,8 +88,11 @@ class DebtorsActivity : BaseActivity() {
     private lateinit var btnExport: MaterialButton
     private lateinit var btnRefresh: MaterialButton
     private lateinit var tvSummary: TextView
-    private lateinit var tvBreakdown: TextView
-    private lateinit var tvEmpty: TextView
+    private lateinit var state: PeopleLoadState
+    private lateinit var btnDetails: MaterialButton
+    private var loadJob: Job? = null
+    private var report: DebtorsGroupedResponse? = null
+    private var appliedQuery: String? = null
     private lateinit var rvRows: RecyclerView
     private lateinit var adapter: DebtorsAdapter
     private lateinit var api: DebtorsApi
@@ -97,44 +105,83 @@ class DebtorsActivity : BaseActivity() {
         btnExport = findViewById(R.id.btnDebtorsExport)
         btnRefresh = findViewById(R.id.btnDebtorsRefresh)
         tvSummary = findViewById(R.id.tvDebtorsSummary)
-        tvBreakdown = findViewById(R.id.tvDebtorsBreakdown)
-        tvEmpty = findViewById(R.id.tvDebtorsEmpty)
+        btnDetails = findViewById(R.id.btnDebtorsDetails)
+        state = PeopleLoadState(this) { load(appliedQuery) }
         rvRows = findViewById(R.id.rvDebtors)
         api = RetrofitClient.getInstance(this).create(DebtorsApi::class.java)
-        adapter = DebtorsAdapter(emptyList()) { id ->
-            startActivity(Intent(this, StudentProfileActivity::class.java).putExtra("STUDENT_ID", id))
-        }
+        adapter = DebtorsAdapter(
+            onStudentClick = { id -> startActivity(Intent(this, StudentProfileActivity::class.java).putExtra("STUDENT_ID", id)) },
+            onContactClick = ::dial
+        )
         rvRows.layoutManager = LinearLayoutManager(this)
         rvRows.adapter = adapter
         btnSearch.setOnClickListener { load() }
         btnRefresh.setOnClickListener { etSearch.setText(""); load() }
         btnExport.setOnClickListener { exportAllDebtors() }
+        btnDetails.setOnClickListener { report?.let(::showBreakdown) }
         load()
     }
 
-    private fun load() {
-        val search = etSearch.text.toString().trim().ifEmpty { null }
-        tvEmpty.visibility = View.VISIBLE
-        tvEmpty.text = "در حال دریافت گزارش بدهکاران…"
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun load(search: String? = etSearch.text.toString().trim().ifEmpty { null }) {
+        loadJob?.cancel()
+        if (appliedQuery != search) {
+            report = null
+            adapter.replace(emptyList())
+        }
+        appliedQuery = search
+        btnDetails.isEnabled = false
+        if (report == null) tvSummary.isVisible = false
+        state.show(R.string.redesign_debtors_loading, canRetry = false)
+        loadJob = lifecycleScope.launch {
             try {
                 val result = api.getGrouped(search)
-                withContext(Dispatchers.Main) {
-                    tvSummary.text = "تعداد بدهکاران: ${result.debtors_count} | بدهی کلاس‌ها: ${formatMoney(result.total_debt)} تومان | کیف عمومی: معلم ${formatMoney(result.wallet_debt_teacher)} / آموزشگاه ${formatMoney(result.wallet_debt_institute)} تومان | بدون انتساب کلاس: ${formatMoney(result.unassigned_debt)} تومان"
-                    tvBreakdown.text = result.by_age.orEmpty().joinToString(" | ") { "${it.bucket}: ${formatMoney(it.debt)} تومان (${it.students_count})" }
-                    val rows = result.rows.orEmpty()
-                    adapter.replace(rows)
-                    tvEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
-                    if (rows.isEmpty()) tvEmpty.text = "برای این جست‌وجو بدهکاری ثبت نشده است"
-                }
-            } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                withContext(Dispatchers.Main) {
-                    tvEmpty.text = "دریافت گزارش بدهکاران ناموفق بود: ${error.message ?: "خطای سرور"}"
-                    tvEmpty.visibility = View.VISIBLE
-                    Toast.makeText(this@DebtorsActivity, tvEmpty.text, Toast.LENGTH_LONG).show()
-                }
+                ensureActive()
+                report = result
+                val rows = result.rows.orEmpty().sortedWith(compareByDescending<DebtorRow> { it.total_debt }.thenBy { it.student_id })
+                val scope = search?.let { getString(R.string.redesign_debtors_filter, it) }
+                    ?: getString(R.string.redesign_debtors_all)
+                tvSummary.text = getString(R.string.redesign_debtors_summary, result.debtors_count, formatMoney(result.total_debt), scope)
+                tvSummary.isVisible = true
+                btnDetails.isEnabled = true
+                adapter.replace(rows)
+                if (rows.isEmpty()) state.show(R.string.redesign_debtors_empty, canRetry = false) else state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                state.failed(if (report == null) R.string.redesign_debtors_error else R.string.redesign_debtors_stale)
             }
+        }
+    }
+
+    private fun showBreakdown(result: DebtorsGroupedResponse) {
+        val details = buildList {
+            add(getString(R.string.redesign_debtors_wallet, formatMoney(result.wallet_debt_teacher), formatMoney(result.wallet_debt_institute)))
+            add(getString(R.string.redesign_debtors_unassigned, formatMoney(result.unassigned_debt)))
+            if (!result.by_age.isNullOrEmpty()) add("")
+            result.by_age.orEmpty().forEach { group ->
+                val bucket = when (group.bucket) {
+                    "0-7" -> getString(R.string.redesign_debtors_age_week)
+                    "8-30" -> getString(R.string.redesign_debtors_age_month)
+                    "over_30" -> getString(R.string.redesign_debtors_age_old)
+                    "no_payment" -> getString(R.string.redesign_debtors_no_payment)
+                    else -> getString(R.string.class_finance_count_unknown)
+                }
+                add(getString(R.string.redesign_debtors_age_line, bucket, group.students_count, formatMoney(group.debt)))
+            }
+        }
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_debtors_details)
+            .setMessage(details.joinToString("\n"))
+            .setPositiveButton(R.string.common_understood, null)
+            .show()
+    }
+
+    private fun dial(phone: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.redesign_parent_no_handler, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -153,36 +200,47 @@ class DebtorsActivity : BaseActivity() {
 }
 
 private class DebtorsAdapter(
-    private var rows: List<DebtorRow>,
-    private val onStudentClick: (Int) -> Unit
+    private val onStudentClick: (Int) -> Unit,
+    private val onContactClick: (String) -> Unit
 ) : RecyclerView.Adapter<DebtorsAdapter.VH>() {
-    class VH(val text: TextView) : RecyclerView.ViewHolder(text)
+    private var rows: List<DebtorRow> = emptyList()
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val view = TextView(parent.context).apply {
-            setPadding(20, 18, 20, 18)
-            textSize = 15f
-            isClickable = true
-            setTextColor(UiColors.resolve(parent.context, R.color.text_primary))
-        }
-        return VH(view)
+    class VH(view: View) : RecyclerView.ViewHolder(view) {
+        val name: TextView = view.findViewById(R.id.tvDebtorName)
+        val amount: TextView = view.findViewById(R.id.tvDebtorAmount)
+        val details: TextView = view.findViewById(R.id.tvDebtorDetails)
+        val open: MaterialButton = view.findViewById(R.id.btnOpenDebtorProfile)
+        val contact: MaterialButton = view.findViewById(R.id.btnContactDebtor)
     }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH = VH(
+        LayoutInflater.from(parent.context).inflate(R.layout.item_debtor, parent, false)
+    )
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val row = rows[position]
-        val teacher = row.teachers.orEmpty().joinToString("\n") { item ->
-            val scope = if (item.is_unassigned) "بدون کلاس / بدهی عمومی" else
-                "${item.course_title ?: "کلاس نامشخص"} — معلم ${item.teacher_name ?: "بدون معلم"}"
-            "$scope: معلم ${formatMoney(item.debt_teacher)} | آموزشگاه ${formatMoney(item.debt_institute)} | کل ${formatMoney(item.debt)} تومان"
+        val context = holder.itemView.context
+        val phone = listOfNotNull(row.contact_mobile, row.parent_mobile, row.student_mobile)
+            .firstOrNull { it.isNotBlank() }?.trim()
+        val classes = row.teachers.orEmpty().map { item ->
+            val scope = if (item.is_unassigned) context.getString(R.string.redesign_debtors_unassigned_label)
+                else EnrollmentLabels.classIdentity(context, item.course_title, null, item.teacher_name).replace("\n", " · ")
+            context.getString(R.string.redesign_debtors_class_row, scope,
+                formatMoney(item.debt_teacher), formatMoney(item.debt_institute), formatMoney(item.debt))
         }
-        holder.text.text = buildString {
-            append("${row.student_name} — بدهی کل: ${formatMoney(row.total_debt)} تومان\n")
-            append(if (teacher.isBlank()) "تفکیک کلاس: نامشخص\n" else "تفکیک کلاس:\n$teacher\n")
-            append("مجموع سهم آموزشگاه در کلاس‌ها: ${formatMoney(row.debt_institute)} | ")
-            append("کیف عمومیِ بدون کلاس: معلم ${formatMoney(row.wallet_debt_teacher)} / آموزشگاه ${formatMoney(row.wallet_debt_institute)} | ")
-            append("آخرین پرداخت: ${row.last_payment_date ?: "بدون پرداخت"} | تماس: ${row.contact_mobile ?: row.parent_mobile ?: row.student_mobile ?: "ثبت نشده"}")
-        }
-        holder.text.setOnClickListener { onStudentClick(row.student_id) }
+        holder.name.text = row.student_name
+        holder.amount.text = context.getString(R.string.redesign_debtors_amount, formatMoney(row.total_debt))
+        holder.details.text = (classes.ifEmpty { listOf(context.getString(R.string.redesign_debtors_unknown_classes)) } + listOf(
+            context.getString(R.string.redesign_debtors_wallet, formatMoney(row.wallet_debt_teacher), formatMoney(row.wallet_debt_institute)),
+            context.getString(R.string.redesign_debtors_contact_line,
+                row.last_payment_date ?: context.getString(R.string.redesign_debtors_no_payment),
+                phone ?: context.getString(R.string.pcon_unset))
+        )).joinToString("\n\n")
+        holder.open.contentDescription = context.getString(R.string.redesign_debtors_open_named, row.student_name)
+        holder.open.setOnClickListener { onStudentClick(row.student_id) }
+        holder.contact.isEnabled = phone != null
+        holder.contact.contentDescription = context.getString(R.string.redesign_debtors_contact_named, row.student_name)
+        holder.contact.setOnClickListener { phone?.let(onContactClick) }
     }
 
     override fun getItemCount(): Int = rows.size

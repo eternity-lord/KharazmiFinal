@@ -1,26 +1,25 @@
 package com.example.kharazmiadmin
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
 class AuditDashboardActivity : BaseActivity() {
 
     private lateinit var rvAlerts: RecyclerView
-    private lateinit var tvEmpty: TextView
-    private lateinit var tvTitle: TextView
+    private lateinit var state: PeopleLoadState
+    private lateinit var count: TextView
     private lateinit var btnRefresh: MaterialButton
     private lateinit var btnBack: MaterialButton
 
@@ -39,13 +38,12 @@ class AuditDashboardActivity : BaseActivity() {
 
     private fun initViews() {
         rvAlerts = findViewById(R.id.rvAuditAlerts)
-        tvEmpty = findViewById(R.id.tvAuditEmpty)
-        tvTitle = findViewById(R.id.tvAuditTitle)
+        state = PeopleLoadState(this) { loadAlerts() }
+        count = findViewById(R.id.tvAuditDashboardCount)
         btnRefresh = findViewById(R.id.btnAuditRefresh)
         btnBack = findViewById(R.id.btnAuditBack)
 
         rvAlerts.layoutManager = LinearLayoutManager(this)
-        tvTitle.text = "Audit Radar — رادار تقلب"
     }
 
     private fun setupApi() {
@@ -63,43 +61,77 @@ class AuditDashboardActivity : BaseActivity() {
     }
 
     private fun loadAlerts() {
-        tvEmpty.text = "در حال بارگذاری..."
-        tvEmpty.visibility = View.VISIBLE
-        rvAlerts.visibility = View.GONE
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        if (!btnRefresh.isEnabled) return
+        btnRefresh.isEnabled = false
+        state.loading()
+        lifecycleScope.launch {
             try {
-                val list = api.getSuspiciousPatterns()
-                withContext(Dispatchers.Main) {
-                    alerts = list
-                    if (list.isEmpty()) {
-                        tvEmpty.text = "هیچ الگوی مشکوکی یافت نشد ✓"
-                        tvEmpty.visibility = View.VISIBLE
-                        rvAlerts.visibility = View.GONE
-                    } else {
-                        tvEmpty.visibility = View.GONE
-                        rvAlerts.visibility = View.VISIBLE
-                        rvAlerts.adapter = AuditAlertAdapter(list)
+                alerts = api.getSuspiciousPatterns().sortedBy {
+                    when (it.severity.lowercase()) {
+                        "high" -> 0
+                        "medium" -> 1
+                        "low" -> 2
+                        else -> 3
                     }
                 }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    val msg = when (e) {
-                        is HttpException -> when (e.code()) {
-                            403 -> "⛔ دسترسی فقط برای ادمین"
-                            401 -> "توکن منقضی شده — دوباره وارد شوید"
-                            else -> "خطای سرور: ${e.code()}"
-                        }
-                        else -> e.message ?: "خطا در دریافت داده"
+                renderAlerts()
+                if (alerts.isEmpty()) state.show(R.string.redesign_alerts_empty, canRetry = false) else state.ready()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val code = (error as? HttpException)?.code()
+                when (code) {
+                    401, 403 -> {
+                        alerts = emptyList()
+                        renderAlerts()
+                        state.show(if (code == 403) R.string.audit_trail_forbidden else R.string.audit_trail_session_expired,
+                            canRetry = false)
                     }
-                    tvEmpty.text = msg
-                    tvEmpty.visibility = View.VISIBLE
-                    rvAlerts.visibility = View.GONE
-                    Toast.makeText(this@AuditDashboardActivity, msg, Toast.LENGTH_LONG).show()
+                    else -> state.failed(if (alerts.isEmpty()) R.string.redesign_alerts_error else R.string.redesign_alerts_stale)
                 }
+            } finally {
+                btnRefresh.isEnabled = true
             }
         }
+    }
+
+    private fun renderAlerts() {
+        count.visibility = if (alerts.isEmpty()) View.GONE else View.VISIBLE
+        count.text = getString(R.string.redesign_alerts_count, alerts.size)
+        rvAlerts.adapter = AuditAlertAdapter(alerts)
+    }
+
+    private fun severityLabel(alert: AuditAlert): Int = when (alert.severity.lowercase()) {
+        "high" -> R.string.redesign_alert_high
+        "medium" -> R.string.redesign_alert_medium
+        "low" -> R.string.redesign_alert_low
+        else -> R.string.redesign_alert_unknown
+    }
+
+    private fun alertType(alert: AuditAlert): Int = when (alert.type) {
+        "suspicious_attendance" -> R.string.redesign_alert_type_time
+        "rapid_deletion" -> R.string.redesign_alert_type_deleted
+        "perfect_attendance" -> R.string.redesign_alert_type_attendance
+        else -> R.string.redesign_alert_type_other
+    }
+
+    private fun showAlert(item: AuditAlert) {
+        val builder = redesignAlertDialog(this)
+            .setTitle(alertType(item))
+            .setMessage(listOf(getString(severityLabel(item)), item.description,
+                getString(R.string.redesign_alert_entity, item.entityName, item.entityId),
+                getString(R.string.redesign_alert_detected, item.detectedAt),
+                getString(R.string.redesign_alerts_note)).joinToString("\n\n"))
+            .setPositiveButton(R.string.audit_trail_dialog_ok, null)
+        if (item.entityId > 0) when (item.type) {
+            "perfect_attendance" -> builder.setNeutralButton(R.string.redesign_alert_open_class) { _, _ ->
+                startActivity(Intent(this, ClassDetailActivity::class.java).putExtra("CLASS_ID", item.entityId))
+            }
+            "rapid_deletion" -> builder.setNeutralButton(R.string.redesign_alert_open_transaction) { _, _ ->
+                startActivity(Intent(this, AuditTrailActivity::class.java).putExtra("AUDIT_TRANSACTION_ID", item.entityId))
+            }
+        }
+        builder.show()
     }
 
     inner class AuditAlertAdapter(private val items: List<AuditAlert>) :
@@ -113,6 +145,7 @@ class AuditDashboardActivity : BaseActivity() {
             val tvDesc: TextView = view.findViewById(R.id.tvAlertDesc)
             val tvEntity: TextView = view.findViewById(R.id.tvAlertEntity)
             val tvDetected: TextView = view.findViewById(R.id.tvAlertDetected)
+            val details: MaterialButton = view.findViewById(R.id.btnAuditAlertDetails)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -125,12 +158,12 @@ class AuditDashboardActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
-            holder.tvType.text = item.type
-            holder.tvSeverity.text = item.severity.uppercase()
-            holder.tvTitle.text = item.title
+            holder.tvType.setText(R.string.redesign_alert_review_required)
+            holder.tvSeverity.setText(severityLabel(item))
+            holder.tvTitle.setText(alertType(item))
             holder.tvDesc.text = item.description
-            holder.tvEntity.text = "موجودیت: ${item.entityName} (#${item.entityId})"
-            holder.tvDetected.text = "شناسایی: ${item.detectedAt}"
+            holder.tvEntity.text = getString(R.string.redesign_alert_entity, item.entityName, item.entityId)
+            holder.tvDetected.text = getString(R.string.redesign_alert_detected, item.detectedAt)
 
             // Color-code based on severity
             val context = holder.itemView.context
@@ -158,18 +191,12 @@ class AuditDashboardActivity : BaseActivity() {
             }
             holder.card.setCardBackgroundColor(bgColor)
             holder.card.strokeColor = strokeColor
-            holder.card.strokeWidth = 2
+            holder.card.strokeWidth = resources.getDimensionPixelSize(R.dimen.stroke_hairline)
             holder.tvSeverity.setTextColor(severityColor)
             holder.tvSeverity.setBackgroundColor(bgColor)
 
-            // Icon based on type
-            val icon = when (item.type) {
-                "suspicious_attendance" -> "🕒"
-                "rapid_deletion" -> "⚡"
-                "perfect_attendance" -> "🎯"
-                else -> "🔍"
-            }
-            holder.tvType.text = "$icon ${item.type}"
+            holder.details.contentDescription = getString(R.string.redesign_alert_details_named, getString(alertType(item)), item.entityName)
+            holder.details.setOnClickListener { showAlert(item) }
         }
     }
 }

@@ -44,7 +44,7 @@
 | `AddClassActivity` | ClassManagementActivity, MainActivity, TeacherDashboardActivity |
 | `ClassDashboardActivity` | — |
 | `ClassSetupActivity` | AddClassActivity, ClassDashboardActivity, ClassDetailActivity, TeacherDashboardActivity |
-| `ClassDetailActivity` | ClassManagementActivity, MainActivity, TeacherDashboardActivity, TeacherProfileActivity |
+| `ClassDetailActivity` | AuditDashboardActivity, ClassManagementActivity, MainActivity, TeacherDashboardActivity, TeacherProfileActivity |
 | `AttendanceActivity` | ClassDashboardActivity, ClassDetailActivity, MainActivity, PastSessionDialogs |
 | `SessionHistoryActivity` | ClassDashboardActivity |
 | `AdminSessionHistoryActivity` | — |
@@ -65,7 +65,7 @@
 | `ReportActivity` | AuditTrailActivity, MainActivity, TeacherDashboardActivity |
 | `ChartActivity` | MainActivity |
 | `AuditDashboardActivity` | AdminDashboardActivity, MainActivity |
-| `AuditTrailActivity` | AdminDashboardActivity |
+| `AuditTrailActivity` | AdminDashboardActivity, AuditDashboardActivity |
 | `StudentPortalActivity` | LoginActivity |
 | `ParentPortalActivity` | LoginActivity |
 | `SubmitGradeActivity` | ClassDetailActivity, MainActivity |
@@ -80,17 +80,19 @@
 | `InstituteSettingsActivity` | MainActivity |
 | `DesignSystemActivity` | SettingsActivity |
 
-## چیدمان‌های مکمل (57 فایل)
+## چیدمان‌های مکمل (64 فایل)
 
 ردیف‌ها، پنجره‌های XML، وضعیت‌های مشترک و سربرگ کشو؛ «—» یعنی رفرنس مستقیم در Kotlin یا XML پیدا نشد.
 
 | چیدمان | ارجاع از |
 |---|---|
 | [`dialog_archive_restore.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_archive_restore.xml) | ArchivedClassDetailActivity.kt |
+| [`dialog_audit_diff.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_audit_diff.xml) | AuditTrailActivity.kt |
 | [`dialog_change_mobile.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_mobile.xml) | SettingsActivity.kt |
 | [`dialog_change_password.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_password.xml) | SettingsActivity.kt |
 | [`dialog_change_teacher_rate.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_change_teacher_rate.xml) | ClassDetailActivity.kt |
 | [`dialog_create_installment.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_create_installment.xml) | StudentProfileActivity.kt |
+| [`dialog_invoice_review.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_invoice_review.xml) | InvoiceActivity.kt |
 | [`dialog_ip_input.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_ip_input.xml) | ClassDetailActivity.kt, LoginActivity.kt, TransactionManageActivity.kt |
 | [`dialog_past_session_actions.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_past_session_actions.xml) | PastSessionDialogs.kt |
 | [`dialog_past_session_input.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_past_session_input.xml) | PastSessionDialogs.kt |
@@ -98,21 +100,26 @@
 | [`dialog_remittance_success.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_remittance_success.xml) | AttendanceActivity.kt, InvoiceActivity.kt, TeacherProfileActivity.kt |
 | [`dialog_search_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_search_student.xml) | ClassSetupActivity.kt |
 | [`dialog_settlement_adjustment.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_settlement_adjustment.xml) | TeacherProfileActivity.kt |
+| [`dialog_transaction_amount.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_transaction_amount.xml) | TransactionManageActivity.kt |
 | [`item_admin_session_history.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_admin_session_history.xml) | AdminSessionHistoryActivity.kt |
 | [`item_archive_tile.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archive_tile.xml) | ArchivedClassDetailActivity.kt |
 | [`item_archived_class.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_class.xml) | ArchivedClassesActivity.kt |
 | [`item_archived_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_student.xml) | ArchivedClassDetailActivity.kt |
 | [`item_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_attendance.xml) | AttendanceActivity.kt |
 | [`item_audit_alert.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_audit_alert.xml) | AuditDashboardActivity.kt |
+| [`item_portal_child.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_portal_child.xml) | ParentPortalActivity.kt |
+| [`item_audit_diff.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_audit_diff.xml) | AuditTrailActivity.kt |
 | [`item_audit_trail_log.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_audit_trail_log.xml) | AuditTrailActivity.kt |
 | [`item_calendar_event.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_calendar_event.xml) | CalendarActivity.kt |
 | [`item_chat_message.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_chat_message.xml) | MessageActivity.kt |
+| [`item_class_finance_transaction.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_class_finance_transaction.xml) | StudentClassFinanceActivity.kt |
 | [`item_class_row.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_class_row.xml) | ClassManagementActivity.kt, TeacherDashboardActivity.kt |
 | [`item_class_setup_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_class_setup_student.xml) | ClassSetupActivity.kt |
 | [`item_class_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_class_student.xml) | ClassDetailActivity.kt |
 | [`item_communication_history.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_communication_history.xml) | CommunicationHistory.kt |
 | [`item_conversation.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_conversation.xml) | MessageActivity.kt |
 | [`item_dashboard_critical.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_dashboard_critical.xml) | AdminDashboardActivity.kt |
+| [`item_debtor.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_debtor.xml) | DebtorsActivity.kt |
 | [`item_deletion_request.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_deletion_request.xml) | DeletionRequestsActivity.kt |
 | [`item_dunning_draft.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_dunning_draft.xml) | DunningActivity.kt |
 | [`item_homework.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_homework.xml) | HomeworkActivity.kt |
@@ -140,7 +147,7 @@
 | [`item_transaction_admin.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_transaction_admin.xml) | TransactionManageActivity.kt |
 | [`layout_empty.xml`](../../KharazmiAdmin/app/src/main/res/layout/layout_empty.xml) | activity_design_system.xml |
 | [`layout_loading.xml`](../../KharazmiAdmin/app/src/main/res/layout/layout_loading.xml) | CachedApiCall.kt |
-| [`layout_people_load_state.xml`](../../KharazmiAdmin/app/src/main/res/layout/layout_people_load_state.xml) | activity_edit_student.xml, activity_edit_teacher.xml, activity_person_list.xml, activity_student_profile.xml, activity_teacher_profile.xml |
+| [`layout_people_load_state.xml`](../../KharazmiAdmin/app/src/main/res/layout/layout_people_load_state.xml) | activity_debtors.xml, activity_edit_student.xml, activity_edit_teacher.xml, activity_invoice.xml, activity_parent_contacts.xml, activity_pending_teachers.xml, activity_person_list.xml, activity_share_config.xml, activity_student_class_finance.xml, activity_student_profile.xml, activity_teacher_credentials.xml, activity_teacher_profile.xml |
 | [`nav_header.xml`](../../KharazmiAdmin/app/src/main/res/layout/nav_header.xml) | activity_main.xml |
 | [`row_people_archive.xml`](../../KharazmiAdmin/app/src/main/res/layout/row_people_archive.xml) | PeopleArchiveActivity.kt |
 
@@ -160,11 +167,13 @@
 | [`AttendanceActivity.kt:597`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AttendanceActivity.kt#L597) | `showClassPickerDialog` | `redesignAlertDialog` | `attendance_select_class_title` |
 | [`AttendanceActivity.kt:624`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AttendanceActivity.kt#L624) | `promptConfirmSession` | `redesignAlertDialog` | — |
 | [`AttendanceActivity.kt:850`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AttendanceActivity.kt#L850) | `showAttendancePrintDialog` | `redesignAlertDialog` | — |
-| [`AuditTrailActivity.kt:180`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt#L180) | `pickDate` | `redesignPersianDatePicker` | — |
-| [`AuditTrailActivity.kt:384`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt#L384) | `showDiffDialog` | `redesignAlertDialog` | `audit_trail_dialog_title` |
+| [`AuditDashboardActivity.kt:119`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditDashboardActivity.kt#L119) | `showAlert` | `redesignAlertDialog` | بر اساس نوع هشدار |
+| [`AuditTrailActivity.kt:205`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt#L205) | `pickDate` | `redesignPersianDatePicker` | — |
+| [`AuditTrailActivity.kt:426`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AuditTrailActivity.kt#L426) | `showDiffDialog` | `redesignAlertDialog` | `audit_trail_dialog_title` |
 | [`BaseActivity.kt:18`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/BaseActivity.kt#L18) | `onResume` | `redesignAlertDialog` | `bact_sess_title` |
 | [`CalendarActivity.kt:244`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/CalendarActivity.kt#L244) | `showConflictCheckDialog` | `redesignAlertDialog` | `cal_conflict_title` |
 | [`CalendarActivity.kt:269`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/CalendarActivity.kt#L269) | `checkConflictsOnServer` | `redesignAlertDialog` | — |
+| [`ChartActivity.kt:306`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ChartActivity.kt#L306) | `showChartValues` | `redesignAlertDialog` | redesign_chart_show_values |
 | [`ClassDetailActivity.kt:356`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassDetailActivity.kt#L356) | `showEditClassInfoDialog` | `redesignAlertDialog` | `cdetail_edit_title` |
 | [`ClassDetailActivity.kt:410`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassDetailActivity.kt#L410) | `showTeacherRateEditor` | `redesignAlertDialog` | `class_rate_title` |
 | [`ClassDetailActivity.kt:471`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassDetailActivity.kt#L471) | `pickSessionForRateCorrection` | `redesignAlertDialog` | `class_rate_correct_at_saved_rate` |
@@ -180,9 +189,11 @@
 | [`ClassSetupActivity.kt:206`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassSetupActivity.kt#L206) | `showAddDialog` | `redesignAlertDialog` | — |
 | [`ClassSetupActivity.kt:436`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ClassSetupActivity.kt#L436) | `promptRemoveStudent` | `redesignAlertDialog` | `csetup_del_title` |
 | [`CrmLeadsActivity.kt:138`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/CrmLeadsActivity.kt#L138) | `setupListeners` | `redesignAlertDialog` | `crm_conv_title` |
+| [`DebtorsActivity.kt:173`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/DebtorsActivity.kt#L173) | `showBreakdown` | `redesignAlertDialog` | `redesign_debtors_details` |
 | [`DeletionRequestsActivity.kt:115`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/DeletionRequestsActivity.kt#L115) | `showApproveDialog` | `redesignAlertDialog` | `delreq_ok_title` |
 | [`DeletionRequestsActivity.kt:124`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/DeletionRequestsActivity.kt#L124) | `showRejectDialog` | `redesignAlertDialog` | `delreq_no_title` |
 | [`DeletionRequestsActivity.kt:169`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/DeletionRequestsActivity.kt#L169) | `showSnapshotDialog` | `redesignAlertDialog` | `delreq_det_title` |
+| [`DunningActivity.kt:140`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/DunningActivity.kt#L140) | `reviewSelected` | `redesignAlertDialog` | `redesign_dunning_review_title` |
 | [`EditStudentActivity.kt:77`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/EditStudentActivity.kt#L77) | `onCreate` | `redesignPersianDatePicker` | — |
 | [`EditStudentActivity.kt:306`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/EditStudentActivity.kt#L306) | `confirmAndSaveChanges` | `redesignAlertDialog` | `estudent_save_title` |
 | [`EditStudentActivity.kt:378`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/EditStudentActivity.kt#L378) | `showSummaryDialog` | `redesignAlertDialog` | `estudent_saved_title` |
@@ -193,11 +204,11 @@
 | [`ExamActivity.kt:371`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ExamActivity.kt#L371) | `showGraphicalReportCard` | `redesignAlertDialog` | — |
 | [`HomeworkActivity.kt:294`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/HomeworkActivity.kt#L294) | `showGradingDialog` | `redesignAlertDialog` | `hw_grade_title` |
 | [`InstituteSettingsActivity.kt:196`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InstituteSettingsActivity.kt#L196) | `showImageSelectDialog` | `redesignAlertDialog` | `iset_logo_title` |
-| [`InvoiceActivity.kt:349`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L349) | `fetchStudentClasses` | `redesignAlertDialog` | `invoice_pick_class` |
-| [`InvoiceActivity.kt:493`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L493) | `showClassStudentsDialog` | `redesignAlertDialog` | `invoice_pick_student` |
-| [`InvoiceActivity.kt:701`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L701) | `showPaymentConfirmation` | `redesignAlertDialog` | `invoice_confirm_title` |
-| [`InvoiceActivity.kt:776`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L776) | `showEnrollmentPickerDialog` | `redesignAlertDialog` | `invoice_pick_class` |
-| [`InvoiceActivity.kt:901`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L901) | `showRemittanceSuccessDialog` | `redesignAlertDialog` | — |
+| [`InvoiceActivity.kt:380`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L380) | `fetchStudentClasses` | `redesignAlertDialog` | `invoice_pick_class` |
+| [`InvoiceActivity.kt:525`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L525) | `showClassStudentsDialog` | `redesignAlertDialog` | `invoice_pick_student` |
+| [`InvoiceActivity.kt:744`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L744) | `showPaymentConfirmation` | `redesignAlertDialog` | `invoice_confirm_title` |
+| [`InvoiceActivity.kt:826`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L826) | `showEnrollmentPickerDialog` | `redesignAlertDialog` | `invoice_pick_class` |
+| [`InvoiceActivity.kt:955`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/InvoiceActivity.kt#L955) | `showRemittanceSuccessDialog` | `redesignAlertDialog` | — |
 | [`LiveClassActivity.kt:287`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LiveClassActivity.kt#L287) | `promptCancelLive` | `redesignAlertDialog` | `lcls_cancel_title` |
 | [`LiveClassActivity.kt:327`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LiveClassActivity.kt#L327) | `promptEndLive` | `redesignAlertDialog` | `lcls_end_title` |
 | [`LoginActivity.kt:200`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LoginActivity.kt#L200) | `showIpDialog` | `redesignAlertDialog` | `login_server_title` |
@@ -209,13 +220,6 @@
 | [`NotificationCenterActivity.kt:91`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L91) | `setupListeners` | `redesignAlertDialog` | `notif_readall_title` |
 | [`NotificationCenterActivity.kt:220`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L220) | `showNotificationDetailDialog` | `redesignAlertDialog` | — |
 | [`NotificationCenterActivity.kt:232`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L232) | `showFilterDialog` | `redesignAlertDialog` | `notif_filter_title` |
-| [`ParentPortalActivity.kt:301`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L301) | `showClassesDialog` | `redesignAlertDialog` | `pportal_title_classes` |
-| [`ParentPortalActivity.kt:314`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L314) | `showAttendanceDialog` | `redesignAlertDialog` | `pportal_title_attendance` |
-| [`ParentPortalActivity.kt:328`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L328) | `showGradesDialog` | `redesignAlertDialog` | `pportal_title_grades` |
-| [`ParentPortalActivity.kt:342`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L342) | `showHomeworkDialog` | `redesignAlertDialog` | `pportal_title_homework` |
-| [`ParentPortalActivity.kt:356`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L356) | `showExamsDialog` | `redesignAlertDialog` | `pportal_title_exams` |
-| [`ParentPortalActivity.kt:370`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L370) | `showInstallmentsDialog` | `redesignAlertDialog` | `pportal_title_installments` |
-| [`ParentPortalActivity.kt:385`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentPortalActivity.kt#L385) | `showNotificationsDialog` | `redesignAlertDialog` | `pportal_title_notices` |
 | [`PastSessionDialogs.kt:23`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L23) | `show` | `redesignAlertDialog` | `main_edit_session_title` |
 | [`PastSessionDialogs.kt:69`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L69) | `input` | `redesignAlertDialog` | — |
 | [`PastSessionDialogs.kt:90`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L90) | `showStudents` | `redesignAlertDialog` | `session_search_pick_student` |
@@ -225,12 +229,15 @@
 | [`PendingClassDetailActivity.kt:92`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassDetailActivity.kt#L92) | `approveClass` | `redesignAlertDialog` | `pclsdet_warn_title` |
 | [`PendingClassesActivity.kt:93`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassesActivity.kt#L93) | `confirmUnscheduled` | `redesignAlertDialog` | `pcls_unscheduled_title` |
 | [`PendingClassesActivity.kt:130`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassesActivity.kt#L130) | `showRejectionForm` | `redesignAlertDialog` | — |
-| [`PeopleArchiveActivity.kt:104`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PeopleArchiveActivity.kt#L104) | `showActions` | `redesignAlertDialog` | — |
-| [`PeopleArchiveActivity.kt:112`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PeopleArchiveActivity.kt#L112) | `showConfirmation` | `redesignAlertDialog` | — |
+| [`PendingTeachersActivity.kt:91`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingTeachersActivity.kt#L91) | `confirmDecision` | `redesignAlertDialog` | تأیید درخواست / رد درخواست |
+| [`PeopleArchiveActivity.kt:109`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PeopleArchiveActivity.kt#L109) | `showActions` | `redesignAlertDialog` | — |
+| [`PeopleArchiveActivity.kt:117`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PeopleArchiveActivity.kt#L117) | `showConfirmation` | `redesignAlertDialog` | — |
 | [`ReceiptPdfAction.kt:118`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReceiptPdfAction.kt#L118) | `openInApp` | `redesignAlertDialog` | `receipt_pdf_preview` |
-| [`ReportActivity.kt:492`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L492) | `showMultipleStudentsDialog` | `redesignAlertDialog` | `rpt_pick_title` |
-| [`ReportActivity.kt:540`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L540) | `fetchStudentStatement` | `redesignAlertDialog` | — |
-| [`ReportActivity.kt:591`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L591) | `openSelected` | `redesignAlertDialog` | — |
+| [`PortalDetails.kt:66`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PortalDetails.kt#L66) | `showPortalDetails` | `redesignAlertDialog` | عنوان بخش؛ ۷ حالت مشترک هر دو پرتال |
+| [`ReportActivity.kt:348`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L348) | `exportFinancialReport` | `redesignAlertDialog` | `redesign_report_export` |
+| [`ReportActivity.kt:506`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L506) | `showMultipleStudentsDialog` | `redesignAlertDialog` | `rpt_pick_title` |
+| [`ReportActivity.kt:557`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L557) | `fetchStudentStatement` | `redesignAlertDialog` | `redesign_report_pick_teacher` |
+| [`ReportActivity.kt:608`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ReportActivity.kt#L608) | `openSelected` | `redesignAlertDialog` | — |
 | [`SessionDeletionDialogs.kt:30`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SessionDeletionDialogs.kt#L30) | `pickSession` | `redesignAlertDialog` | `session_delete_picker` |
 | [`SessionDeletionDialogs.kt:46`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SessionDeletionDialogs.kt#L46) | `confirmSession` | `redesignAlertDialog` | — |
 | [`SessionDeletionDialogs.kt:77`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SessionDeletionDialogs.kt#L77) | `pickPendingRequest` | `redesignAlertDialog` | `session_delete_requests` |
@@ -239,13 +246,7 @@
 | [`SettingsActivity.kt:73`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SettingsActivity.kt#L73) | `onCreate` | `redesignAlertDialog` | `set_logout_title` |
 | [`SettingsActivity.kt:122`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SettingsActivity.kt#L122) | `showChangePasswordDialog` | `redesignAlertDialog` | `set_pwd_title` |
 | [`SettingsActivity.kt:172`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SettingsActivity.kt#L172) | `showChangeMobileDialog` | `redesignAlertDialog` | `set_mobile_title` |
-| [`StudentPortalActivity.kt:215`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L215) | `showClassesDialog` | `redesignAlertDialog` | `sportal_title_classes` |
-| [`StudentPortalActivity.kt:228`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L228) | `showAttendanceDialog` | `redesignAlertDialog` | `sportal_title_attendance` |
-| [`StudentPortalActivity.kt:242`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L242) | `showGradesDialog` | `redesignAlertDialog` | `sportal_title_grades` |
-| [`StudentPortalActivity.kt:256`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L256) | `showHomeworkDialog` | `redesignAlertDialog` | `sportal_title_homework` |
-| [`StudentPortalActivity.kt:270`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L270) | `showExamsDialog` | `redesignAlertDialog` | `sportal_title_exams` |
-| [`StudentPortalActivity.kt:284`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L284) | `showInstallmentsDialog` | `redesignAlertDialog` | `sportal_title_installments` |
-| [`StudentPortalActivity.kt:299`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentPortalActivity.kt#L299) | `showNotificationsDialog` | `redesignAlertDialog` | `sportal_title_notices` |
+| [`ShareConfigActivity.kt:90`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ShareConfigActivity.kt#L90) | `reviewChanges` | `redesignAlertDialog` | `redesign_share_review_title` |
 | [`StudentProfileActivity.kt:360`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L360) | `launchInvoiceActivity` | `redesignAlertDialog` | `invoice_pick_class` |
 | [`StudentProfileActivity.kt:652`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L652) | `showDeleteConfirmation` | `redesignAlertDialog` | `profile_delete_title` |
 | [`StudentProfileActivity.kt:731`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L731) | `showImageSelectDialog` | `redesignAlertDialog` | `profile_photo_title` |
@@ -253,9 +254,9 @@
 | [`StudentProfileActivity.kt:942`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L942) | `confirmAndRemindInstallment` | `redesignAlertDialog` | `installment_remind_title` |
 | [`StudentProfileActivity.kt:995`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentProfileActivity.kt#L995) | `showCreateInstallmentDialog` | `redesignAlertDialog` | `installment_create_title` |
 | [`StudentRegisterActivity.kt:203`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/StudentRegisterActivity.kt#L203) | `setupDatePicker` | `redesignPersianDatePicker` | — |
-| [`TeacherCredentialsActivity.kt:183`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L183) | `setupButtons` | `redesignAlertDialog` | `tcred_confirm_title` |
-| [`TeacherCredentialsActivity.kt:194`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L194) | `setupButtons` | `redesignAlertDialog` | `tcred_pwd_title` |
-| [`TeacherCredentialsActivity.kt:232`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L232) | `resetPassword` | `redesignAlertDialog` | `tcred_pwd_ok_title` |
+| [`TeacherCredentialsActivity.kt:212`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L212) | `setupButtons` | `redesignAlertDialog` | `tcred_confirm_title` |
+| [`TeacherCredentialsActivity.kt:225`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L225) | `setupButtons` | `redesignAlertDialog` | `redesign_credentials_reset_title` |
+| [`TeacherCredentialsActivity.kt:267`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherCredentialsActivity.kt#L267) | `resetPassword` | `redesignAlertDialog` | `tcred_pwd_ok_title` |
 | [`TeacherDashboardActivity.kt:109`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherDashboardActivity.kt#L109) | `onCreate` | `redesignAlertDialog` | `tdash_att_title` |
 | [`TeacherDashboardActivity.kt:184`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherDashboardActivity.kt#L184) | `showPendingApprovalDialog` | `redesignAlertDialog` | — |
 | [`TeacherDashboardActivity.kt:378`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherDashboardActivity.kt#L378) | `chooseClassToStart` | `redesignAlertDialog` | `tdash_pick_live` |
@@ -270,10 +271,10 @@
 | [`TeacherRegisterActivity.kt:262`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L262) | `showConfirmationDialog` | `redesignAlertDialog` | `treg_review_title` |
 | [`TeacherRegisterActivity.kt:325`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherRegisterActivity.kt#L325) | `submitTeacher` | `redesignAlertDialog` | `treg_success_title` |
 | [`TeacherShareAbsenceDialog.kt:22`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherShareAbsenceDialog.kt#L22) | `showTeacherShareAbsences` | `redesignAlertDialog` | `teacher_share_absences_title` |
-| [`TransactionManageActivity.kt:252`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L252) | `onBindViewHolder` | `redesignAlertDialog` | `txn_del_title` |
-| [`TransactionManageActivity.kt:309`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L309) | `showEditDialog` | `redesignAlertDialog` | `txn_edit_title` |
+| [`TransactionManageActivity.kt:258`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L258) | `onBindViewHolder` | `redesignAlertDialog` | برگشت حواله / حذف تراکنش |
+| [`TransactionManageActivity.kt:333`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TransactionManageActivity.kt#L333) | `showEditDialog` | `redesignAlertDialog` | `txn_edit_title` |
 
-تعداد محل‌های ساخت ثبت‌شده: **122**. منوهای XML مانند `drawer_menu.xml` و حالت‌های درون‌صفحه‌ای جدا از این شمار هستند.
+تعداد محل‌های ساخت ثبت‌شده: **116**. منوهای XML مانند `drawer_menu.xml` و حالت‌های درون‌صفحه‌ای جدا از این شمار هستند.
 
 
 ## چیدمان‌های میزبان فهرست کشویی

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/spacing_small"
+    android:background="@color/ds_bg_surface_2"
+    android:orientation="vertical"
+    android:padding="@dimen/spacing_snug">
+    <TextView
+        android:id="@+id/tvAuditDiffLabel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+    <TextView
+        android:id="@+id/tvAuditDiffBefore"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    <TextView
+        android:id="@+id/tvAuditDiffAfter"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+</LinearLayout>

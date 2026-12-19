@@ -9,17 +9,17 @@ import android.view.View
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.*
+import androidx.core.net.toUri
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import okhttp3.ResponseBody
-import retrofit2.Response
-import retrofit2.http.GET
-import retrofit2.http.Query
-import retrofit2.http.Streaming
 
 // مدل‌های داده برای رتروفیت جدید گزارش‌گیری متمرکز
 data class FinancialSummaryResponse(
@@ -168,8 +168,15 @@ class ReportActivity : BaseActivity() {
     private lateinit var btnPrintStatement: Button
 
     // حالت‌ها و متغیرهای کمکی
-    private var teachersList: List<TeacherItem> = emptyList()
-    private var selectedTeacherId: Int? = null
+    private data class ReportFilter(val scope: String, val teacherId: Int?, val label: String, val year: Int, val month: Int)
+    private var teacherByLabel: Map<String, TeacherItem> = emptyMap()
+    private var renderedFilter: ReportFilter? = null
+    private var previewJob: Job? = null
+    private var statementJob: Job? = null
+    private lateinit var monthlyCard: View
+    private lateinit var statementStatus: TextView
+    private lateinit var reportScopeText: TextView
+    private var canExport = false
     private var currentUserRole: String = ""
     private var currentStudentIdForPrint: Int? = null
 
@@ -189,6 +196,9 @@ class ReportActivity : BaseActivity() {
         btnExportFinancial = findViewById(R.id.btnExportFinancial)
         tvUndatedWarning = findViewById(R.id.tvUndatedWarning)
         tvReportStatus = findViewById(R.id.tvReportStatus)
+        reportScopeText = findViewById(R.id.tvReportAppliedScope)
+        statementStatus = findViewById(R.id.tvReportStatementStatus)
+        monthlyCard = findViewById(R.id.cardMonthlySummary)
         tvReportHint = findViewById(R.id.tvReportHint)
 
         tvMonthlyTitle = findViewById(R.id.tvMonthlyTitle)
@@ -215,13 +225,16 @@ class ReportActivity : BaseActivity() {
         btnStatementPay = findViewById(R.id.btnStatementPay)
         btnPrintStatement = findViewById(R.id.btnPrintStatement)
         
-        ButtonAnimator.applyPillScaleAnimation(btnFetchFinancialSummary)
-        ButtonAnimator.applyPillScaleAnimation(btnSearchStudentStatement)
-        ButtonAnimator.applyPillScaleAnimation(btnPrintStatement)
 
         // ۲. دریافت اطلاعات ورود و امنیت مربی
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         currentUserRole = credsPrefs.getString("USER_ROLE", "") ?: ""
+        val subRole = credsPrefs.getString("USER_SUB_ROLE", "")
+        canExport = currentUserRole != "teacher" && subRole == "admin"
+        btnExportFinancial.visibility = if (canExport) View.VISIBLE else View.GONE
+        btnExportFinancial.isEnabled = false
+        monthlyCard.visibility = View.GONE
+        cardYearlySummary.visibility = View.GONE
 
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(ReportNewApi::class.java)
@@ -235,28 +248,19 @@ class ReportActivity : BaseActivity() {
             findViewById<View>(R.id.cardReportTypeSelector).visibility = View.GONE
             tilTeacherFilter.visibility = View.GONE
             rbScopeTeacher.isChecked = true
-            // لود اطلاعات خودش به صورت مستقیم
-            fetchReport("teacher")
         } else {
-            // مدیر یا منشی
             fetchTeachersList()
             rgReportScope.setOnCheckedChangeListener { _, checkedId ->
-                if (checkedId == R.id.rbScopeTeacher) {
-                    tilTeacherFilter.visibility = View.VISIBLE
-                    cardYearlySummary.visibility = View.VISIBLE
-                } else {
-                    tilTeacherFilter.visibility = View.GONE
-                    cardYearlySummary.visibility = View.GONE
-                }
+                tilTeacherFilter.visibility = if (checkedId == R.id.rbScopeTeacher) View.VISIBLE else View.GONE
+                clearPreview()
             }
         }
-
-        // ۵. دکمه دریافت گزارش آمار مالی
-        btnFetchFinancialSummary.setOnClickListener {
-            val scope = if (rbScopeTeacher.isChecked) "teacher" else "institute"
-            fetchReport(scope)
+        listOf(acTeacherFilter, acYearFilter, acMonthFilter).forEach { dropDown ->
+            dropDown.doAfterTextChanged { clearPreview() }
         }
+        btnFetchFinancialSummary.setOnClickListener { fetchReport(if (rbScopeTeacher.isChecked) "teacher" else "institute") }
         btnExportFinancial.setOnClickListener { exportFinancialReport() }
+        etStudentSearchName.doAfterTextChanged { clearStatement() }
 
         // ۶. دکمه جستجوی صورت‌حساب دانش‌آموز
         btnSearchStudentStatement.setOnClickListener {
@@ -273,9 +277,29 @@ class ReportActivity : BaseActivity() {
         btnStatementPay.visibility = View.GONE
     }
 
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        if (currentUserRole == "teacher") fetchReport("teacher")
+    }
+
+    private fun clearPreview() {
+        previewJob?.cancel()
+        renderedFilter = null
+        monthlyCard.visibility = View.GONE
+        cardYearlySummary.visibility = View.GONE
+        reportScopeText.visibility = View.GONE
+        tvReportHint?.visibility = View.GONE
+        tvUndatedWarning?.visibility = View.GONE
+        btnExportFinancial.isEnabled = false
+        setReportStatus(null)
+    }
+
     private fun setupDateDropdowns() {
         // سال‌های شمسی انتخابی
-        val years = arrayOf("1404", "1405", "1406", "1407")
+        val today = JalaliUtils.todayJalaliString().split("/")
+        val jy = today[0].toInt()
+        val jm = today[1].toInt()
+        val years = (minOf(1404, jy - 3)..maxOf(1407, jy + 1)).map { it.toString() }
         val yearAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, years)
         acYearFilter.setAdapter(yearAdapter)
 
@@ -286,70 +310,60 @@ class ReportActivity : BaseActivity() {
 
         // سال و ماه جاری شمسی با مبدل دقیق پروژه (قبلاً تقریب «روز ۲۱ هر ماه» بود که در چند ماه
         // ۱–۲ روز آخر/اول ماه را به ماه قبل/بعد می‌برد و گزارش ماه اشتباه را نشان می‌داد).
-        val today = JalaliUtils.todayJalaliString().split("/")
-        val jy = today[0].toInt()
-        val jm = today[1].toInt()
-
         acYearFilter.setText(jy.toString(), false)
         acMonthFilter.setText(String.format(java.util.Locale.US, "%02d", jm), false)
     }
 
     private fun fetchTeachersList() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        val retry = findViewById<Button>(R.id.btnReportRetryTeachers)
+        retry.visibility = View.GONE
+        lifecycleScope.launch {
             try {
-                val list = api.getTeachersList()
-                teachersList = list
-                withContext(Dispatchers.Main) {
-                    // FIX(null-data): نام ناقص/خالی نباید «null» یا ردیف خالی در فیلتر معلم بدهد.
-                    val fallbackName = getString(R.string.common_person_unknown)
-                    val teacherNames = list.map {
-                        "${it.first_name ?: ""} ${it.last_name ?: ""}".trim().ifEmpty { fallbackName } + " (${it.id})"
-                    }
-                    val teacherAdapter = ArrayAdapter(this@ReportActivity, android.R.layout.simple_dropdown_item_1line, teacherNames)
-                    acTeacherFilter.setAdapter(teacherAdapter)
-                    acTeacherFilter.threshold = 0
-                    acTeacherFilter.setOnClickListener { acTeacherFilter.showDropDown() }
-
-                    acTeacherFilter.setOnItemClickListener { _, _, position, _ ->
-                        // AutoComplete فهرستِ فیلترشدهٔ خودش را دارد؛ استفاده از list[position]
-                        // بعد از تایپ نام، شناسهٔ معلم دیگری را می‌فرستاد.
-                        val selectedText = teacherAdapter.getItem(position).orEmpty()
-                        selectedTeacherId = Regex("\\((\\d+)\\)$").find(selectedText)?.groupValues?.getOrNull(1)?.toIntOrNull()
-                    }
-                    acTeacherFilter.setOnFocusChangeListener { _, hasFocus ->
-                        if (hasFocus) acTeacherFilter.showDropDown()
-                        else if (selectedTeacherId == null) acTeacherFilter.setText("", false)
-                    }
+                val fallback = getString(R.string.common_person_unknown)
+                teacherByLabel = api.getTeachersList().associateBy {
+                    val name = "${it.first_name.orEmpty()} ${it.last_name.orEmpty()}".trim().ifBlank { fallback }
+                    "$name (${it.id})"
                 }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ReportActivity, getString(R.string.rpt_tutors_error), Toast.LENGTH_SHORT).show()
-                }
+                acTeacherFilter.setAdapter(ArrayAdapter(this@ReportActivity,
+                    android.R.layout.simple_dropdown_item_1line, teacherByLabel.keys.toList()))
+                acTeacherFilter.setOnClickListener { acTeacherFilter.showDropDown() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                retry.setOnClickListener { fetchTeachersList() }
+                retry.visibility = View.VISIBLE
             }
         }
     }
 
     private fun exportFinancialReport() {
-        val month = acMonthFilter.text.toString().trim().toIntOrNull() ?: 12
-        val year = acYearFilter.text.toString().trim().toIntOrNull() ?: 1405
-        val start = "$year/${String.format(java.util.Locale.US, "%02d", month)}/01"
-        val lastDay = if (month <= 6) 31 else if (month <= 11) 30 else 29
-        val end = "$year/${String.format(java.util.Locale.US, "%02d", month)}/$lastDay"
-        val teacherId = if (rbScopeTeacher.isChecked && currentUserRole != "teacher") selectedTeacherId else null
-        val teacherQuery = teacherId?.let { "&teacher_id=$it" } ?: ""
-        val baseUrl = RetrofitClient.getInstance(this).baseUrl().toString()
-        val url = "${baseUrl}reports/financial/excel?start_date=$start&end_date=$end$teacherQuery"
-        ReportExporter.exportToExcel(
-            context = this,
-            endpointUrl = url,
-            fileName = "financial_report_${System.currentTimeMillis()}.xlsx",
-            onStart = { Toast.makeText(this, "در حال ساخت خروجی Excel…", Toast.LENGTH_SHORT).show() },
-            onComplete = { Toast.makeText(this, "خروجی Excel آماده و قابل اشتراک‌گذاری شد", Toast.LENGTH_LONG).show() },
-            onError = { error -> Toast.makeText(this, "خروجی Excel ناموفق بود: $error", Toast.LENGTH_LONG).show() }
-        )
+        if (!canExport) return
+        val filter = renderedFilter ?: return
+        val month = String.format(java.util.Locale.US, "%02d", filter.month)
+        val start = "${filter.year}/$month/01"
+        val end = (31 downTo 28).map { "${filter.year}/$month/$it" }.firstOrNull {
+            JalaliUtils.parseProjectDate(it) != null
+        } ?: return
+        val label = if (filter.teacherId == null) getString(R.string.redesign_report_export_branch) else filter.label
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_report_export)
+            .setMessage(getString(R.string.redesign_report_export_confirm, start, end, label))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.redesign_report_export) { _, _ ->
+                val endpoint = "reports/financial/excel".toUri().buildUpon()
+                    .appendQueryParameter("start_date", start)
+                    .appendQueryParameter("end_date", end)
+                filter.teacherId?.let { endpoint.appendQueryParameter("teacher_id", it.toString()) }
+                ReportExporter.exportToExcel(
+                    context = this,
+                    endpointUrl = endpoint.build().toString(),
+                    fileName = "financial_report_${filter.year}_${month}_${System.currentTimeMillis()}.xlsx",
+                    onStart = { Toast.makeText(this, R.string.txn_excel_start, Toast.LENGTH_SHORT).show() },
+                    onComplete = { Toast.makeText(this, R.string.txn_excel_done, Toast.LENGTH_LONG).show() },
+                    onError = { error -> Toast.makeText(this, getString(R.string.txn_excel_error, error), Toast.LENGTH_LONG).show() }
+                )
+            }
+            .show()
     }
 
     private fun setReportStatus(message: String?, isError: Boolean = false) {
@@ -370,40 +384,39 @@ class ReportActivity : BaseActivity() {
     }
 
     private fun fetchReport(scope: String) {
-        // اگر کاربر نام را تایپ کرده ولی روی suggestion نزده، شناسهٔ انتهای متن
-        // (`نام معلم (id)`) را هم resolve کن؛ گزارش نباید بی‌دلیل با «معلم انتخاب نشده» متوقف شود.
-        if (scope == "teacher" && currentUserRole != "teacher" && selectedTeacherId == null) {
-            selectedTeacherId = Regex("\\((\\d+)\\)$").find(acTeacherFilter.text.toString().trim())
-                ?.groupValues?.getOrNull(1)?.toIntOrNull()
-        }
-        val yearStr = acYearFilter.text.toString().trim()
-        val monthStr = acMonthFilter.text.toString().trim()
-
-        val yearVal = yearStr.toIntOrNull()
-        val monthVal = monthStr.toIntOrNull()
-
-        if (scope == "teacher" && currentUserRole != "teacher" && selectedTeacherId == null) {
-            Toast.makeText(this, getString(R.string.rpt_pick_tutor), Toast.LENGTH_SHORT).show()
+        clearPreview()
+        val year = acYearFilter.text.toString().trim().toIntOrNull()
+        val month = acMonthFilter.text.toString().trim().toIntOrNull()
+        if (year == null || year !in 1000..1699 || month == null || month !in 1..12) {
+            setReportStatus(getString(R.string.redesign_report_period_invalid), isError = true)
             return
         }
-
-        // Keep a visible state on the page; a Toast alone made failed reports
-        // look like permanently blank number cards.
-        setReportStatus("در حال دریافت ارقام گزارش...", isError = false)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        val teacherLabel = acTeacherFilter.text.toString().trim()
+        val teacherId = if (scope == "teacher" && currentUserRole != "teacher") teacherByLabel[teacherLabel]?.id else null
+        if (scope == "teacher" && currentUserRole != "teacher" && teacherId == null) {
+            setReportStatus(getString(R.string.rpt_pick_tutor), isError = true)
+            return
+        }
+        val label = when {
+            teacherId != null -> teacherLabel
+            scope == "teacher" -> getString(R.string.redesign_report_own)
+            else -> getString(R.string.redesign_report_institute)
+        }
+        val filter = ReportFilter(scope, teacherId, label, year, month)
+        setReportStatus(getString(R.string.redesign_report_loading))
+        previewJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val summary = api.getFinancialSummary(
-                    userType = scope,
-                    teacherId = if (currentUserRole == "teacher") null else selectedTeacherId,
-                    year = yearVal,
-                    month = monthVal
-                )
-
+                val summary = api.getFinancialSummary(filter.scope, filter.teacherId, filter.year, filter.month)
                 withContext(Dispatchers.Main) {
+                    ensureActive()
+                    val samePeriod = summary.year == filter.year && summary.month == filter.month
+                    renderedFilter = filter.takeIf { samePeriod }
                     setReportStatus(null)
-                    tvMonthlyTitle.text = getString(R.string.rpt_monthly_title, yearStr, monthStr)
+                    reportScopeText.text = getString(R.string.redesign_report_scope, filter.label, summary.year, summary.month)
+                    reportScopeText.visibility = View.VISIBLE
+                    monthlyCard.visibility = View.VISIBLE
+                    btnExportFinancial.isEnabled = canExport && samePeriod
+                    tvMonthlyTitle.text = getString(R.string.rpt_monthly_title, summary.year.toString(), summary.month.toString())
                     tvMonthlyTotal.text = getString(R.string.common_toman_format, summary.monthly.total)
                     tvMonthlyCollected.text = getString(R.string.common_toman_format, summary.monthly.collected)
                     tvMonthlyUncollected.text = getString(R.string.common_toman_format, summary.monthly.uncollected)
@@ -429,7 +442,7 @@ class ReportActivity : BaseActivity() {
 
                     if (scope == "teacher") {
                         cardYearlySummary.visibility = View.VISIBLE
-                        tvYearlyTitle.text = getString(R.string.rpt_yearly_title, yearStr)
+                        tvYearlyTitle.text = getString(R.string.rpt_yearly_title, summary.year.toString())
                         tvYearlyTotal.text = getString(R.string.common_toman_format, summary.yearly.total)
                         tvYearlyCollected.text = getString(R.string.common_toman_format, summary.yearly.collected)
                         tvYearlyUncollected.text = getString(R.string.common_toman_format, summary.yearly.uncollected)
@@ -441,48 +454,49 @@ class ReportActivity : BaseActivity() {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    val detail = e.message?.takeIf { it.isNotBlank() } ?: getString(R.string.rpt_calc_error)
-                    setReportStatus("گزارش بارگذاری نشد: $detail", isError = true)
-                    tvReportHint?.visibility = View.GONE   // توضیح قدیمی کنار خطای تازه نماند
-                    Toast.makeText(this@ReportActivity, detail, Toast.LENGTH_LONG).show()
+                    setReportStatus(getString(R.string.redesign_report_error), isError = true)
                 }
             }
         }
     }
 
+    private fun clearStatement() {
+        statementJob?.cancel()
+        currentStudentIdForPrint = null
+        llStatementResult.visibility = View.GONE
+        statementStatus.visibility = View.GONE
+    }
+
+    private fun setStatementStatus(message: Int) {
+        statementStatus.setText(message)
+        statementStatus.visibility = View.VISIBLE
+    }
+
     private fun performStudentSearch() {
         val query = etStudentSearchName.text.toString().trim()
+        clearStatement()
         if (query.isEmpty()) {
-            Toast.makeText(this, getString(R.string.rpt_enter_name), Toast.LENGTH_SHORT).show()
+            etStudentSearchName.error = getString(R.string.rpt_enter_name)
             return
         }
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+        etStudentSearchName.error = null
+        setStatementStatus(R.string.redesign_report_student_loading)
+        statementJob = lifecycleScope.launch {
             try {
-                // جستجوی چندمنظوره دانش‌آموزان
-                val results = api.searchAdvanced(query)
-                val studentsOnly = results.filter { it.type == "student" }
-
-                withContext(Dispatchers.Main) {
-                    if (studentsOnly.isEmpty()) {
-                        Toast.makeText(this@ReportActivity, getString(R.string.rpt_student_nf), Toast.LENGTH_LONG).show()
-                        llStatementResult.visibility = View.GONE
-                    } else if (studentsOnly.size == 1) {
-                        val stId = studentsOnly[0].student_id ?: studentsOnly[0].id
-                        fetchStudentStatement(stId)
-                    } else {
-                        // انتخاب از میان لیست چندتایی
-                        showMultipleStudentsDialog(studentsOnly)
+                val students = api.searchAdvanced(query).filter { it.type == "student" }
+                ensureActive()
+                when (students.size) {
+                    0 -> setStatementStatus(R.string.rpt_student_nf)
+                    1 -> fetchStudentStatement(students[0].student_id ?: students[0].id)
+                    else -> {
+                        statementStatus.visibility = View.GONE
+                        showMultipleStudentsDialog(students)
                     }
                 }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ReportActivity, getString(R.string.rpt_search_error), Toast.LENGTH_SHORT).show()
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                setStatementStatus(R.string.rpt_search_error)
             }
         }
     }
@@ -501,11 +515,14 @@ class ReportActivity : BaseActivity() {
     }
 
     private fun fetchStudentStatement(studentId: Int) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+        clearStatement()
+        setStatementStatus(R.string.redesign_report_statement_loading)
+        statementJob = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val stmt = api.getStudentStatement(studentId)
                 withContext(Dispatchers.Main) {
+                    ensureActive()
+                    statementStatus.visibility = View.GONE
                     currentStudentIdForPrint = studentId
                     llStatementResult.visibility = View.VISIBLE
                     tvStatementStudentName.text = getString(R.string.rpt_stmt_name, stmt.student_name)
@@ -538,7 +555,7 @@ class ReportActivity : BaseActivity() {
                             "${it.teacher_name ?: "بدون معلم"} | بدهی معلم: ${it.debt_teacher} | بدهی آموزشگاه: ${it.debt_institute}"
                         }.toTypedArray()
                         redesignAlertDialog(this@ReportActivity)
-                            .setTitle("انتخاب معلم برای مشاهده پروفایل")
+                            .setTitle(R.string.redesign_report_pick_teacher)
                             .setItems(labels) { _, which ->
                                 teacherRows[which].teacher_id?.let { teacherId ->
                                     startActivity(Intent(this@ReportActivity, TeacherProfileActivity::class.java).apply {
@@ -559,13 +576,13 @@ class ReportActivity : BaseActivity() {
                     btnStatementPay.setOnClickListener {
                         // گزارش می‌تواند چند enrollment داشته باشد؛ ابتدا کلاس را انتخاب می‌کنیم
                         // تا prefill بدهی و enrollment_id همیشه از همان ردیف بیاید.
-                        val teacherRows = stmt.teachers
+                        val teacherRows = stmt.teachers.filter { !it.is_unassigned && (it.enrollment_id ?: 0) > 0 }
                         if (teacherRows.isEmpty()) {
                             Toast.makeText(this@ReportActivity, "برای پرداخت، کلاس فعالی وجود ندارد", Toast.LENGTH_LONG).show()
                             return@setOnClickListener
                         }
                         val labels = teacherRows.map { row ->
-                            "${row.course_title ?: "بدون کلاس"} — معلم ${row.teacher_name ?: "بدون معلم"}"
+                            EnrollmentLabels.classIdentity(this@ReportActivity, row.course_title, row.course_code, row.teacher_name)
                         }.toTypedArray()
                         fun openSelected(row: StudentStatementTeacher) {
                             val enrollmentId = row.enrollment_id
@@ -589,7 +606,7 @@ class ReportActivity : BaseActivity() {
                             openSelected(teacherRows[0])
                         } else {
                             redesignAlertDialog(this@ReportActivity)
-                                .setTitle("انتخاب کلاس برای ثبت پرداخت")
+                                .setTitle(R.string.redesign_report_pick_class)
                                 .setItems(labels) { _, which -> openSelected(teacherRows[which]) }
                                 .setNegativeButton(getString(R.string.common_cancel), null)
                                 .show()
@@ -600,7 +617,7 @@ class ReportActivity : BaseActivity() {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ReportActivity, getString(R.string.rpt_stmt_error), Toast.LENGTH_SHORT).show()
+                    setStatementStatus(R.string.rpt_stmt_error)
                 }
             }
         }

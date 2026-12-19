@@ -3,11 +3,9 @@ package com.example.kharazmiadmin
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.net.toUri
@@ -20,13 +18,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import retrofit2.HttpException
 import java.util.Locale
@@ -45,6 +42,7 @@ class TransactionManageActivity : BaseActivity() {
     private lateinit var tabs: TabLayout
     private lateinit var search: TextInputEditText
     private lateinit var status: TextView
+    private lateinit var retry: MaterialButton
     private lateinit var totalLabel: TextView
     private lateinit var totalAmount: TextView
     private lateinit var exportExcel: MaterialButton
@@ -57,6 +55,7 @@ class TransactionManageActivity : BaseActivity() {
     private var loaded = false
     private var teacherMode = false
     private var canManage = false
+    private var working = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,6 +76,8 @@ class TransactionManageActivity : BaseActivity() {
         api = RetrofitClient.getInstance(this).create(TransactionApi::class.java)
         search = findViewById(R.id.etTransactionSearch)
         status = findViewById(R.id.tvTransactionStatus)
+        retry = findViewById(R.id.btnTransactionRetry)
+        retry.setOnClickListener { loadData() }
         totalLabel = findViewById(R.id.tvTransactionTotalLabel)
         totalAmount = findViewById(R.id.tvTotalSum)
         exportExcel = findViewById(R.id.btnExportExcel)
@@ -137,7 +138,9 @@ class TransactionManageActivity : BaseActivity() {
     }
 
     private fun loadData(debounce: Boolean = false) {
+        if (working) return
         loadJob?.cancel()
+        retry.isVisible = false
         val query = search.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
         loaded = false
         matches = emptyList()
@@ -162,6 +165,7 @@ class TransactionManageActivity : BaseActivity() {
             } catch (_: Exception) {
                 ensureActive()
                 status.setText(R.string.common_list_error)
+                retry.isVisible = true
             }
         }
     }
@@ -240,21 +244,25 @@ class TransactionManageActivity : BaseActivity() {
             holder.btnEdit.isVisible = canManage
             holder.btnPrint.isVisible = !teacherMode
 
+            val revert = teacherMode || (item.amount > 0 && item.type in listOf("deposit", "enrollment_payment"))
+            val deleteAction = if (revert) R.string.redesign_txn_reverse else R.string.action_delete
+            holder.btnDelete.setText(deleteAction)
+            holder.btnDelete.contentDescription = getString(deleteAction)
             holder.btnDelete.setOnClickListener {
-                val revert = teacherMode || (item.amount > 0 && item.type in listOf("deposit", "enrollment_payment"))
-                val label = getString(R.string.txn_removal_label, item.student_name,
-                    item.remittance_number?.toString() ?: item.id.toString(), signedAmount(item.amount))
+                if (working || (!canManage && !teacherMode)) return@setOnClickListener
                 val warning = when {
                     revert -> R.string.txn_reverse_warning
                     item.amount < 0 -> R.string.txn_remove_deduction_msg
                     else -> R.string.txn_del_msg
                 }
-                redesignAlertDialog(this@TransactionManageActivity)
-                    .setTitle(R.string.txn_del_title)
-                    .setMessage("$label\n\n${getString(warning)}")
-                    .setPositiveButton(R.string.action_delete) { _, _ -> deleteItem(item.id, revert) }
+                val dialog = redesignAlertDialog(this@TransactionManageActivity)
+                    .setTitle(if (revert) R.string.redesign_txn_reverse else R.string.txn_del_title)
+                    .setMessage("${transactionLabel(item)}\n\n${getString(warning)}")
+                    .setPositiveButton(deleteAction) { _, _ -> deleteItem(item.id, revert) }
                     .setNegativeButton(R.string.common_cancel, null)
                     .show()
+                dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                    .setTextColor(UiColors.resolve(this@TransactionManageActivity, R.color.ds_danger_on_container))
             }
 
             // 2. ویرایش
@@ -277,71 +285,87 @@ class TransactionManageActivity : BaseActivity() {
         }
     }
 
-    private fun deleteItem(id: Int, revert: Boolean) {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun transactionLabel(item: TransactionFullItem): String = listOf(
+        getString(R.string.txn_removal_label, item.student_name,
+            item.remittance_number?.toString() ?: item.id.toString(), signedAmount(item.amount)),
+        EnrollmentLabels.classIdentity(this, item.course_name, item.course_code, item.teacher_name),
+        transactionKind(item)
+    ).joinToString("\n")
+
+    private fun mutate(errorMessage: Int, action: suspend () -> Unit) {
+        if (working || loadJob?.isActive == true) return
+        working = true
+        search.isEnabled = false
+        retry.isVisible = false
+        matches = emptyList()
+        loaded = false
+        status.setText(R.string.redesign_txn_working)
+        status.isVisible = true
+        renderTransactions()
+        lifecycleScope.launch {
             try {
-                val res = if (revert) api.removeRemittance(id) else api.deleteTransaction(id)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TransactionManageActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_SHORT).show()
-                    loadData() // رفرش لیست
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                val detail = if (e is HttpException) runCatching {
-                    JSONObject(e.response()?.errorBody()?.string().orEmpty()).opt("detail") as? String
+                action()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val detail = if (error is HttpException) runCatching {
+                    JSONObject(error.response()?.errorBody()?.string().orEmpty()).opt("detail") as? String
                 }.getOrNull() else null
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TransactionManageActivity, detail ?: getString(R.string.txn_del_error), Toast.LENGTH_SHORT).show()
-                }
+                Toast.makeText(this@TransactionManageActivity, detail ?: getString(errorMessage), Toast.LENGTH_LONG).show()
+            } finally {
+                working = false
+                search.isEnabled = true
             }
+            loadData()
+        }
+    }
+
+    private fun deleteItem(id: Int, revert: Boolean) {
+        if (!canManage && !(teacherMode && revert)) return
+        mutate(R.string.txn_del_error) {
+            val res = if (revert) api.removeRemittance(id) else api.deleteTransaction(id)
+            Toast.makeText(this, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showEditDialog(item: TransactionFullItem) {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_ip_input, null)
-        val etInput = view.findViewById<EditText>(R.id.etIpInput)
-        etInput.hint = getString(R.string.txn_amount_hint)
-        etInput.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
-        etInput.setText(item.amount.toString())
-
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.txn_edit_title))
+        if (!canManage || working) return
+        val builder = redesignAlertDialog(this)
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_transaction_amount, null)
+        val field = view.findViewById<TextInputLayout>(R.id.tilTransactionAmount)
+        val input = view.findViewById<TextInputEditText>(R.id.etTransactionAmount)
+        view.findViewById<TextView>(R.id.tvTransactionEditContext).text = transactionLabel(item)
+        input.setText(item.amount.toString())
+        val dialog = builder.setTitle(R.string.txn_edit_title)
             .setView(view)
-            .setPositiveButton(getString(R.string.action_save)) { _, _ ->
-                val newAmount = etInput.text.toString().toLongOrNull()
-                if (newAmount != null) {
-                    updateItem(item.id, newAmount, item.description ?: "", item.date)
-                }
-            }
+            .setPositiveButton(R.string.action_save, null)
+            .setNegativeButton(R.string.common_cancel, null)
             .show()
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val raw = StudentProfileFormat.normalizePersianDigits(input.text?.toString().orEmpty()).trim()
+            val newAmount = raw.toLongOrNull()
+            if (newAmount == null) {
+                field.error = getString(R.string.redesign_txn_invalid_amount)
+                input.requestFocus()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            updateItem(item.id, newAmount, item.description ?: "", item.date)
+        }
     }
 
     private fun updateItem(id: Int, amount: Long, desc: String, date: String) {
+        if (!canManage) return
         val data = TransactionUpdateData(amount, desc, date)
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                api.updateTransaction(id, data)
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@TransactionManageActivity, getString(R.string.txn_edit_done), Toast.LENGTH_SHORT).show()
-                    
-                    // به صورت خودکار فیش چاپی جدید با کلمه "اصلاح شده" صادر می‌گردد
-                    // FIX H16: فقط شناسه (+ مهر اصلاح)؛ مقادیر تازه از سرور خوانده می‌شوند (به‌جای اکوی PUT).
-                    val intent = Intent(this@TransactionManageActivity, InvoiceActivity::class.java).apply {
-                        putExtra("MODE", "REPRINT")
-                        putExtra("RECEIPT_ID", id.toString())
-                        putExtra("IS_MODIFIED", true)
-                    }
-                    startActivity(intent)
-                    loadData()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) { Toast.makeText(this@TransactionManageActivity, getString(R.string.txn_edit_error), Toast.LENGTH_SHORT).show() }
-            }
+        mutate(R.string.txn_edit_error) {
+            api.updateTransaction(id, data)
+            Toast.makeText(this, R.string.txn_edit_done, Toast.LENGTH_SHORT).show()
+            // Reload the canonical receipt; don't trust a local reconstruction of the transaction.
+            startActivity(Intent(this, InvoiceActivity::class.java).apply {
+                putExtra("MODE", "REPRINT")
+                putExtra("RECEIPT_ID", id.toString())
+                putExtra("IS_MODIFIED", true)
+            })
         }
     }
 }

@@ -10,24 +10,26 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar"
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="آمار نموداری"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -45,52 +47,74 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterWeek"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="هفته اخیر"
-                    android:textSize="12sp"
-                    android:textColor="@color/gold_primary"
-                    app:strokeColor="@color/gold_primary"
+                    android:textColor="@color/ds_chip_text"
+                    app:strokeColor="@color/ds_chip_stroke"
+                    app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
                     android:paddingVertical="10dp"
                     android:layout_marginEnd="4dp"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterMonth"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="ماه اخیر"
-                    android:textSize="12sp"
-                    android:textColor="@color/gold_primary"
-                    app:strokeColor="@color/gold_primary"
+                    android:textColor="@color/ds_chip_text"
+                    app:strokeColor="@color/ds_chip_stroke"
+                    app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
                     android:paddingVertical="10dp"
                     android:layout_marginHorizontal="4dp"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterQuarter"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:text="۳ ماه اخیر"
-                    android:textSize="12sp"
-                    android:textColor="@color/gold_primary"
-                    app:strokeColor="@color/gold_primary"
+                    android:textColor="@color/ds_chip_text"
+                    app:strokeColor="@color/ds_chip_stroke"
+                    app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
                     android:paddingVertical="10dp"
                     android:layout_marginStart="4dp"/>
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tvChartRange"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+
+            <TextView
+                android:id="@+id/tvChartScope"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/redesign_chart_general_scope"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:text="@string/redesign_chart_undated_note"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+            <include layout="@layout/layout_people_load_state" />
+
             <!-- قیف ثبت‌نام CRM؛ فقط برای admin از کد قابل‌نمایش است -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardEnrollmentFunnel"
-                style="@style/Widget.Kharazmi.Card.Gold"
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal">
@@ -105,14 +129,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="قیف ثبت‌نام CRM"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/gold_primary" />
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                        android:textColor="@color/ds_accent" />
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="از ورود سرنخ تا ثبت‌نام واقعی دانش‌آموز"
+                        android:text="@string/redesign_chart_funnel_scope"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                         android:textColor="@color/text_secondary" />
 
@@ -135,7 +159,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFeatureSettings="tnum"
                                 android:text="0"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:textColor="@color/status_info" />
                             <TextView
                                 android:layout_width="wrap_content"
@@ -156,8 +180,8 @@
                                 android:layout_height="wrap_content"
                                 android:fontFeatureSettings="tnum"
                                 android:text="0"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"
-                                android:textColor="@color/gold_primary" />
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+                                android:textColor="@color/ds_accent" />
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -177,7 +201,7 @@
                                 android:layout_height="wrap_content"
                                 android:fontFeatureSettings="tnum"
                                 android:text="0%"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                                 android:textColor="@color/status_success" />
                             <TextView
                                 android:layout_width="wrap_content"
@@ -195,6 +219,7 @@
 
                     <TextView
                         android:id="@+id/tvFunnelAverage"
+                        android:accessibilityLiveRegion="polite"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center"
@@ -202,122 +227,169 @@
                         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                         android:textColor="@color/text_primary"
                         android:textStyle="bold" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- نمودار ۱: روند درآمد -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
-                android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:text="روند درآمد (۵ روز اخیر)"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/text_primary"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChartFunnelRetry"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"/>
-
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/barChart"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"/>
+                        android:text="@string/redesign_history_retry"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- نمودار ۲: تفکیک جنسیتی دانش‌آموزان -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
+            <LinearLayout
+                android:id="@+id/analyticsChartResults"
                 android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
-                <LinearLayout
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChartTextDetails"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:text="تفکیک دانش‌آموزان"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"/>
-
-                    <com.github.mikephil.charting.charts.PieChart
-                        android:id="@+id/pieChart"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- نمودار ۳: روند حضور و غیاب کل یا کلاس خاص -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
-                android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
-                <LinearLayout
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:text="@string/redesign_chart_show_values" />
+                <!-- نمودار ۱: روند درآمد -->
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:id="@+id/tvAttendanceChartTitle"
-                        android:text="روند حضور و غیاب کل دانش‌آموزان"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"/>
-
-                    <com.github.mikephil.charting.charts.LineChart
-                        android:id="@+id/attendanceLineChart"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_normal">
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
 
-            <!-- نمودار ۴: سهم معلم در برابر آموزشگاه -->
-            <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.Card.Gold"
-                android:layout_width="match_parent"
-                android:layout_height="350dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
-                <LinearLayout
+                        <TextView
+                            android:text="@string/redesign_chart_income_title"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:textColor="@color/text_primary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"/>
+
+                        <TextView
+                            android:id="@+id/tvChartIncomeNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                        <com.github.mikephil.charting.charts.BarChart
+                            android:id="@+id/barChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="240dp"
+                            android:importantForAccessibility="no"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- نمودار ۲: تفکیک جنسیتی دانش‌آموزان -->
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:text="سهم وصولی معلم در برابر آموزشگاه"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"/>
-
-                    <com.github.mikephil.charting.charts.PieChart
-                        android:id="@+id/sharesPieChart"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_normal">
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
 
+                        <TextView
+                            android:text="تفکیک دانش‌آموزان"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:textColor="@color/text_primary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"/>
+
+                        <TextView
+                            android:id="@+id/tvChartStudentsNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                        <com.github.mikephil.charting.charts.PieChart
+                            android:id="@+id/pieChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="240dp"
+                            android:importantForAccessibility="no"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- نمودار ۳: روند حضور و غیاب کل یا کلاس خاص -->
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kharazmi.DS.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_normal">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
+
+                        <TextView
+                            android:id="@+id/tvAttendanceChartTitle"
+                            android:text="روند حضور و غیاب کل دانش‌آموزان"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:textColor="@color/text_primary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"/>
+
+                        <TextView
+                            android:id="@+id/tvChartAttendanceNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                        <com.github.mikephil.charting.charts.LineChart
+                            android:id="@+id/attendanceLineChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="240dp"
+                            android:importantForAccessibility="no"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- نمودار ۴: سهم معلم در برابر آموزشگاه -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardChartShares"
+                    android:visibility="gone"
+                    style="@style/Widget.Kharazmi.DS.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_normal">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
+
+                        <TextView
+                            android:text="سهم وصولی معلم در برابر آموزشگاه"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:textColor="@color/text_primary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"/>
+
+                        <TextView
+                            android:id="@+id/tvChartSharesNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                        <com.github.mikephil.charting.charts.PieChart
+                            android:id="@+id/sharesPieChart"
+                            android:layout_width="match_parent"
+                            android:layout_height="240dp"
+                            android:importantForAccessibility="no"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

@@ -10,26 +10,31 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
+        android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_appbar"
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvPortalTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="پورتال دانش‌آموزان خوارزمی"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
+                android:textColor="@color/ds_text_primary"
+                android:accessibilityHeading="true"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <include layout="@layout/layout_people_load_state" />
 
     <ViewFlipper
         android:id="@+id/portalFlipper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- STEP 1: Student Login / OTP Request -->
         <ScrollView
@@ -57,6 +62,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:src="@drawable/ic_group"
+                        android:importantForAccessibility="no"
                         android:padding="20dp"
                         app:tint="@color/gold_primary"/>
                 </com.google.android.material.card.MaterialCardView>
@@ -65,14 +71,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="ورود دانش‌آموز با رمز یک‌بار مصرف"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginBottom="@dimen/spacing_large"/>
 
                 <!-- Container Card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -86,7 +91,7 @@
 
                         <!-- Mobile Input -->
                         <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Kharazmi.Input.Gold"
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="شماره همراه دانش‌آموز"
@@ -96,19 +101,20 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="phone"
+                                android:layoutDirection="ltr"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="11" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnRequestOtp"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
-                            android:textColor="@color/text_on_gold"
-                            android:text="ارسال کد تایید پیامکی"
-                            app:backgroundTint="@color/gold_primary" />
+
+                            android:text="@string/redesign_portal_send_code"
+ />
 
                         <View
                             android:layout_width="match_parent"
@@ -126,7 +132,7 @@
                             android:visibility="gone">
 
                             <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.Kharazmi.Input.Gold"
+                                style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:hint="کد تایید ۶ رقمی"
@@ -135,20 +141,23 @@
                                     android:id="@+id/etOtpCode"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:inputType="number"
+                                    android:inputType="numberPassword"
+                                    android:saveEnabled="false"
+                                    android:importantForAutofill="no"
+                                    android:layoutDirection="ltr"
                                     android:fontFeatureSettings="tnum"
                                     android:maxLength="6" />
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnLoginPortal"
-                                style="@style/Widget.Kharazmi.Button.Gold"
+                                style="@style/Widget.Kharazmi.DS.Button.Primary"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_normal"
-                                android:text="تایید و ورود به پورتال"
-                                app:backgroundTint="@color/gold_primary"
-                                android:textColor="@color/text_on_gold" />
+                                android:text="@string/redesign_portal_verify"
+
+ />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -170,9 +179,8 @@
                 android:padding="@dimen/spacing_normal">
 
                 <!-- Header Name Card -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -214,7 +222,7 @@
                                 android:layout_height="wrap_content"
                                 android:id="@+id/tvStudentName"
                                 android:text="دانش‌آموز: -"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                                 android:textColor="@color/text_primary"
                                 android:textStyle="bold" />
 
@@ -223,7 +231,7 @@
                                 android:layout_height="wrap_content"
                                 android:id="@+id/tvStudentCode"
                                 android:text="کد تحصیلی: -"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                                 android:fontFeatureSettings="tnum"
                                 android:layout_marginTop="2dp"/>
                         </LinearLayout>
@@ -232,9 +240,8 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Section: Financial Wallet Summary -->
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -250,7 +257,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="💳 بیلان و وضعیت شهریه من"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:textStyle="bold"
                             android:layout_marginBottom="@dimen/spacing_small" />
@@ -260,8 +267,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:paddingVertical="4dp">
-                            <TextView android:text="مانده تراز مالی من:" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
-                            <TextView android:id="@+id/tvStudentWalletBalance" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textStyle="bold" android:textColor="@color/status_success" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:text="مانده تراز مالی من:" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/tvStudentWalletBalance" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" android:textColor="@color/status_success" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                         </LinearLayout>
 
                         <LinearLayout
@@ -269,8 +276,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:paddingVertical="4dp">
-                            <TextView android:text="کل مانده بدهی شهریه:" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
-                            <TextView android:id="@+id/tvStudentTotalDebt" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textStyle="bold" android:textColor="?attr/colorError" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            <TextView android:text="کل مانده بدهی شهریه:" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/tvStudentTotalDebt" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" android:textColor="?attr/colorError" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -280,14 +287,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="اطلاعات تحصیلی و برنامه ریزی"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
                     android:layout_marginBottom="@dimen/spacing_small"/>
 
-                <!-- FIX: Use the declared Widget.Kharazmi.Card.Gold style; remove repeated suffixes. -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Kharazmi.Card.Gold"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp"
@@ -300,107 +306,79 @@
                         android:paddingHorizontal="@dimen/spacing_normal">
 
                         <!-- Item: Classes -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewClasses"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📚 برنامه هفتگی و کلاس‌های من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_classes" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Attendance -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewAttendance"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="🟢 تاریخچه حضور و غیاب کلاسی من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_attendance" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Grades -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewGrades"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📝 کارنامه نمرات کلاسی من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_grades" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Homework -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewHomework"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📝 تکالیف کلاسی و تمرین‌های من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_homework" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Exams -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewExams"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📅 سررسید آزمون‌ها و امتحانات من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_exams" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Installments -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewInstallments"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="💰 لیست سررسید اقساط شهریه من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_installments" />
 
                         <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" />
 
                         <!-- Item: Notifications -->
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnViewNotifications"
+                            style="@style/Widget.Kharazmi.DS.Button.Ghost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="🔔 اطلاعیه‌ها و اعلان‌های رسمی من"
-                            android:paddingVertical="16dp"
-                            android:textColor="@color/text_primary"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:drawableLeft="@android:drawable/ic_media_play"
-                            android:drawablePadding="8dp"
-                            android:background="?attr/selectableItemBackground"/>
+                            android:gravity="start|center_vertical"
+                            android:text="@string/redesign_portal_section_notifications" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

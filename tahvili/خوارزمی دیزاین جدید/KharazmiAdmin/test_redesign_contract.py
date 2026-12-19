@@ -188,3 +188,187 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('normalizePersianDigits', form)
         self.assertLess(form.index('amountField.error'), form.index('dialog.dismiss()'))
         self.assertLess(form.index('dialog.dismiss()'), form.index('.editSettlement(teacherId, item.operationId'))
+
+    def test_teacher_queue_confirms_identity_and_sends_one_decision(self):
+        screen = next((MAIN / 'java').rglob('PendingTeachersActivity.kt')).read_text(encoding='utf-8')
+        confirm = screen.split('private fun confirmDecision(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('getString(message, teacher.displayName(this), branch)', confirm)
+        self.assertIn('.setPositiveButton(action) { _, _ -> submitDecision(teacher.id, approve) }', confirm)
+        submit = screen.split('private fun submitDecision(', 1)[1]
+        self.assertLess(submit.index('if (working) return'), submit.index('api.approveTeacher(teacherId)'))
+        self.assertIn('else api.rejectTeacher(teacherId)', submit)
+        self.assertIn('state.failed(R.string.ptch_load_error)', screen)
+
+    def test_parent_contact_never_uses_a_previous_query_for_new_results(self):
+        screen = next((MAIN / 'java').rglob('ParentContactsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (renderedQuery != query) rv.adapter = null', screen)
+        self.assertIn('searchRequests.submit(debounce)', screen)
+        self.assertIn('holder.btnCallParent.isEnabled = phone.isNotEmpty()', screen)
+        self.assertIn('holder.btnSmsParent.isEnabled = phone.isNotEmpty()', screen)
+        self.assertIn('Intent.ACTION_DIAL', screen)
+        self.assertIn('Intent.ACTION_SENDTO', screen)
+
+    def test_archive_load_more_keeps_previous_records_and_permission_checks(self):
+        screen = next((MAIN / 'java').rglob('PeopleArchiveActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (!append) {\n            cursor = null\n            rows = emptyList()', screen)
+        self.assertIn('if (append) getString(R.string.redesign_people_archive_more_error, rows.size)', screen)
+        self.assertIn('(purge && !person.can_purge)', screen)
+        self.assertIn('ArchivePurgeConfirmation(code)', screen)
+
+    def test_teacher_credentials_binds_changes_to_loaded_teacher_and_hides_password(self):
+        screen = next((MAIN / 'java').rglob('TeacherCredentialsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('teacherId != selectedTeacherId || teacherId != renderedTeacherId', screen)
+        self.assertIn('if (selectedTeacherId != teacherId) return@launch', screen)
+        self.assertIn('api.resetPassword(teacherId)', screen)
+        self.assertIn('tvCurrentPassword.text = if (visible) password else null', screen)
+        layout = ET.parse(RES / 'layout/activity_teacher_credentials.xml')
+        password = next(v for v in layout.iter() if v.get(ANDROID + 'id') == '@+id/tvCurrentPassword')
+        self.assertEqual('gone', password.get(ANDROID + 'visibility'))
+        self.assertEqual('false', password.get(ANDROID + 'saveEnabled'))
+
+    def test_class_finance_distinguishes_unknown_transactions_from_zero(self):
+        screen = next((MAIN / 'java').rglob('StudentClassFinanceActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('getStudentClassFinance(studentId, enrollmentId)', screen)
+        self.assertIn('state.failed(R.string.class_finance_error)', screen)
+        self.assertIn('tx.amount?.let', screen)
+        self.assertIn('redesign_class_finance_amount_unknown', screen)
+        self.assertIn('"%+,d"', screen)
+
+    def test_debtor_reports_keep_sort_order_and_clear_cross_query_data(self):
+        screen = next((MAIN / 'java').rglob('DebtorsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (appliedQuery != search)', screen)
+        self.assertIn('report = null', screen)
+        self.assertIn('compareByDescending<DebtorRow> { it.total_debt }', screen)
+        self.assertIn('Intent.ACTION_DIAL', screen)
+        self.assertIn('redesign_debtors_wallet', screen)
+        self.assertIn('endpointUrl = "${base}exports/debtors"', screen)
+
+    def test_transaction_edit_validates_inline_and_uses_canonical_receipt_id(self):
+        screen = next((MAIN / 'java').rglob('TransactionManageActivity.kt')).read_text(encoding='utf-8')
+        edit = screen.split('private fun showEditDialog(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('R.layout.dialog_transaction_amount', edit)
+        self.assertIn('normalizePersianDigits', edit)
+        self.assertIn('.setNegativeButton(R.string.common_cancel, null)', edit)
+        self.assertLess(edit.index('field.error'), edit.index('dialog.dismiss()'))
+        self.assertIn('putExtra("RECEIPT_ID", id.toString())', screen)
+        self.assertIn('if (working || loadJob?.isActive == true) return', screen)
+
+    def test_invoice_receipt_retry_cannot_resubmit_payment(self):
+        screen = next((MAIN / 'java').rglob('InvoiceActivity.kt')).read_text(encoding='utf-8')
+        review = screen.split('private fun showPaymentConfirmation(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('R.layout.dialog_invoice_review', review)
+        self.assertIn('idempotency_key = idemKey', review)
+        receipt = screen.split('private fun loadAndShowReceipt(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('paymentContent.visibility = View.GONE', receipt)
+        self.assertIn('retryReceipt = { loadAndShowReceipt(', receipt)
+        self.assertIn('receiptApi.getReceiptDetails', receipt)
+        self.assertNotIn('submitPayment', receipt)
+        self.assertIn('outState.putString("invoice_review_receipt", it)', screen)
+
+    def test_dunning_only_submits_the_reviewed_draft_ids_after_confirmation(self):
+        source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
+        review = source.split('private fun reviewSelected()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('it.installmentId in selectedIds', review)
+        self.assertIn('draft.parentMobile', review)
+        self.assertIn('draft.suggestedMessage', review)
+        self.assertIn('.setPositiveButton(R.string.redesign_dunning_confirm) { _, _ -> sendSelected(batch.map { it.installmentId }) }', review)
+        submit = source.split('private fun sendSelected(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('api.sendBatch(DunningSendRequest(idsToSend))', submit)
+        self.assertIn('redesign_dunning_send_unknown', submit)
+        self.assertIn('loadDrafts()', submit)
+
+    def test_share_configuration_does_not_write_unloaded_or_unreviewed_amounts(self):
+        source = next((MAIN / 'java').rglob('ShareConfigActivity.kt')).read_text(encoding='utf-8')
+        loader = source.split('private fun loadData()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertLess(loader.index('original = amounts'), loader.index('save.isEnabled = true'))
+        review = source.split('private fun reviewChanges()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('amount == null || amount < 0', review)
+        self.assertIn('before[it] != proposed[it]', review)
+        self.assertIn('.setPositiveButton(R.string.action_save) { _, _ -> saveData(proposed) }', review)
+        self.assertNotIn('?: 0', review)
+
+    def test_audit_pagination_and_csv_use_the_applied_filter(self):
+        source = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (reset) currentFilter() else appliedFilter ?: return', source)
+        self.assertIn('repository.fetchPage(filter, pageToLoad, PAGE_SIZE)', source)
+        export = source.split('private fun exportFilteredLogs()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('val filter = appliedFilter ?: return', export)
+        self.assertIn('repository.collectForExport(filter,', export)
+        diff = source.split('private fun showDiffDialog(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('item.changedFields', diff)
+        self.assertIn('item.oldValues?.get(field)', diff)
+        self.assertIn('item.newValues?.get(field)', diff)
+        self.assertIn('if (item.studentId != null) View.VISIBLE else View.GONE', diff)
+
+    def test_report_export_requires_a_rendered_preview_and_valid_jalali_end(self):
+        source = next((MAIN / 'java').rglob('ReportActivity.kt')).read_text(encoding='utf-8')
+        export = source.split('private fun exportFinancialReport()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('val filter = renderedFilter ?: return', export)
+        self.assertIn('JalaliUtils.parseProjectDate(it) != null', export)
+        self.assertIn('filter.teacherId?.let', export)
+        self.assertIn('.setPositiveButton(R.string.redesign_report_export)', export)
+        self.assertNotIn('acTeacherFilter', export)
+        statement = source.split('private fun clearStatement()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('statementJob?.cancel()', statement)
+        self.assertIn('currentStudentIdForPrint = null', statement)
+
+    def test_chart_range_cancels_both_requests_and_resets_previous_results(self):
+        source = next((MAIN / 'java').rglob('ChartActivity.kt')).read_text(encoding='utf-8')
+        load = source.split('private fun loadAnalyticsForRange(', 1)[1].split('\n    private fun ', 1)[0]
+        for marker in ('chartJob?.cancel()', 'funnelJob?.cancel()', 'chartData = null', 'charts.visibility = View.GONE'):
+            self.assertLess(load.index(marker), load.index('loadChartData('))
+        self.assertIn('getGregorianDateString(daysAgo), getGregorianDateString(0)', load)
+        self.assertIn('if (isAdmin) loadEnrollmentFunnel', load)
+        self.assertRegex(source, r'getChartData\([^\n]+\)\n\s+ensureActive\(\)')
+        self.assertRegex(source, r'getEnrollmentFunnel\([^\n]+\)\n\s+ensureActive\(\)')
+        self.assertIn('val data = chartData ?: return', source)
+        self.assertIn('redesign_chart_students_scope', source)
+        self.assertIn('redesign_chart_undated_note', source)
+
+    def test_audit_alert_drilldowns_do_not_mix_entity_types(self):
+        dashboard = next((MAIN / 'java').rglob('AuditDashboardActivity.kt')).read_text(encoding='utf-8')
+        modal = dashboard.split('private fun showAlert(', 1)[1].split('\n    inner class ', 1)[0]
+        self.assertIn('if (item.entityId > 0)', modal)
+        self.assertIn('redesign_alerts_note', modal)
+        self.assertRegex(modal, r'"perfect_attendance"[^\n]+\n[^\n]+ClassDetailActivity[^\n]+"CLASS_ID"')
+        self.assertRegex(modal, r'"rapid_deletion"[^\n]+\n[^\n]+AuditTrailActivity[^\n]+"AUDIT_TRANSACTION_ID"')
+        self.assertNotIn('"suspicious_attendance"', modal)  # entity_id is a session, not a class
+        audit = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('intent.getIntExtra("AUDIT_TRANSACTION_ID", -1)', audit)
+        self.assertIn('spEntityType.setSelection(entityTypeValues.indexOf("transaction"))', audit)
+        self.assertIn('etEntityId.setText(transactionId.toString())', audit)
+
+    def test_portal_otp_is_not_saved_and_details_are_bound_to_loaded_profile(self):
+        for role in ('student', 'parent'):
+            with self.subTest(role=role):
+                root = ET.parse(RES / f'layout/activity_{role}_portal.xml')
+                otp = next(v for v in root.iter() if v.get(ANDROID + 'id') == '@+id/etOtpCode')
+                self.assertEqual('false', otp.get(ANDROID + 'saveEnabled'))
+                self.assertEqual('numberPassword', otp.get(ANDROID + 'inputType'))
+                code = next((MAIN / 'java').rglob(f'{role.title()}PortalActivity.kt')).read_text(encoding='utf-8')
+                saved_state = code.split('override fun onSaveInstanceState(', 1)[1].split('\n    private fun ', 1)[0]
+                self.assertNotIn('outState.putString', saved_state)
+                self.assertIn('val mobile = otpMobile ?: return@setOnClickListener', code)
+                self.assertIn('SecureLoginStore.saveToken(this, token)', code)
+                self.assertIn('if (busy) return', code)
+                self.assertRegex(code, r'active(?:Child|Student)Profile\?\.let \{ showPortalDetails')
+        detail = next((MAIN / 'java').rglob('PortalDetails.kt')).read_text(encoding='utf-8')
+        self.assertEqual(7, len(re.findall(r'PortalSection\.[A-Z]+ ->', detail)))
+        self.assertIn('profile.info.name', detail)
+        self.assertNotIn('.setItems(', detail)  # details are read-only
+
+    def test_parent_child_switch_reauthenticates_and_hides_previous_profile(self):
+        source = next((MAIN / 'java').rglob('ParentPortalActivity.kt')).read_text(encoding='utf-8')
+        switch = source.split('btnSwitchChild.setOnClickListener {', 1)[1].split('cancelChild.setOnClickListener', 1)[0]
+        self.assertIn('returnToLogin()', switch)
+        self.assertIn('redesign_portal_child_reverify', switch)
+        reset = source.split('private fun returnToLogin()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('activeChildProfile = null', reset)
+        self.assertIn('tempToken = ""', reset)
+        select = source.split('private fun selectChild(', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('if (busy || tempToken.isBlank() || child !in multipleChildrenList) return', select)
+        self.assertIn('api.selectChild(ChildSelectRequest(selectionToken, child.id))', select)
+        self.assertIn('if (saveSession(res.token)) renderDashboard()', select)
+        dashboard = source.split('private suspend fun renderDashboard()', 1)[1]
+        self.assertLess(dashboard.index('flipper.visibility = View.GONE'), dashboard.index('api.getChildProfile()'))
+        self.assertLess(dashboard.index('activeChildProfile = profile'), dashboard.index('flipper.displayedChild = 2'))

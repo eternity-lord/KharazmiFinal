@@ -11,7 +11,7 @@
         android:layout_marginBottom="@dimen/spacing_normal"
         android:gravity="start"
         android:lineSpacingExtra="3dp"
-        android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
         android:textColor="@color/text_primary"
         android:visibility="gone" />
 

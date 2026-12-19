@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_snug">
+        <TextView
+            android:id="@+id/tvDebtorName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvDebtorAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFeatureSettings="tnum"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvDebtorDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenDebtorProfile"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:text="@string/redesign_debtors_open" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnContactDebtor"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/redesign_debtors_contact" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

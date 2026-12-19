@@ -46,7 +46,8 @@
         android:id="@+id/transactionTabs"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:tabGravity="fill"
+        app:tabMode="scrollable"
+        app:tabGravity="start"
         app:tabIndicatorColor="@color/ds_accent"
         app:tabSelectedTextColor="@color/ds_accent"
         app:tabTextColor="@color/ds_text_primary" />
@@ -134,6 +135,15 @@
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
         android:visibility="gone" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnTransactionRetry"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:text="@string/redesign_history_retry"
+        android:visibility="gone" />
+
     <!-- لیست تراکنش‌ها -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvReport"
@@ -145,8 +155,7 @@
         android:paddingTop="@dimen/spacing_small"
         android:paddingBottom="@dimen/spacing_small"
         android:clipToPadding="false"
-        android:scrollbars="vertical"
-        android:layoutAnimation="@anim/layout_animation_fall_down"/>
+        android:scrollbars="vertical"/>
 
     <!-- جمع کل تراکنش‌های نمایش‌داده‌شده -->
     <com.google.android.material.card.MaterialCardView

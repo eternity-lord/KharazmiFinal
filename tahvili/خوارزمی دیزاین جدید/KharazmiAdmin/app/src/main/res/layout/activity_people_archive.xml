@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="@dimen/spacing_normal">
@@ -17,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/people_archive_title"
-        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
 
     <RadioGroup
         android:id="@+id/rgPeopleArchiveKind"
@@ -47,7 +49,9 @@
         style="@style/Widget.Kharazmi.DS.Input"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/people_archive_search">
+        android:layout_marginTop="@dimen/spacing_small"
+        android:hint="@string/people_archive_search"
+        app:endIconMode="clear_text">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/etPeopleArchiveSearch"

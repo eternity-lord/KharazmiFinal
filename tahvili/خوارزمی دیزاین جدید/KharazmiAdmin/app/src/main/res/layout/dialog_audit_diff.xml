@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layoutDirection="rtl">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_normal">
+        <TextView
+            android:id="@+id/tvAuditDiffMetadata"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <TextView
+            android:id="@+id/tvAuditDiffEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:text="@string/audit_trail_no_field_detail"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+        <LinearLayout
+            android:id="@+id/auditDiffRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAuditDiffOpenEntity"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_normal"
+            android:text="@string/audit_trail_dialog_open_entity" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAuditDiffOpenStatement"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/audit_trail_dialog_open_statement" />
+    </LinearLayout>
+</ScrollView>
