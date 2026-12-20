@@ -535,7 +535,6 @@
     <string name="cdetail_att_rate">"   • درصد حضور: %1$s%%\n\n"</string>
     <string name="cdetail_att_hist">"📅 تاریخچه جلسات:\n"</string>
     <string name="cdetail_att_no_session">"   (هنوز جلسه‌ای برگزار نشده)\n"</string>
-    <string name="cdetail_sess_cost">"   هزینه جلسه: %1$s تومان\n"</string>
     <string name="cdetail_sess_attendees">"   تعداد حاضرین کلاس: %1$s نفر\n"</string>
     <string name="cdetail_code_row">" (کد: %1$s)"</string>
     <string name="cdetail_student_row">%1$s%2$s (🎁 تخفیف: %3$s)</string>
@@ -1035,8 +1034,6 @@
     <string name="commhist_parties">از: %1$s  ←  به: %2$s</string>
     <string name="commhist_type_sms">📱 %1$s</string>
     <string name="commhist_type_chat">💬 %1$s</string>
-    <string name="cdetail_st_present">✅</string>
-    <string name="cdetail_st_absent">❌</string>
     <string name="invoice_icon_class">🎓</string>
     <string name="invoice_icon_person">👤</string>
     <string name="profile_bullet_row">"• %1$s\n"</string>

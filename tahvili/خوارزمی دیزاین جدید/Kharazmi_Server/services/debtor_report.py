@@ -70,7 +70,7 @@ def _debtor_age_bucket(last_payment_day, today: datetime.date):
 
 
 def _debtor_teacher_rows(db: Session, student: Student):
-    from financial_calculations import calculate_enrollment_debt_breakdown, unassigned_legacy_debt
+    from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unassigned_legacy_debt
 
     enrollments = (
         db.query(Enrollment)
@@ -86,14 +86,15 @@ def _debtor_teacher_rows(db: Session, student: Student):
         teacher = db.query(Teacher).filter(Teacher.id == course.teacher_id).first()
         breakdown = calculate_enrollment_debt_breakdown(db, en)
         balances.append(breakdown)
+        payable = class_balance_fields(breakdown)
         rows.append({
             "teacher_id": course.teacher_id,
             "teacher_name": display_name(teacher, "نامشخص") if teacher else "بدون معلم",
             "course_id": course.id,
             "course_title": course.title or "کلاس بدون نام",
-            "debt": breakdown["debt_teacher"] + breakdown["debt_institute"],
-            "debt_teacher": breakdown["debt_teacher"],
-            "debt_institute": breakdown["debt_institute"],
+            "debt": payable["payable_balance"],
+            "debt_teacher": payable["payable_teacher"],
+            "debt_institute": payable["payable_institute"],
             "enrollment_id": en.id,
             "is_unassigned": False,
         })

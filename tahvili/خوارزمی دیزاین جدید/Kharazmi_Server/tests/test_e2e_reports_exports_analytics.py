@@ -171,7 +171,7 @@ class TestFinancialReports(ReportWorld):
         self.assertNotIn(42, ids, "شاگرد بی‌بدهی نباید در لیست باشد")
         debt41_matches = [r for r in rows if r["student_id"] == 41]
         debt41 = debt41_matches[0]
-        self.assertEqual(debt41["amount"], 1000000, "بدهی = شهریهٔ ۱٬۰۰۰٬۰۰۰ − پرداخت‌شده ۰")
+        self.assertEqual(debt41["amount"], 250000, "بدهی = شهریهٔ ۱٬۰۰۰٬۰۰۰ − ۷۵۰٬۰۰۰ رسید همین ثبت‌نام")
         self.assertEqual(debt41["student_name"], "علی تست")
 
     def test_4_undated_rows_do_not_break_reports_and_are_not_lost(self):
@@ -192,7 +192,7 @@ class TestFinancialReports(ReportWorld):
         body = statement.json()
         self.assertEqual(body["student_name"], "علی تست")
         self.assertEqual(body["institute_name"], "آموزشگاه خوارزمی")
-        self.assertEqual(body["total_debt"], 1000000)
+        self.assertEqual(body["total_debt"], 250000)
         self.assertEqual(body["total_debt_institute"], 700000, "بدهی کیف مؤسسه (wallet منفی)")
 
         printed = self.client.get("/reports/student_statement/print?student_id=41",

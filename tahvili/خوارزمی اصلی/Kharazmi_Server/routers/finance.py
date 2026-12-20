@@ -1233,7 +1233,7 @@ def get_debtors_grouped(
         for entry in teacher_entries:
             # The explicit unassigned row is reported through the top-level
             # unassigned_debt field, not as a teacher group.
-            if entry.get("is_unassigned") or not entry["debt"]:
+            if entry.get("is_unassigned"):
                 continue
             key = entry["teacher_id"]
             group = teacher_groups.setdefault(key, {

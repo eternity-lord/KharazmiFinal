@@ -350,7 +350,7 @@ def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api)
     profile, detail = ledger_views(api, 101)
     assert detail["sessions_unpaid"] == 1  # Only the new enrolment's non-forgiven charge.
     assert (detail["debt_teacher"], detail["debt_institute"]) == (350_000, 100_000)
-    assert profile["total_debt"] == 360_000  # The old real receipt remains in the student's global wallet.
+    assert profile["total_debt"] == 450_000  # The old receipt remains in the wallet, not applied to the new enrollment.
     assert_student(api, 102, present=2, paid=0, unpaid=2, debt=900_000)
 
 
