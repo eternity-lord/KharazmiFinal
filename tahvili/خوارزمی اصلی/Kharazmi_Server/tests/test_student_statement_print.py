@@ -7,11 +7,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
+from test_wallet_finance_audit import make_engine, seed_world
 
 import models
 from dependencies import get_db
 from routers import admin, attendance, finance, reports
-from test_wallet_finance_audit import make_engine, seed_world
 
 
 @pytest.fixture
@@ -63,15 +63,15 @@ def test_print_total_uses_enrollment_debt_after_unrelated_payment(report_api):
         "course_id": 1, "date": "1405/06/10", "items": [{"student_id": 101, "status": "Present"}],
     }).raise_for_status()
     assert_print_total(client, 450_000)
-    payment = dict(student_id=101, enrollment_id=2, amount=200_000, target_wallet="institute", date="1405/06/11",
-                   payment_method="نقدی", description="synthetic payment", idempotency_key="statement-other-class")
+    payment = {"student_id": 101, "enrollment_id": 2, "amount": 200_000, "target_wallet": "institute", "date": "1405/06/11",
+                   "payment_method": "نقدی", "description": "synthetic payment", "idempotency_key": "statement-other-class"}
     client.post("/finance/pay", json=payment).raise_for_status()
     assert statement(client)["total_debt_institute"] == 0  # legacy wallet only
     assert "معلم: 350,000 | آموزشگاه: 100,000 | کل: 450,000 تومان" in assert_print_total(client, 450_000)
-    client.post("/finance/pay", json=payment | dict(
-        enrollment_id=1, amount=450_000, target_wallet="both", amount_teacher=350_000, amount_institute=100_000,
-        idempotency_key="statement-settlement",
-    )).raise_for_status()
+    client.post("/finance/pay", json=payment | {
+        "enrollment_id": 1, "amount": 450_000, "target_wallet": "both", "amount_teacher": 350_000, "amount_institute": 100_000,
+        "idempotency_key": "statement-settlement",
+    }).raise_for_status()
     assert_print_total(client, 0)
 
 
@@ -101,7 +101,7 @@ def test_print_date_uses_iran_local_day_and_solar_hijri_calendar(report_api, mon
 def test_print_card_is_optional_and_settings_round_trip(report_api):
     client, _ = report_api
     settings = "/admin/institute_settings"
-    body = dict(name="آموزشگاه تست", address="آدرس تست", phone="000")
+    body = {"name": "آموزشگاه تست", "address": "آدرس تست", "phone": "000"}
     assert "card-number\"" not in statement(client, printable=True)
     assert client.get(settings).json()["card_number"] == ""
     for invalid in ("123", "000011112222333A", "۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹"):

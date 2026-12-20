@@ -13,7 +13,6 @@ from sqlalchemy import String, cast, desc, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 import models
-from validation import statement_card_for_display
 from dependencies import (
     check_admin_access,
     check_admin_or_secretary_access,
@@ -74,6 +73,7 @@ from services.class_archive import (
     _safe_person_name,
 )
 from storage import resolve_existing, storage_dir
+from validation import statement_card_for_display
 
 router = APIRouter()
 
