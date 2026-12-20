@@ -31,7 +31,7 @@ def run(variant, command):
         from test_wallet_finance_audit import make_engine, seed_world
 
         from dependencies import ensure_student_shadow_users, get_db
-        from models import Course, Enrollment, InstituteShare, UserSession
+        from models import Course, Enrollment, InstituteShare, Student, UserSession
         from routers import admin, attendance, classes, finance, students
 
         def no_provider(*args, **kwargs):
@@ -49,6 +49,11 @@ def run(variant, command):
                           teacher_session_price=50_000))
             db.flush()
             db.add(Enrollment(id=2, student_id=101, course_id=2, branch_id=1, total_tuition=0,
+                              total_paid=0, register_date="1405/06/01"))
+            db.add(Student(id=102, student_code=100102, first_name="هنرجوی", last_name="آزمایشی",
+                           student_mobile="09121110102", national_code="WIRE-102", branch_id=1))
+            db.flush()
+            db.add(Enrollment(id=3, student_id=102, course_id=1, branch_id=1, total_tuition=80_000,
                               total_paid=0, register_date="1405/06/01"))
             ensure_student_shadow_users(db, world.student)
             db.add(UserSession(token="wire-demo-student", user_id=world.student.user_id, sub_role="student"))

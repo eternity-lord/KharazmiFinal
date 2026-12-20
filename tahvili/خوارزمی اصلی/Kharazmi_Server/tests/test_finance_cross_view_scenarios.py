@@ -326,3 +326,24 @@ def test_personal_attendance_history_distinguishes_status_from_posted_charge(api
         ("ثبت نشده", 450_000),
     ]
     assert ledger_views(api, 101) == before
+
+
+def test_invoice_class_roster_exposes_payable_debt_only_for_its_active_enrollments(api):
+    submit(api, "1405/06/10", ("Present", "Absent"))
+    with Session(api.engine) as db:
+        # An older contract can exceed its session debt, but a much larger
+        # balance for the same student in another class must not affect rank.
+        db.get(Enrollment, api.enrollments[102]).total_tuition = 200_000
+        db.add(Course(id=2, code="W10002", title="Other class", teacher_id=1, branch_id=1))
+        db.flush()
+        db.add(Enrollment(student_id=102, course_id=2, branch_id=1, total_tuition=9_000_000, total_paid=0))
+        db.commit()
+    roster = request(api, "GET", "/classes/1/students_full")
+    assert roster["course_info"]["id"] == 1
+    rows = sorted(roster["students"], key=lambda row: -row["payable_balance"])
+    assert [(row["student_id"], row["payable_balance"]) for row in rows] == [(101, 450_000), (102, 200_000)]
+    for row in rows:
+        status = request(api, "GET", "/finance/student_class_status", params={"student_id": row["student_id"], "course_id": 1})
+        assert (status["course_id"], status["enrollment_id"], status["payable_balance"]) == (1, row["enrollment_id"], row["payable_balance"])
+    request(api, "DELETE", f"/enrollments/{api.enrollments[102]}")
+    assert [r["student_id"] for r in request(api, "GET", "/classes/1/students_full")["students"]] == [101]

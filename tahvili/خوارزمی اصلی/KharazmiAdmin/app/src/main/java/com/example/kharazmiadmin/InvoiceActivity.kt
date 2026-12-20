@@ -72,6 +72,12 @@ class InvoiceActivity : BaseActivity() {
     // Logic Variables
     private lateinit var api: NewInvoiceApi
     private var searchJob: Job? = null
+    private val lockedCourseId by lazy { intent.getIntExtra(EXTRA_LOCKED_COURSE_ID, -1) }
+    private lateinit var rosterStatus: TextView
+    private lateinit var rosterButton: Button
+    private var rosterClassTitle = ""
+    private var requestedRosterEnrollmentId: Int? = null
+    private var rosterJob: Job? = null
     private var selectedStudentId: Int = -1
     private var isAdmin: Boolean = false
     private var currentPersianDate: String = ""
@@ -84,9 +90,12 @@ class InvoiceActivity : BaseActivity() {
 
         initViews()
         setupApi()
-        setupSearch()
+        if (lockedCourseId > 0) {
+            findViewById<View>(R.id.invoiceGeneralSearch).visibility = View.GONE
+            findViewById<View>(R.id.invoiceScopedRoster).visibility = View.VISIBLE
+        } else setupSearch()
         setupFormLogic()
-        applyPrefill(intent)
+        applyPrefill(intent, savedInstanceState?.getInt(STATE_ROSTER_ENROLLMENT)?.takeIf { it > 0 })
 
         if (intent.getStringExtra("MODE") == "REPRINT") {
             // FIX H16: فقط شناسه از Intent؛ بقیه تازه از سرور (ضد-جعل + ضد-stale). IS_MODIFIED فقط مهر نمایشی است.
@@ -96,8 +105,15 @@ class InvoiceActivity : BaseActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        requestedRosterEnrollmentId?.let { outState.putInt(STATE_ROSTER_ENROLLMENT, it) }
+        super.onSaveInstanceState(outState)
+    }
+
     private fun initViews() {
         etSearch = findViewById(R.id.etSearch)
+        rosterStatus = findViewById(R.id.tvInvoiceRosterStatus)
+        rosterButton = findViewById(R.id.btnInvoiceRoster)
         rvResults = findViewById(R.id.rvSearchResults)
         cardInfo = findViewById(R.id.cardStudentInfo)
         cardForm = findViewById(R.id.cardPaymentForm)
@@ -371,7 +387,8 @@ class InvoiceActivity : BaseActivity() {
     private var selectedEnrollmentId: Int? = null
 
     // FIX(invoice): یکی از دو مسیر — courseId واقعی (داده‌ی جدید سرور) یا courseCode قدیمی (سازگاری)
-    private fun loadStudentClassStatus(studentId: Int, studentName: String, className: String, courseId: Int? = null, courseCode: String? = null) {
+    private fun loadStudentClassStatus(studentId: Int, studentName: String, className: String,
+        courseId: Int? = null, courseCode: String? = null, expectedEnrollmentId: Int? = null) {
         resetPaymentSelection()
         selectedStudentId = studentId
         selectedCourseId = courseId ?: -1
@@ -384,7 +401,8 @@ class InvoiceActivity : BaseActivity() {
         tvUnpaid.text = ""
         tvDebtTeacher.text = ""
         tvDebtInstitute.text = ""
-        resolveEnrollmentIdAsync(studentId, courseId, courseCode)
+        if (expectedEnrollmentId != null) cardForm.visibility = View.GONE
+        resolveEnrollmentIdAsync(studentId, courseId, courseCode, expectedEnrollmentId)
     }
 
     private fun resetPaymentSelection() {
@@ -449,7 +467,8 @@ class InvoiceActivity : BaseActivity() {
         }
     }
 
-    private fun resolveEnrollmentIdAsync(studentId: Int, courseId: Int?, courseCode: String? = null) {
+    private fun resolveEnrollmentIdAsync(studentId: Int, courseId: Int?, courseCode: String? = null,
+        expectedEnrollmentId: Int? = null) {
         classStatusJob?.cancel()
         val generation = selectionGeneration
         classStatusJob = lifecycleScope.launch {
@@ -457,6 +476,31 @@ class InvoiceActivity : BaseActivity() {
                 val status = api.getStudentClassStatus(studentId, courseId, courseCode)
                 ensureActive()
                 if (generation != selectionGeneration || selectedStudentId != studentId) return@launch
+                if (expectedEnrollmentId != null) {
+                    if (!ClassInvoiceSelection.matches(status, lockedCourseId, expectedEnrollmentId)) {
+                        showScopedRosterStatus(R.string.invoice_roster_due_error)
+                        return@launch
+                    }
+                    val payable = status.copy(
+                        due_to_teacher = status.payable_teacher ?: status.due_to_teacher,
+                        due_to_institute = status.payable_institute ?: status.due_to_institute,
+                    )
+                    selectedEnrollmentId = expectedEnrollmentId
+                    if (isAdmin) {
+                        rgWallet.check(when {
+                            payable.due_to_teacher > 0 && payable.due_to_institute > 0 -> R.id.rbWalletBoth
+                            payable.due_to_teacher > 0 -> R.id.rbWalletTeacher
+                            else -> R.id.rbWalletInstitute
+                        })
+                    }
+                    val unpaid = payable.unpaid_sessions ?: 0
+                    etDesc.setText(if (unpaid > 0) getString(R.string.invoice_desc_settle, unpaid)
+                        else getString(R.string.invoice_desc_tuition))
+                    renderClassStatus(payable, rosterClassTitle, setDefaultAmount = true)
+                    rosterStatus.text = getString(R.string.invoice_selected_class, rosterClassTitle)
+                    cardForm.visibility = View.VISIBLE
+                    return@launch
+                }
                 if (courseId != null && status.course_id != null && status.course_id != courseId) {
                     selectedEnrollmentId = null
                     return@launch
@@ -468,6 +512,9 @@ class InvoiceActivity : BaseActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (expectedEnrollmentId != null && generation == selectionGeneration) {
+                    showScopedRosterStatus(R.string.invoice_roster_due_error)
+                }
                 android.util.Log.e("InvoiceActivity", "Class dues lookup failed", e)
             }
         }
@@ -538,7 +585,75 @@ class InvoiceActivity : BaseActivity() {
         if (courseId != -1) resolveEnrollmentIdAsync(id, courseId)
     }
 
-    private fun applyPrefill(intent: Intent) {
+    private fun loadScopedRoster(preferredEnrollmentId: Int? = null) {
+        rosterJob?.cancel()
+        resetPaymentSelection()
+        requestedRosterEnrollmentId = preferredEnrollmentId
+        showScopedRosterStatus(R.string.invoice_roster_loading)
+        rosterButton.isEnabled = false
+        rosterJob = lifecycleScope.launch {
+            try {
+                val roster = RetrofitClient.getInstance(this@InvoiceActivity).create(ClassDetailApi::class.java)
+                    .getClassStudentsFull(lockedCourseId)
+                ensureActive()
+                check(roster.course_info.id == lockedCourseId)
+                rosterClassTitle = EnrollmentLabels.classTitle(this@InvoiceActivity, roster.course_info.title, roster.course_info.code)
+                val rows = ClassInvoiceSelection.rank(roster.students)
+                val selected = ClassInvoiceSelection.default(rows, preferredEnrollmentId)
+                if (selected == null) {
+                    showScopedRosterStatus(R.string.invoice_class_empty)
+                    rosterButton.setText(R.string.invoice_roster_refresh)
+                    rosterButton.setOnClickListener { loadScopedRoster() }
+                } else {
+                    rosterButton.setText(R.string.invoice_roster_choose)
+                    rosterButton.setOnClickListener { showScopedRoster(rows) }
+                    selectScopedStudent(selected)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                showScopedRosterStatus(R.string.invoice_roster_load_error)
+                rosterButton.setText(R.string.invoice_roster_retry)
+                rosterButton.setOnClickListener { loadScopedRoster(preferredEnrollmentId) }
+            } finally {
+                if (isActive) rosterButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun showScopedRosterStatus(message: Int) {
+        rosterStatus.text = if (rosterClassTitle.isBlank()) getString(message)
+            else getString(R.string.invoice_roster_state_with_class, rosterClassTitle, getString(message))
+    }
+
+    private fun selectScopedStudent(student: StudentFullItem) {
+        requestedRosterEnrollmentId = student.enrollment_id
+        showScopedRosterStatus(R.string.invoice_roster_checking)
+        loadStudentClassStatus(student.student_id, student.student_name, rosterClassTitle,
+            courseId = lockedCourseId, expectedEnrollmentId = student.enrollment_id)
+    }
+
+    private fun showScopedRoster(rows: List<StudentFullItem>) {
+        val labels = rows.map { student ->
+            val label = student.student_code?.takeIf { it > 0 }?.let { code ->
+                getString(R.string.invoice_roster_student_code, student.student_name, code.toString())
+            } ?: student.student_name
+            getString(R.string.invoice_roster_row, label,
+                StudentProfileFormat.formatCurrency(ClassInvoiceSelection.due(student)))
+        }.toTypedArray()
+        AlertDialog.Builder(this).setTitle(getString(R.string.invoice_pick_student, rosterClassTitle))
+            .setItems(labels) { _, index -> selectScopedStudent(rows[index]) }
+            .setNeutralButton(R.string.invoice_roster_refresh) { _, _ -> loadScopedRoster(requestedRosterEnrollmentId) }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun applyPrefill(intent: Intent, preferredEnrollmentId: Int?) {
+        if (lockedCourseId > 0 && intent.getStringExtra("MODE") != "REPRINT") {
+            rosterClassTitle = intent.getStringExtra(EXTRA_PREFILL_CLASS_NAME).orEmpty()
+            loadScopedRoster(preferredEnrollmentId)
+            return
+        }
         val prefillStudentId = intent.getIntExtra(EXTRA_PREFILL_STUDENT_ID, -1)
         if (prefillStudentId != -1) {
             val name = intent.getStringExtra(EXTRA_PREFILL_STUDENT_NAME) ?: ""
@@ -569,8 +684,14 @@ class InvoiceActivity : BaseActivity() {
 
     private fun setupFormLogic() {
         btnSubmit.setOnClickListener {
+            if (lockedCourseId > 0 && !rosterButton.isEnabled) return@setOnClickListener
             if (classStatusJob?.isActive == true) {
                 Toast.makeText(this, getString(R.string.invoice_loading_dues), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (lockedCourseId > 0 && (selectedCourseId != lockedCourseId || selectedEnrollmentId == null
+                        || selectedEnrollmentId != requestedRosterEnrollmentId)) {
+                Toast.makeText(this, R.string.invoice_class_lookup_failed, Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             val amountStr = etAmount.text.toString()
@@ -791,6 +912,7 @@ class InvoiceActivity : BaseActivity() {
     }
 
     private fun sendData(data: FinanceSubmitData) {
+        if (lockedCourseId > 0) rosterButton.isEnabled = false
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         // FIX: Show loading on the existing button, without changing the request.
         (btnSubmit as? GoldButton)?.setLoading(true)
@@ -824,6 +946,7 @@ class InvoiceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     // FIX: Restore the button on both success and failure.
                     (btnSubmit as? GoldButton)?.setLoading(false)
+                    if (lockedCourseId > 0) rosterButton.isEnabled = true
                     // FIX (F-D4): پیام فارسی مشخص به‌جای e.message خام (الگوی LoginActivity).
                     val friendly = when {
                         e is HttpException && e.code() == 429 -> getString(R.string.invoice_err_too_many)
@@ -850,6 +973,7 @@ class InvoiceActivity : BaseActivity() {
         val txnId = receiptId.toLongOrNull()
         if (txnId == null || txnId <= 0) {
             Toast.makeText(this, getString(R.string.invoice_receipt_invalid), Toast.LENGTH_LONG).show()
+            if (lockedCourseId > 0) loadScopedRoster()
             return
         }
         val retrofit = RetrofitClient.getInstance(this)
@@ -876,6 +1000,7 @@ class InvoiceActivity : BaseActivity() {
                     else
                         getString(R.string.invoice_receipt_error, e.message)
                     Toast.makeText(this@InvoiceActivity, msg, Toast.LENGTH_LONG).show()
+                    if (lockedCourseId > 0) loadScopedRoster()
                 }
             }
         }
@@ -943,7 +1068,7 @@ class InvoiceActivity : BaseActivity() {
             resetPaymentSelection()
             etSearch.setText("")
             etDesc.setText("")
-            etSearch.requestFocus()
+            if (lockedCourseId > 0) loadScopedRoster() else etSearch.requestFocus()
         }
 
         val btnClose = dialogView.findViewById<Button>(R.id.btnClose)
@@ -955,6 +1080,7 @@ class InvoiceActivity : BaseActivity() {
                 resetPaymentSelection()
                 etSearch.setText("")
                 etDesc.setText("")
+                if (lockedCourseId > 0) loadScopedRoster()
             }
         }
 
@@ -1066,6 +1192,8 @@ class InvoiceActivity : BaseActivity() {
         const val EXTRA_PREFILL_UNPAID_SESSIONS = "EXTRA_PREFILL_UNPAID_SESSIONS"
         const val EXTRA_PREFILL_SEARCH_NAME = "EXTRA_PREFILL_SEARCH_NAME"
         const val EXTRA_IS_ADMIN = "IS_ADMIN"
+        const val EXTRA_LOCKED_COURSE_ID = "CLASS_ID"
+        private const val STATE_ROSTER_ENROLLMENT = "invoice_roster_enrollment"
         // FIX(invoice): شناسه‌های واقعی از پروفایل/پیکر انتخاب‌شده (نه متن نمایشی)
         const val EXTRA_PREFILL_ENROLLMENT_ID = "EXTRA_PREFILL_ENROLLMENT_ID"
         const val EXTRA_PREFILL_COURSE_ID = "EXTRA_PREFILL_COURSE_ID"

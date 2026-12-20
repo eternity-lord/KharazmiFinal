@@ -1693,4 +1693,14 @@
     <string name="class_credit_refund_action">ثبت استرداد اعتبار</string>
     <string name="class_credit_refund_history">استرداد ثبت‌شده — رسید %1$s · %2$s · %3$s تومان</string>
     <string name="class_credit_refund_history_detail">شناسهٔ سند برگشت: %1$s\nماندهٔ رسید پس از این استرداد: %2$s تومان\nدلیل: %3$s</string>
+    <string name="invoice_roster_choose">دانش‌آموزان و بدهی‌های همین کلاس</string>
+    <string name="invoice_roster_loading">در حال دریافت دانش‌آموزان کلاس…</string>
+    <string name="invoice_roster_checking">در حال بررسی بدهی دانش‌آموز انتخاب‌شده…</string>
+    <string name="invoice_roster_retry">تلاش دوباره برای دریافت فهرست</string>
+    <string name="invoice_roster_load_error">فهرست این کلاس دریافت نشد. دوباره تلاش کنید.</string>
+    <string name="invoice_roster_due_error">ثبت‌نام یا بدهی دانش‌آموز تأیید نشد. دوباره انتخاب کنید یا فهرست را تازه کنید.</string>
+    <string name="invoice_roster_refresh">تازه‌کردن فهرست</string>
+    <string name="invoice_roster_row">%1$s — بدهی این کلاس: %2$s تومان</string>
+    <string name="invoice_roster_state_with_class">%1$s\n%2$s</string>
+    <string name="invoice_roster_student_code">%1$s (کد %2$s)</string>
 </resources>

@@ -142,6 +142,7 @@ data class StudentFullItem(
     val attendance_rate: Double,
     val is_suspended: Boolean,
     val enrollment_id: Int,
+    val payable_balance: Long? = null,
     val discount_type: String? = "none",
     val discount_value: Int? = 0,
     val discount_amount: Long? = 0,
