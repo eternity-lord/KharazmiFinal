@@ -33,11 +33,12 @@ import main
     assert re.fullmatch(r'old sample-\d{8}T\d{12}Z-[0-9a-f]{32}\.sqlite3', backups[0].name)
     with sqlite3.connect(backups[0]) as conn:
         assert conn.execute('PRAGMA integrity_check').fetchone() == ('ok',)
-        assert conn.execute('SELECT count(*) FROM schema_version').fetchone()[0] == 98
+        assert conn.execute('SELECT count(*) FROM schema_version').fetchone()[0] == 99
         assert conn.execute('SELECT version, name FROM schema_version WHERE version > 93 ORDER BY version').fetchall() == [
             (94, 'column_courses_teacher_session_total'), (95, 'column_attendances_fixed_teacher_selected'),
             (96, 'teacher_rate_history_and_snapshots'), (97, 'column_transactions_receipt_class_snapshot'),
             (98, 'column_enrollments_withdrawal_session_basis'),
+            (99, 'column_transactions_original_receipt_amount'),
         ]
     assert 'startup migrations applied=0' in result.stdout.lower()
 

@@ -1672,7 +1672,7 @@
     <string name="class_finance_credit">\nاعتبار مصرف‌نشدهٔ این کلاس: %1$s تومان</string>
     <string name="profile_class_wallet_credit">اعتبار این کلاس — معلم: %1$s، آموزشگاه: %2$s\n</string>
     <string name="class_credit_action">مدیریت اعتبار کلاس</string>
-    <string name="class_credit_empty">رسید و مقصد واجد شرایط یا تخصیص فعالی پیدا نشد.</string>
+    <string name="class_credit_empty">اعتبار قابل استرداد، تخصیص یا سابقهٔ استردادی پیدا نشد.</string>
     <string name="class_credit_offer">%1$s — %2$s · رسید %3$s · تا %4$s تومان</string>
     <string name="class_credit_active">برگشت تخصیص به %1$s — %2$s، %3$s تومان</string>
     <string name="class_credit_wallet_teacher">سهم معلم</string>
@@ -1688,4 +1688,9 @@
     <string name="class_credit_revoke">تأیید برگشت تخصیص</string>
     <string name="class_credit_done">تصمیم اعتبار ثبت شد</string>
     <string name="class_credit_archived">اعتبار کلاس قبلی: %1$s — %2$s\nسهم معلم: %3$s · سهم آموزشگاه: %4$s تومان</string>
+    <string name="class_credit_refund_offer">استرداد اعتبار — رسید %1$s · %2$s · تا %3$s تومان</string>
+    <string name="class_credit_refund_confirm">فقط مبلغی که وارد می‌کنید از اعتبار این رسید کسر و سند برگشت آن ثبت می‌شود. این عملیات پرداخت بانکی انجام نمی‌دهد.</string>
+    <string name="class_credit_refund_action">ثبت استرداد اعتبار</string>
+    <string name="class_credit_refund_history">استرداد ثبت‌شده — رسید %1$s · %2$s · %3$s تومان</string>
+    <string name="class_credit_refund_history_detail">شناسهٔ سند برگشت: %1$s\nماندهٔ رسید پس از این استرداد: %2$s تومان\nدلیل: %3$s</string>
 </resources>

@@ -8,7 +8,7 @@ from pydantic import (  # FIX: Bug 22 - constrain online payment amounts at requ
     Field,
     field_validator,
 )
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
 import models
@@ -59,7 +59,7 @@ from schemas import FinanceSubmitData, PrintReceiptRequest
 # get_user_branch_filter` را زنده نگه می‌دارند — مسیری که `routers/exports.py` و
 # `routers/reports.py` (و چند تست) استفاده می‌کردند. آن دو روتر حالا مستقیم از service
 # import می‌کنند، پس دیگر وابستگیِ روتر→روتر و importِ lazy برای فرار از چرخه لازم نیست.
-from services import class_credit
+from services import class_credit, credit_refunds
 from services.branch_scope import get_user_branch_filter
 from services.debtor_report import DEBT_AGE_BUCKETS, build_debtor_rows
 
@@ -170,6 +170,7 @@ def _receipt_context(db: Session, trans) -> dict:
         "remittance_number": trans.remittance_number or "---",
         "sessions_covered": getattr(trans, "sessions_covered", None),
         "wallet_label": wallet_label,
+        "remaining_receipt_amount": trans.amount if trans.original_receipt_amount is not None else None,
         "related_receipt_ids": _related_receipt_ids(db, trans),
         "paid_to_name": teacher_name if wallet == "teacher" else ("آموزشگاه" if wallet == "institute" else ""),
         # مانده‌ی «همین لحظه» ی همان کلاس (نه لحظه‌ی صدور) — برای مدیر که هنگام چاپ ببیند چقدر مانده.
@@ -193,7 +194,7 @@ def print_receipt(req: PrintReceiptRequest, db: Session = Depends(get_db), autho
     """
     transaction = (
         # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-        db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == req.transaction_id).first()
+        db.query(Transaction).filter(Transaction.is_deleted == False, or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None))).filter(Transaction.id == req.transaction_id).first()
     )
     if not transaction:
         raise HTTPException(404, "تراکنش یافت نشد")
@@ -210,7 +211,7 @@ def print_receipt(req: PrintReceiptRequest, db: Session = Depends(get_db), autho
         "receipt_id": transaction.id,
         "student_name": display_name(student, "نامشخص"),
         "student_national_code": student.national_code,
-        "amount": transaction.amount,
+        "amount": transaction.original_receipt_amount if transaction.original_receipt_amount is not None else transaction.amount,
         "payment_method": transaction.payment_method,
         "date": transaction.date,
         "description": transaction.description,
@@ -237,7 +238,7 @@ def generate_pdf_receipt(req: PrintReceiptRequest, db: Session = Depends(get_db)
     """
     transaction = (
         # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-        db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == req.transaction_id).first()
+        db.query(Transaction).filter(Transaction.is_deleted == False, or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None))).filter(Transaction.id == req.transaction_id).first()
     )
     if not transaction:
         raise HTTPException(404, "تراکنش یافت نشد")
@@ -254,7 +255,7 @@ def generate_pdf_receipt(req: PrintReceiptRequest, db: Session = Depends(get_db)
         "receipt_id": transaction.id,
         "student_name": display_name(student, "نامشخص"),
         "student_national_code": student.national_code,
-        "amount": transaction.amount,
+        "amount": transaction.original_receipt_amount if transaction.original_receipt_amount is not None else transaction.amount,
         "payment_method": transaction.payment_method,
         "date": transaction.date,
         "description": transaction.description,
@@ -546,6 +547,16 @@ def class_credit_options(
     _: str = Depends(check_admin_access),
 ):
     return class_credit.options(db, user, source_enrollment_id)
+
+
+@router.post("/finance/class-credit-refunds")
+def refund_class_credit(
+    data: credit_refunds.CreditRefundRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: str = Depends(check_admin_access),
+):
+    return credit_refunds.refund(db, user, data)
 
 
 @router.post("/finance/class-credit-transfers")
@@ -1064,12 +1075,13 @@ def get_student_physical_transactions(
     # FIX (F3): مثل invoice — check_student_access؛ معلمِ درگیر محق است (بدون PII اضافه).
     check_student_access(student_id, authorization, db, _role)
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    trans = db.query(Transaction).filter(Transaction.is_reversed == False).filter(Transaction.student_id == student_id, Transaction.is_deleted == False).order_by(Transaction.id.desc()).all()
+    trans = db.query(Transaction).filter(or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None))).filter(Transaction.student_id == student_id, Transaction.is_deleted == False).order_by(Transaction.id.desc()).all()
     return [
         {
             "id": t.id,
             "remittance_number": t.remittance_number or "---",
-            "amount": t.amount,
+            "amount": t.original_receipt_amount if t.original_receipt_amount is not None else t.amount,
+            "remaining_receipt_amount": t.amount if t.original_receipt_amount is not None else None,
             "payment_method": t.payment_method,
             "tracking_code": t.tracking_code or "---",
             "date": t.date,
@@ -1137,7 +1149,7 @@ def get_receipt_details(
     _role: str = Depends(check_user_login)
 ):
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    trans = db.query(Transaction).filter(Transaction.is_reversed == False).filter(Transaction.id == transaction_id, Transaction.is_deleted == False).first()
+    trans = db.query(Transaction).filter(or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None))).filter(Transaction.id == transaction_id, Transaction.is_deleted == False).first()
     if not trans:
         raise HTTPException(status_code=404, detail="رسید مورد نظر یافت نشد")
 
@@ -1155,7 +1167,7 @@ def get_receipt_details(
         "transaction_id": trans.id,
         "student_name": student_name,
         "student_national_code": student_national,
-        "amount": trans.amount,
+        "amount": trans.original_receipt_amount if trans.original_receipt_amount is not None else trans.amount,
         "payment_method": trans.payment_method,
         "tracking_code": trans.tracking_code or "---",
         "date": trans.date,

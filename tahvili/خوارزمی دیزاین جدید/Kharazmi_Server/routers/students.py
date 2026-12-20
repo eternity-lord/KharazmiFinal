@@ -929,7 +929,7 @@ def get_student_class_finance(
     )
     transactions = db.query(Transaction).filter(
         Transaction.student_id == student_id, Transaction.is_deleted == False,
-        Transaction.is_reversed == False, tx_scope,
+        or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None)), tx_scope,
     ).order_by(desc(Transaction.id)).limit(20).all()
     billed = int(breakdown["sessions_billed"])
     unpaid = int(breakdown["unpaid_sessions"])
@@ -947,7 +947,9 @@ def get_student_class_finance(
         "sessions_present": int(counts.get("Present", 0) + counts.get("Late", 0)),
         "sessions_absent": int(counts.get("Absent", 0)),
         "sessions_paid": paid_sessions, "sessions_unpaid": unpaid_sessions,
-        "transactions": [{"id": row.id, "date": row.date, "amount": row.amount,
+        "transactions": [{"id": row.id, "date": row.date,
+                          "amount": row.original_receipt_amount if row.original_receipt_amount is not None else row.amount,
+                          "remaining_receipt_amount": row.amount if row.original_receipt_amount is not None else None,
                           "description": row.description, "payment_method": row.payment_method,
                           "type": row.type} for row in transactions],
     }

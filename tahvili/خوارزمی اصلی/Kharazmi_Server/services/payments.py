@@ -74,7 +74,7 @@ def _replay_idempotent_payment(db: Session, key: str, data: FinanceSubmitData):
     if (rows[0].payment_method != data.payment_method
             or data.payment_method_teacher not in (None, data.payment_method)):
         raise HTTPException(status_code=422, detail="روش پرداخت با کلید قبلی سازگار نیست")
-    if rows[0].student_id != data.student_id or sum((r.amount or 0) for r in rows) != data.amount:
+    if rows[0].student_id != data.student_id or sum((r.original_receipt_amount or r.amount or 0) for r in rows) != data.amount:
         raise HTTPException(status_code=422, detail="این کلید پرداخت قبلاً با مبلغ/شاگرد دیگری ثبت شده؛ کلید تازه تولید کنید")
     _st = db.query(Student).filter(Student.id == data.student_id).first()
     return {
@@ -1047,9 +1047,6 @@ def refund_transaction(
     if trans.is_reversed:
         raise HTTPException(status_code=400, detail="این تراکنش قبلاً استرداد شده است (Idempotent Refund)")
 
-    # فریز مبلغ در لحظه‌ی اعتبارسنجی (آبجکت ORM بعد از UPDATE خام، در فیلد is_reversed stale می‌شود).
-    t_amount = trans.amount
-
     # FIX B2 (الگوی H8-P4): تسخیر اتمیک تراکنش — فقط اگر هنوز استردادنشده و حذف‌نشده باشد فلیپ می‌خورد.
     # ۱. علامت‌گذاری تراکنش اصلی به عنوان بازگردانده شده
     claimed_rows = (
@@ -1061,8 +1058,15 @@ def refund_transaction(
         db.rollback()
         raise HTTPException(status_code=400, detail="این تراکنش قبلاً استرداد شده است (Idempotent Refund)")
 
+    # Refresh after the writer lock: a concurrent partial refund may have
+    # committed since the original lookup. The dedicated path owns the remainder.
+    db.refresh(trans)
+    t_amount = trans.amount
     from services.class_credit import protect_backing_receipt
+    from services.credit_refunds import protect_mixed_receipt
+
     protect_backing_receipt(db, transaction_id)
+    protect_mixed_receipt(db, trans)
     from services.withdrawal_coverage import protect_covered_withdrawal
 
     protect_covered_withdrawal(db, trans.enrollment_id)

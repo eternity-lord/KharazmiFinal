@@ -309,6 +309,9 @@ class Transaction(Base):
     # تعداد جلسه‌هایی که ادمین هنگام ثبت حواله اعلام کرده (اختیاری/گزارشی؛ در هیچ محاسبهٔ مالی نقش ندارد).
     sessions_covered = Column(Integer, nullable=True)
     receipt_class_snapshot: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    # Original face value is kept once the unapplied balance is partly refunded.
+    # Existing balance readers continue to use amount (the receipt's net value).
+    original_receipt_amount: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
     is_deleted = Column(Boolean, default=False)
     is_reversed = Column(Boolean, default=False)
@@ -551,6 +554,21 @@ class PaymentOperationReceipt(Base):  # type: ignore[valid-type,misc]
     __tablename__ = "payment_operation_receipts"
     operation_id = Column(Integer, ForeignKey("payment_operations.id"), primary_key=True)
     transaction_id = Column(Integer, ForeignKey("transactions.id"), primary_key=True)
+
+
+class ClassCreditRefund(Base):  # type: ignore[valid-type,misc]
+    """Immutable link from an original receipt to a cash refund document."""
+    __tablename__ = "class_credit_refunds"
+    __table_args__ = (CheckConstraint("amount > 0 AND remaining_amount >= 0"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    operation_key: Mapped[str] = mapped_column(String(100), unique=True)
+    receipt_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
+    refund_transaction_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), unique=True)
+    amount: Mapped[int] = mapped_column(BigInteger)
+    remaining_amount: Mapped[int] = mapped_column(BigInteger)
+    approved_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str] = mapped_column(String(300))
+    approved_at: Mapped[datetime.datetime] = mapped_column(DateTime)
 
 
 class ClassCreditTransfer(Base):  # type: ignore[valid-type,misc]

@@ -74,6 +74,9 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
     _protect_teacher_settlement_document(db, trans)
+    from services.credit_refunds import protect_refund_documents
+
+    protect_refund_documents(db, trans)
 
     # Linked receipts are audit records. Their original rows and links survive a refund.
     # Reject physical deletion before claiming the row or changing any balances.
@@ -105,6 +108,8 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
 
     from services.class_credit import protect_backing_receipt
     protect_backing_receipt(db, id)
+    db.refresh(trans)
+    protect_refund_documents(db, trans)
     from services.withdrawal_coverage import protect_covered_withdrawal
 
     protect_covered_withdrawal(db, trans.enrollment_id)
@@ -248,6 +253,9 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
     _protect_teacher_settlement_document(db, trans)
+    from services.credit_refunds import protect_refund_documents
+
+    protect_refund_documents(db, trans)
 
     # FIX: Bug 22 - payment edits stay positive; signed charges/reversals keep their existing semantics.
     if trans.type in ("deposit", "enrollment_payment", "tuition") and data.amount <= 0:
@@ -268,6 +276,7 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
         lock_live_receipt(db, id)
         protect_backing_receipt(db, id)
         db.refresh(trans)
+        protect_refund_documents(db, trans)
     date_changed = data.date != (trans.date or "")
     if received_payment and date_changed:
         validate_payment_date(data.date)

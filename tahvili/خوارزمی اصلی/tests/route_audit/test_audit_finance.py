@@ -21,6 +21,7 @@ FINANCE_ROUTES = [
     ("POST", "/finance/transaction/{transaction_id}/refund"),
     ("GET", "/finance/class-credit-transfers"),
     ("POST", "/finance/class-credit-transfers"),
+    ("POST", "/finance/class-credit-refunds"),
     ("POST", "/finance/class-credit-transfers/{transfer_id}/revoke"),
     ("GET", "/finance/installments"),
     ("POST", "/finance/installments"),

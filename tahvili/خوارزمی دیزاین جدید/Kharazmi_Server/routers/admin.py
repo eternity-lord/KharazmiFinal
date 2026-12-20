@@ -669,7 +669,7 @@ def _transaction_listing(db: Session, search: str | None, *, include_orphans: bo
     query = (
         db.query(Transaction)
         .join(Student, isouter=include_orphans)
-        .filter(Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False))
+        .filter(Transaction.is_deleted.is_(False), or_(Transaction.is_reversed.is_(False), Transaction.original_receipt_amount.is_not(None)))
         .order_by(desc(Transaction.id))
     )
     term = normalize_search(search or "")
@@ -689,7 +689,7 @@ def get_transactions_excel(
 ):
     query = _transaction_listing(db, search, include_orphans=direction is None)
     if direction == "payments":
-        query = query.filter(Transaction.amount > 0)
+        query = query.filter(or_(Transaction.amount > 0, Transaction.original_receipt_amount.is_not(None)))
     elif direction == "deductions":
         query = query.filter(Transaction.amount < 0)
     trans_list = query.all()
@@ -721,7 +721,7 @@ def get_transactions_excel(
             t.id,
             student_name,
             course_name,
-            t.amount,
+            t.original_receipt_amount if t.original_receipt_amount is not None else t.amount,
             t.payment_method or "---",
             t.tracking_code or "---",
             t.date or "---",
@@ -787,7 +787,8 @@ def get_all_transactions(search: str | None = None, db: Session = Depends(get_db
                 "student_name": student_name,
                 "course_id": t.course_id,
                 **contexts[t.id],
-                "amount": t.amount,
+                "amount": t.original_receipt_amount if t.original_receipt_amount is not None else t.amount,
+                "remaining_receipt_amount": t.amount if t.original_receipt_amount is not None else None,
                 "date": t.date,
                 "description": t.description,
                 "payment_method": t.payment_method,

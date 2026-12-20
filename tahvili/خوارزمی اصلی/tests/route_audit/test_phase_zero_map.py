@@ -36,10 +36,11 @@ interface ExampleApi {
 
 def test_current_android_inventory_is_source_grounded_and_complete():
     calls = parse_retrofit_calls()
-    assert len(calls) == 186  # Includes the three recorded credit approval calls.
+    assert len(calls) == 187  # Includes the four recorded class credit calls.
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "ClassCreditApi"} == {
         ("GET", "finance/class-credit-transfers"),
         ("POST", "finance/class-credit-transfers"),
+        ("POST", "finance/class-credit-refunds"),
         ("POST", "finance/class-credit-transfers/{id}/revoke"),
     }
     assert {(call['method'], call['path']) for call in calls if call['interface'] == 'PeopleArchiveApi'} == {

@@ -72,7 +72,7 @@ def test_credit_move_requires_approval_is_not_cash_and_can_be_revoked(api):
     assert request(api, "POST", f"{ENDPOINT}/{moved['id']}/revoke", json={"reason": "انصراف از تخصیص"}) == revoked
     assert request(api, "GET", f"/finance/invoice/{data['destination_enrollment_id']}")["payable_balance"] == 450_000
     assert snapshot(api) == before
-    request(api, "POST", f"/finance/transaction/{receipt}/refund")
+    request(api, "POST", f"/finance/transaction/{receipt}/refund", status=409)
 
 
 @pytest.mark.parametrize("mismatch,code", [("teacher", 409), ("student", 409), ("branch", 403), ("contract", 409)])
@@ -125,7 +125,8 @@ def test_refund_and_allocation_cannot_both_commit(api, tmp_path):
             assert sorted(pool.map(run, ("transfer", "refund"))) == [200, 409]
         with Session(engine) as db:
             receipt = db.get(Transaction, data["receipt_id"])
-            assert db.query(ClassCreditTransfer).count() == (0 if receipt.is_reversed else 1)
+            assert not receipt.is_reversed
+            assert db.query(ClassCreditTransfer).count() == 1
     finally:
         engine.dispose()
 
