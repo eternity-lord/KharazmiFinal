@@ -162,6 +162,16 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
                 share_institute = amount - amount // 2
             total_paid_institute_overall += share_institute
 
+    archived_credits = []
+    if role == "admin" and isinstance(authorization, str) and any(
+        en.is_deleted and en.withdrawal_session_basis is not None for en in st.enrollments
+    ):
+        from dependencies import get_current_user
+        from services.withdrawal_coverage import archived_credit_rows
+
+        admin = get_current_user(authorization, db)
+        archived_credits = archived_credit_rows(db, id, admin.branch_id)
+
     return {
         "info": {
             "name": f"{st.first_name} {st.last_name}",
@@ -179,6 +189,7 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
         "transactions": trans_list,
         "total_debt": total_d,
         "class_debt_total": class_debt_total,
+        "archived_class_credits": archived_credits,
         "class_credits": [row for row in enrollments_list if row["credit_balance"] > 0],
         "debt_teacher": debt_t,  # ✅ مقدار واقعی از دیتابیس
         "debt_institute": debt_i,  # ✅ مقدار واقعی از دیتابیس

@@ -70,3 +70,28 @@ def protect_covered_withdrawal(db: Session, enrollment_id: int | None) -> None:
     if paid_t < need_t or paid_i < need_i:
         db.rollback()
         raise HTTPException(409, "استرداد کامل این رسید، هزینهٔ پوشش‌یافتهٔ جلسهٔ پیش از انصراف را برمی‌گرداند؛ فقط رسیدِ جداگانهٔ اعتبار مصرف‌نشده قابل استرداد است")
+
+
+def archived_credit_rows(db: Session, student_id: int, branch_id: int | None) -> list[dict]:
+    from dependencies import display_name
+    from models import Course, Teacher
+
+    rows: list[dict] = []
+    for en, course in db.query(Enrollment, Course).join(Course, Course.id == Enrollment.course_id).filter(
+        Enrollment.student_id == student_id, Enrollment.is_deleted.is_(True),
+    ):
+        basis = en.withdrawal_session_basis
+        if basis is None or (en.total_tuition or 0) > 0:
+            continue
+        if branch_id is not None and any(branch not in (None, branch_id) for branch in (en.branch_id, course.branch_id)):
+            continue
+        paid_t, paid_i = _coverage(db, en)
+        credits = {
+            "teacher": max(0, paid_t - int(basis.get("retained_teacher", basis.get("teacher", 0)))),
+            "institute": max(0, paid_i - int(basis.get("retained_institute", basis.get("institute", 0)))),
+        }
+        if any(credits.values()):
+            teacher = db.get(Teacher, course.teacher_id) if course.teacher_id else None
+            rows.append({"enrollment_id": en.id, "course_title": course.title,
+                         "teacher_name": display_name(teacher, "نامشخص"), **credits})
+    return rows

@@ -134,6 +134,8 @@ def test_transfer_survives_receipt_history_and_only_class_coverage_changes(api):
     data = prepare(api)
     origin_id = api.enrollments[101]
     request(api, "DELETE", f"/enrollments/{origin_id}")
+    archived = request(api, "GET", "/admin/students/101/full_profile")["archived_class_credits"]
+    assert [(row["enrollment_id"], row["teacher"], row["institute"]) for row in archived] == [(origin_id, 200_000, 0)]
     moved = request(api, "POST", ENDPOINT, json=data)
     source = request(api, "GET", "/classes/1/full_report")["info"]["collections"]
     target = request(api, "GET", "/classes/2/full_report")["info"]["collections"]

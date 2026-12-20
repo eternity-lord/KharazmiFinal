@@ -94,7 +94,7 @@ def _credit_limit(db: Session, en: Enrollment, receipt: Transaction, balance: di
     if en.is_deleted:
         if en.withdrawal_session_basis is None:
             return 0  # Archived without a reliable charge snapshot.
-        billed = max(billed, int(en.withdrawal_session_basis.get(wallet, 0)))
+        billed = int(en.withdrawal_session_basis.get(f"retained_{wallet}", en.withdrawal_session_basis.get(wallet, 0)))
     direct_available = balance[f"paid_{wallet}"] - billed - balance["credit_sent"][wallet]
     return max(0, min(int(receipt.amount or 0) - reserved, direct_available))
 

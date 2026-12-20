@@ -63,10 +63,16 @@ internal data class ClassCreditApproval(
 
 internal object ClassCreditActions {
     fun attach(activity: BaseActivity, enrollmentId: Int) {
-        if (enrollmentId <= 0 || activity.getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-                .getString("USER_SUB_ROLE", null) != "admin") return
+        if (enrollmentId <= 0 || !isAdmin(activity)) return
         val button = activity.findViewById<Button>(R.id.btnClassCreditActions)
         button.visibility = View.VISIBLE
+        bind(activity, button, enrollmentId)
+    }
+
+    fun isAdmin(activity: BaseActivity): Boolean = activity.getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+        .getString("USER_SUB_ROLE", null) == "admin"
+
+    fun bind(activity: BaseActivity, button: Button, enrollmentId: Int) {
         button.setOnClickListener {
             button.isEnabled = false
             activity.lifecycleScope.launch {

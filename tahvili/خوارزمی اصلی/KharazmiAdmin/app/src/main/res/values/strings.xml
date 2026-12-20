@@ -1687,4 +1687,5 @@
     <string name="class_credit_approve">تأیید تخصیص</string>
     <string name="class_credit_revoke">تأیید برگشت تخصیص</string>
     <string name="class_credit_done">تصمیم اعتبار ثبت شد</string>
+    <string name="class_credit_archived">اعتبار کلاس قبلی: %1$s — %2$s\nسهم معلم: %3$s · سهم آموزشگاه: %4$s تومان</string>
 </resources>

@@ -431,6 +431,18 @@ class StudentProfileActivity : BaseActivity() {
                 }
                 classButtons.addView(button)
             }
+            if (ClassCreditActions.isAdmin(this)) {
+                data.archived_class_credits.orEmpty().forEach { credit ->
+                    val button = MaterialButton(this).apply {
+                        text = getString(R.string.class_credit_archived,
+                            credit.course_title.orEmpty(), credit.teacher_name.orEmpty(),
+                            StudentProfileFormat.formatCurrency(credit.teacher),
+                            StudentProfileFormat.formatCurrency(credit.institute))
+                    }
+                    ClassCreditActions.bind(this, button, credit.enrollment_id)
+                    classButtons.addView(button)
+                }
+            }
             if (classButtons.isNotEmpty()) classButtons.visibility = View.VISIBLE
             val sb = StringBuilder()
             sb.append(getString(R.string.profile_classes_title))

@@ -565,7 +565,16 @@ data class FullStudentProfile(
     @SerializedName("debt_institute") val debtInstitute: Long = 0,
     val total_paid_institute: Long = 0,
     val unassigned_debt: Long = 0,
-    val teachers_financial: List<TeacherFinancialItem>? = null
+    val teachers_financial: List<TeacherFinancialItem>? = null,
+    val archived_class_credits: List<ArchivedClassCredit>? = null,
+)
+
+data class ArchivedClassCredit(
+    val enrollment_id: Int,
+    val course_title: String?,
+    val teacher_name: String?,
+    val teacher: Long,
+    val institute: Long,
 )
 
 // FIX(invoice): یک enrollment فعال با شناسه‌های واقعی (نه متن نمایشی)
