@@ -1061,6 +1061,12 @@ def refund_transaction(
         db.rollback()
         raise HTTPException(status_code=400, detail="این تراکنش قبلاً استرداد شده است (Idempotent Refund)")
 
+    from services.class_credit import protect_backing_receipt
+    protect_backing_receipt(db, transaction_id)
+    from services.withdrawal_coverage import protect_covered_withdrawal
+
+    protect_covered_withdrawal(db, trans.enrollment_id)
+
     from dependencies import get_next_sequence_value
     next_remittance = get_next_sequence_value(db, "remittance_institute", 100001)
 

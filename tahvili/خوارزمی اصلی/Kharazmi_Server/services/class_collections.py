@@ -79,9 +79,17 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
         outstanding[enrollment_id][0] += shares[0]
         outstanding[enrollment_id][1] += shares[1]
 
-    applied = unused = 0
-    for enrollment_id, (paid_t, paid_i) in outstanding.items():
-        enrollment = by_id[enrollment_id]
+    from services.class_credit import allocation_totals
+
+    applied = unused = sent = applied_incoming = 0
+    for enrollment_id, enrollment in by_id.items():
+        paid_t, paid_i = outstanding.get(enrollment_id, (0, 0))
+        outgoing, incoming = allocation_totals(db, enrollment_id)
+        sent += sum(outgoing.values())
+        paid_t -= outgoing["teacher"]
+        paid_i -= outgoing["institute"]
+        if not (paid_t or paid_i or any(incoming.values())):
+            continue
         basis = active_billed.get(enrollment_id) if active_count[enrollment.student_id] == 1 else None
         if enrollment.is_deleted:
             snapshot = enrollment.withdrawal_session_basis
@@ -92,7 +100,11 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
         if basis is None:
             unknown += paid_t + paid_i
             continue
-        covered = min(paid_t, max(0, basis[0])) + min(paid_i, max(0, basis[1]))
+        covered_teacher = min(paid_t, max(0, basis[0]))
+        covered_institute = min(paid_i, max(0, basis[1]))
+        covered = covered_teacher + covered_institute
+        applied_incoming += (min(incoming["teacher"], max(0, basis[0] - covered_teacher))
+                             + min(incoming["institute"], max(0, basis[1] - covered_institute)))
         applied += covered
         remaining = paid_t + paid_i - covered
         if (enrollment.total_tuition or 0) > 0:
@@ -107,6 +119,8 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
         "net_received": received - refunded,
         "applied_to_sessions": applied,
         "unused_credit": unused,
+        "credit_transferred_out": sent,
+        "credit_applied_from_other_classes": applied_incoming,
         "unclassified": unknown,
         "months": [
             {"month": month, "received": amounts[0], "refunded": amounts[1]}

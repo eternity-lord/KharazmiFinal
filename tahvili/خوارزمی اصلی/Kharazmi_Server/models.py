@@ -10,6 +10,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Column,
     DateTime,
     Float,
@@ -550,6 +551,31 @@ class PaymentOperationReceipt(Base):  # type: ignore[valid-type,misc]
     __tablename__ = "payment_operation_receipts"
     operation_id = Column(Integer, ForeignKey("payment_operations.id"), primary_key=True)
     transaction_id = Column(Integer, ForeignKey("transactions.id"), primary_key=True)
+
+
+class ClassCreditTransfer(Base):  # type: ignore[valid-type,misc]
+    """A non-cash, reversible allocation. The original receipt never moves."""
+
+    __tablename__ = "class_credit_transfers"
+    __table_args__ = (
+        CheckConstraint("amount > 0 AND source_enrollment_id <> destination_enrollment_id"),
+        CheckConstraint("wallet IN ('teacher', 'institute')"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    operation_key: Mapped[str] = mapped_column(String(100), unique=True)
+    receipt_id: Mapped[int] = mapped_column(ForeignKey("transactions.id"), index=True)
+    source_enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id"), index=True)
+    destination_enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id"), index=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id"))
+    teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id"))
+    wallet: Mapped[str] = mapped_column(String(12))
+    amount: Mapped[int] = mapped_column(BigInteger)
+    approved_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str] = mapped_column(String(300))
+    approved_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    revoked_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    revoked_at: Mapped[datetime.datetime | None] = mapped_column(DateTime)
+    revocation_reason: Mapped[str | None] = mapped_column(String(300))
 
 
 class TransactionInstallmentAllocation(Base):

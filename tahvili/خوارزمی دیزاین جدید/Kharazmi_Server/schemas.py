@@ -285,6 +285,8 @@ class ClassCollectionSummary(BaseModel):
     net_received: int
     applied_to_sessions: int
     unused_credit: int
+    credit_transferred_out: int = 0
+    credit_applied_from_other_classes: int = 0
     unclassified: int
     months: list[ClassCollectionMonth]
 

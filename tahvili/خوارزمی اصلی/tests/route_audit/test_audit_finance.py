@@ -19,6 +19,9 @@ FINANCE_ROUTES = [
     ("GET", "/finance/payment/callback"),
     ("GET", "/finance/mock_payment_page"),
     ("POST", "/finance/transaction/{transaction_id}/refund"),
+    ("GET", "/finance/class-credit-transfers"),
+    ("POST", "/finance/class-credit-transfers"),
+    ("POST", "/finance/class-credit-transfers/{transfer_id}/revoke"),
     ("GET", "/finance/installments"),
     ("POST", "/finance/installments"),
     ("PUT", "/finance/installments/{installment_id}"),
@@ -44,7 +47,7 @@ def _h(auth_headers, role="admin"):
 
 
 def test_finance_route_inventory_is_explicit(client):
-    """Keep the router's 26 routes visible in the audit, including write routes."""
+    """Keep the router's routes visible in the audit, including write routes."""
     paths = {(path, method.upper()) for path, operations in client.app.openapi()["paths"].items() for method in operations}
     missing = [(method, path) for method, path in FINANCE_ROUTES if (path, method.upper()) not in paths]
     assert not missing, missing

@@ -552,8 +552,11 @@ def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: 
         return effects
     effects["enrollment_archived"] = True
 
+    retained: dict[int, tuple[int, int]] = {}
+    extra_charge_ids: set[int] = set()
     if record_withdrawal_basis:
         from financial_calculations import calculate_enrollment_debt_breakdown
+        from services.withdrawal_coverage import retained_charges
 
         # Record fee evidence in the same transaction, before the fee rows are archived.
         another_active = db.query(Enrollment.id).filter(
@@ -562,13 +565,17 @@ def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: 
         ).first()
         if another_active is None:
             basis = calculate_enrollment_debt_breakdown(db, enrollment)
+            retained, extra_charge_ids = retained_charges(db, enrollment)
             enrollment.withdrawal_session_basis = {
                 "teacher": basis["billed_teacher"], "institute": basis["billed_institute"],
+                "retained_teacher": sum(t for t, _ in retained.values()),
+                "retained_institute": sum(i for _, i in retained.values()),
             }
 
     # FIX B3: کشف کاندیداها بدون قفل — گیت واقعی، claim سطری داخل حلقه است.
     transactions = db.query(Transaction).filter(
         or_(
+            Transaction.id.in_(extra_charge_ids),
             Transaction.enrollment_id == enrollment.id,
             and_(
                 Transaction.enrollment_id == None,
@@ -584,8 +591,14 @@ def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: 
         if t.type in ["tuition", "enrollment_payment", "deposit", "reversal"]:
             # وجه واقعی: کیف پول دست نمی‌خورد و سابقه با همان لینک تاریخی فعال می‌ماند.
             continue
-        if t.type == "session_charge" and not forgive_session_charges:
-            continue
+        keep_t, keep_i = retained.get(int(t.id), (0, 0))
+        if t.type == "session_charge":
+            if not forgive_session_charges:
+                continue
+            if keep_t + keep_i and (keep_t, keep_i) == (int(t.share_teacher or 0), int(t.share_institute or 0)):
+                # Pin the historical fee to the old enrollment, including on rejoin.
+                t.enrollment_id = enrollment.id
+                continue
         # FIX B3: تسخیر اتمیک هر تراکنش — فقط اگر هنوز فعال باشد آرشیو می‌شود.
         t_claimed = (
             db.query(Transaction)
@@ -610,8 +623,17 @@ def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: 
         }
         effects["transaction_rows"].append(transaction_effect)
         if t.type == "session_charge":
-            share_t = t.share_teacher or 0
-            share_i = t.share_institute or 0
+            share_t, share_i = (t.share_teacher or 0) - keep_t, (t.share_institute or 0) - keep_i
+            if keep_t + keep_i:
+                # Preserve the unmodified original assessment in archive, while
+                # the replacement carries only already-covered shares.
+                db.add(Transaction(
+                    student_id=t.student_id, session_id=t.session_id, branch_id=t.branch_id,
+                    enrollment_id=enrollment.id, course_id=enrollment.course_id,
+                    date=t.date, type="session_charge", amount=-(keep_t + keep_i),
+                    share_teacher=keep_t, share_institute=keep_i, payment_method="System",
+                    tracking_code=f"WITHDRAWAL_COVERED:{t.id}", description="هزینهٔ پوشش‌یافتهٔ جلسه پیش از انصراف",
+                ))
             if share_t or share_i:
                 wallet_rows = (
                     db.query(Student)

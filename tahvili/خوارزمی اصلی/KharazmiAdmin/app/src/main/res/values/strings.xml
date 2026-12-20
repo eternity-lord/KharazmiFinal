@@ -1671,4 +1671,20 @@
     <string name="class_finance_payable">بدهی قابل پرداخت: %1$s تومان\nبدهی معلم: %2$s تومان\nبدهی آموزشگاه: %3$s تومان</string>
     <string name="class_finance_credit">\nاعتبار مصرف‌نشدهٔ این کلاس: %1$s تومان</string>
     <string name="profile_class_wallet_credit">اعتبار این کلاس — معلم: %1$s، آموزشگاه: %2$s\n</string>
+    <string name="class_credit_action">مدیریت اعتبار کلاس</string>
+    <string name="class_credit_empty">رسید و مقصد واجد شرایط یا تخصیص فعالی پیدا نشد.</string>
+    <string name="class_credit_offer">%1$s — %2$s · رسید %3$s · تا %4$s تومان</string>
+    <string name="class_credit_active">برگشت تخصیص به %1$s — %2$s، %3$s تومان</string>
+    <string name="class_credit_wallet_teacher">سهم معلم</string>
+    <string name="class_credit_wallet_institute">سهم آموزشگاه</string>
+    <string name="class_credit_context">مبدأ: %1$s‌ — معلم: %2$s</string>
+    <string name="class_credit_confirm">اعتبار فقط برای تسویهٔ همان سهم در کلاس مقصد مصرف می‌شود. وجه جدیدی ثبت نمی‌شود.</string>
+    <string name="class_credit_revoke_confirm">تخصیص قبلی برمی‌گردد و ممکن است بدهی کلاس مقصد دوباره باز شود. وجهی جابه‌جا نمی‌شود.</string>
+    <string name="class_credit_amount">مبلغ (تومان)</string>
+    <string name="class_credit_reason">علت تصمیم (الزامی)</string>
+    <string name="class_credit_invalid">مبلغ در محدودهٔ مجاز و علت تصمیم را وارد کنید.</string>
+    <string name="class_credit_error">عملیات تأیید نشد. وضعیت اعتبار را دوباره بررسی کنید.</string>
+    <string name="class_credit_approve">تأیید تخصیص</string>
+    <string name="class_credit_revoke">تأیید برگشت تخصیص</string>
+    <string name="class_credit_done">تصمیم اعتبار ثبت شد</string>
 </resources>

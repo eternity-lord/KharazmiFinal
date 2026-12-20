@@ -14,6 +14,7 @@ class StudentClassFinanceActivity : BaseActivity() {
         setContentView(R.layout.activity_student_class_finance)
         val studentId = intent.getIntExtra("STUDENT_ID", -1)
         val enrollmentId = intent.getIntExtra("ENROLLMENT_ID", -1)
+        ClassCreditActions.attach(this, enrollmentId)
         val title = findViewById<TextView>(R.id.tvClassFinanceTitle)
         val debt = findViewById<TextView>(R.id.tvClassFinanceDebt)
         val stats = findViewById<TextView>(R.id.tvClassFinanceStats)

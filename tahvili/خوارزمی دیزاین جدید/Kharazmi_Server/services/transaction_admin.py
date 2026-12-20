@@ -103,6 +103,12 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
         db.rollback()
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
+    from services.class_credit import protect_backing_receipt
+    protect_backing_receipt(db, id)
+    from services.withdrawal_coverage import protect_covered_withdrawal
+
+    protect_covered_withdrawal(db, trans.enrollment_id)
+
     # اگر تراکنش مربوط به شهریه کلاس بوده، باید از پرداختی دانش‌آموز کم کنیم
     # 🔗 لینک دقیق ثبت‌نام مقدم است (منبع حقیقت واحد)؛ وگرنه رفتار قدیمی حفظ می‌شود
     if trans.enrollment_id and trans.type in ("deposit", "enrollment_payment", "tuition") and (trans.amount or 0) > 0:
@@ -256,6 +262,12 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
         )
 
     received_payment = trans.type in ("deposit", "enrollment_payment", "tuition")
+    if received_payment:
+        from services.class_credit import lock_live_receipt, protect_backing_receipt
+
+        lock_live_receipt(db, id)
+        protect_backing_receipt(db, id)
+        db.refresh(trans)
     date_changed = data.date != (trans.date or "")
     if received_payment and date_changed:
         validate_payment_date(data.date)
@@ -268,6 +280,11 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     trans.description = data.description
     if not received_payment or date_changed:
         trans.date = data.date
+    if received_payment:
+        from services.withdrawal_coverage import protect_covered_withdrawal
+
+        db.flush()
+        protect_covered_withdrawal(db, trans.enrollment_id)
 
     # اصلاح حساب کلاس (اگر شهریه بوده)
     # 🔗 لینک دقیق ثبت‌نام مقدم است (منبع حقیقت واحد)؛ وگرنه رفتار قدیمی حفظ می‌شود

@@ -472,6 +472,57 @@ def calculate_enrollment_debt_breakdown(
         if recorded_paid > ledger_paid:
             paid_institute += recorded_paid - ledger_paid
 
+    charges = enrollment_charge_rows(db, enrollment)
+    billed_teacher = sum(int(row.share_teacher or 0) for row in charges)
+    billed_institute = sum(int(row.share_institute or 0) for row in charges)
+    # Non-cash allocations affect coverage, not receipts or aggregate wallet.
+    from services.class_credit import allocation_totals
+
+    outgoing, incoming = allocation_totals(db, enrollment.id)
+    coverage_t = paid_teacher - outgoing["teacher"] + incoming["teacher"]
+    coverage_i = paid_institute - outgoing["institute"] + incoming["institute"]
+    debt = max(0, int(final_tuition or 0) - effective_paid
+               + sum(outgoing.values()) - sum(incoming.values()))
+    if charges:
+        debt_teacher = max(0, billed_teacher - coverage_t)
+        debt_institute = max(0, billed_institute - coverage_i)
+    else:
+        # Contractual enrollment tuition remains owed until paid, including in
+        # class-scoped screens. Without session-level shares, keep the amount on
+        # the institute side of this exact enrollment rather than zeroing it or
+        # copying it to another class.
+        debt_teacher = 0
+        debt_institute = debt
+    session_due = debt_teacher + debt_institute if charges else 0
+    # These are the legacy session/contract shares. The payable view reconciles
+    # both measures below without billing them twice.
+    session_info = _session_breakdown(db, enrollment, charges, coverage_t, coverage_i)
+    consumed = (coverage_t - session_info["credit_teacher"]
+                + coverage_i - session_info["credit_institute"])
+    contract_cover = max(0, int(final_tuition or 0) - consumed)
+    inst_cover = min(contract_cover, session_info["credit_institute"])
+    session_info["credit_institute"] -= inst_cover
+    session_info["credit_teacher"] = max(0, session_info["credit_teacher"] - (contract_cover - inst_cover))
+    # «فقط شهریهٔ قراردادی»: بدهی وجود دارد ولی هیچ جلسه‌ای شارژ نشده (بدهی مربوط به جلسه نیست).
+    session_info["contract_only"] = (not charges) and debt > 0
+    return {
+        "tuition": int(final_tuition or 0),
+        "has_contract": bool((enrollment.total_tuition or 0) > 0),
+        "paid_teacher": paid_teacher,
+        "paid_institute": paid_institute,
+        "debt_teacher": debt_teacher,
+        "debt_institute": debt_institute,
+        "debt": debt,
+        "session_balance_due": session_due,
+        "credit_sent": outgoing,
+        "credit_received": incoming,
+        **session_info,
+    }
+
+
+def enrollment_charge_rows(db: Session, enrollment: models.Enrollment) -> list[models.Transaction]:
+    from sqlalchemy import and_, or_
+
     # Session charges created by older attendance flows may have no course_id,
     # while their session_id still points unambiguously to the class. Resolve
     # those rows through SessionLog as well; otherwise a real charge is silently
@@ -501,50 +552,14 @@ def calculate_enrollment_debt_breakdown(
             ),
         ),
     )
-    charges = db.query(models.Transaction).filter(
+    return db.query(models.Transaction).filter(
         models.Transaction.student_id == enrollment.student_id,
         charge_scope,
+        or_(models.Transaction.enrollment_id.is_(None), models.Transaction.enrollment_id == enrollment.id),
         models.Transaction.type == "session_charge",
         models.Transaction.is_deleted == False,
         models.Transaction.is_reversed == False,
     ).order_by(models.Transaction.id.asc()).all()
-    billed_teacher = sum(int(row.share_teacher or 0) for row in charges)
-    billed_institute = sum(int(row.share_institute or 0) for row in charges)
-    debt = max(0, int(final_tuition or 0) - effective_paid)
-    if charges:
-        debt_teacher = max(0, billed_teacher - paid_teacher)
-        debt_institute = max(0, billed_institute - paid_institute)
-    else:
-        # Contractual enrollment tuition remains owed until paid, including in
-        # class-scoped screens. Without session-level shares, keep the amount on
-        # the institute side of this exact enrollment rather than zeroing it or
-        # copying it to another class.
-        debt_teacher = 0
-        debt_institute = debt
-    session_due = debt_teacher + debt_institute if charges else 0
-    # These are the legacy session/contract shares. The payable view reconciles
-    # both measures below without billing them twice.
-    session_info = _session_breakdown(db, enrollment, charges, paid_teacher, paid_institute)
-    consumed = (paid_teacher - session_info["credit_teacher"]
-                + paid_institute - session_info["credit_institute"])
-    contract_cover = max(0, int(final_tuition or 0) - consumed)
-    inst_cover = min(contract_cover, session_info["credit_institute"])
-    session_info["credit_institute"] -= inst_cover
-    session_info["credit_teacher"] = max(0, session_info["credit_teacher"] - (contract_cover - inst_cover))
-    # «فقط شهریهٔ قراردادی»: بدهی وجود دارد ولی هیچ جلسه‌ای شارژ نشده (بدهی مربوط به جلسه نیست).
-    session_info["contract_only"] = (not charges) and debt > 0
-    return {
-        "tuition": int(final_tuition or 0),
-        "has_contract": bool((enrollment.total_tuition or 0) > 0),
-        "paid_teacher": paid_teacher,
-        "paid_institute": paid_institute,
-        "debt_teacher": debt_teacher,
-        "debt_institute": debt_institute,
-        "debt": debt,
-        "session_balance_due": session_due,
-        **session_info,
-    }
-
 
 def class_balance_fields(breakdown: dict) -> dict:
     payable_teacher = breakdown["debt_teacher"]
@@ -561,6 +576,8 @@ def class_balance_fields(breakdown: dict) -> dict:
         "credit_teacher": breakdown["credit_teacher"],
         "credit_institute": breakdown["credit_institute"],
         "credit_balance": breakdown["credit_teacher"] + breakdown["credit_institute"],
+        "credit_sent": breakdown.get("credit_sent", {}),
+        "credit_received": breakdown.get("credit_received", {}),
     }
 
 

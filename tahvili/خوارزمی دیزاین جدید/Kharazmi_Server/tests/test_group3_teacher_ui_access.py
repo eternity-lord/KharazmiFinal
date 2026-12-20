@@ -87,7 +87,11 @@ class TestItem10SettlementPopupButton(unittest.TestCase):
         """اطمینان از اینکه سراغ همان دکمه رفته‌ایم (متن لی‌اوت، نه یک دکمهٔ دیگر)."""
         xml = layout("dialog_remittance_success.xml")
         block = xml[xml.index('android:id="@+id/btnRegisterAgain"'):]
-        self.assertIn("ثبت مجدد برای دانش‌آموز دیگر", block[:400], block[:400])
+        self.assertIn('android:text="@string/redesign_invoice_new"', block.split("/>", 1)[0])
+        from xml.etree import ElementTree
+
+        strings = ElementTree.fromstring(layout("../values/strings.xml"))
+        self.assertEqual(strings.find("string[@name='redesign_invoice_new']").text, "شروع حوالهٔ جدید")
 
     def test_10b_teacher_settlement_popup_hides_register_again(self):
         body = function_body(kt("TeacherProfileActivity.kt"), "performSettlement")

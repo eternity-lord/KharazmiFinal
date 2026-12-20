@@ -742,6 +742,9 @@ def update_class_by_admin(
     if data.capacity is not None and data.capacity < active_enrollments:
         raise HTTPException(status_code=409, detail="ظرفیت جدید از ثبت‌نام‌های فعلی کمتر است")
     if data.teacher_id is not None and data.teacher_id != course.teacher_id:
+        from services.class_credit import protect_course_teacher
+
+        protect_course_teacher(db, course_id)
         # انتقال مالک مالیِ کلاس پس از billing/settlement ممنوع است؛ اصلاحش باید از مسیر
         # reversal همان ledger انجام شود، نه با تغییر retroactive teacher_id.
         existing_session_ids = [row[0] for row in db.query(SessionLog.id).filter(

@@ -338,8 +338,11 @@ def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api)
     request(api, "DELETE", f"/enrollments/{old_id}", status=404)
     with Session(api.engine) as db:
         assert db.get(Enrollment, old_id).is_deleted
-        old_charge = db.query(Transaction).filter_by(student_id=101, type="session_charge", session_id=submitted["session_id"]).one()
-        assert old_charge.is_deleted
+        old_charge, retained = db.query(Transaction).filter_by(
+            student_id=101, type="session_charge", session_id=submitted["session_id"],
+        ).order_by(Transaction.id).all()
+        assert old_charge.is_deleted and old_charge.amount == -450_000
+        assert (retained.is_deleted, retained.enrollment_id, retained.amount, retained.share_institute) == (False, old_id, -90_000, 90_000)
         old_receipt = db.query(Transaction).filter_by(student_id=101, type="deposit").one()
         assert not old_receipt.is_deleted and old_receipt.enrollment_id == old_id
     joined = request(api, "POST", "/enrollments/add", json={"student_id": 101, "course_id": 1,
@@ -390,32 +393,44 @@ def test_class_cash_history_distinguishes_paid_sessions_and_unused_credit_after_
 ):
     if has_session:
         submit(api, "1405/06/10")
-    post_payment(api, 0, paid)
-    receipt_id = only_receipt(api)
+    if covered:
+        post_payment(api, 0, covered)
+        covered_receipt = only_receipt(api)
+    if unused:
+        post_payment(api, 0, unused)
+        with Session(api.engine) as db:
+            unused_receipt = db.query(Transaction).filter_by(student_id=101, type="deposit").order_by(Transaction.id.desc()).first().id
     info = report(api)["info"]
     before = info["collections"]
     assert before == {
         "received": paid, "refunded": 0, "net_received": paid,
         "applied_to_sessions": covered, "unused_credit": unused, "unclassified": 0,
+        "credit_transferred_out": 0, "credit_applied_from_other_classes": 0,
         "months": [{"month": "1405/06", "received": paid, "refunded": 0}],
     }
     request(api, "DELETE", f"/enrollments/{api.enrollments[101]}")
     with Session(api.engine) as db:
-        tx = db.get(Transaction, receipt_id)
-        assert tx.amount == paid and not tx.is_reversed and not tx.is_deleted
+        tx = db.query(Transaction).filter_by(student_id=101, type="deposit", is_deleted=False, is_reversed=False).all()
+        assert sum(row.amount for row in tx) == paid
+        if covered:
+            retained = db.query(Transaction).filter_by(student_id=101, type="session_charge", is_deleted=False).one()
+            assert retained.amount == -covered and retained.enrollment_id == api.enrollments[101]
     info = report(api)["info"]
     assert info["total_students"] == 1 and info["total_revenue"] == 0  # old active-only contract
     assert info["collections"] == before
 
     from services import payments
     monkeypatch.setattr(payments, "_jalali_now_str", lambda: "1405/07/02")
-    request(api, "DELETE", f"/finance/remittances/{receipt_id}")
-    assert report(api)["info"]["collections"] == {
-        "received": paid, "refunded": paid, "net_received": 0, "applied_to_sessions": 0,
-        "unused_credit": 0, "unclassified": 0,
-        "months": [{"month": "1405/06", "received": paid, "refunded": 0},
-                   {"month": "1405/07", "received": 0, "refunded": paid}],
-    }
+    if covered:
+        request(api, "DELETE", f"/finance/remittances/{covered_receipt}", status=409)
+        assert report(api)["info"]["collections"] == before
+    if unused:
+        request(api, "DELETE", f"/finance/remittances/{unused_receipt}")
+        assert report(api)["info"]["collections"] == {
+            **before, "refunded": unused, "net_received": covered, "unused_credit": 0,
+            "months": [{"month": "1405/06", "received": paid, "refunded": 0},
+                       {"month": "1405/07", "received": 0, "refunded": unused}],
+        }
 
 
 def test_class_history_keeps_legacy_withdrawal_unclassified_and_does_not_count_it_twice_on_rejoin(api):

@@ -33,6 +33,15 @@
                     android:layout_height="wrap_content"
                     android:text="@string/class_finance_loading"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnClassCreditActions"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/class_credit_action"
+                    android:visibility="gone" />
                 <TextView
                     android:id="@+id/tvClassFinanceStats"
                     android:layout_width="match_parent"

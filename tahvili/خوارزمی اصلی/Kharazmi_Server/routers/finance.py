@@ -21,6 +21,7 @@ from dependencies import (
     check_student_access,
     check_user_login,
     display_name,
+    get_current_user,
     get_db,
     get_enrollment_tuition_and_discount,
     get_session_parent,
@@ -58,6 +59,7 @@ from schemas import FinanceSubmitData, PrintReceiptRequest
 # get_user_branch_filter` را زنده نگه می‌دارند — مسیری که `routers/exports.py` و
 # `routers/reports.py` (و چند تست) استفاده می‌کردند. آن دو روتر حالا مستقیم از service
 # import می‌کنند، پس دیگر وابستگیِ روتر→روتر و importِ lazy برای فرار از چرخه لازم نیست.
+from services import class_credit
 from services.branch_scope import get_user_branch_filter
 from services.debtor_report import DEBT_AGE_BUCKETS, build_debtor_rows
 
@@ -534,6 +536,37 @@ def refund_transaction(
     # قرارداد OpenAPI است و تست‌ها/اسکریپت‌ها این handler را مستقیم — گاهی با
     # آرگومان پوزیشنال — از `routers.finance` صدا می‌زنند.
     return payments.refund_transaction(transaction_id, db, authorization, _)
+
+
+@router.get("/finance/class-credit-transfers")
+def class_credit_options(
+    source_enrollment_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: str = Depends(check_admin_access),
+):
+    return class_credit.options(db, user, source_enrollment_id)
+
+
+@router.post("/finance/class-credit-transfers")
+def transfer_class_credit(
+    data: class_credit.TransferRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: str = Depends(check_admin_access),
+):
+    return class_credit.transfer(db, user, data)
+
+
+@router.post("/finance/class-credit-transfers/{transfer_id}/revoke")
+def revoke_class_credit_transfer(
+    transfer_id: int,
+    data: class_credit.RevokeRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+    _: str = Depends(check_admin_access),
+):
+    return class_credit.revoke(db, user, transfer_id, data)
 
 
 # --- ۷. مدیریت اقساط شهریه (Installment Management) ---
