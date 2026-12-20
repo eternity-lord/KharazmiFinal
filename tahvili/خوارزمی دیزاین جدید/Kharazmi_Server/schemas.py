@@ -6,6 +6,7 @@ from validation import (
     validate_attendance_status,
     validate_installment_amount,
     validate_jalali_due_date,
+    validate_statement_card,
 )
 
 
@@ -547,7 +548,7 @@ class InstituteSettingsModel(BaseModel):
     phone: str
     official_email: str | None = None
     footer_text: str | None = "با تشکر از اعتماد شما - آموزشگاه هوشمند خوارزمی"
-    card_number: str | None = "۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹"
+    card_number: str | None = None
     manager_mobile_1: str | None = "09121112222"
     manager_mobile_2: str | None = "09123334444"
     card_number_1: str | None = "۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹"
@@ -557,6 +558,12 @@ class InstituteSettingsModel(BaseModel):
     teachers_active: bool | None = True
     live_session_max_minutes: int | None = 180
     teacher_settlement_alert_days: int | None = Field(default=None, ge=1, le=3650)
+
+
+    @field_validator("card_number")
+    @classmethod
+    def normalize_statement_card(cls, value: str | None) -> str | None:
+        return None if value is None else validate_statement_card(value)
 
 
 # ==========================================

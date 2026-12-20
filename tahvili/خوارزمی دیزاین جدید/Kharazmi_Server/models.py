@@ -837,7 +837,7 @@ class InstituteSettings(Base):
     phone = Column(String, default="02122222222")
     official_email = Column(String, default="info@kharazmi.com")
     footer_text = Column(String, default="با تشکر از اعتماد شما - آموزشگاه هوشمند خوارزمی") # جدید 🆕
-    card_number = Column(String, default="۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹") # شماره کارت آموزشگاه 🆕
+    card_number = Column(String, nullable=True) # شماره کارت صورت‌حساب آموزشگاه
     manager_mobile_1 = Column(String, default="09121112222") # موبایل مدیر ۱ 🆕
     manager_mobile_2 = Column(String, default="09123334444") # موبایل مدیر ۲ 🆕
     card_number_1 = Column(String, default="۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹") # شماره کارت ۱ 🆕

@@ -2,6 +2,12 @@ package com.example.kharazmiadmin
 
 // FIX: Bug 22 - reusable, non-throwing validation for Android identity and numeric inputs.
 object InputValidation {
+    fun normalizeStatementCard(value: String): String = normalizeDigits(value)
+        .filterNot { it.isWhitespace() || it == '-' }
+
+    fun isStatementCardValid(value: String): Boolean = value.isEmpty() ||
+        (value.length == 16 && value.all { it in '0'..'9' } && value != "6037997979797979")
+
     fun normalizeDigits(value: String): String = value.trim().map { char ->
         when (char) {
             in '۰'..'۹' -> '0' + (char - '۰')

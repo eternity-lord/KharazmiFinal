@@ -1704,4 +1704,7 @@
     <string name="invoice_roster_row">%1$s\nبدهی معلم: %2$s تومان • بدهی آموزشگاه: %3$s تومان</string>
     <string name="invoice_roster_state_with_class">%1$s\n%2$s</string>
     <string name="invoice_roster_student_code">%1$s (کد %2$s)</string>
+    <string name="iset_statement_card">شماره کارت آموزشگاه برای صورت‌حساب</string>
+    <string name="iset_statement_card_help">اختیاری؛ در صورت خالی بودن، شماره کارت چاپ نمی‌شود.</string>
+    <string name="iset_statement_card_invalid">شماره کارت واقعی آموزشگاه را به‌صورت ۱۶ رقم وارد کنید.</string>
 </resources>

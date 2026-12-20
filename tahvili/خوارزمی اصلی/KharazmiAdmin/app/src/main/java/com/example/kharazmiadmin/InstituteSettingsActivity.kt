@@ -26,6 +26,7 @@ class InstituteSettingsActivity : BaseActivity() {
     private lateinit var etPhone: TextInputEditText
     private lateinit var etEmail: TextInputEditText
     private lateinit var etAddress: TextInputEditText
+    private lateinit var etStatementCard: TextInputEditText
     private lateinit var etLiveMaxMinutes: TextInputEditText
     private lateinit var etTeacherSettlementAlertDays: TextInputEditText
     private lateinit var imgLogo: ImageView
@@ -48,10 +49,14 @@ class InstituteSettingsActivity : BaseActivity() {
         etPhone = findViewById(R.id.etPhone)
         etEmail = findViewById(R.id.etEmail)
         etAddress = findViewById(R.id.etAddress)
+        etStatementCard = findViewById(R.id.etStatementCard)
+        // Numeric keyboard without filtering Persian digits pasted into the text field.
+        etStatementCard.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER)
         etLiveMaxMinutes = findViewById(R.id.etLiveMaxMinutes)
         etTeacherSettlementAlertDays = findViewById(R.id.etTeacherSettlementAlertDays)
         imgLogo = findViewById(R.id.imgLogo)
         btnSave = findViewById(R.id.btnSave)
+        btnSave.isEnabled = false
 
         imgLogo.setOnClickListener {
             showImageSelectDialog()
@@ -81,10 +86,13 @@ class InstituteSettingsActivity : BaseActivity() {
                 networkCall = { api.getSettings() },
                 onSuccess = { data, isOffline, timestamp ->
                     cachedSettings = data
+                    btnSave.isEnabled = !isOffline
                     etName.setText(data.name)
                     etPhone.setText(data.phone)
                     etEmail.setText(data.official_email ?: "")
                     etAddress.setText(data.address)
+                    etStatementCard.setText(InputValidation.normalizeStatementCard(data.card_number.orEmpty())
+                        .takeIf(InputValidation::isStatementCardValid).orEmpty())
                     etLiveMaxMinutes.setText((data.liveSessionMaxMinutes ?: 180).toString())
                     etTeacherSettlementAlertDays.setText(
                         (data.teacherSettlementAlertDays ?: 30).toString()
@@ -123,10 +131,18 @@ class InstituteSettingsActivity : BaseActivity() {
     }
 
     private fun saveSettings() {
+        val settings = cachedSettings ?: return
         val name = etName.text.toString().trim()
         val phone = etPhone.text.toString().trim()
         val email = etEmail.text.toString().trim()
         val address = etAddress.text.toString().trim()
+        val card = InputValidation.normalizeStatementCard(etStatementCard.text.toString())
+        if (!InputValidation.isStatementCardValid(card)) {
+            etStatementCard.error = getString(R.string.iset_statement_card_invalid)
+            etStatementCard.requestFocus()
+            return
+        }
+        etStatementCard.error = null
 
         if (name.isEmpty() || phone.isEmpty() || address.isEmpty()) {
             Toast.makeText(this, getString(R.string.iset_fill), Toast.LENGTH_SHORT).show()
@@ -146,12 +162,13 @@ class InstituteSettingsActivity : BaseActivity() {
         }
 
         val data = InstituteSettings(
-            id = cachedSettings?.id ?: 1,
+            id = settings.id,
             name = name,
             phone = phone,
             address = address,
             official_email = email,
-            logo_path = cachedSettings?.logo_path,
+            card_number = card,
+            logo_path = settings.logo_path,
             liveSessionMaxMinutes = liveMax,
             teacherSettlementAlertDays = settlementAlertDays
         )

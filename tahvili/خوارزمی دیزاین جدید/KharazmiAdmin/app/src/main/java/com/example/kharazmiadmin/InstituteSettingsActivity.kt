@@ -26,6 +26,7 @@ class InstituteSettingsActivity : BaseActivity() {
     private lateinit var etPhone: TextInputEditText
     private lateinit var etEmail: TextInputEditText
     private lateinit var etAddress: TextInputEditText
+    private lateinit var etStatementCard: TextInputEditText
     private lateinit var etLiveMaxMinutes: TextInputEditText
     private lateinit var etTeacherSettlementAlertDays: TextInputEditText
     private lateinit var imgLogo: ImageView
@@ -43,6 +44,9 @@ class InstituteSettingsActivity : BaseActivity() {
         etPhone = findViewById(R.id.etPhone)
         etEmail = findViewById(R.id.etEmail)
         etAddress = findViewById(R.id.etAddress)
+        etStatementCard = findViewById(R.id.etStatementCard)
+        // Numeric keyboard without filtering Persian digits pasted into the text field.
+        etStatementCard.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER)
         etLiveMaxMinutes = findViewById(R.id.etLiveMaxMinutes)
         etTeacherSettlementAlertDays = findViewById(R.id.etTeacherSettlementAlertDays)
         imgLogo = findViewById(R.id.imgLogo)
@@ -63,6 +67,8 @@ class InstituteSettingsActivity : BaseActivity() {
             etPhone.setText(data.phone)
             etEmail.setText(data.official_email.orEmpty())
             etAddress.setText(data.address)
+            etStatementCard.setText(InputValidation.normalizeStatementCard(data.card_number.orEmpty())
+                .takeIf(InputValidation::isStatementCardValid).orEmpty())
             etLiveMaxMinutes.setText(data.liveSessionMaxMinutes?.toString().orEmpty())
             etTeacherSettlementAlertDays.setText(data.teacherSettlementAlertDays?.toString().orEmpty())
         }
@@ -91,6 +97,13 @@ class InstituteSettingsActivity : BaseActivity() {
         val phone = InputValidation.normalizeDigits(etPhone.text.toString())
         val email = etEmail.text.toString().trim()
         val address = etAddress.text.toString().trim()
+        val card = InputValidation.normalizeStatementCard(etStatementCard.text.toString())
+        if (!InputValidation.isStatementCardValid(card)) {
+            etStatementCard.error = getString(R.string.iset_statement_card_invalid)
+            etStatementCard.requestFocus()
+            return
+        }
+        etStatementCard.error = null
         val liveText = InputValidation.normalizeDigits(etLiveMaxMinutes.text.toString())
         val settlementText = InputValidation.normalizeDigits(etTeacherSettlementAlertDays.text.toString())
         val live = liveText.toIntOrNull()
@@ -106,7 +119,7 @@ class InstituteSettingsActivity : BaseActivity() {
             (settlementText.isNotBlank() || original.teacherSettlementAlertDays != null) && (settlement == null || settlement !in 1..3650) -> { etTeacherSettlementAlertDays.error = getString(R.string.iset_warn_range); return }
         }
         val next = original.copy(name = name, phone = phone, address = address, official_email = email,
-            liveSessionMaxMinutes = live, teacherSettlementAlertDays = settlement)
+            card_number = card, liveSessionMaxMinutes = live, teacherSettlementAlertDays = settlement)
         val missing = getString(R.string.ds_value_placeholder)
         val rows = buildList {
             fun diff(label: String, before: String?, after: String?) {
@@ -116,6 +129,9 @@ class InstituteSettingsActivity : BaseActivity() {
             diff(getString(R.string.redesign_institute_name), original.name, next.name)
             diff(getString(R.string.redesign_institute_phone), original.phone, next.phone)
             diff(getString(R.string.redesign_institute_address), original.address, next.address)
+            fun cardForReview(value: String?) = InputValidation.normalizeStatementCard(value.orEmpty())
+                .takeIf { it.isNotBlank() && InputValidation.isStatementCardValid(it) }?.let { "\u2066$it\u2069" }
+            diff(getString(R.string.iset_statement_card), cardForReview(original.card_number), cardForReview(next.card_number))
             diff(getString(R.string.redesign_institute_email_label), original.official_email, next.official_email)
             diff(getString(R.string.redesign_institute_minutes), original.liveSessionMaxMinutes?.toString(), live?.toString())
             diff(getString(R.string.redesign_institute_days), original.teacherSettlementAlertDays?.toString(), settlement?.toString())
@@ -136,7 +152,8 @@ class InstituteSettingsActivity : BaseActivity() {
             addProperty("address", data.address)
             addProperty("live_session_max_minutes", data.liveSessionMaxMinutes)
             addProperty("teacher_settlement_alert_days", data.teacherSettlementAlertDays)
-            listOf("footer_text", "card_number", "manager_mobile_1", "manager_mobile_2", "card_number_1",
+            addProperty("card_number", data.card_number.orEmpty())
+            listOf("footer_text", "manager_mobile_1", "manager_mobile_2", "card_number_1",
                 "card_holder_1", "card_number_2", "card_holder_2", "teachers_active").forEach { add(it, JsonNull.INSTANCE) }
         }
         api.updateSettings(RequestBody.create(MediaType.parse("application/json"), patch.toString()))

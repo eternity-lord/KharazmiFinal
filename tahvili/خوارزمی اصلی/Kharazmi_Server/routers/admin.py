@@ -13,6 +13,7 @@ from sqlalchemy import String, cast, desc, func, or_
 from sqlalchemy.orm import Session, joinedload
 
 import models
+from validation import statement_card_for_display
 from dependencies import (
     check_admin_access,
     check_admin_or_secretary_access,
@@ -958,12 +959,13 @@ def get_institute_settings(db: Session = Depends(get_db), sub_role: str = Depend
         db.add(settings)
         db.commit()
         db.refresh(settings)
+    data = {c.name: getattr(settings, c.name) for c in settings.__table__.columns}
     if sub_role == "teacher":
-        data = {c.name: getattr(settings, c.name) for c in settings.__table__.columns}
         for _f in ("card_number", "card_number_1", "card_holder_1", "card_number_2", "card_holder_2"):
             data[_f] = None
-        return data
-    return settings
+    else:
+        data["card_number"] = statement_card_for_display(settings.card_number)
+    return data
 
 @router.put("/admin/institute_settings")
 def update_institute_settings(data: InstituteSettingsModel, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
