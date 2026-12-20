@@ -382,17 +382,77 @@ def test_bad_payment_inputs_do_not_change_any_financial_view(api, case, status):
         assert db.query(Transaction).filter_by(type="deposit").count() == 0
 
 
-@pytest.mark.xfail(strict=True, reason="Class collections only sum active enrolments, excluding intact archived-enrolment receipts")
-def test_class_collections_keeps_actual_unreversed_receipt_after_withdrawal(api):
-    submit(api, "1405/06/10")
-    post_payment(api, 0, 90_000)
+@pytest.mark.parametrize("has_session,paid,covered,unused", [
+    (True, 90_000, 90_000, 0), (True, 150_000, 100_000, 50_000), (False, 90_000, 0, 90_000),
+])
+def test_class_cash_history_distinguishes_paid_sessions_and_unused_credit_after_withdrawal(
+    api, monkeypatch, has_session, paid, covered, unused,
+):
+    if has_session:
+        submit(api, "1405/06/10")
+    post_payment(api, 0, paid)
     receipt_id = only_receipt(api)
-    assert report(api)["info"]["total_revenue"] == 90_000
+    info = report(api)["info"]
+    before = info["collections"]
+    assert before == {
+        "received": paid, "refunded": 0, "net_received": paid,
+        "applied_to_sessions": covered, "unused_credit": unused, "unclassified": 0,
+        "months": [{"month": "1405/06", "received": paid, "refunded": 0}],
+    }
     request(api, "DELETE", f"/enrollments/{api.enrollments[101]}")
     with Session(api.engine) as db:
         tx = db.get(Transaction, receipt_id)
-        assert tx.amount == 90_000 and not tx.is_reversed and not tx.is_deleted
-    assert report(api)["info"]["total_revenue"] == 90_000
+        assert tx.amount == paid and not tx.is_reversed and not tx.is_deleted
+    info = report(api)["info"]
+    assert info["total_students"] == 1 and info["total_revenue"] == 0  # old active-only contract
+    assert info["collections"] == before
+
+    from services import payments
+    monkeypatch.setattr(payments, "_jalali_now_str", lambda: "1405/07/02")
+    request(api, "DELETE", f"/finance/remittances/{receipt_id}")
+    assert report(api)["info"]["collections"] == {
+        "received": paid, "refunded": paid, "net_received": 0, "applied_to_sessions": 0,
+        "unused_credit": 0, "unclassified": 0,
+        "months": [{"month": "1405/06", "received": paid, "refunded": 0},
+                   {"month": "1405/07", "received": 0, "refunded": paid}],
+    }
+
+
+def test_class_history_keeps_legacy_withdrawal_unclassified_and_does_not_count_it_twice_on_rejoin(api):
+    post_payment(api, 0, 70_000)
+    old_id = api.enrollments[101]
+    request(api, "DELETE", f"/enrollments/{old_id}")
+    with Session(api.engine) as db:
+        db.get(Enrollment, old_id).withdrawal_session_basis = None
+        db.commit()
+    joined = request(api, "POST", "/enrollments/add", json={"student_id": 101, "course_id": 1,
+                     "register_date": "1405/06/11", "shift": "عصر", "total_tuition": 0,
+                     "without_base_tuition": True, "paid_amount": 0, "payment_method": "-", "receiver": "-"})
+    api.enrollments[101] = joined["enrollment_id"]
+    post_payment(api, 0, 30_000)
+    info = report(api)["info"]
+    assert info["total_students"] == 2 and info["total_revenue"] == 30_000
+    totals = info["collections"]
+    assert (totals["received"], totals["unclassified"], totals["unused_credit"]) == (100_000, 70_000, 30_000)
+
+
+def test_class_cash_history_prefers_enrollment_link_and_never_counts_general_wallet(api):
+    with Session(api.engine) as db:
+        db.add(Course(id=2, code="W10002", title="Test B", teacher_id=1, branch_id=1))
+        db.flush()
+        other = Enrollment(student_id=101, course_id=2, branch_id=1, total_tuition=0, total_paid=0)
+        db.add(other)
+        db.flush()
+        db.add_all([
+            Transaction(student_id=101, enrollment_id=other.id, course_id=1, amount=60_000,
+                        type="deposit", target_wallet="teacher", date=None),
+            Transaction(student_id=101, amount=20_000, type="deposit", target_wallet="institute", date=None),
+        ])
+        db.commit()
+    assert report(api)["info"]["collections"]["received"] == 0
+    totals = request(api, "GET", "/classes/2/full_report")["info"]["collections"]
+    assert (totals["received"], totals["unused_credit"]) == (60_000, 60_000)
+    assert totals["months"] == [{"month": None, "received": 60_000, "refunded": 0}]
 
 
 def test_explicit_split_is_authoritative_even_when_request_total_disagrees(api):

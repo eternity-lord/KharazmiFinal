@@ -1,5 +1,6 @@
 
 import io
+from typing import cast
 
 from fastapi import Depends, Header, HTTPException
 from fastapi.responses import StreamingResponse
@@ -18,7 +19,15 @@ from dependencies import (
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, session_fields_for_client
 from models import Attendance, Course, Enrollment, SessionLog, Student, Teacher
-from schemas import ClassReportInfo, ClassSessionHistory, ClassSessionStudent, ClassStudentData, FullClassReport
+from schemas import (
+    ClassCollectionSummary,
+    ClassReportInfo,
+    ClassSessionHistory,
+    ClassSessionStudent,
+    ClassStudentData,
+    FullClassReport,
+)
+from services.class_collections import class_collection_summary
 
 """لایهٔ سرویسِ «گزارش‌های کلاس».
 
@@ -246,6 +255,7 @@ def get_class_full_report(id: int, db: Session = Depends(get_db), authorization:
     enrollments = db.query(Enrollment).filter(Enrollment.is_deleted == False).filter(Enrollment.course_id == id).all()
 
     student_list = []
+    billed_by_enrollment: dict[int, tuple[int, int]] = {}
     total_rev = 0
     total_deb = 0
     debt_to_teacher = 0
@@ -258,6 +268,7 @@ def get_class_full_report(id: int, db: Session = Depends(get_db), authorization:
         # بدهی گزارش کلاس باید متعلق به همین enrollment باشد؛ بدهی کل دانش‌آموز
         # عمداً برای نمای کلاس استفاده نمی‌شود.
         breakdown = calculate_enrollment_debt_breakdown(db, en)
+        billed_by_enrollment[cast(int, en.id)] = (breakdown["billed_teacher"], breakdown["billed_institute"])
         paid = breakdown["paid_teacher"] + breakdown["paid_institute"]
         debt = breakdown["debt"]
         debt_to_teacher += breakdown["debt_teacher"]
@@ -369,6 +380,7 @@ def get_class_full_report(id: int, db: Session = Depends(get_db), authorization:
             session_count=len(sessions),
             total_students=len(enrollments),
             total_revenue=total_rev,
+            collections=ClassCollectionSummary(**class_collection_summary(db, id, billed_by_enrollment)),
             total_debt=total_deb,
             debt_to_teacher=debt_to_teacher,
             debt_to_institute=debt_to_institute,

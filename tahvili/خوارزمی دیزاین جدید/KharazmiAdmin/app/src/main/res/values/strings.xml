@@ -495,6 +495,12 @@
     <string name="cdetail_info_sessions">"📅 تعداد جلسات برگزار شده: %1$s\n"</string>
     <string name="cdetail_info_students">"👥 تعداد کل دانش‌آموزان: %1$s\n\n"</string>
     <string name="cdetail_info_revenue">"💰 درآمد وصول شده: %1$s تومان\n"</string>
+    <string name="cdetail_collected_history">"کل وجه دریافت‌شده: %1$s تومان\n"</string>
+    <string name="cdetail_refunded_history">"کل وجه استردادشده: %1$s تومان\n"</string>
+    <string name="cdetail_net_collection">"خالص وجه دریافتی: %1$s تومان\n"</string>
+    <string name="cdetail_applied_collections">"پرداختِ مصرف‌شده برای جلسات: %1$s تومان\n"</string>
+    <string name="cdetail_unused_collection">"پیش‌پرداختِ مصرف‌نشده: %1$s تومان\n"</string>
+    <string name="cdetail_unclassified_collection">"پرداختِ بدون تفکیک مطمئن: %1$s تومان\n"</string>
     <string name="cdetail_info_debt_teacher">"⚠️ بدهی به معلم: %1$s تومان\n"</string>
     <string name="cdetail_info_debt_institute">"⚠️ بدهی به آموزشگاه: %1$s تومان\n"</string>
     <string name="cdetail_fin_teacher_title">"💳 تفکیک مالی سهم مربی:\n"</string>

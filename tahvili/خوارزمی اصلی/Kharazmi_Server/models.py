@@ -257,6 +257,9 @@ class Enrollment(Base):
     # FIX: Bug 13 - retain enrollment IDs and financial history when enrollment is cancelled.
     is_deleted = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False)
 
+    # Frozen fee basis before normal withdrawal archives the session charges.
+    withdrawal_session_basis: Mapped[dict[str, int] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+
     student = relationship("Student", back_populates="enrollments")
     course = relationship("Course", back_populates="enrollments")
 

@@ -39,7 +39,16 @@ data class ClassReportInfo(
     val session_count: Int, val total_students: Int,
     val total_revenue: Long, val total_debt: Long,
     val debt_to_teacher: Long = 0,
-    val debt_to_institute: Long = 0
+    val debt_to_institute: Long = 0,
+    val collections: ClassCollectionSummary? = null
+)
+data class ClassCollectionSummary(
+    val received: Long,
+    val refunded: Long,
+    val net_received: Long,
+    val applied_to_sessions: Long,
+    val unused_credit: Long,
+    val unclassified: Long
 )
 data class ClassStudentData(
     val name: String,
@@ -757,7 +766,19 @@ class ClassDetailActivity : BaseActivity() {
                 sb.append(getString(R.string.cdetail_info_teacher, data.info.teacher_name))
                 sb.append(getString(R.string.cdetail_info_sessions, data.info.session_count))
                 sb.append(getString(R.string.cdetail_info_students, data.info.total_students))
-                sb.append(getString(R.string.cdetail_info_revenue, String.format("%,d", data.info.total_revenue)))
+                val collections = data.info.collections
+                if (collections == null) {
+                    sb.append(getString(R.string.cdetail_info_revenue, String.format("%,d", data.info.total_revenue)))
+                } else {
+                    sb.append(getString(R.string.cdetail_collected_history, String.format("%,d", collections.received)))
+                    sb.append(getString(R.string.cdetail_refunded_history, String.format("%,d", collections.refunded)))
+                    sb.append(getString(R.string.cdetail_net_collection, String.format("%,d", collections.net_received)))
+                    sb.append(getString(R.string.cdetail_applied_collections, String.format("%,d", collections.applied_to_sessions)))
+                    sb.append(getString(R.string.cdetail_unused_collection, String.format("%,d", collections.unused_credit)))
+                    if (collections.unclassified > 0) {
+                        sb.append(getString(R.string.cdetail_unclassified_collection, String.format("%,d", collections.unclassified)))
+                    }
+                }
                 sb.append(getString(R.string.cdetail_info_debt_teacher, String.format("%,d", data.info.debt_to_teacher)))
                 sb.append(getString(R.string.cdetail_info_debt_institute, String.format("%,d", data.info.debt_to_institute)))
 

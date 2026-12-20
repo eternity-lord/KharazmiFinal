@@ -316,7 +316,7 @@ def delete_enrollment(enrollment_id: int, db: Session = Depends(get_db), _: str 
         )
 
     from dependencies import perform_delete_enrollment
-    perform_delete_enrollment(enrollment, db)
+    perform_delete_enrollment(enrollment, db, record_withdrawal_basis=True)
     db.commit()
     return {"message": "دانش‌آموز از کلاس حذف شد و حساب‌ها اصلاح گردید."}
 

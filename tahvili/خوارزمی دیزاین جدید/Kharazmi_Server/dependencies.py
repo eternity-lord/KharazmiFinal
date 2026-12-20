@@ -525,7 +525,7 @@ def resolve_creation_branch(
     )
 
 
-def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: bool = True):
+def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: bool = True, *, record_withdrawal_basis: bool = False):
     """Archive one enrollment and return the exact changes made by this call.
 
     The effect payload is used by class deletion to create deletion-scoped restore
@@ -551,6 +551,20 @@ def perform_delete_enrollment(enrollment, db: Session, forgive_session_charges: 
     if claimed_rows != 1:
         return effects
     effects["enrollment_archived"] = True
+
+    if record_withdrawal_basis:
+        from financial_calculations import calculate_enrollment_debt_breakdown
+
+        # Record fee evidence in the same transaction, before the fee rows are archived.
+        another_active = db.query(Enrollment.id).filter(
+            Enrollment.student_id == enrollment.student_id, Enrollment.course_id == enrollment.course_id,
+            Enrollment.is_deleted.is_(False), Enrollment.id != enrollment.id,
+        ).first()
+        if another_active is None:
+            basis = calculate_enrollment_debt_breakdown(db, enrollment)
+            enrollment.withdrawal_session_basis = {
+                "teacher": basis["billed_teacher"], "institute": basis["billed_institute"],
+            }
 
     # FIX B3: کشف کاندیداها بدون قفل — گیت واقعی، claim سطری داخل حلقه است.
     transactions = db.query(Transaction).filter(
