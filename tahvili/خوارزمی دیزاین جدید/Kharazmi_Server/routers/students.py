@@ -909,7 +909,7 @@ def get_student_class_finance(
         if not teacher or teacher.id != course.teacher_id:
             raise HTTPException(status_code=403, detail="شما به این کلاس دسترسی ندارید")
 
-    from financial_calculations import calculate_enrollment_debt_breakdown
+    from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields
 
     breakdown = calculate_enrollment_debt_breakdown(db, enrollment)
     sessions: Any = db.query(SessionLog.id).filter(SessionLog.course_id == course.id, SessionLog.is_deleted == False)
@@ -941,6 +941,7 @@ def get_student_class_finance(
         "debt": int(breakdown["debt"]),
         "debt_teacher": int(breakdown["debt_teacher"]),
         "debt_institute": int(breakdown["debt_institute"]),
+        **class_balance_fields(breakdown),
         "sessions_held": sessions.count(),
         "sessions_present": int(counts.get("Present", 0) + counts.get("Late", 0)),
         "sessions_absent": int(counts.get("Absent", 0)),

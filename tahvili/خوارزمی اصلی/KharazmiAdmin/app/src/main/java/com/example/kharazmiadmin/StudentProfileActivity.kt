@@ -435,6 +435,13 @@ class StudentProfileActivity : BaseActivity() {
                             // نام معلم جلوی بدهی به معلم؛ هر کلاس جدا (دو کلاسِ هم‌معلم جمع نمی‌شوند)
                             sb.append("  ${EnrollmentLabels.debtTeacherLine(this, row.teacher_name, row.debt_teacher)}\n")
                             sb.append("  ${EnrollmentLabels.debtInstituteLine(this, row.debt_institute)}\n")
+                            val creditTeacher = row.credit_teacher ?: 0
+                            val creditInstitute = row.credit_institute ?: 0
+                            if (creditTeacher > 0 || creditInstitute > 0) {
+                                sb.append(getString(R.string.profile_class_wallet_credit,
+                                    StudentProfileFormat.formatCurrency(creditTeacher),
+                                    StudentProfileFormat.formatCurrency(creditInstitute)))
+                            }
                             // «این بدهی برای چند جلسه است؟»
                             if (row.contract_only) sb.append(getString(R.string.profile_class_contract_line))
                             else if (row.sessions_billed != null && (row.unpaid_sessions ?: 0) > 0)

@@ -81,8 +81,7 @@ def test_payment_metadata_reports_value_without_creating_paid_sessions(api):
     assert report(api)["info"]["total_revenue"] == 1
 
 
-def test_zero_balance_by_contract_is_distinct_from_active_session_breakdown(api):
-    # The audited rule prioritizes priced contracts in the profile's aggregate.
+def test_paid_contract_does_not_hide_another_class_session_debt(api):
     submit(api, "1405/06/10")
     with Session(api.engine) as db:
         db.add(Course(id=2, code="W10002", title="Contract", teacher_id=1, branch_id=1))
@@ -91,14 +90,15 @@ def test_zero_balance_by_contract_is_distinct_from_active_session_breakdown(api)
         db.add(paid_contract)
         db.commit()
     profile, _ = ledger_views(api, 101)
-    assert profile["total_debt"] == 0
+    assert profile["total_debt"] == 450_000
     assert student_class(api, 1)["remaining_tuition"] == 450_000
     assert student_class(api, 2)["remaining_tuition"] == 0
     debtors = request(api, "GET", "/finance/reports/debtors_list")
-    assert 101 not in {row["student_id"] for row in debtors}
+    row = next(row for row in debtors if row["student_id"] == 101)
+    assert row["total_debt"] == 450_000
+    assert not any(entry["is_unassigned"] for entry in row["teachers"])
 
 
-@pytest.mark.xfail(strict=True, reason="Quick invoice credit uses tuition, not remaining wallet credit, in session-based enrolments")
 def test_class_status_should_not_count_consumed_payment_as_credit(api):
     submit(api, "1405/06/10")
     pay(api, 101, "1405/06/11")
@@ -110,7 +110,6 @@ def test_class_status_should_not_count_consumed_payment_as_credit(api):
     assert status["credit_balance"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="Debtor report counts active session debt as unassigned despite scoped charges")
 def test_debtors_categories_should_reconcile_to_total_for_single_session_class(api):
     submit(api, "1405/06/10")
     line = next(row for row in request(api, "GET", "/finance/reports/debtors_list") if row["student_id"] == 101)
@@ -119,17 +118,16 @@ def test_debtors_categories_should_reconcile_to_total_for_single_session_class(a
     assert not any(row["is_unassigned"] for row in line["teachers"])
 
 
-@pytest.mark.xfail(strict=True, reason="Detailed invoice uses contract-only due, unlike same enrollment's quick remittance")
 def test_detailed_invoice_should_agree_with_quick_remittance_for_sessions(api):
     submit(api, "1405/06/10")
     invoice = request(api, "GET", f"/finance/invoice/{api.enrollments[101]}")
     assert student_class(api)["remaining_tuition"] == 450_000
-    assert invoice["balance_due"] == 450_000
+    assert invoice["balance_due"] == invoice["contract_balance_due"] == 0
+    assert invoice["payable_balance"] == invoice["session_balance_due"] == 450_000
 
 
 @pytest.mark.parametrize("wallet", ["teacher", "institute"])
-@pytest.mark.parametrize("method", ["نقدی", "کارت به کارت", "online", pytest.param(
-    "کارتخوان", marks=pytest.mark.xfail(strict=True, reason="Revenue summary has no bucket for Android POS receipts")),
+@pytest.mark.parametrize("method", ["نقدی", "کارت به کارت", "online", "کارتخوان",
 ], ids=["cash", "transfer", "online", "pos"])
 def test_revenue_summary_includes_supported_payment_methods(api, wallet, method):
     request(api, "POST", "/finance/pay", json={"student_id": 101, "enrollment_id": api.enrollments[101],
@@ -146,10 +144,10 @@ def test_split_method_report_refund_keeps_other_wallet_method(api, refunded):
     request(api, "POST", "/finance/pay", json={"student_id": 101, "enrollment_id": api.enrollments[101],
             "amount": 195_003, "target_wallet": "both", "date": "1405/06/13", "description": "synthetic",
             "amount_teacher": 115_002, "amount_institute": 80_001,
-            "payment_method_teacher": "کارت به کارت", "payment_method": "نقدی"})
+            "payment_method_teacher": "کارتخوان", "payment_method": "نقدی"})
     endpoint = "/finance/reports/revenue_summary"
     before = request(api, "GET", endpoint)
-    assert before["revenue_by_wallet"]["teacher_wallet"]["card"] == 115_002
+    assert before["revenue_by_wallet"]["teacher_wallet"]["pos"] == 115_002
     assert before["revenue_by_wallet"]["institute_wallet"]["cash"] == 80_001
     with Session(api.engine) as db:
         receipt = db.query(Transaction).filter_by(student_id=101, type="deposit", target_wallet=refunded).one()
@@ -235,3 +233,30 @@ def test_recent_profile_limit_does_not_hide_charges_from_class_finance(api):
     assert len(details["transactions"]) == details["sessions_unpaid"] == 7
     assert {tx["date"] for tx in details["transactions"]} == {f"1405/06/{n}" for n in range(10, 17)}
     assert profile["total_debt"] == sum(-t["amount"] for t in details["transactions"]) == 3_150_000
+
+
+def test_class_credit_is_separate_from_debt_in_another_class_with_the_same_teacher(api):
+    submit(api, "1405/06/10")
+    pay(api, 101, "1405/06/11", teacher=550_000, institute=100_000)
+    with Session(api.engine) as db:
+        db.add(Course(id=2, code="W10002", title="Second class", teacher_id=1, branch_id=1,
+                      teacher_session_price=350_000))
+        db.flush()
+        en = Enrollment(student_id=101, course_id=2, branch_id=1, total_tuition=0,
+                        register_date="1405/06/01")
+        db.add(en)
+        db.commit()
+        second_id = en.id
+    request(api, "POST", "/attendance/submit_session", json={"course_id": 2, "date": "1405/06/12",
+            "items": [{"student_id": 101, "status": "Present", "excused": False}]})
+    profile, _ = ledger_views(api, 101)
+    assert profile["class_debt_total"] == profile["total_debt"] == 450_000
+    assert profile["unassigned_debt"] == 0
+    credit, = profile["class_credits"]
+    assert (credit["course_id"], credit["teacher_id"], credit["credit_teacher"], credit["credit_institute"]) == (1, 1, 200_000, 0)
+    assert student_class(api, 2)["credit_balance"] == 0
+    assert request(api, "GET", f"/finance/invoice/{second_id}")["payable_balance"] == 450_000
+    grouped = request(api, "GET", "/finance/reports/debtors_grouped")
+    row = next(item for item in grouped["rows"] if item["student_id"] == 101)
+    assert (row["debt_teacher"], row["debt_institute"], row["total_debt"]) == (350_000, 100_000, 450_000)
+    assert not any(item["is_unassigned"] for item in row["teachers"])

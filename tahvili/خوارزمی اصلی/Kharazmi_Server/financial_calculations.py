@@ -440,6 +440,7 @@ def calculate_enrollment_debt_breakdown(
         models.Transaction.is_deleted == False,
         models.Transaction.is_reversed == False,
         models.Transaction.amount > 0,
+        or_(models.Transaction.type.in_(INSTITUTE_CASH_TYPES), models.Transaction.type.is_(None)),
     ).all()
     paid_teacher = 0
     paid_institute = 0
@@ -520,7 +521,17 @@ def calculate_enrollment_debt_breakdown(
         # copying it to another class.
         debt_teacher = 0
         debt_institute = debt
+    session_due = debt_teacher + debt_institute if charges else 0
+    # Keep the established payment policy for legacy mixed records: where
+    # charges exist they supply the payable shares; the historical contract
+    # balance remains separate and must not be charged a second time.
     session_info = _session_breakdown(db, enrollment, charges, paid_teacher, paid_institute)
+    consumed = (paid_teacher - session_info["credit_teacher"]
+                + paid_institute - session_info["credit_institute"])
+    contract_cover = max(0, int(final_tuition or 0) - consumed)
+    inst_cover = min(contract_cover, session_info["credit_institute"])
+    session_info["credit_institute"] -= inst_cover
+    session_info["credit_teacher"] = max(0, session_info["credit_teacher"] - (contract_cover - inst_cover))
     # «فقط شهریهٔ قراردادی»: بدهی وجود دارد ولی هیچ جلسه‌ای شارژ نشده (بدهی مربوط به جلسه نیست).
     session_info["contract_only"] = (not charges) and debt > 0
     return {
@@ -530,8 +541,35 @@ def calculate_enrollment_debt_breakdown(
         "debt_teacher": debt_teacher,
         "debt_institute": debt_institute,
         "debt": debt,
+        "session_balance_due": session_due,
         **session_info,
     }
+
+
+def class_balance_fields(breakdown: dict) -> dict:
+    return {
+        "contract_balance_due": breakdown["debt"],
+        "session_balance_due": breakdown.get("session_balance_due", 0),
+        "payable_balance": breakdown["debt_teacher"] + breakdown["debt_institute"],
+        "credit_teacher": breakdown["credit_teacher"],
+        "credit_institute": breakdown["credit_institute"],
+        "credit_balance": breakdown["credit_teacher"] + breakdown["credit_institute"],
+    }
+
+
+def unassigned_legacy_debt(student: models.Student, active_balances: list[dict]) -> int:
+    # A residual wallet balance must not include charges already attributed to
+    # an enrollment. Use signed class net (not a sum of positive debts): class
+    # credits cannot pay another class, but they *do* offset the aggregate wallet.
+    if any(item["tuition"] > 0 for item in active_balances):
+        return 0  # Historical priced accounts did not use the wallet fallback.
+    if not active_balances and student.enrollments:
+        return 0  # Only archived registrations, not collectible class debt.
+    class_net_t = sum(item["paid_teacher"] - item["billed_teacher"] for item in active_balances)
+    class_net_i = sum(item["paid_institute"] - item["billed_institute"] for item in active_balances)
+    wallet_t, wallet_i = int(student.wallet_teacher or 0), int(student.wallet_institute or 0)
+    return (min(max(0, -wallet_t), max(0, class_net_t - wallet_t))
+            + min(max(0, -wallet_i), max(0, class_net_i - wallet_i)))
 
 
 def _empty_session_breakdown() -> dict:

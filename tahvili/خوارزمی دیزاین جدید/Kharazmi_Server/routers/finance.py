@@ -29,6 +29,7 @@ from dependencies import (
 )
 from financial_calculations import (
     calculate_enrollment_debt_breakdown,
+    class_balance_fields,
     session_fields_for_client,
 )
 
@@ -301,7 +302,6 @@ def get_student_class_status(student_id: int, course_id: int | None = None, cour
     final_tuition = breakdown["tuition"]
     paid_to_teacher = breakdown["paid_teacher"]
     paid_to_institute = breakdown["paid_institute"]
-    paid_total = paid_to_teacher + paid_to_institute
     due_to_teacher = breakdown["debt_teacher"]
     due_to_institute = breakdown["debt_institute"]
     return {
@@ -314,7 +314,7 @@ def get_student_class_status(student_id: int, course_id: int | None = None, cour
         # sum of the two actual shares, never the student's aggregate/contractual
         # balance from another class.
         "remaining_tuition": due_to_teacher + due_to_institute,
-        "credit_balance": max(0, paid_total - final_tuition),
+        **class_balance_fields(breakdown),
         "course_id": course_id,
         "course_title": enroll.course.title if enroll.course else None,
         "teacher_id": enroll.course.teacher_id if enroll.course else None,
@@ -1180,7 +1180,7 @@ def get_invoice_details(
         "balance_due": balance_due,
         # FIX O-09: همان معنا با نام صریح + اعتبار مازاد پرداخت (افزودنی؛ فیلدهای قبلی دست‌نخورده)
         "remaining_tuition": balance_due,
-        "credit_balance": max(0, total_paid - final_tuition),
+        **class_balance_fields(breakdown),
         "installments": [
             {
                 "id": inst.id,
@@ -1233,7 +1233,7 @@ def get_debtors_grouped(
         for entry in teacher_entries:
             # The explicit unassigned row is reported through the top-level
             # unassigned_debt field, not as a teacher group.
-            if entry.get("is_unassigned"):
+            if entry.get("is_unassigned") or not entry["debt"]:
                 continue
             key = entry["teacher_id"]
             group = teacher_groups.setdefault(key, {
@@ -1245,8 +1245,9 @@ def get_debtors_grouped(
                 "courses": [],
             })
             group["debt"] += int(entry["debt"] or 0)
-            group["students_count"] += 1
-            group["student_ids"].append(row["student_id"])
+            if row["student_id"] not in group["student_ids"]:
+                group["students_count"] += 1
+                group["student_ids"].append(row["student_id"])
             label = entry.get("course_title") or "کلاس بدون نام"
             if label not in group["courses"]:
                 group["courses"].append(label)
@@ -1370,24 +1371,20 @@ def get_revenue_summary(
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_access) # فقط ادمین ارشد
 ):
-    # کل مبالغ دریافتی موفق به تفکیک روش پرداخت و کیف پول هدف
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    cash_teacher = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "نقدی", Transaction.target_wallet == "teacher", Transaction.is_deleted == False).scalar() or 0
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    cash_inst = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "نقدی", Transaction.target_wallet == "institute", Transaction.is_deleted == False).scalar() or 0
-
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    card_teacher = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "کارت به کارت", Transaction.target_wallet == "teacher", Transaction.is_deleted == False).scalar() or 0
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    card_inst = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "کارت به کارت", Transaction.target_wallet == "institute", Transaction.is_deleted == False).scalar() or 0
-
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    online_teacher = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "online", Transaction.target_wallet == "teacher", Transaction.is_deleted == False).scalar() or 0
-    # FIX: Bug 12 - exclude archived Transaction rows from this active view.
-    online_inst = db.query(func.sum(Transaction.amount)).filter(Transaction.is_reversed == False).filter(Transaction.type == "deposit", Transaction.payment_method == "online", Transaction.target_wallet == "institute", Transaction.is_deleted == False).scalar() or 0
-
-    total_teacher = cash_teacher + card_teacher + online_teacher
-    total_inst = cash_inst + card_inst + online_inst
+    methods = {"نقدی": "cash", "کارت به کارت": "card", "online": "online",
+               "کارتخوان": "pos", "کارت‌خوان": "pos", "کارت خوان": "pos"}
+    by_wallet = {wallet: dict.fromkeys(methods.values(), 0) for wallet in ("teacher", "institute")}
+    method_totals: list[tuple[str, str, int | None]] = db.query(
+        Transaction.target_wallet, Transaction.payment_method, func.sum(Transaction.amount),
+    ).filter(
+        Transaction.is_deleted == False, Transaction.is_reversed == False,
+        Transaction.type == "deposit", Transaction.target_wallet.in_(tuple(by_wallet)),
+        Transaction.payment_method.in_(tuple(methods)),
+    ).group_by(Transaction.target_wallet, Transaction.payment_method).all()
+    for wallet, method, amount in method_totals:
+        by_wallet[wallet][methods[method]] += int(amount or 0)
+    for totals in by_wallet.values():
+        totals["total"] = sum(totals.values())
 
     # تعداد تراکنش‌های استرداد شده (Refunds)
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
@@ -1397,22 +1394,9 @@ def get_revenue_summary(
     refund_amount = db.query(func.sum(Transaction.amount)).filter(Transaction.is_deleted == False, Transaction.is_reversed == False, Transaction.settlement_id.is_(None)).filter(Transaction.type == "reversal").scalar() or 0
 
     return {
-        "revenue_by_wallet": {
-            "teacher_wallet": {
-                "cash": cash_teacher,
-                "card": card_teacher,
-                "online": online_teacher,
-                "total": total_teacher
-            },
-            "institute_wallet": {
-                "cash": cash_inst,
-                "card": card_inst,
-                "online": online_inst,
-                "total": total_inst
-            }
-        },
+        "revenue_by_wallet": {f"{wallet}_wallet": totals for wallet, totals in by_wallet.items()},
         "totals": {
-            "total_revenue": total_teacher + total_inst,
+            "total_revenue": sum(totals["total"] for totals in by_wallet.values()),
             "refund_count": refund_count,
             "refund_total_amount": abs(refund_amount)
         }

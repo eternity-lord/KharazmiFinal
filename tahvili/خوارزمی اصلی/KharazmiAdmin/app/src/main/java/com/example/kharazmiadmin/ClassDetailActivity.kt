@@ -105,7 +105,8 @@ data class AttendanceHistoryItem(
     val date: String,
     val status: String,
     val session_cost: Long,
-    val attendee_count: Int
+    val attendee_count: Int,
+    val student_charge: Long? = null
 )
 
 // مدل برای لیست کامل دانش‌آموزان کلاس
@@ -1033,9 +1034,10 @@ class ClassDetailActivity : BaseActivity() {
             sb.append(getString(R.string.cdetail_att_no_session))
         } else {
             response.attendance_history.forEachIndexed { index, session ->
-                val statusIcon = if (session.status == "حاضر") getString(R.string.cdetail_st_present) else getString(R.string.cdetail_st_absent)
-                sb.append("${index + 1}. ${session.date}: $statusIcon ${session.status}\n")
-                sb.append(getString(R.string.cdetail_sess_cost, String.format("%,d", session.session_cost)))
+                sb.append("${index + 1}. ${session.date}: ${session.status}\n")
+                session.student_charge?.let { amount ->
+                    sb.append(getString(R.string.cdetail_student_charge, String.format("%,d", amount)))
+                }
                 sb.append(getString(R.string.cdetail_sess_attendees, session.attendee_count))
                 sb.append("   ---\n")
             }

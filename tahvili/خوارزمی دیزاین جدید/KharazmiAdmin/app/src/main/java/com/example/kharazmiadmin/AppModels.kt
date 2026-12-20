@@ -607,6 +607,8 @@ data class TeacherFinancialItem(
     val course_code: String? = null,
     val sessions_billed: Int? = null,
     val unpaid_sessions: Int? = null,
+    val credit_teacher: Long? = null,
+    val credit_institute: Long? = null,
     val contract_only: Boolean = false
 )
 
@@ -621,6 +623,8 @@ data class StudentClassFinanceResponse(
     val sessions_absent: Int,
     val sessions_paid: Int?,
     val sessions_unpaid: Int?,
+    val payable_balance: Long? = null,
+    val credit_balance: Long? = null,
     val transactions: List<StudentClassFinanceTransaction>
 )
 

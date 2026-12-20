@@ -23,6 +23,7 @@ def api():
         world = seed_world(db)
         world.course.teacher_session_price = 350_000
         world.enrollment.total_tuition = 0
+        world.enrollment.register_date = "1405/06/01"
         tariff = db.query(InstituteShare).one()
         tariff.count_1 = 100_000
         tariff.count_2 = 200_000
@@ -156,7 +157,8 @@ def test_late_enrollment_leaves_past_attendance_and_charges_untouched(api, tuiti
     assert (detail["sessions_held"], detail["sessions_present"], detail["sessions_absent"]) == (3, 0, 0)
     assert detail["sessions_unpaid"] == (None if tuition else 0)
     history = request(api, "POST", "/attendance/student_history", json={"student_id": 103, "course_id": 1})
-    assert [entry["status"] for entry in history["attendance_history"]] == ["ثبت نشده"] * 3
+    assert [entry["status"] for entry in history["attendance_history"]] == ["پیش از عضویت"] * 3
+    assert all(entry["student_charge"] is None for entry in history["attendance_history"])
     assert [entry["session_cost"] for entry in history["attendance_history"]] == [450_000] * 3
 
 
@@ -192,15 +194,14 @@ def test_partial_split_replay_refund_then_cashflow_agrees(api):
     assert report(api)["info"]["total_revenue"] == 50_000
 
 
-@pytest.mark.xfail(strict=True, reason="Class finance exposes contract debt as the total for session-only enrollment")
 def test_class_finance_total_should_agree_with_nonzero_session_debt(api):
     submit(api, "1405/06/10")
     profile, detail = assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
-    assert detail["debt"] == profile["total_debt"]
+    assert detail["debt"] == 0  # legacy contract field
+    assert detail["payable_balance"] == profile["total_debt"]
 
 
-@pytest.mark.xfail(strict=True, reason="Legacy QR changes posted attendance but does not reconcile the session charge")
-def test_legacy_qr_present_should_reconcile_existing_posted_session_charge(api, monkeypatch):
+def test_legacy_qr_redirects_posted_session_to_official_correction(api, monkeypatch):
     today = datetime.utcnow().date()
     date = "{:04d}/{:02d}/{:02d}".format(*gregorian_to_jalali(today))
     saved = submit(api, date, ("Absent", "Present"))
@@ -210,12 +211,14 @@ def test_legacy_qr_present_should_reconcile_existing_posted_session_charge(api, 
         db.add(UserSession(token="synthetic-student-token", user_id=student.user_id, sub_role="student", created_at=datetime.now()))
         db.commit()
     monkeypatch.setattr(attendance, "_QR_CHECKIN_ATTEMPTS", {})
-    request(api, "POST", "/attendance/qr_check-in", headers={"Authorization": "Bearer synthetic-student-token"},
+    before = ledger_views(api, 101)
+    response = request(api, "POST", "/attendance/qr_check-in", status=409, headers={"Authorization": "Bearer synthetic-student-token"},
             json={"session_code": saved["session_code"], "token": "fixture", "salt": "fixture", "expires_at": 0})
-    assert ledger_views(api, 101)[1]["sessions_present"] == 1
+    assert "اصلاح حضور" in response["detail"]
+    assert ledger_views(api, 101) == before
     with Session(api.engine) as db:
         assert db.query(Transaction).filter_by(student_id=101, session_id=saved["session_id"],
-                                               type="session_charge", is_deleted=False, is_reversed=False).count() == 1
+                                               type="session_charge", is_deleted=False, is_reversed=False).count() == 0
 
 
 @pytest.mark.parametrize("teacher_prepaid,institute_prepaid,shares", [
@@ -305,3 +308,21 @@ def test_teacher_settlement_app_contract(edition):
     assert "val total_amount: Long" in pending_model
     assert "settled_total_amount" not in pending_model and "earned_total_amount" not in pending_model
     assert "data.total_amount" in screen and 'if (item.is_reversed) "برگشت‌خورده"' in screen
+
+
+def test_personal_attendance_history_distinguishes_status_from_posted_charge(api):
+    submit(api, "1405/06/10")
+    submit(api, "1405/06/11", ("Late", "Present"))
+    submit(api, "1405/06/12", ("Absent", "Present"))
+    missing = submit(api, "1405/06/13")
+    with Session(api.engine) as db:
+        db.query(Attendance).filter_by(session_id=missing["session_id"], student_id=101).one().is_deleted = True
+        db.commit()
+    before = ledger_views(api, 101)
+    rows = request(api, "POST", "/attendance/student_history", json={"student_id": 101, "course_id": 1})["attendance_history"]
+    assert [(row["status"], row["student_charge"]) for row in rows] == [
+        ("حاضر", 450_000), ("تاخیر", 450_000), ("غایب موجه", None),
+        # Inconsistent legacy data: no presence, but a real posted charge.
+        ("ثبت نشده", 450_000),
+    ]
+    assert ledger_views(api, 101) == before

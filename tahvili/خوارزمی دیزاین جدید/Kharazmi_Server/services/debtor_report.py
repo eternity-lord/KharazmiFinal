@@ -20,7 +20,6 @@ from sqlalchemy.orm import Session
 
 import models
 from dependencies import display_name
-from financial_calculations import calculate_student_debt
 from models import Course, Enrollment, Student, Teacher
 
 # --- ۱۴. گزارش جامع بدهکاران (Debt Report - ادمین و منشی) ---
@@ -70,60 +69,47 @@ def _debtor_age_bucket(last_payment_day, today: datetime.date):
     return "over_30", age
 
 
-def _debtor_teacher_rows(db: Session, student_id: int, wallet_teacher_debt: int = 0):
-    """(teacher_id, teacher_name, course_title, بدهیِ همان enrollment).
+def _debtor_teacher_rows(db: Session, student: Student):
+    from financial_calculations import calculate_enrollment_debt_breakdown, unassigned_legacy_debt
 
-    این نمای per-class فقط بدهیِ enrollment را نشان می‌دهد. بدهی legacy که
-    `calculate_student_debt` از wallet کلی دانش‌آموز می‌گیرد، در `unassigned_debt`
-    باقی می‌ماند؛ حتی اگر دانش‌آموز فقط یک کلاس فعال داشته باشد. نسبت‌دادن wallet
-    کلی به تنها کلاس هم همچنان نسبت‌دادن نادرست بین کلاس‌هاست.
-    """
-    from financial_calculations import calculate_enrollment_debt_breakdown  # lazy، الگوی پروژه
     enrollments = (
         db.query(Enrollment)
-        .filter(Enrollment.student_id == student_id, Enrollment.is_deleted == False)
+        .filter(Enrollment.student_id == student.id, Enrollment.is_deleted == False)
         .all()
     )
     rows = []
+    balances = []
     for en in enrollments:
         course = db.query(Course).filter(Course.id == en.course_id).first()
         if course is None:
             continue
         teacher = db.query(Teacher).filter(Teacher.id == course.teacher_id).first()
         breakdown = calculate_enrollment_debt_breakdown(db, en)
+        balances.append(breakdown)
         rows.append({
             "teacher_id": course.teacher_id,
             "teacher_name": display_name(teacher, "نامشخص") if teacher else "بدون معلم",
             "course_id": course.id,
             "course_title": course.title or "کلاس بدون نام",
-            "debt": breakdown["debt"],
+            "debt": breakdown["debt_teacher"] + breakdown["debt_institute"],
             "debt_teacher": breakdown["debt_teacher"],
             "debt_institute": breakdown["debt_institute"],
             "enrollment_id": en.id,
             "is_unassigned": False,
         })
-    # A legacy wallet balance has no enrollment scope. Keep its remainder as an
-    # explicit row instead of assigning it to an arbitrary active class.
-    student = db.query(Student).filter(Student.id == student_id).first()
-    if student is not None:
-        total_debt = calculate_student_debt(db, student)
-        assigned = sum(int(row["debt"] or 0) for row in rows)
-        unassigned = max(0, int(total_debt) - assigned)
-        # ``unassigned`` is contractual/tuition debt that has no enrollment
-        # owner. Wallet debt is reported in its own top-level fields and must
-        # not be smuggled into this row's teacher/institute class split.
-        if unassigned:
-            rows.append({
-                "teacher_id": None,
-                "teacher_name": None,
-                "course_id": None,
-                "course_title": None,
-                "debt": unassigned,
-                "debt_teacher": 0,
-                "debt_institute": unassigned,
-                "enrollment_id": None,
-                "is_unassigned": True,
-            })
+    unassigned = unassigned_legacy_debt(student, balances)
+    if unassigned:
+        rows.append({
+            "teacher_id": None,
+            "teacher_name": None,
+            "course_id": None,
+            "course_title": None,
+            "debt": unassigned,
+            "debt_teacher": 0,
+            "debt_institute": unassigned,
+            "enrollment_id": None,
+            "is_unassigned": True,
+        })
     return rows
 
 
@@ -150,8 +136,8 @@ def build_debtor_rows(db: Session, resolved_branch: int | None, search: str | No
     for s in students:
         w_t = s.wallet_teacher if s.wallet_teacher is not None else 0
         w_i = s.wallet_institute if s.wallet_institute is not None else 0
-        # FIX: Bug 16 - include only positive outstanding tuition (or legacy unpriced debt).
-        total_debt = calculate_student_debt(db, s)
+        teacher_rows = _debtor_teacher_rows(db, s)
+        total_debt = sum(row["debt"] for row in teacher_rows)
         if total_debt <= 0:
             continue
 
@@ -161,7 +147,6 @@ def build_debtor_rows(db: Session, resolved_branch: int | None, search: str | No
         courses = [e.course.title for e in enrollments if e.course]
 
         student_name = display_name(s, "نامشخص")
-        teacher_rows = _debtor_teacher_rows(db, s.id, abs(w_t) if w_t < 0 else 0)
         teacher_names = sorted({r["teacher_name"] for r in teacher_rows if r.get("teacher_name")})
         if needle:
             haystack = " ".join([student_name, *teacher_names, *(c or "" for c in courses)]).lower()

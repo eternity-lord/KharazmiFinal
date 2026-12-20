@@ -2169,4 +2169,8 @@
     <string name="rebuild_teacher_register_contact_hint">شماره همراه و وضعیت تأهل را وارد کنید.</string>
     <string name="rebuild_teacher_register_job_hint">نوع همکاری و شمارهٔ کارت را بررسی کنید. قبل از ثبت نهایی اطلاعات نمایش داده می‌شود.</string>
     <string name="rebuild_teacher_communication">تاریخچهٔ ارتباط با معلم</string>
+    <string name="cdetail_student_charge">هزینهٔ ثبت‌شدهٔ شاگرد: %1$s تومان\n</string>
+    <string name="class_finance_payable">بدهی قابل پرداخت: %1$s تومان\nبدهی معلم: %2$s تومان\nبدهی آموزشگاه: %3$s تومان</string>
+    <string name="class_finance_credit">\nاعتبار مصرف‌نشدهٔ این کلاس: %1$s تومان</string>
+    <string name="profile_class_wallet_credit">اعتبار این کلاس — معلم: %1$s، آموزشگاه: %2$s\n</string>
 </resources>

@@ -1670,4 +1670,8 @@
     <string name="session_search_no_sessions">جلسه‌ای برای این دانش‌آموز پیدا نشد.</string>
     <string name="session_search_actions">اقدام روی جلسه</string>
     <string name="session_search_teacher_settled">این جلسه با معلم تسویه شده است. این وضعیت با پرداخت شهریهٔ دانش‌آموز متفاوت است.</string>
+    <string name="cdetail_student_charge">هزینهٔ ثبت‌شدهٔ شاگرد: %1$s تومان\n</string>
+    <string name="class_finance_payable">بدهی قابل پرداخت: %1$s تومان\nبدهی معلم: %2$s تومان\nبدهی آموزشگاه: %3$s تومان</string>
+    <string name="class_finance_credit">\nاعتبار مصرف‌نشدهٔ این کلاس: %1$s تومان</string>
+    <string name="profile_class_wallet_credit">اعتبار این کلاس — معلم: %1$s، آموزشگاه: %2$s\n</string>
 </resources>
