@@ -419,6 +419,7 @@ def get_class_students_full(id: int, db: Session = Depends(get_db), authorizatio
             debt_teacher = breakdown["debt_teacher"]
             debt_institute = breakdown["debt_institute"]
             total_debt = breakdown["debt"]
+            payable = class_balance_fields(breakdown)
             # این دو مقدار برای سازگاری response، کیف کلی دانش‌آموزند و منبع بدهی کلاس نیستند.
             w_t = st.wallet_teacher if st.wallet_teacher is not None else 0
             w_i = st.wallet_institute if st.wallet_institute is not None else 0
@@ -468,7 +469,9 @@ def get_class_students_full(id: int, db: Session = Depends(get_db), authorizatio
                     "teacher_id": course.teacher_id,
                     "teacher_name": class_teacher_name,
                     "is_unassigned": False,
-                    "payable_balance": class_balance_fields(breakdown)["payable_balance"],
+                    "payable_balance": payable["payable_balance"],
+                    "payable_teacher": payable["payable_teacher"],
+                    "payable_institute": payable["payable_institute"],
                     **session_fields_for_client(breakdown),
                     "present_count": present_count,
                     "absent_count": absent_count,

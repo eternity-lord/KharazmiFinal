@@ -75,6 +75,9 @@ class InvoiceActivity : BaseActivity() {
     private val lockedCourseId by lazy { intent.getIntExtra(EXTRA_LOCKED_COURSE_ID, -1) }
     private lateinit var rosterStatus: TextView
     private lateinit var rosterButton: Button
+    private lateinit var rosterList: RecyclerView
+    private val rosterAdapter = ClassInvoiceRosterAdapter(::selectScopedStudent)
+    private var rosterGeneration = 0
     private var rosterClassTitle = ""
     private var requestedRosterEnrollmentId: Int? = null
     private var rosterJob: Job? = null
@@ -114,6 +117,10 @@ class InvoiceActivity : BaseActivity() {
         etSearch = findViewById(R.id.etSearch)
         rosterStatus = findViewById(R.id.tvInvoiceRosterStatus)
         rosterButton = findViewById(R.id.btnInvoiceRoster)
+        rosterList = findViewById(R.id.rvInvoiceClassRoster)
+        rosterList.layoutManager = LinearLayoutManager(this)
+        rosterList.adapter = rosterAdapter
+        rosterList.itemAnimator = null
         rvResults = findViewById(R.id.rvSearchResults)
         cardInfo = findViewById(R.id.cardStudentInfo)
         cardForm = findViewById(R.id.cardPaymentForm)
@@ -587,10 +594,11 @@ class InvoiceActivity : BaseActivity() {
 
     private fun loadScopedRoster(preferredEnrollmentId: Int? = null) {
         rosterJob?.cancel()
+        val generation = ++rosterGeneration
         resetPaymentSelection()
         requestedRosterEnrollmentId = preferredEnrollmentId
         showScopedRosterStatus(R.string.invoice_roster_loading)
-        rosterButton.isEnabled = false
+        setScopedRosterEnabled(false)
         rosterJob = lifecycleScope.launch {
             try {
                 val roster = RetrofitClient.getInstance(this@InvoiceActivity).create(ClassDetailApi::class.java)
@@ -600,18 +608,19 @@ class InvoiceActivity : BaseActivity() {
                 rosterClassTitle = EnrollmentLabels.classTitle(this@InvoiceActivity, roster.course_info.title, roster.course_info.code)
                 val rows = ClassInvoiceSelection.rank(roster.students)
                 val selected = ClassInvoiceSelection.default(rows, preferredEnrollmentId)
-                if (selected == null) {
-                    showScopedRosterStatus(R.string.invoice_class_empty)
-                    rosterButton.setText(R.string.invoice_roster_refresh)
-                    rosterButton.setOnClickListener { loadScopedRoster() }
-                } else {
-                    rosterButton.setText(R.string.invoice_roster_choose)
-                    rosterButton.setOnClickListener { showScopedRoster(rows) }
-                    selectScopedStudent(selected)
+                rosterButton.setText(R.string.invoice_roster_refresh)
+                rosterButton.setOnClickListener { loadScopedRoster(requestedRosterEnrollmentId) }
+                rosterAdapter.submitList(rows) {
+                    if (generation != rosterGeneration || isDestroyed) return@submitList
+                    rosterList.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+                    rosterAdapter.setInteractive(true)
+                    if (selected == null) showScopedRosterStatus(R.string.invoice_class_empty)
+                    else selectScopedStudent(selected)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+                rosterList.visibility = View.GONE
                 showScopedRosterStatus(R.string.invoice_roster_load_error)
                 rosterButton.setText(R.string.invoice_roster_retry)
                 rosterButton.setOnClickListener { loadScopedRoster(preferredEnrollmentId) }
@@ -628,24 +637,15 @@ class InvoiceActivity : BaseActivity() {
 
     private fun selectScopedStudent(student: StudentFullItem) {
         requestedRosterEnrollmentId = student.enrollment_id
+        rosterAdapter.select(student.enrollment_id)
         showScopedRosterStatus(R.string.invoice_roster_checking)
         loadStudentClassStatus(student.student_id, student.student_name, rosterClassTitle,
             courseId = lockedCourseId, expectedEnrollmentId = student.enrollment_id)
     }
 
-    private fun showScopedRoster(rows: List<StudentFullItem>) {
-        val labels = rows.map { student ->
-            val label = student.student_code?.takeIf { it > 0 }?.let { code ->
-                getString(R.string.invoice_roster_student_code, student.student_name, code.toString())
-            } ?: student.student_name
-            getString(R.string.invoice_roster_row, label,
-                StudentProfileFormat.formatCurrency(ClassInvoiceSelection.due(student)))
-        }.toTypedArray()
-        AlertDialog.Builder(this).setTitle(getString(R.string.invoice_pick_student, rosterClassTitle))
-            .setItems(labels) { _, index -> selectScopedStudent(rows[index]) }
-            .setNeutralButton(R.string.invoice_roster_refresh) { _, _ -> loadScopedRoster(requestedRosterEnrollmentId) }
-            .setNegativeButton(R.string.common_cancel, null)
-            .show()
+    private fun setScopedRosterEnabled(enabled: Boolean) {
+        rosterButton.isEnabled = enabled
+        rosterAdapter.setInteractive(enabled)
     }
 
     private fun applyPrefill(intent: Intent, preferredEnrollmentId: Int?) {
@@ -912,7 +912,7 @@ class InvoiceActivity : BaseActivity() {
     }
 
     private fun sendData(data: FinanceSubmitData) {
-        if (lockedCourseId > 0) rosterButton.isEnabled = false
+        if (lockedCourseId > 0) setScopedRosterEnabled(false)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         // FIX: Show loading on the existing button, without changing the request.
         (btnSubmit as? GoldButton)?.setLoading(true)
@@ -946,7 +946,7 @@ class InvoiceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     // FIX: Restore the button on both success and failure.
                     (btnSubmit as? GoldButton)?.setLoading(false)
-                    if (lockedCourseId > 0) rosterButton.isEnabled = true
+                    if (lockedCourseId > 0) setScopedRosterEnabled(true)
                     // FIX (F-D4): پیام فارسی مشخص به‌جای e.message خام (الگوی LoginActivity).
                     val friendly = when {
                         e is HttpException && e.code() == 429 -> getString(R.string.invoice_err_too_many)

@@ -37,6 +37,7 @@ class LiveFinanceWireTest {
         val ranked = ClassInvoiceSelection.rank(sourceRoster.students)
         assertEquals(listOf(101, 102), ranked.map { it.student_id })
         assertEquals(listOf(140_000L, 80_000L), ranked.map { it.payable_balance })
+        assertEquals(listOf(100_000L to 40_000L, 0L to 80_000L), ranked.map(ClassInvoiceSelection::shares))
         val chosen = requireNotNull(ClassInvoiceSelection.default(ranked, null))
         val fresh = payment.getStudentClassStatus(chosen.student_id, 1, null)
         assertTrue(ClassInvoiceSelection.matches(fresh, 1, chosen.enrollment_id))
@@ -121,6 +122,19 @@ class LiveFinanceWireTest {
         assertEquals(140_000L, collections.net_received)
         assertEquals(140_000L, collections.applied_to_sessions)
         assertEquals(0L, collections.unused_credit)
+
+        // Continue issuing receipts in the same class after switching to the other roster row.
+        val next = reports.getClassStudentsFull(1).students.single()
+        assertEquals(102, next.student_id)
+        assertEquals(0L to 80_000L, ClassInvoiceSelection.shares(next))
+        val nextStatus = payment.getStudentClassStatus(next.student_id, 1, null)
+        assertTrue(ClassInvoiceSelection.matches(nextStatus, 1, next.enrollment_id))
+        val second = payment.submitPayment(paymentRequest.copy(student_id = next.student_id, amount = 80_000L,
+            target_wallet = "institute", amount_teacher = null, amount_institute = null, payment_method_teacher = null,
+            enrollment_id = next.enrollment_id, idempotency_key = "wire-demo-second-student"))
+        assertEquals(80_000L, receipts.getReceiptDetails(second.receipt_id.toLong()).amount)
+        assertEquals(0L to 0L, ClassInvoiceSelection.shares(reports.getClassStudentsFull(1).students.single()))
+        assertEquals(0L, profile.getStudentClassFinance(next.student_id, next.enrollment_id).payable_balance)
     }
 
     private fun retrofit(url: String, token: String?): Retrofit = Retrofit.Builder()

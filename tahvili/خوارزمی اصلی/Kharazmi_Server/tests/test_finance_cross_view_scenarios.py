@@ -342,8 +342,10 @@ def test_invoice_class_roster_exposes_payable_debt_only_for_its_active_enrollmen
     assert roster["course_info"]["id"] == 1
     rows = sorted(roster["students"], key=lambda row: -row["payable_balance"])
     assert [(row["student_id"], row["payable_balance"]) for row in rows] == [(101, 450_000), (102, 200_000)]
+    assert [(row["payable_teacher"], row["payable_institute"]) for row in rows] == [(350_000, 100_000), (0, 200_000)]
     for row in rows:
         status = request(api, "GET", "/finance/student_class_status", params={"student_id": row["student_id"], "course_id": 1})
         assert (status["course_id"], status["enrollment_id"], status["payable_balance"]) == (1, row["enrollment_id"], row["payable_balance"])
+        assert (status["payable_teacher"], status["payable_institute"]) == (row["payable_teacher"], row["payable_institute"])
     request(api, "DELETE", f"/enrollments/{api.enrollments[102]}")
     assert [r["student_id"] for r in request(api, "GET", "/classes/1/students_full")["students"]] == [101]

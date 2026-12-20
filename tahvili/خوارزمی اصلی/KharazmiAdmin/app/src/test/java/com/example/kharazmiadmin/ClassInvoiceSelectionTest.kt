@@ -26,6 +26,15 @@ class ClassInvoiceSelectionTest {
         assertEquals(Long.MAX_VALUE, ClassInvoiceSelection.due(row(1, teacher = Long.MAX_VALUE, institute = 10)))
     }
 
+    @Test fun keepsBothWalletAmountsAndDerivesTheLegacyContractRemainder() {
+        val current = row(1, payable = 150_000, teacher = 50_000, institute = 30_000)
+            .copy(payable_teacher = 50_000L, payable_institute = 100_000L)
+        assertEquals(50_000L to 100_000L, ClassInvoiceSelection.shares(current))
+        assertEquals(50_000L to 100_000L, ClassInvoiceSelection.shares(current.copy(payable_institute = null)))
+        assertEquals(50_000L to 100_000L, ClassInvoiceSelection.shares(row(1, debt = 150_000, teacher = 50_000, institute = 30_000)))
+        assertEquals(0L to 0L, ClassInvoiceSelection.shares(row(1, payable = 0)))
+    }
+
     @Test fun refusesAnotherClassAnotherEnrollmentAndUnassignedStatus() {
         val fresh = StudentClassStatus(0L, 0L, 0L, 0L, 0L, course_id = 1, enrollment_id = 8)
         assertTrue(ClassInvoiceSelection.matches(fresh, 1, 8))

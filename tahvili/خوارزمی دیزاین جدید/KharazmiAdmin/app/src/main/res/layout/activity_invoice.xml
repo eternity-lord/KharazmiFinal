@@ -170,6 +170,15 @@
                                 android:accessibilityLiveRegion="polite"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
+                            <com.example.kharazmiadmin.InvoiceRosterList
+                                android:id="@+id/rvInvoiceClassRoster"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_xs"
+                                android:contentDescription="@string/invoice_roster_choose"
+                                android:scrollbars="vertical"
+                                android:visibility="gone" />
+
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnInvoiceRoster"
                                 style="@style/Widget.Kharazmi.DS.Button.Secondary"
@@ -177,7 +186,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_xs"
                                 android:minHeight="48dp"
-                                android:text="@string/invoice_roster_choose" />
+                                android:text="@string/invoice_roster_refresh" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

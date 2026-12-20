@@ -10,6 +10,13 @@ internal object ClassInvoiceSelection {
         return maxOf(row.debt, sessionDue)
     }
 
+    fun shares(row: StudentFullItem): Pair<Long, Long> {
+        val total = due(row)
+        val teacher = (row.payable_teacher ?: row.debt_teacher).coerceIn(0L, total)
+        val institute = row.payable_institute?.coerceIn(0L, total - teacher) ?: (total - teacher)
+        return teacher to institute
+    }
+
     fun rank(rows: List<StudentFullItem>): List<StudentFullItem> = rows
         .filter { it.enrollment_id > 0 && it.student_id > 0 }
         .sortedWith(compareByDescending<StudentFullItem>(::due).thenBy { it.enrollment_id })

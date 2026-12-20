@@ -1700,7 +1700,8 @@
     <string name="invoice_roster_load_error">فهرست این کلاس دریافت نشد. دوباره تلاش کنید.</string>
     <string name="invoice_roster_due_error">ثبت‌نام یا بدهی دانش‌آموز تأیید نشد. دوباره انتخاب کنید یا فهرست را تازه کنید.</string>
     <string name="invoice_roster_refresh">تازه‌کردن فهرست</string>
-    <string name="invoice_roster_row">%1$s — بدهی این کلاس: %2$s تومان</string>
+    <string name="invoice_roster_selected_name">%1$s · انتخاب‌شده</string>
+    <string name="invoice_roster_row">%1$s\nبدهی معلم: %2$s تومان • بدهی آموزشگاه: %3$s تومان</string>
     <string name="invoice_roster_state_with_class">%1$s\n%2$s</string>
     <string name="invoice_roster_student_code">%1$s (کد %2$s)</string>
 </resources>
