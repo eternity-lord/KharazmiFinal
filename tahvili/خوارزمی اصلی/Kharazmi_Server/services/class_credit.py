@@ -218,7 +218,8 @@ def protect_course_teacher(db: Session, course_id: int) -> None:
 def options(db: Session, user: User, enrollment_id: int) -> dict:
     from dependencies import display_name
     from financial_calculations import calculate_enrollment_debt_breakdown
-    from models import Teacher
+    from models import ClassCreditRefund, Teacher
+    from services.credit_refunds import max_refundable, refund_view
 
     source = _registration(db, enrollment_id)
     if not source:
@@ -240,11 +241,22 @@ def options(db: Session, user: User, enrollment_id: int) -> dict:
         except HTTPException:
             continue
         transfers.append({**_read(row), "destination_title": dest[1].title})
+    refunds = []
+    for row, cash in db.query(ClassCreditRefund, Transaction).join(Transaction, Transaction.id == ClassCreditRefund.receipt_id).filter(
+        Transaction.enrollment_id == enrollment_id, Transaction.student_id == student.id,
+    ).order_by(ClassCreditRefund.id.desc()):
+        try:
+            _scope(user, student, [source], cash)
+        except HTTPException:
+            continue
+        refunds.append({**refund_view(row), "wallet": cash.target_wallet, "remittance_number": cash.remittance_number})
+
     offers: list[dict] = []
+    refund_offers: list[dict] = []
     teacher = db.get(Teacher, course.teacher_id) if course.teacher_id else None
     response = {"source_title": course.title, "teacher_name": display_name(teacher, "نامشخص"),
-                "offers": offers, "transfers": transfers}
-    if teacher is None or (en.total_tuition or 0) > 0 or db.get_bind().dialect.name != "sqlite":
+                "offers": offers, "transfers": transfers, "refund_offers": refund_offers, "refunds": refunds}
+    if (en.total_tuition or 0) > 0 or db.get_bind().dialect.name != "sqlite":
         return response
     installments: Any = db.query(Installment.enrollment_id).filter(Installment.is_deleted.is_(False))
     if installments.filter(Installment.enrollment_id == enrollment_id).first():
@@ -263,6 +275,16 @@ def options(db: Session, user: User, enrollment_id: int) -> dict:
     ).order_by(Transaction.id.desc()).all()
     balance = calculate_enrollment_debt_breakdown(db, en)
     for receipt in receipts:
+        try:
+            _scope(user, student, [source], receipt)
+        except HTTPException:
+            continue
+        cash_limit = max_refundable(db, en, receipt, balance, student)
+        if cash_limit:
+            refund_offers.append({"receipt_id": receipt.id, "remittance_number": receipt.remittance_number,
+                                  "wallet": receipt.target_wallet, "max_amount": cash_limit})
+        if teacher is None:
+            continue
         limit = _credit_limit(db, en, receipt, balance)
         if not limit:
             continue

@@ -5,7 +5,7 @@ from typing import cast
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from models import Attendance, Enrollment, Transaction
+from models import Attendance, ClassCreditRefund, Enrollment, Transaction
 from services.class_collections import _receipt_shares
 from services.class_credit import allocation_totals
 from today_summary import parse_project_date
@@ -69,13 +69,17 @@ def protect_covered_withdrawal(db: Session, enrollment_id: int | None) -> None:
     paid_t, paid_i = _coverage(db, en)
     if paid_t < need_t or paid_i < need_i:
         db.rollback()
-        raise HTTPException(409, "استرداد کامل این رسید، هزینهٔ پوشش‌یافتهٔ جلسهٔ پیش از انصراف را برمی‌گرداند؛ فقط رسیدِ جداگانهٔ اعتبار مصرف‌نشده قابل استرداد است")
+        raise HTTPException(409, "استرداد کامل این رسید، هزینهٔ پوشش‌یافتهٔ جلسهٔ پیش از انصراف را برمی‌گرداند؛ فقط اعتبار مصرف‌نشده از مسیر استرداد اعتبار قابل برگشت است")
 
 
 def archived_credit_rows(db: Session, student_id: int, branch_id: int | None) -> list[dict]:
     from dependencies import display_name
     from models import Course, Teacher
 
+    audited_rows: list[tuple[int]] = db.query(Transaction.enrollment_id).join(
+        ClassCreditRefund, ClassCreditRefund.receipt_id == Transaction.id,
+    ).filter(Transaction.student_id == student_id).distinct().all()
+    audited_enrollments = {eid for (eid,) in audited_rows}
     rows: list[dict] = []
     for en, course in db.query(Enrollment, Course).join(Course, Course.id == Enrollment.course_id).filter(
         Enrollment.student_id == student_id, Enrollment.is_deleted.is_(True),
@@ -90,7 +94,7 @@ def archived_credit_rows(db: Session, student_id: int, branch_id: int | None) ->
             "teacher": max(0, paid_t - int(basis.get("retained_teacher", basis.get("teacher", 0)))),
             "institute": max(0, paid_i - int(basis.get("retained_institute", basis.get("institute", 0)))),
         }
-        if any(credits.values()):
+        if any(credits.values()) or en.id in audited_enrollments:
             teacher = db.get(Teacher, course.teacher_id) if course.teacher_id else None
             rows.append({"enrollment_id": en.id, "course_title": course.title,
                          "teacher_name": display_name(teacher, "نامشخص"), **credits})

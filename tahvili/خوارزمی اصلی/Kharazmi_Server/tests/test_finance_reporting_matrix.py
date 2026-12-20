@@ -52,8 +52,17 @@ def test_variable_rate_invoice_items_match_independent_fifo(api, teacher, instit
     if reverse_teacher and teacher:
         with Session(api.engine) as db:
             receipt = db.query(Transaction).filter_by(student_id=101, type="deposit", target_wallet="teacher").one().id
-        request(api, "POST", f"/finance/transaction/{receipt}/refund")
-        teacher = 0
+        cost = sum(t for _, t, _ in DATED_CHARGES)
+        if teacher > cost:
+            # A mixed receipt is not a full-refund case: reverse only the surplus
+            # and reconcile all views to the independently computed covered amount.
+            request(api, "POST", f"/finance/transaction/{receipt}/refund", status=409)
+            request(api, "POST", "/finance/class-credit-refunds", json={"receipt_id": receipt,
+                    "amount": teacher - cost, "reason": "synthetic surplus", "operation_key": "variable-rate-surplus"})
+            teacher = cost
+        else:
+            request(api, "POST", f"/finance/transaction/{receipt}/refund")
+            teacher = 0
     wanted = expected_fifo(teacher, institute)
     status = student_class(api)
     rows = status["unpaid_session_items"]

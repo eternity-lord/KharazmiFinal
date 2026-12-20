@@ -2,7 +2,7 @@
 from collections import Counter, defaultdict
 from typing import cast
 
-from sqlalchemy import ColumnElement, and_, or_
+from sqlalchemy import ColumnElement, and_, func, or_
 from sqlalchemy.orm import Session
 
 from models import Enrollment, Transaction
@@ -31,6 +31,7 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
 
     # A real enrollment link overrides a stale course tag. Unassigned wallet money is excluded.
     signed_amount = cast(ColumnElement[int], Transaction.amount)
+    gross = func.coalesce(Transaction.original_receipt_amount, signed_amount)
     receipts = db.query(Transaction).filter(
         or_(
             Transaction.enrollment_id.in_(db.query(Enrollment.id).filter(Enrollment.course_id == course_id)),
@@ -39,7 +40,7 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
         Transaction.is_deleted.is_(False),
         Transaction.settlement_id.is_(None),
         or_(
-            and_(Transaction.type.in_(("deposit", "enrollment_payment", "tuition")), signed_amount > 0),
+            and_(Transaction.type.in_(("deposit", "enrollment_payment", "tuition")), gross > 0),
             and_(Transaction.type == "reversal", signed_amount < 0, Transaction.student_id.is_not(None)),
         ),
     ).all()
@@ -57,8 +58,9 @@ def class_collection_summary(db: Session, course_id: int, active_billed: dict[in
             refunded -= amount
             months[month][1] -= amount
             continue
-        received += amount  # The original remains an inflow even after a later refund.
-        months[month][0] += amount
+        face = tx.original_receipt_amount if tx.original_receipt_amount is not None else amount
+        received += face  # Show the actual inflow in its original month.
+        months[month][0] += face
         if tx.is_reversed:
             continue
         if tx.enrollment_id is not None:

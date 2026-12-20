@@ -256,7 +256,8 @@ def get_student_financial_dashboard(
         "recent_transactions": [
             {
                 "id": t.id,
-                "amount": t.amount,
+                "amount": t.original_receipt_amount if t.original_receipt_amount is not None else t.amount,
+                "remaining_receipt_amount": t.amount if t.original_receipt_amount is not None else None,
                 "date": t.date,
                 "description": t.description,
                 "type": t.type,
