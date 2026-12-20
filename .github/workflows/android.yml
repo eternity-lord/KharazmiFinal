@@ -215,10 +215,15 @@ jobs:
           python3 kotlin_warning_gate.py --log /tmp/gradle-assemble.log --table \
             --check --baseline kotlin-warnings-baseline.json
 
-      - name: Run JVM unit tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run JVM unit tests and the live Retrofit/FastAPI contract
         run: |
-          set -o pipefail
-          ./gradlew --stacktrace :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-test.log
+          set -euo pipefail
+          python -m pip install -r ../Kharazmi_Server/requirements.txt pytest
+          python "$GITHUB_WORKSPACE/tests/cross_stack/run_credit_contract.py" original -- \
+            ./gradlew --stacktrace :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-test.log
 
       # ── فاز P4c: گیتِ lint («بدتر نشود») ──────────────────────────────────────
       # `abortOnError = false` در `app/build.gradle.kts` ست شده تا این task حتی با وجودِ
@@ -376,10 +381,16 @@ jobs:
             yes | "$sdkm" --licenses >/dev/null 2>&1 || true
             "$sdkm" "platforms;android-34"
           fi
-      - name: Build redesign debug and run JVM unit tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build redesign debug and test the JVM and live Retrofit/FastAPI contract
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-redesign-unit.log
+          python -m pip install -r ../Kharazmi_Server/requirements.txt pytest
+          python "$GITHUB_WORKSPACE/tests/cross_stack/run_credit_contract.py" redesign -- \
+            ./gradlew --no-daemon --console=plain :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-redesign-unit.log
+
       - name: Expose redesign failure in the check summary
         if: failure()
         run: |

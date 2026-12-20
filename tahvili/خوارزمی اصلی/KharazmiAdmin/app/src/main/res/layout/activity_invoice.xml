@@ -82,42 +82,81 @@
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_normal">
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/invoiceGeneralSearch"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/spacing_snug"
-                        android:text="@string/ds_inv_search_title"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                        android:textStyle="bold"/>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.DS.Input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="@string/ds_inv_search_hint"
-                        app:startIconDrawable="@drawable/ic_search_24"
-                        app:startIconContentDescription="@string/ds_inv_search_hint">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etSearch"
+                        android:orientation="vertical">
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="text"
-                            android:textColor="@color/ds_text_primary"/>
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_marginBottom="@dimen/spacing_snug"
+                            android:text="@string/ds_inv_search_title"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:textStyle="bold"/>
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvSearchResults"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/ds_inv_search_hint"
+                            app:startIconDrawable="@drawable/ic_search_24"
+                            app:startIconContentDescription="@string/ds_inv_search_hint">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etSearch"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:textColor="@color/ds_text_primary"/>
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rvSearchResults"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:maxHeight="250dp"
+                            android:visibility="gone"
+                            android:background="@color/ds_bg_surface_2"
+                            android:clipToPadding="false"
+                            android:scrollbars="vertical"
+                            android:elevation="@dimen/elevation_card"
+                            android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/invoiceScopedRoster"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
-                        android:maxHeight="250dp"
-                        android:visibility="gone"
-                        android:background="@color/ds_bg_surface_2"
-                        android:clipToPadding="false"
-                        android:scrollbars="vertical"
-                        android:elevation="@dimen/elevation_card"
-                        android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvInvoiceRosterStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityLiveRegion="polite"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                        <com.example.kharazmiadmin.InvoiceRosterList
+                            android:id="@+id/rvInvoiceClassRoster"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:contentDescription="@string/invoice_roster_choose"
+                            android:scrollbars="vertical"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnInvoiceRoster"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:minHeight="48dp"
+                            android:text="@string/invoice_roster_refresh" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

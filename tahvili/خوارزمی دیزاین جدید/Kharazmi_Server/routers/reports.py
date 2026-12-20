@@ -1,6 +1,7 @@
 import datetime
 import html
 import io
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
@@ -54,6 +55,14 @@ from financial_calculations import (
     report_period_diagnostics,
 )
 from today_summary import jalali_date_string  # FIX O-07: برچسب قلم‌های زمانی نمودار، شمسی
+from validation import statement_card_for_display
+
+_TEHRAN_TIME: datetime.tzinfo
+try:
+    _TEHRAN_TIME = ZoneInfo("Asia/Tehran")
+except ZoneInfoNotFoundError:
+    # Windows installs may not ship an IANA database. Iran no longer observes DST.
+    _TEHRAN_TIME = datetime.timezone(datetime.timedelta(hours=3, minutes=30))
 
 
 def _income_chart_buckets(rows, start_day, end_day):
@@ -877,7 +886,7 @@ def get_student_statement(
         "payment_timeline": payment_timeline,
         "next_installment": next_installment,
         "payment_link": (next_installment or {}).get("payment_link") if next_installment else "/payments/initiate",
-        "institute_card_number": settings.card_number or "۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹",
+        "institute_card_number": statement_card_for_display(settings.card_number),
         "institute_name": settings.name,
         "address": settings.address,
         "phone": settings.phone,
@@ -905,13 +914,8 @@ def print_student_statement(
         Transaction.amount > 0
     ).scalar() or 0
 
-    wallet_inst = student.wallet_institute if student.wallet_institute is not None else 0
-    total_debt_institute = abs(wallet_inst) if wallet_inst < 0 else 0
-
-    # Keep the printable statement useful for multi-class students too. The
-    # aggregate wallet summary remains for backward compatibility, while this
-    # list is calculated per active enrollment and never assigns a global wallet
-    # remainder to an arbitrary class.
+    # Print the amount due from the same enrollment rows as the breakdown,
+    # not from the legacy aggregate wallet (which can net unrelated classes).
     class_breakdown = []
     scoped_balances = []
     active_enrollments = db.query(Enrollment).filter(
@@ -933,6 +937,9 @@ def print_student_statement(
             "debt": payable["payable_balance"],
         })
     unassigned_debt = unassigned_legacy_debt(student, scoped_balances)
+    total_debt_teacher = sum(row["debt_teacher"] for row in class_breakdown)
+    total_debt_institute = sum(row["debt_institute"] for row in class_breakdown)
+    total_debt = sum(row["debt"] for row in class_breakdown) + unassigned_debt
     class_rows_html = "".join(
         f"<div class=\"row-info\"><span class=\"label\">{html.escape(row['title'])} / {html.escape(row['teacher'])}</span>"
         f"<span class=\"value\">معلم: {row['debt_teacher']:,} | آموزشگاه: {row['debt_institute']:,} | کل: {row['debt']:,} تومان</span></div>"
@@ -950,13 +957,22 @@ def print_student_statement(
     if not settings:
         settings = InstituteSettings()
 
-    card_num = settings.card_number or "۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹"
+    card_num = statement_card_for_display(settings.card_number)
+    card_box = ""
+    if card_num:
+        card_display = " ".join(card_num[i:i + 4] for i in range(0, len(card_num), 4))
+        card_box = (
+            '<div class="card-box"><div class="label" style="color: #2E7D32;">'
+            'شماره کارت آموزشگاه برای واریز:</div>'
+            f'<p class="card-number" dir="ltr">{card_display}</p></div>'
+        )
     inst_name = settings.name
     address = settings.address
     phone = settings.phone
     footer = settings.footer_text
 
-    current_date = datetime.datetime.now().strftime("%Y/%m/%d %H:%M")
+    printed_at = datetime.datetime.now(_TEHRAN_TIME)
+    current_date = f"{jalali_date_string(printed_at.date())} {printed_at:%H:%M}"
 
     html_content = f"""
     <!DOCTYPE html>
@@ -1062,22 +1078,22 @@ def print_student_statement(
     <body>
         <div class="ticket">
             <div class="header">
-                <h2>{inst_name}</h2>
+                <h2>{html.escape(inst_name or "")}</h2>
                 <p>صورت‌حساب رسمی دانش‌آموز</p>
-                <p>تاریخ چاپ: {current_date}</p>
+                <p>تاریخ چاپ: <bdi dir="ltr">{current_date}</bdi></p>
             </div>
             
             <div class="row-info">
                 <span class="label">نام دانش‌آموز:</span>
-                <span class="value">{display_name(student, 'نامشخص')}</span>
+                <span class="value">{html.escape(display_name(student, 'نامشخص'))}</span>
             </div>
             <div class="row-info">
                 <span class="label">کد دانش‌آموزی:</span>
-                <span class="value">{student.student_code or str(100000 + student.id)}</span>
+                <span class="value">{html.escape(str(student.student_code or (100000 + student.id)))}</span>
             </div>
             <div class="row-info">
                 <span class="label">کد ملی:</span>
-                <span class="value">{student.national_code}</span>
+                <span class="value">{html.escape(student.national_code or "")}</span>
             </div>
             
             <div style="margin-top: 15px; border-bottom: 1px solid #00695C; padding-bottom: 5px; font-weight: bold; color: #00695C;">خلاصه تراز مالی آموزشگاه:</div>
@@ -1087,21 +1103,26 @@ def print_student_statement(
                 <span class="value success-val">{total_paid_institute:,} تومان</span>
             </div>
             <div class="row-info">
-                <span class="label">مانده بدهی تجمیعی کیف/ledger:</span>
-                <span class="value highlight">{total_debt_institute:,} تومان</span>
+                <span class="label">جمع بدهی قابل پرداخت:</span>
+                <span class="value highlight">{total_debt:,} تومان</span>
+            </div>
+            <div class="row-info">
+                <span class="label">بدهی کلاس‌ها به معلم:</span>
+                <span class="value">{total_debt_teacher:,} تومان</span>
+            </div>
+            <div class="row-info">
+                <span class="label">بدهی کلاس‌ها به آموزشگاه:</span>
+                <span class="value">{total_debt_institute:,} تومان</span>
             </div>
 
             <div style="margin-top: 15px; border-bottom: 1px solid #00695C; padding-bottom: 5px; font-weight: bold; color: #00695C;">تفکیک بدهی هر کلاس و معلم:</div>
             {class_rows_html}
             
-            <div class="card-box">
-                <div class="label" style="color: #2E7D32;">شماره کارت جهت واریز بدهی:</div>
-                <p class="card-number">{card_num}</p>
-            </div>
+            {card_box}
             
             <div class="footer">
-                <p>{footer}</p>
-                <p style="font-size: 9px; color: #888888;">آدرس: {address} | تلفن: {phone}</p>
+                <p>{html.escape(footer or "")}</p>
+                <p style="font-size: 9px; color: #888888;">آدرس: {html.escape(address or "")} | تلفن: {html.escape(phone or "")}</p>
             </div>
         </div>
     </body>

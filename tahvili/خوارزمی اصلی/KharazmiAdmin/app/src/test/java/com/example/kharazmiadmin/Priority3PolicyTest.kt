@@ -5,6 +5,17 @@ import org.junit.Test
 
 // FIX: Priority 3 - run the real pure policies on the JVM, without an emulator or copied business logic.
 class Priority3PolicyTest {
+    @Test
+    fun statementCardAcceptsGroupedPersianDigitsAndAllowsClearing() {
+        val normalized = InputValidation.normalizeStatementCard(" ۰۰۰۰-۱۱۱۱ ٢٢٢٢ 3333 ")
+        assertEquals("0000111122223333", normalized)
+        assertTrue(InputValidation.isStatementCardValid(normalized))
+        assertTrue(InputValidation.isStatementCardValid(""))
+        assertFalse(InputValidation.isStatementCardValid("123"))
+        assertFalse(InputValidation.isStatementCardValid("000011112222333A"))
+        assertFalse(InputValidation.isStatementCardValid("6037997979797979"))
+    }
+
     @Test fun cacheIsFreshOnlyBeforeFiveMinutes() {
         val saved = 1_000_000L
         assertTrue(CachePolicy.isFresh(saved, saved))

@@ -73,4 +73,5 @@
     <dimen name="skeleton_block_height">64dp</dimen>
     <!-- DESIGN SYSTEM (Phase 2): ارتفاع نوار عنوان صفحات = جایگزین ?attr/actionBarSize در چیدمان‌های مالی -->
     <dimen name="ds_toolbar_height">56dp</dimen>
+    <dimen name="invoice_roster_max_height">240dp</dimen>
 </resources>

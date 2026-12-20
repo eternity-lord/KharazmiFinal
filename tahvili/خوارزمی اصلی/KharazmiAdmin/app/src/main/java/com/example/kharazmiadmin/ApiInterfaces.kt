@@ -52,7 +52,9 @@ data class StudentClassStatus(
     val session_unit_institute: Long? = null,
     val session_unit_total: Long? = null,
     val contract_only: Boolean = false,
-    val unpaid_session_items: List<UnpaidSessionItem>? = null
+    val unpaid_session_items: List<UnpaidSessionItem>? = null,
+    val payable_teacher: Long? = null,
+    val payable_institute: Long? = null,
 )
 
 // یک جلسهٔ پرداخت‌نشده (قدیمی‌ترین اول) — جمع این آیتم‌ها برابر due_to_teacher / due_to_institute است

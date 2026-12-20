@@ -13,6 +13,25 @@ _JALALI_DATE_PATTERN = re.compile(r"[0-9]{4}/(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3
 _INT_PATTERN = re.compile(r"[+-]?[0-9]+")
 
 
+# Historical sample card: old schema defaults may have already stored it.
+_STATEMENT_CARD_PLACEHOLDER = "6037997979797979"
+
+
+def validate_statement_card(value: str) -> str:
+    """Empty clears the print card; otherwise store exactly 16 ASCII digits."""
+    card = re.sub(r"[\s-]+", "", value.translate(_DIGITS))
+    if card and (not re.fullmatch(r"[0-9]{16}", card) or card == _STATEMENT_CARD_PLACEHOLDER):
+        raise ValueError("شماره کارت آموزشگاه باید یک شمارهٔ ۱۶ رقمی غیرنمونه باشد")
+    return card
+
+
+def statement_card_for_display(value: str | None) -> str:
+    try:
+        return validate_statement_card(value or "")
+    except ValueError:
+        return ""  # Never publish a placeholder or invalid historical value.
+
+
 def validate_iranian_national_code(value: str) -> str:
     if not isinstance(value, str):
         raise ValueError("کد ملی باید یک رشتهٔ ۱۰ رقمی معتبر باشد")
