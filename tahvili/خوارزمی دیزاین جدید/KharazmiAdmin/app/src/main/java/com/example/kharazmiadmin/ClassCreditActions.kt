@@ -1,7 +1,7 @@
 package com.example.kharazmiadmin
 
-import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.text.InputFilter
 import android.text.InputType
 import android.view.View
@@ -104,7 +104,7 @@ internal object ClassCreditActions {
                 wallet(activity, it.wallet), StudentProfileFormat.formatCurrency(it.amount))
         }
         val context = activity.getString(R.string.class_credit_context, choices.source_title, choices.teacher_name)
-        val dialog = AlertDialog.Builder(activity).setTitle(context).setNegativeButton(R.string.common_cancel, null)
+        val dialog = redesignAlertDialog(activity).setTitle(context).setNegativeButton(R.string.common_cancel, null)
         if (labels.isEmpty()) dialog.setMessage(R.string.class_credit_empty)
         else dialog.setItems(labels.toTypedArray()) { _, index ->
             val offer = choices.offers.getOrNull(index)
@@ -135,14 +135,14 @@ internal object ClassCreditActions {
             fields.addView(this)
         }
         val intro = activity.getString(if (offer == null) R.string.class_credit_revoke_confirm else R.string.class_credit_confirm)
-        val dialog = AlertDialog.Builder(activity).setTitle(context)
+        val dialog = redesignAlertDialog(activity).setTitle(context)
             .setMessage(listOf(summary, intro).joinToString("\n\n"))
             .setView(ScrollView(activity).apply { addView(fields) })
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(if (offer == null) R.string.class_credit_revoke else R.string.class_credit_approve, null)
             .create()
         dialog.show()
-        val confirmButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val confirmButton = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
         var decision: ClassCreditDecision? = null
         confirmButton.setOnClickListener {
             val explanation = reason.text.toString().trim()
@@ -156,7 +156,7 @@ internal object ClassCreditActions {
                     value ?: return@setOnClickListener, explanation, UUID.randomUUID().toString())
             }
             confirmButton.isEnabled = false
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = false
+            dialog.getButton(DialogInterface.BUTTON_NEGATIVE).isEnabled = false
             dialog.setCancelable(false)
             activity.lifecycleScope.launch {
                 try {
@@ -174,7 +174,7 @@ internal object ClassCreditActions {
                     if (dialog.isShowing) {
                         dialog.setCancelable(true)
                         confirmButton.isEnabled = true
-                        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).isEnabled = true
+                        dialog.getButton(DialogInterface.BUTTON_NEGATIVE).isEnabled = true
                     }
                 }
             }
