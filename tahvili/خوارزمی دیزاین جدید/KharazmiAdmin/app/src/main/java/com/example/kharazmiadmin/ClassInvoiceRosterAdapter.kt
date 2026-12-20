@@ -47,8 +47,9 @@ internal class ClassInvoiceRosterAdapter(private val onStudent: (StudentFullItem
         holder.button.isSelected = selected
         holder.button.isEnabled = interactive
         holder.button.setOnClickListener {
-            val index = holder.bindingAdapterPosition
-            if (interactive && index != RecyclerView.NO_POSITION) onStudent(getItem(index))
+            if (interactive) {
+                currentList.firstOrNull { it.enrollment_id == student.enrollment_id }?.let(onStudent)
+            }
         }
     }
 
