@@ -1,5 +1,6 @@
 """Financial lifecycle checks through the production routers with synthetic data only."""
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -22,6 +23,7 @@ def api():
         world = seed_world(db)
         world.course.teacher_session_price = 350_000
         world.enrollment.total_tuition = 0
+        world.enrollment.register_date = "1405/06/01"
         tariff = db.query(InstituteShare).one()
         tariff.count_1 = 100_000
         tariff.count_2 = 200_000
@@ -155,7 +157,8 @@ def test_late_enrollment_leaves_past_attendance_and_charges_untouched(api, tuiti
     assert (detail["sessions_held"], detail["sessions_present"], detail["sessions_absent"]) == (3, 0, 0)
     assert detail["sessions_unpaid"] == (None if tuition else 0)
     history = request(api, "POST", "/attendance/student_history", json={"student_id": 103, "course_id": 1})
-    assert [entry["status"] for entry in history["attendance_history"]] == ["ثبت نشده"] * 3
+    assert [entry["status"] for entry in history["attendance_history"]] == ["پیش از عضویت"] * 3
+    assert all(entry["student_charge"] is None for entry in history["attendance_history"])
     assert [entry["session_cost"] for entry in history["attendance_history"]] == [450_000] * 3
 
 
@@ -191,15 +194,14 @@ def test_partial_split_replay_refund_then_cashflow_agrees(api):
     assert report(api)["info"]["total_revenue"] == 50_000
 
 
-@pytest.mark.xfail(strict=True, reason="Class finance exposes contract debt as the total for session-only enrollment")
 def test_class_finance_total_should_agree_with_nonzero_session_debt(api):
     submit(api, "1405/06/10")
     profile, detail = assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
-    assert detail["debt"] == profile["total_debt"]
+    assert detail["debt"] == 0  # legacy contract field
+    assert detail["payable_balance"] == profile["total_debt"]
 
 
-@pytest.mark.xfail(strict=True, reason="Legacy QR changes posted attendance but does not reconcile the session charge")
-def test_legacy_qr_present_should_reconcile_existing_posted_session_charge(api, monkeypatch):
+def test_legacy_qr_redirects_posted_session_to_official_correction(api, monkeypatch):
     today = datetime.utcnow().date()
     date = "{:04d}/{:02d}/{:02d}".format(*gregorian_to_jalali(today))
     saved = submit(api, date, ("Absent", "Present"))
@@ -209,12 +211,14 @@ def test_legacy_qr_present_should_reconcile_existing_posted_session_charge(api, 
         db.add(UserSession(token="synthetic-student-token", user_id=student.user_id, sub_role="student", created_at=datetime.now()))
         db.commit()
     monkeypatch.setattr(attendance, "_QR_CHECKIN_ATTEMPTS", {})
-    request(api, "POST", "/attendance/qr_check-in", headers={"Authorization": "Bearer synthetic-student-token"},
+    before = ledger_views(api, 101)
+    response = request(api, "POST", "/attendance/qr_check-in", status=409, headers={"Authorization": "Bearer synthetic-student-token"},
             json={"session_code": saved["session_code"], "token": "fixture", "salt": "fixture", "expires_at": 0})
-    assert ledger_views(api, 101)[1]["sessions_present"] == 1
+    assert "اصلاح حضور" in response["detail"]
+    assert ledger_views(api, 101) == before
     with Session(api.engine) as db:
         assert db.query(Transaction).filter_by(student_id=101, session_id=saved["session_id"],
-                                               type="session_charge", is_deleted=False, is_reversed=False).count() == 1
+                                               type="session_charge", is_deleted=False, is_reversed=False).count() == 0
 
 
 @pytest.mark.parametrize("teacher_prepaid,institute_prepaid,shares", [
@@ -255,13 +259,70 @@ def test_teacher_settlement_reversal_does_not_alter_student_debt(api):
     assert report(api)["info"]["total_revenue"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="Pending settlement summary still sums reversed settlement rows")
 def test_reversed_settlement_should_not_double_count_teacher_earnings(api):
     saved = submit(api, "1405/06/10")
+    initial = ledger_views(api, 101)
+    initial_revenue = report(api)["info"]["total_revenue"]
     base = "/teachers/1"
-    settled = request(api, "POST", f"{base}/settle", json={"session_ids": [saved["session_id"]]})
-    request(api, "POST", f"{base}/settlements/{settled['settlement_id']}/reverse",
+    payload = {"session_ids": [saved["session_id"]]}
+
+    def assert_totals(open_amount, settled_amount):
+        pending = request(api, "GET", f"{base}/pending_settlement")
+        summary = next(s for s in request(api, "GET", "/finance/reports/teacher_settlements_summary")
+                       if s["teacher_id"] == 1)
+        earned = open_amount + settled_amount
+        assert (pending["total_amount"], pending["settled_total_amount"], pending["earned_total_amount"]) == (
+            open_amount, settled_amount, earned,
+        )
+        assert (summary["pending_total_amount"], summary["settled_total_amount"], summary["earned_total_amount"]) == (
+            open_amount, settled_amount, earned,
+        )
+        # Readable by the app in both versions; the student account must not be touched by teacher settlement.
+        assert ledger_views(api, 101) == initial
+        assert report(api)["info"]["total_revenue"] == initial_revenue
+
+    assert_totals(700_000, 0)
+    first = request(api, "POST", f"{base}/settle", json=payload)
+    assert_totals(0, 700_000)
+    request(api, "POST", f"{base}/settlements/{first['settlement_id']}/reverse",
             params={"reason": "synthetic reconciliation"})
-    pending = request(api, "GET", f"{base}/pending_settlement")
-    assert pending["total_amount"] == 700_000
-    assert (pending["settled_total_amount"], pending["earned_total_amount"]) == (0, 700_000)
+    assert_totals(700_000, 0)
+    second = request(api, "POST", f"{base}/settle", json=payload)
+    assert_totals(0, 700_000)
+    history = request(api, "GET", f"{base}/settlement_history")
+    assert [(s["settlement_id"], s["is_reversed"]) for s in history] == [
+        (second["settlement_id"], False), (first["settlement_id"], True),
+    ]
+
+
+@pytest.mark.parametrize("edition", ["خوارزمی اصلی", "خوارزمی دیزاین جدید"])
+def test_teacher_settlement_app_contract(edition):
+    root = (Path(__file__).resolve().parents[3] / edition / "KharazmiAdmin/app/src/main/java"
+            / "com/example/kharazmiadmin")
+    api_source = (root / "ProfileApi.kt").read_text(encoding="utf-8")
+    models_source = (root / "AppModels.kt").read_text(encoding="utf-8")
+    screen = (root / "TeacherProfileActivity.kt").read_text(encoding="utf-8")
+    assert '@GET("teachers/{id}/pending_settlement")' in api_source
+    assert '@GET("teachers/{id}/settlement_history")' in api_source
+    pending_model = models_source.split("data class TeacherPendingSettlementResponse(", 1)[1].split(")", 1)[0]
+    assert "val total_amount: Long" in pending_model
+    assert "settled_total_amount" not in pending_model and "earned_total_amount" not in pending_model
+    assert "data.total_amount" in screen and 'if (item.is_reversed) "برگشت‌خورده"' in screen
+
+
+def test_personal_attendance_history_distinguishes_status_from_posted_charge(api):
+    submit(api, "1405/06/10")
+    submit(api, "1405/06/11", ("Late", "Present"))
+    submit(api, "1405/06/12", ("Absent", "Present"))
+    missing = submit(api, "1405/06/13")
+    with Session(api.engine) as db:
+        db.query(Attendance).filter_by(session_id=missing["session_id"], student_id=101).one().is_deleted = True
+        db.commit()
+    before = ledger_views(api, 101)
+    rows = request(api, "POST", "/attendance/student_history", json={"student_id": 101, "course_id": 1})["attendance_history"]
+    assert [(row["status"], row["student_charge"]) for row in rows] == [
+        ("حاضر", 450_000), ("تاخیر", 450_000), ("غایب موجه", None),
+        # Inconsistent legacy data: no presence, but a real posted charge.
+        ("ثبت نشده", 450_000),
+    ]
+    assert ledger_views(api, 101) == before

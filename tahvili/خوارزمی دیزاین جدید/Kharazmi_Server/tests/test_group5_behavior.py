@@ -57,7 +57,12 @@ class TestItem22TeacherLiveClass(unittest.TestCase):
         self.assertIn('android:id="@+id/btnStartLive"', xml)
         self.assertIn('android:id="@+id/btnCancelLive"', xml)
         self.assertIn("شروع کلاس", xml)
-        self.assertIn("لغو", xml)
+        cancel = xml.split('android:id="@+id/btnCancelLive"', 1)[1].split("/>", 1)[0]
+        self.assertIn('android:text="@string/lcls_cancel_button"', cancel)
+        from xml.etree import ElementTree
+
+        strings = ElementTree.fromstring(layout("../values/strings.xml"))
+        self.assertEqual(strings.find("string[@name='lcls_cancel_button']").text, "لغو بدون ثبت")
 
     def test_22c_live_activity_starts_only_from_start_button_and_cancel_is_separate(self):
         src = kt("LiveClassActivity.kt")

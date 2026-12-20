@@ -411,6 +411,18 @@ class StudentProfileActivity : BaseActivity() {
                 }
                 classButtons.addView(button)
             }
+            if (ClassCreditActions.isAdmin(this)) {
+                data.archived_class_credits.orEmpty().forEach { credit ->
+                    val button = MaterialButton(this).apply {
+                        text = getString(R.string.class_credit_archived,
+                            credit.course_title.orEmpty(), credit.teacher_name.orEmpty(),
+                            StudentProfileFormat.formatCurrency(credit.teacher),
+                            StudentProfileFormat.formatCurrency(credit.institute))
+                    }
+                    ClassCreditActions.bind(this, button, credit.enrollment_id)
+                    classButtons.addView(button)
+                }
+            }
             if (classButtons.isNotEmpty()) classButtons.visibility = View.VISIBLE
             val sb = StringBuilder()
             sb.append(getString(R.string.profile_classes_title))
@@ -435,6 +447,13 @@ class StudentProfileActivity : BaseActivity() {
                             // نام معلم جلوی بدهی به معلم؛ هر کلاس جدا (دو کلاسِ هم‌معلم جمع نمی‌شوند)
                             sb.append("  ${EnrollmentLabels.debtTeacherLine(this, row.teacher_name, row.debt_teacher)}\n")
                             sb.append("  ${EnrollmentLabels.debtInstituteLine(this, row.debt_institute)}\n")
+                            val creditTeacher = row.credit_teacher ?: 0
+                            val creditInstitute = row.credit_institute ?: 0
+                            if (creditTeacher > 0 || creditInstitute > 0) {
+                                sb.append(getString(R.string.profile_class_wallet_credit,
+                                    StudentProfileFormat.formatCurrency(creditTeacher),
+                                    StudentProfileFormat.formatCurrency(creditInstitute)))
+                            }
                             // «این بدهی برای چند جلسه است؟»
                             if (row.contract_only) sb.append(getString(R.string.profile_class_contract_line))
                             else if (row.sessions_billed != null && (row.unpaid_sessions ?: 0) > 0)

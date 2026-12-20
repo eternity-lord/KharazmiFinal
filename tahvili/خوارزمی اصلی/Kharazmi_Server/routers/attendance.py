@@ -5,7 +5,7 @@ from typing import Any, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,7 @@ from models import (
     SessionLog,
     Student,
     Teacher,
+    Transaction,
     UserSession,
 )
 from schemas import (
@@ -55,7 +56,6 @@ from services.live_session import (
     _get_live_max_minutes,
     _greg_date_from_ts,
     _now_str,
-    _upsert_attendance_row,
     _verify_live_course_teacher,
     claim_live_session_for_finalize,
 )
@@ -691,11 +691,26 @@ def get_student_attendance_history(req: StudentAttendanceHistoryRequest, db: Ses
     absent_count = 0
     history_list = []
 
+    from today_summary import parse_project_date
+
+    registration_dates = db.query(Enrollment.register_date).filter(
+        Enrollment.student_id == req.student_id, Enrollment.course_id == req.course_id,
+    ).all()
+    member_days = [parse_project_date(value) for (value,) in registration_dates]
+    first_membership = min(day for day in member_days if day is not None) if member_days and all(member_days) else None
+    session_ids = [s.id for s in sessions]
+    attendance_by_session = {row.session_id: row for row in db.query(Attendance).filter(
+        Attendance.session_id.in_(session_ids), Attendance.student_id == req.student_id,
+        Attendance.is_deleted == False,
+    )}
+    charges_by_session = dict(db.query(Transaction.session_id, func.sum(Transaction.amount)).filter(
+        Transaction.session_id.in_(session_ids), Transaction.student_id == req.student_id,
+        Transaction.type == "session_charge", Transaction.amount < 0,
+        Transaction.is_deleted == False, Transaction.is_reversed == False,
+    ).group_by(Transaction.session_id).all())
     for s in sessions:
-        att = db.query(Attendance).filter(
-            Attendance.session_id == s.id, Attendance.student_id == req.student_id,
-            Attendance.is_deleted == False,   # FIX (F-S2)
-        ).first()
+        att = attendance_by_session.get(s.id)
+        session_day = parse_project_date(s.date)
         status_text = "ثبت نشده"
         if att:
             if att.status in ["Present", "Late"]:
@@ -704,12 +719,15 @@ def get_student_attendance_history(req: StudentAttendanceHistoryRequest, db: Ses
             elif att.status == "Absent":
                 absent_count += 1
                 status_text = "غایب موجه" if att.excused else "غایب غیرموجه"
+        elif first_membership and session_day and session_day < first_membership and s.id not in charges_by_session:
+            status_text = "پیش از عضویت"
 
         history_list.append({
             "session_id": s.id,
             "date": s.date,
             "status": status_text,
-            "session_cost": s.cost_per_student,
+            "session_cost": s.cost_per_student,  # legacy general rate, not personal
+            "student_charge": -charges_by_session[s.id] if s.id in charges_by_session else None,
             "attendee_count": s.attendee_count
         })
 
@@ -928,7 +946,9 @@ def qr_student_check_in(
     if not _qr_checkin_allowed(student_id):
         raise HTTPException(status_code=429, detail="تعداد تلاش‌های ثبت حضور بیش از حد مجاز است؛ چند دقیقه بعد دوباره تلاش کنید")
 
-    sess = db.query(SessionLog).filter(SessionLog.session_code == req.session_code).first()
+    sess = db.query(SessionLog).filter(
+        SessionLog.session_code == req.session_code, SessionLog.is_deleted == False,
+    ).first()
     if not sess:
         raise HTTPException(status_code=404, detail="جلسه کلاسی یافت نشد")
     # FIX H18-interim: فقط جلسه‌ی همان روز (با ساعت/تقویم سرور، نه ورودی کلاینت).
@@ -958,34 +978,9 @@ def qr_student_check_in(
     if existing_att and existing_att.status in ["Present", "Late"]:
         raise HTTPException(status_code=400, detail="حضور شما قبلاً در این جلسه ثبت شده است")
 
-    session_course = db.query(Course).filter(Course.id == sess.course_id).first()
-    if session_course is not None and teacher_rate_for_session(
-        session_course, datetime.datetime.utcnow().date(), sess.teacher_rate_snapshot,
-    ).fixed_total is not None:
-        raise HTTPException(409, "برای اصلاح فهرست مشمولان سهم معلم، معلم باید جلسهٔ ثبت‌شده را ویرایش کند")
-    if existing_att:
-        existing_att.status = "Present"
-    else:
-        # ردیف آرشیوشده‌ی همین (جلسه، دانش‌آموز) احیا می‌شود، نه INSERT تازه (قید یکتا).
-        _upsert_attendance_row(db, sess.id, student_id, "Present", False)
-
-    db.commit()
-
-    st = db.query(Student).filter(Student.id == student_id, Student.is_deleted == False).first()
-    if st:
-        from dependencies import NotificationService, ensure_student_shadow_users
-        if st.user_id is None:
-            ensure_student_shadow_users(db, st)
-        NotificationService.send_notification(
-            db=db,
-            recipient_user_id=st.user_id,
-            recipient_role="student",
-            type="attendance",
-            title="🟢 ثبت حضور موفقیت‌آمیز با QR",
-            body=f"حضور شما در جلسه شماره #{req.session_code} با اسکن کد QR ثبت شد."
-        )
-
-    return {"message": "حضور شما با موفقیت با اسکن کد QR ثبت گردید"}
+    # SessionLog is the posted history, not the live roster. Keep the legacy
+    # route discoverable, but require the official correction (attendance + ledger).
+    raise HTTPException(409, "این جلسه ثبت نهایی شده است؛ برای اصلاح حضور با معلم یا آموزشگاه تماس بگیرید")
 
 
 # =========================================================================

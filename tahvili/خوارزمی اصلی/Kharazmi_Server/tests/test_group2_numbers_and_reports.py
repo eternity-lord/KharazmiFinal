@@ -483,9 +483,12 @@ class TestDebtorsReportEnriched(Group2World):
                                      date=old_register).status_code, 200)
         # پرداخت قدیمی برای دانش‌آموز ۴۱ (۴۰ روز پیش ⇒ دستهٔ «بیش از ۳۰ روز»)
         old = jalali_date_string(TODAY_GREG - datetime.timedelta(days=40))
-        self.add_tx(id=941, student_id=41, course_id=c1, amount=400000, type="deposit",
-                    target_wallet="institute", payment_method="کارت", date=old,
-                    description="پرداخت قدیمی")
+        # Timestamp the actual registration receipt; adding a second positive
+        # receipt here creates a second 400,000 payment for the same enrollment.
+        receipt = self.db.query(models.Transaction).filter_by(student_id=41, course_id=c1,
+                                                               type="enrollment_payment").one()
+        receipt.date = old
+        self.db.commit()
         return c1, c2
 
     def test_9a_debtor_rows_carry_the_missing_fields(self):
@@ -518,7 +521,7 @@ class TestDebtorsReportEnriched(Group2World):
         self.assertEqual(body["debtors_count"], 2)
         # گروه‌بندی بر اساس معلم
         teachers = {g["teacher_id"]: g for g in body["by_teacher"]}
-        self.assertEqual(teachers[51]["debt"], 200000, body["by_teacher"])
+        self.assertEqual(teachers[51]["debt"], 600000, body["by_teacher"])
         self.assertEqual(teachers[52]["debt"], 500000, body["by_teacher"])
         self.assertTrue(teachers[51]["teacher_name"].strip())
         self.assertEqual(teachers[51]["students_count"], 1)

@@ -2,7 +2,6 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
     <LinearLayout
@@ -45,6 +44,15 @@
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnClassCreditActions"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
+                        android:text="@string/class_credit_action"
+                        android:visibility="gone" />
                     <TextView
                         android:id="@+id/tvClassFinanceStats"
                         android:layout_width="match_parent"

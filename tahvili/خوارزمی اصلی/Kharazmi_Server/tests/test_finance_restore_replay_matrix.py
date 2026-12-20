@@ -1,10 +1,12 @@
 """Probe archive/restore boundaries and payment replay with synthetic API fixtures."""
+import json
+
 import pytest
 from sqlalchemy.orm import Session
 from test_finance_cross_view_scenarios import api as shared_finance_api
 from test_finance_cross_view_scenarios import assert_student, pay, report, request, session_payload, submit
 
-from models import Enrollment, PaymentOperation, PaymentOperationReceipt, Student, Transaction
+from models import Enrollment, Installment, PaymentOperation, PaymentOperationReceipt, Student, Transaction
 
 # Expose the shared pytest fixture without rebinding its import name in each test.
 api = shared_finance_api
@@ -169,20 +171,33 @@ def test_replaying_old_key_never_undoes_a_later_operation(api, operation):
 
 
 @pytest.mark.parametrize("target", ["both", "teacher", "institute"])
-@pytest.mark.xfail(strict=True, reason="The generic delete endpoint tries to remove a receipt still linked to a payment operation")
-def test_delete_receipt_linked_to_idempotent_operation_is_handled(api, monkeypatch, target):
-    first = request(api, "POST", "/finance/pay", json=payload(api, target=target))
+def test_generic_delete_preserves_payment_operation_receipts_and_retries(api, monkeypatch, target):
+    data = payload(api, target=target)
+    first = request(api, "POST", "/finance/pay", json=data)
+    ids = first["receipt_ids"]
     before = ledger_state(api)
+    assert before[:2] == (1, len(ids))
     with monkeypatch.context() as patch:
         patch.setattr(api.client._transport, "raise_server_exceptions", False)
-        response = api.client.delete(f"/admin/transactions/{first['receipt_id']}")
-    if response.status_code != 200:
-        assert ledger_state(api) == before
-    assert response.status_code in (200, 400, 409), response.text
+        for receipt in ids:
+            error = request(api, "DELETE", f"/admin/transactions/{receipt}", status=409)
+            assert "سابقهٔ ثبت پرداخت" in error["detail"] and "استرداد" in error["detail"]
+            assert ledger_state(api) == before
+
+    replay = request(api, "POST", "/finance/pay", json=data)
+    assert replay["duplicate"] is True and replay["receipt_ids"] == ids
+    assert ledger_state(api) == before
+
+    request(api, "DELETE", f"/finance/remittances/{ids[0]}")
+    after_refund = ledger_state(api)
+    assert after_refund[:2] == before[:2]
+    assert {row[0] for row in after_refund[2] if row[2]} == {ids[0]}
+    replay = request(api, "POST", "/finance/pay", json=data)
+    assert replay["duplicate"] is True and replay["receipt_ids"] == ids
+    assert ledger_state(api) == after_refund
 
 
 @pytest.mark.parametrize("field,value", [("date", "1405/06/13"), ("sessions_covered", 3)])
-@pytest.mark.xfail(strict=True, reason="Replay fingerprint does not check date or declared session coverage")
 def test_changed_audit_metadata_should_conflict_when_reusing_payment_key(api, field, value):
     data = {**payload(api), "sessions_covered": 2}
     request(api, "POST", "/finance/pay", json=data)
@@ -190,6 +205,33 @@ def test_changed_audit_metadata_should_conflict_when_reusing_payment_key(api, fi
     changed = api.client.post("/finance/pay", json={**data, field: value})
     assert ledger_state(api) == before
     assert changed.status_code == 422
+
+
+def test_replay_uses_immutable_metadata_and_keeps_old_operations_compatible(api):
+    data = {**payload(api), "sessions_covered": 2}
+    first = request(api, "POST", "/finance/pay", json=data)
+    rid = first["receipt_ids"][0]
+    request(api, "PUT", f"/admin/transactions/{rid}", json={
+        "amount": 45_002, "description": "edited receipt", "date": "1405/06/13",
+    })
+    before = ledger_state(api)
+    equivalent = {**data, "date": "۱۴۰۵-۰۶-۱۲"}
+    again = request(api, "POST", "/finance/pay", json=equivalent)
+    assert again["duplicate"] is True and again["receipt_ids"] == first["receipt_ids"]
+    request(api, "POST", "/finance/pay", json={**data, "date": "1405/06/13"}, status=422)
+    assert ledger_state(api) == before
+
+    with Session(api.engine) as db:
+        operation = db.query(PaymentOperation).one()
+        old = json.loads(operation.request_details)
+        for field in ("version", "date", "sessions_covered"):
+            old.pop(field)
+        operation.request_details = json.dumps(old, sort_keys=True, ensure_ascii=False)
+        db.commit()
+    again = request(api, "POST", "/finance/pay", json=data)
+    assert again["duplicate"] is True and again["receipt_ids"] == first["receipt_ids"]
+    request(api, "POST", "/finance/pay", json={**data, "amount": 1}, status=422)
+    assert ledger_state(api) == before
 
 
 @pytest.mark.parametrize("wallet", ["teacher", "institute", "both"])
@@ -221,7 +263,6 @@ def test_receipt_reprint_preserves_class_snapshot_and_same_operation_links(api, 
 
 
 @pytest.mark.parametrize("wallet", ["teacher", "institute", "both"])
-@pytest.mark.xfail(strict=True, reason="Refund while enrollment is archived leaves recorded-paid stale after full class restore")
 def test_refund_while_archived_must_survive_operational_class_restore(api, wallet):
     eid = api.enrollments[101]
     with Session(api.engine) as db:
@@ -231,12 +272,45 @@ def test_refund_while_archived_must_survive_operational_class_restore(api, walle
     before = request(api, "GET", f"/finance/invoice/{eid}")
     assert (before["total_paid"], before["balance_due"]) == (70_003, 529_997)
     request(api, "DELETE", "/classes/1")
+    remaining = 70_003
     for rid in receipt["receipt_ids"]:
+        with Session(api.engine) as db:
+            remaining -= db.get(Transaction, rid).amount
         request(api, "POST", f"/finance/transaction/{rid}/refund")
+        with Session(api.engine) as db:
+            archived = db.get(Enrollment, eid)
+            assert archived.is_deleted and archived.total_paid == remaining
     assert wallets(api, 101) == (0, 0)
+    with Session(api.engine) as db:
+        row = db.get(Enrollment, eid)
+        assert row.is_deleted and row.total_paid == 0
     request(api, "POST", RESTORE, json={"mode": "full", "include_financial_history": False})
     after = request(api, "GET", f"/finance/invoice/{eid}")
     assert (after["total_paid"], after["balance_due"], report(api)["info"]["total_revenue"]) == (0, 600_000, 0)
+
+
+def test_refund_while_archived_clears_installment_without_reactivating_it(api):
+    eid = api.enrollments[101]
+    with Session(api.engine) as db:
+        db.get(Enrollment, eid).total_tuition = 600_000
+        db.commit()
+    iid = request(api, "POST", "/finance/installments", json={
+        "enrollment_id": eid, "amount": 70_003, "due_date": "1405/06/12",
+    })["installment_id"]
+    rid = request(api, "POST", "/finance/pay", json=payload(api, target="institute"))["receipt_id"]
+    request(api, "DELETE", "/classes/1")
+    with Session(api.engine) as db:
+        assert db.get(Installment, iid).is_paid and db.get(Installment, iid).is_deleted
+    request(api, "POST", f"/finance/transaction/{rid}/refund")
+    request(api, "POST", f"/finance/transaction/{rid}/refund", status=400)
+    with Session(api.engine) as db:
+        item = db.get(Installment, iid)
+        assert item.is_deleted and not item.is_paid and item.paid_amount == 0
+    # The saved financial snapshot no longer agrees; don't resurrect it or disable the preflight guard.
+    request(api, "POST", RESTORE, status=409, json={"mode": "full", "include_financial_history": True})
+    request(api, "POST", RESTORE, json={"mode": "full", "include_financial_history": False})
+    assert request(api, "GET", "/students/101/installments") == []
+    assert request(api, "GET", f"/finance/invoice/{eid}")["total_paid"] == 0
 
 
 @pytest.mark.parametrize("forgive_second", [False, True])

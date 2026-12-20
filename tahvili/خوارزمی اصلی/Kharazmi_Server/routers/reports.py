@@ -22,7 +22,12 @@ from dependencies import (
 )
 
 # FIX: Bug 16 - share the tuition-minus-payment debt calculation across financial views.
-from financial_calculations import branch_scope_clause, calculate_enrollment_debt_breakdown, calculate_student_debt
+from financial_calculations import (
+    branch_scope_clause,
+    calculate_enrollment_debt_breakdown,
+    class_balance_fields,
+    unassigned_legacy_debt,
+)
 from models import (
     Attendance,
     Course,
@@ -762,6 +767,7 @@ def get_student_statement(
     teacher_names = []
     enrollment_ids = [e.id for e in enrollments]
     teacher_details = []
+    scoped_balances = []
     for enrollment in enrollments:
         course = enrollment.course
         if not course:
@@ -771,6 +777,8 @@ def get_student_statement(
         if name not in teacher_names:
             teacher_names.append(name)
         breakdown = calculate_enrollment_debt_breakdown(db, enrollment)
+        scoped_balances.append(breakdown)
+        payable = class_balance_fields(breakdown)
         teacher_details.append({
             "enrollment_id": enrollment.id,
             "teacher_id": course.teacher_id,
@@ -781,17 +789,16 @@ def get_student_statement(
             "branch_id": enrollment.branch_id if enrollment.branch_id is not None else course.branch_id,
             "paid_teacher": int(breakdown["paid_teacher"]),
             "paid_institute": int(breakdown["paid_institute"]),
-            "debt_teacher": int(breakdown["debt_teacher"]),
-            "debt_institute": int(breakdown["debt_institute"]),
-            "debt": int(breakdown["debt"]),
+            "debt_teacher": payable["payable_teacher"],
+            "debt_institute": payable["payable_institute"],
+            "debt": payable["payable_balance"],
             "tuition": int(breakdown["tuition"]),
             "enrollment_status": "فعال" if not enrollment.is_deleted else "آرشیو",
             "teacher_profile_path": f"/teachers/{course.teacher_id}/full_profile" if course.teacher_id else "",
             "student_profile_path": f"/admin/students/{student_id}/full_profile",
             "is_unassigned": False,
         })
-    assigned_debt = sum(int(row.get("debt") or 0) for row in teacher_details)
-    unassigned_debt = max(0, int(calculate_student_debt(db, student)) - assigned_debt)
+    unassigned_debt = unassigned_legacy_debt(student, scoped_balances)
     if unassigned_debt:
         teacher_details.append({
             "enrollment_id": None,
@@ -866,8 +873,7 @@ def get_student_statement(
         "class_debt_institute": int(class_debt_institute),
         "class_debt_total": int(class_debt_total),
         "unassigned_debt": int(unassigned_debt),
-        # FIX: Bug 16 - expose contractual debt separately; do not assign all tuition to one wallet.
-        "total_debt": calculate_student_debt(db, student),
+        "total_debt": int(class_debt_total) + unassigned_debt,
         "payment_timeline": payment_timeline,
         "next_installment": next_installment,
         "payment_link": (next_installment or {}).get("payment_link") if next_installment else "/payments/initiate",
@@ -907,25 +913,26 @@ def print_student_statement(
     # list is calculated per active enrollment and never assigns a global wallet
     # remainder to an arbitrary class.
     class_breakdown = []
+    scoped_balances = []
     active_enrollments = db.query(Enrollment).filter(
         Enrollment.student_id == student_id,
         Enrollment.is_deleted == False,
     ).all()
-    assigned_debt = 0
     for enrollment in active_enrollments:
         course = enrollment.course
         if not course:
             continue
         breakdown = calculate_enrollment_debt_breakdown(db, enrollment)
-        assigned_debt += int(breakdown["debt"] or 0)
+        scoped_balances.append(breakdown)
+        payable = class_balance_fields(breakdown)
         class_breakdown.append({
             "title": course.title or "کلاس بدون نام",
             "teacher": display_name(course.teacher, "بدون معلم") if course.teacher else "بدون معلم",
-            "debt_teacher": int(breakdown["debt_teacher"] or 0),
-            "debt_institute": int(breakdown["debt_institute"] or 0),
-            "debt": int(breakdown["debt"] or 0),
+            "debt_teacher": payable["payable_teacher"],
+            "debt_institute": payable["payable_institute"],
+            "debt": payable["payable_balance"],
         })
-    unassigned_debt = max(0, int(calculate_student_debt(db, student)) - assigned_debt)
+    unassigned_debt = unassigned_legacy_debt(student, scoped_balances)
     class_rows_html = "".join(
         f"<div class=\"row-info\"><span class=\"label\">{html.escape(row['title'])} / {html.escape(row['teacher'])}</span>"
         f"<span class=\"value\">معلم: {row['debt_teacher']:,} | آموزشگاه: {row['debt_institute']:,} | کل: {row['debt']:,} تومان</span></div>"
@@ -1127,6 +1134,7 @@ def print_student_profile(
     total_debt_institute = abs(wallet_inst) if wallet_inst < 0 else 0
 
     teachers_financial = []
+    scoped_balances = []
     for en in student.enrollments:
         # FIX: Bug 13 - archived enrollment links remain available, but not in active balances.
         if en.is_deleted or not en.course:
@@ -1140,19 +1148,21 @@ def print_student_profile(
         # share a teacher, while the helper keeps payment and charge ownership
         # tied to the actual enrollment/session.
         breakdown = calculate_enrollment_debt_breakdown(db, en)
+        scoped_balances.append(breakdown)
+        payable = class_balance_fields(breakdown)
         teachers_financial.append({
             "course_title": course.title,
             "teacher_name": teacher_name,
             "paid_teacher": int(breakdown["paid_teacher"] or 0),
             "paid_institute": int(breakdown["paid_institute"] or 0),
-            "debt_teacher": int(breakdown["debt_teacher"] or 0),
-            "debt_institute": int(breakdown["debt_institute"] or 0),
-            "debt": int(breakdown["debt"] or 0),
+            "debt_teacher": payable["payable_teacher"],
+            "debt_institute": payable["payable_institute"],
+            "debt": payable["payable_balance"],
         })
 
     class_paid_institute = sum(row["paid_institute"] for row in teachers_financial)
     class_debt_institute = sum(row["debt_institute"] for row in teachers_financial)
-    unassigned_debt = max(0, int(calculate_student_debt(db, student)) - sum(row["debt"] for row in teachers_financial))
+    unassigned_debt = unassigned_legacy_debt(student, scoped_balances)
     if unassigned_debt:
         teachers_financial.append({
             "course_title": "بدون کلاس / بدهی عمومی",

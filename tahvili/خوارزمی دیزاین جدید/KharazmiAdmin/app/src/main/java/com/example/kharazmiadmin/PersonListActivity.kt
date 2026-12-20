@@ -81,7 +81,7 @@ class PersonListActivity : BaseActivity() {
                 isEnabled = false
                 setOnClickListener {
                     if (!resultIsCurrent || currentList.isEmpty()) {
-                        Toast.makeText(this, getString(R.string.plist_print_empty), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@PersonListActivity, getString(R.string.plist_print_empty), Toast.LENGTH_SHORT).show()
                         return@setOnClickListener
                     }
 
@@ -96,7 +96,7 @@ class PersonListActivity : BaseActivity() {
                     }
 
                     ReportExporter.printPdfReport(
-                        context = this,
+                        context = this@PersonListActivity,
                         title = getString(R.string.plist_report_title),
                         headers = headers,
                         rows = rows

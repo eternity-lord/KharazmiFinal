@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from dependencies import check_student_access, check_user_login, get_db
 from financial_calculations import (
     calculate_enrollment_debt_breakdown,
-    calculate_student_debt,
+    class_balance_fields,
     session_fields_for_client,
+    unassigned_legacy_debt,
 )
 from models import Student, Teacher, Transaction
 
@@ -42,6 +43,7 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
     # انتخاب/می‌فرستد؛ دیگر حدس از روی نام نمایشی کلاس لازم نیست و backend مجبور به حدس‌زدن
     # برای دانش‌آموز چندکلاسه نمی‌شود (400 «چند ثبت‌نام فعال» فقط واقعاً مبهم می‌ماند).
     enrollments_list = []
+    class_balances = {}
     for en in st.enrollments:
         if en.is_deleted or en.course is None:
             continue
@@ -49,6 +51,7 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
         teacher = db.query(Teacher).filter(Teacher.id == course.teacher_id).first()
         teacher_name = f"{teacher.first_name} {teacher.last_name}" if teacher else "بدون معلم"
         breakdown = calculate_enrollment_debt_breakdown(db, en)
+        class_balances[en.id] = breakdown
         enrollments_list.append({
             "enrollment_id": en.id,
             "course_id": en.course_id,
@@ -61,7 +64,8 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
             "debt": int(breakdown["debt"]),
             "debt_teacher": int(breakdown["debt_teacher"]),
             "debt_institute": int(breakdown["debt_institute"]),
-            "total_debt": int(breakdown["debt"]),
+            "total_debt": class_balance_fields(breakdown)["payable_balance"],
+            **class_balance_fields(breakdown),
             "is_unassigned": False,
             # «این مبلغ برای چند جلسهٔ همین کلاس است؟» — افزوده و سازگار با عقب؛ سرور قدیمی این کلیدها را ندارد
             # و اپ از نبودشان می‌فهمد سرور به‌روز نیست.
@@ -86,19 +90,9 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
     # اگر منفی باشد یعنی بدهکار است (برای نمایش مثبتش میکنیم)
     debt_t = abs(w_t) if w_t < 0 else 0
     debt_i = abs(w_i) if w_i < 0 else 0
-    # FIX: Bug 16 - expose the tuition-based total while retaining separate wallet balances.
-    total_d = calculate_student_debt(db, st)
     wallet_total = w_t + w_i
-
-    # محاسبات تفکیک شده مالی به ازای مربیان و آموزشگاه
     teachers_financial = []
     class_debt_total = 0
-    # calculate_student_debt: اگر هیچ ثبت‌نام فعالِ قیمت‌دار نباشد، بدهی از کیف پول (شارژ جلسه‌ها) می‌آید.
-    session_based_total = not any(
-        (en.total_tuition or 0) > 0
-        for en in st.enrollments
-        if not en.is_deleted
-    )
     for en in st.enrollments:
         # FIX: Bug 13 - do not include archived enrollments in financial class balances.
         if en.is_deleted or not en.course:
@@ -107,21 +101,9 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
         teacher = db.query(Teacher).filter(Teacher.id == course.teacher_id).first()
         teacher_name = f"{teacher.first_name} {teacher.last_name}" if teacher else "بدون معلم"
 
-        # breakdown به enrollment متصل است؛ کیف کلی دانش‌آموز و پرداخت عمومی
-        # در بدهی این کلاس وارد نمی‌شوند. سهم پرداخت‌های target_wallet=both نیز
-        # داخل helper با share_teacher/share_institute تفکیک می‌شود.
-        breakdown = calculate_enrollment_debt_breakdown(db, en)
-        paid_teacher = breakdown["paid_teacher"]
-        paid_inst = breakdown["paid_institute"]
-        debt_teacher_course = breakdown["debt_teacher"]
-        debt_inst_course = breakdown["debt_institute"]
-        # مبنای «بدهی کلاسی» با مبنای total_d یکی است: دانش‌آموزِ دارای شهریه‌ی قراردادی → بدهی شهریه؛
-        # بدون شهریه (فقط شارژ جلسه) → بدهی جلسه‌ها (سهم معلم + آموزشگاه). قبلاً حالت دوم صفر
-        # حساب می‌شد و کل شارژ جلسهٔ کلاس‌ها به‌غلط زیر «بدهی بدون کلاس» دوباره نمایش داده می‌شد.
-        if session_based_total:
-            class_debt_total += int(debt_teacher_course) + int(debt_inst_course)
-        else:
-            class_debt_total += int(breakdown["debt"])
+        breakdown = class_balances[en.id]
+        balances = class_balance_fields(breakdown)
+        class_debt_total += balances["payable_balance"]
 
         teachers_financial.append({
             "enrollment_id": en.id,
@@ -130,18 +112,20 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
             "course_code": course.code or "",
             "teacher_id": course.teacher_id,
             "teacher_name": teacher_name,
-            "paid_teacher": int(paid_teacher),
-            "debt_teacher": int(debt_teacher_course),
-            "paid_institute": int(paid_inst),
-            "debt_institute": int(debt_inst_course),
-            "debt": int(breakdown["debt"]),
+            "paid_teacher": int(breakdown["paid_teacher"]),
+            "debt_teacher": balances["payable_teacher"],
+            "paid_institute": int(breakdown["paid_institute"]),
+            "debt_institute": balances["payable_institute"],
+            "debt": int(balances["payable_balance"]),
             "is_unassigned": False,
+            **balances,
             **session_fields_for_client(breakdown),
         })
 
     # Legacy wallet debt has no class scope. Keep it visible as a separate row rather
     # than leaking it into any enrollment (course_title is intentionally null).
-    unassigned_debt = max(0, int(total_d) - class_debt_total)
+    unassigned_debt = unassigned_legacy_debt(st, list(class_balances.values()))
+    total_d = class_debt_total + unassigned_debt
     if unassigned_debt:
         teachers_financial.append({
             "enrollment_id": None,
@@ -178,6 +162,16 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
                 share_institute = amount - amount // 2
             total_paid_institute_overall += share_institute
 
+    archived_credits = []
+    if role == "admin" and isinstance(authorization, str) and any(
+        en.is_deleted and en.withdrawal_session_basis is not None for en in st.enrollments
+    ):
+        from dependencies import get_current_user
+        from services.withdrawal_coverage import archived_credit_rows
+
+        admin = get_current_user(authorization, db)
+        archived_credits = archived_credit_rows(db, id, admin.branch_id)
+
     return {
         "info": {
             "name": f"{st.first_name} {st.last_name}",
@@ -194,6 +188,9 @@ def get_student_full_profile(id: int, authorization: str | None = Header(None), 
         "enrollments": enrollments_list,
         "transactions": trans_list,
         "total_debt": total_d,
+        "class_debt_total": class_debt_total,
+        "archived_class_credits": archived_credits,
+        "class_credits": [row for row in enrollments_list if row["credit_balance"] > 0],
         "debt_teacher": debt_t,  # ✅ مقدار واقعی از دیتابیس
         "debt_institute": debt_i,  # ✅ مقدار واقعی از دیتابیس
         "wallet_teacher": w_t,

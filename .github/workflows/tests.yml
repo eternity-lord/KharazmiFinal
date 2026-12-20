@@ -84,7 +84,22 @@ jobs:
 
       - name: Run suite from inside Kharazmi_Server (cwd-independence guard, B1)
         working-directory: tahvili/خوارزمی اصلی/Kharazmi_Server
-        run: python -m pytest tests/test_audit.py tests/test_dashboard.py tests/test_dashboard_performance.py tests/test_suite_cwd_independence.py -q
+        run: |
+          if python -m pytest tests/test_audit.py tests/test_dashboard.py tests/test_dashboard_performance.py tests/test_suite_cwd_independence.py -q --junitxml="$RUNNER_TEMP/b1-results.xml"; then exit 0; fi
+          python - <<'PYDIAG'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          report = Path(os.environ['RUNNER_TEMP']) / 'b1-results.xml'
+          if report.is_file():
+              for case in ET.parse(report).iter('testcase'):
+                  for tag in ('failure', 'error'):
+                      issue = case.find(tag)
+                      if issue is not None:
+                          text = f"{case.attrib['classname']}::{case.attrib['name']}: {issue.attrib.get('message', '')}"
+                          print('::error title=B1 cwd test failed::' + text[:2000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PYDIAG
+          exit 1
 
       # گیتِ قراردادِ مسیرها: اندروید هرگز نباید مسیری را صدا بزند که سرور ندارد
       # (کلاسِ 404 در زمانِ اجرا) و `docs/app-map/server-routes.csv` نباید از سطحِ
@@ -110,6 +125,7 @@ jobs:
         run: python scripts/python_quality_gate.py --table --check
 
       - name: Guard - real institute database untouched
+        if: always() && env.DB_BEFORE != ''
         run: |
           after=$(md5sum Kharazmi_Server/gaj_db.db | cut -d' ' -f1)
           echo "checksum before: $DB_BEFORE"

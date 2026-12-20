@@ -6,8 +6,16 @@ from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from dependencies import check_admin_access, get_db
-from models import Enrollment, Student, Transaction
+from models import (
+    Enrollment,
+    PaymentOperationReceipt,
+    Settlement,
+    Student,
+    Transaction,
+    TransactionInstallmentAllocation,
+)
 from schemas import TransactionTestData, TransactionUpdate
+from services.payment_dates import validate_payment_date
 
 """لایهٔ سرویسِ «مدیریت تراکنش‌ها از سمت ادمین».
 
@@ -43,12 +51,42 @@ def _split_amount_integer(amount: int, share_a: int, share_b: int):
     return part_a, amount - part_a
 
 
+def _has_installment_allocation(db: Session, transaction_id: int) -> bool:
+    return db.query(TransactionInstallmentAllocation.id).filter_by(transaction_id=transaction_id).first() is not None
+
+
+def _protect_teacher_settlement_document(db: Session, trans: Transaction) -> None:
+    """Settlement payouts and reversal evidence belong to the dedicated teacher workflow."""
+    # Legacy rows may only have the reference from Settlement -> payout transaction.
+    if (trans.type in ("settlement_payout", "settlement_reversal") or trans.settlement_id
+            or db.query(Settlement.id).filter(Settlement.payout_transaction_id == trans.id).first() is not None):
+        raise HTTPException(
+            status_code=409,
+            detail="سند تسویهٔ معلم از این بخش قابل ویرایش یا حذف نیست. برای اصلاح، به بخش تسویه در پروفایل معلم بروید.",
+        )
+
+
 def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
     """بدنهٔ دامنه‌ایِ `delete_transaction`؛ توضیح HTTP در پوستهٔ روتر است."""
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
     trans = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == id).first()
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
+
+    _protect_teacher_settlement_document(db, trans)
+
+    # Linked receipts are audit records. Their original rows and links survive a refund.
+    # Reject physical deletion before claiming the row or changing any balances.
+    if _has_installment_allocation(db, id):
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید برای پرداخت قسط استفاده شده و قابل حذف نیست. برای برگشت وجه، حواله را استرداد کنید.",
+        )
+    if db.query(PaymentOperationReceipt.transaction_id).filter_by(transaction_id=id).first() is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید به سابقهٔ ثبت پرداخت وصل است و قابل حذف نیست. برای برگشت وجه، حواله را استرداد کنید.",
+        )
 
     # فریز مبلغ در لحظه‌ی اعتبارسنجی (سطر در انتهای تابع hard-delete می‌شود).
     t_amount = trans.amount
@@ -64,6 +102,12 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
     if claimed_rows != 1:
         db.rollback()
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
+
+    from services.class_credit import protect_backing_receipt
+    protect_backing_receipt(db, id)
+    from services.withdrawal_coverage import protect_covered_withdrawal
+
+    protect_covered_withdrawal(db, trans.enrollment_id)
 
     # اگر تراکنش مربوط به شهریه کلاس بوده، باید از پرداختی دانش‌آموز کم کنیم
     # 🔗 لینک دقیق ثبت‌نام مقدم است (منبع حقیقت واحد)؛ وگرنه رفتار قدیمی حفظ می‌شود
@@ -203,9 +247,30 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
+    _protect_teacher_settlement_document(db, trans)
+
     # FIX: Bug 22 - payment edits stay positive; signed charges/reversals keep their existing semantics.
     if trans.type in ("deposit", "enrollment_payment", "tuition") and data.amount <= 0:
         raise HTTPException(status_code=400, detail="مبلغ پرداخت باید بیشتر از صفر باشد")
+
+    # Installment coverage and refund history depend on the original receipt amount.
+    # Refuse a generic edit before touching the receipt, enrollment, or wallet.
+    if _has_installment_allocation(db, id):
+        raise HTTPException(
+            status_code=409,
+            detail="این رسید برای پرداخت قسط استفاده شده و قابل ویرایش نیست. برای اصلاح، رسید را استرداد و رسید درست را ثبت کنید.",
+        )
+
+    received_payment = trans.type in ("deposit", "enrollment_payment", "tuition")
+    if received_payment:
+        from services.class_credit import lock_live_receipt, protect_backing_receipt
+
+        lock_live_receipt(db, id)
+        protect_backing_receipt(db, id)
+        db.refresh(trans)
+    date_changed = data.date != (trans.date or "")
+    if received_payment and date_changed:
+        validate_payment_date(data.date)
 
     old_amount = trans.amount
     new_amount = data.amount
@@ -213,7 +278,13 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     # آپدیت فیلدها
     trans.amount = new_amount
     trans.description = data.description
-    trans.date = data.date
+    if not received_payment or date_changed:
+        trans.date = data.date
+    if received_payment:
+        from services.withdrawal_coverage import protect_covered_withdrawal
+
+        db.flush()
+        protect_covered_withdrawal(db, trans.enrollment_id)
 
     # اصلاح حساب کلاس (اگر شهریه بوده)
     # 🔗 لینک دقیق ثبت‌نام مقدم است (منبع حقیقت واحد)؛ وگرنه رفتار قدیمی حفظ می‌شود

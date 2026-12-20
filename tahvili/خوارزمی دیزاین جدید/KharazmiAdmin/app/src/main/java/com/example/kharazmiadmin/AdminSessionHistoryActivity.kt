@@ -106,7 +106,6 @@ class AdminSessionHistoryActivity : BaseActivity() {
         val status = findViewById<TextView>(R.id.etSessionStatus).text.toString().trim().ifEmpty { null }
         val teacherId = findViewById<TextView>(R.id.etSessionTeacherId).text.toString().trim().toIntOrNull()
         val courseId = findViewById<TextView>(R.id.etSessionCourseId).text.toString().trim().toIntOrNull()
-        filter = flag
         val job = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val historyApi = RetrofitClient.getInstance(this@AdminSessionHistoryActivity)

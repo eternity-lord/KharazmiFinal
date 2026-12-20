@@ -552,22 +552,22 @@ def test_s08f_fix_deleted_student_is_rejected_in_qr_path(world):
     assert world.db.query(func.count(models.Attendance.id)).scalar() == 0
 
 
-def test_s08g_fix_qr_path_still_works_for_active_student_of_today(world):
-    """✅ FIX F-S1: مسیر QR برای شاگرد فعالِ همان روز دست‌نخورده کار می‌کند (رگرسیون)."""
+def test_s08g_qr_routes_active_student_to_correction_without_mutating_posted_session(world):
     token = _student_session(world)
-    # مسیر QR فقط جلسه‌ی «همان روز سرور» را می‌پذیرد ⇒ تاریخ جلالی امروز را در زمان اجرا می‌سازیم.
     jy, jm, jd = gregorian_to_jalali(datetime.datetime.utcnow().date())
     today_real = f"{jy:04d}/{jm:02d}/{jd:02d}"
-    first = submit(world, items((101, "Absent")), date=today_real)  # بعد QR وضعیت را Present می‌کند
+    first = submit(world, items((101, "Absent")), date=today_real)
+    before = financial_snapshot(world.db)
 
-    result = attendance.qr_student_check_in(
-        QrCheckInRequest(session_code=first["session_code"], token="x", expires_at=0.0, salt="s"),
-        authorization=f"Bearer {token}", db=world.db, role="student")
+    with pytest.raises(HTTPException) as error:
+        attendance.qr_student_check_in(
+            QrCheckInRequest(session_code=first["session_code"], token="x", expires_at=0.0, salt="s"),
+            authorization=f"Bearer {token}", db=world.db, role="student")
 
-    assert "موفق" in result["message"]
+    assert error.value.status_code == 409
     rows = attendance_rows(world.db, first["session_id"])
-    assert len(rows) == 1 and rows[0].status == "Present" and rows[0].is_deleted is False
-    assert_invariant(world.db, 101, "F-S1 (QR شاگرد فعال)")
+    assert len(rows) == 1 and rows[0].status == "Absent" and rows[0].is_deleted is False
+    assert_no_writes(world.db, before, "FIN-03 (posted QR)")
 
 
 # ==========================================

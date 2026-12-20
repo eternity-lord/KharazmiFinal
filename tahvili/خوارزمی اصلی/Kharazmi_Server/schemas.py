@@ -273,13 +273,32 @@ class FullTeacherProfile(BaseModel):
     classes: list[str]  # لیست نام کلاس‌ها
     collaboration_summary: TeacherCollaborationSummary | None = None
 
+class ClassCollectionMonth(BaseModel):
+    month: str | None = None
+    received: int
+    refunded: int
+
+
+class ClassCollectionSummary(BaseModel):
+    received: int
+    refunded: int
+    net_received: int
+    applied_to_sessions: int
+    unused_credit: int
+    credit_transferred_out: int = 0
+    credit_applied_from_other_classes: int = 0
+    unclassified: int
+    months: list[ClassCollectionMonth]
+
+
 class ClassReportInfo(BaseModel):
     title: str
     code: str
     teacher_name: str
     session_count: int  # تعداد جلسات برگزار شده
     total_students: int
-    total_revenue: int  # کل درآمد وصول شده
+    total_revenue: int  # legacy: active-enrollment collection total
+    collections: ClassCollectionSummary | None = None
     total_debt: int  # کل مطالبات (سازگاری پاسخ قدیمی؛ UI دیگر نمایش نمی‌دهد)
     debt_to_teacher: int = 0
     debt_to_institute: int = 0

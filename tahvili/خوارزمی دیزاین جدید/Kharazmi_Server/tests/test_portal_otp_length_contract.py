@@ -13,7 +13,8 @@ def test_android_portal_otp_contract():
         field = next(e for e in layout.iter() if e.get(ns + "id") == "@+id/etOtpCode")
         assert field.get(ns + "maxLength") == "6"
         activity = (ANDROID / f"java/com/example/kharazmiadmin/{portal.title()}PortalActivity.kt").read_text(encoding="utf8")
-        assert "otp.length == 6" in activity
+        # These clients reject short/long strings and non-digits before sending.
+        assert "if (otp.length != 6 || !otp.all { it in '0'..'9' })" in activity
     strings = ET.parse(ANDROID / "res/values/strings.xml")
     assert next(e.text for e in strings.getroot() if e.get("name") == "portal_code_length") == "کد تایید باید ۶ رقم باشد"
 

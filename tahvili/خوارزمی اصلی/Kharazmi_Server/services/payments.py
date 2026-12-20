@@ -28,6 +28,8 @@ from payment_gateways import get_payment_gateway, simulator_environment_allowed
 from schemas import FinanceSubmitData
 from services.branch_scope import get_user_branch_filter
 from services.jalali_time import _jalali_now_str
+from services.payment_dates import validate_payment_date
+from today_summary import parse_project_date
 
 """لایهٔ سرویسِ «پرداخت» — بدنهٔ دامنه‌ایِ مسیرهای مالی درگاه و رسید.
 
@@ -606,19 +608,23 @@ def payment_callback(
         """)
 
 
-def _operation_details(data: FinanceSubmitData) -> str:
+def _operation_details(data: FinanceSubmitData, *, legacy: bool = False) -> str:
     details = {"student_id": data.student_id, "amount": data.amount,
                "payment_method": data.payment_method, "target_wallet": data.target_wallet,
                "amount_teacher": data.amount_teacher, "amount_institute": data.amount_institute,
                "enrollment_id": data.enrollment_id}
-    # Preserve the exact fingerprint of old clients and same-method splits.
     if data.payment_method_teacher not in (None, data.payment_method):
         details["payment_method_teacher"] = data.payment_method_teacher
+    if not legacy:
+        day = parse_project_date(data.date)
+        details.update(version=2, date=day.isoformat() if day else data.date, sessions_covered=data.sessions_covered)
     return json.dumps(details, sort_keys=True, ensure_ascii=False)
 
 
 def _operation_replay(operation, data):
-    if operation.request_details != _operation_details(data):
+    # Old stored operations did not capture the original date or session count.
+    # Match their exact old representation; never infer it from mutable receipts.
+    if operation.request_details not in (_operation_details(data), _operation_details(data, legacy=True)):
         raise HTTPException(status_code=422, detail="جزئیات پرداخت با کلید قبلی سازگار نیست")
     if not operation.result:
         raise HTTPException(status_code=409, detail="نتیجه عملیات پرداخت در دسترس نیست")
@@ -688,16 +694,7 @@ def _submit_payment(data, db, _, branch_id, authorization):
     # و بدتر: همان مبلغِ شارژنشده قسط‌ها را تسویه می‌کرد — تسویه‌ی مجانی).
     if data.target_wallet not in ("teacher", "institute", "both"):
         raise HTTPException(status_code=400, detail="کیف‌پول مقصد نامعتبر است؛ فقط teacher، institute یا both")
-    # FIX M27: تاریخ رسید قبل از ذخیره با مبدل مرکزی H3 اعتبارسنجی می‌شود (نامعتبر = 400).
-    # کران منطقی: گذشته آزاد است (ثبت دستی معوقه مجاز)؛ آینده مردود است (رسید یعنی وجه گرفته‌شده —
-    # تاریخ آینده گزارش روزانه را فاسد می‌کند). تلرانس +۱ روز برای اختلاف ساعت سرور/کلاینت تا
-    # رسید «امروز» به‌خاطر تهران/UTC بودن false-positive نگیرد.
-    from today_summary import parse_project_date  # lazy، مثل الگوی H3-B3 همین فایل
-    _pay_date = parse_project_date(data.date)
-    if _pay_date is None:
-        raise HTTPException(status_code=400, detail="فرمت تاریخ پرداخت معتبر نیست (yyyy/MM/dd)")
-    if _pay_date > datetime.date.today() + datetime.timedelta(days=1):
-        raise HTTPException(status_code=400, detail="تاریخ پرداخت نمی‌تواند در آینده باشد")
+    validate_payment_date(data.date)
 
     # 🔗 منبع حقیقت واحد بدهی: تعیین ثبت‌نام لینک‌شده (اعتبارسنجی زودهنگام، قبل از هر تغییری)
     linked_enrollment = None
@@ -1064,6 +1061,12 @@ def refund_transaction(
         db.rollback()
         raise HTTPException(status_code=400, detail="این تراکنش قبلاً استرداد شده است (Idempotent Refund)")
 
+    from services.class_credit import protect_backing_receipt
+    protect_backing_receipt(db, transaction_id)
+    from services.withdrawal_coverage import protect_covered_withdrawal
+
+    protect_covered_withdrawal(db, trans.enrollment_id)
+
     from dependencies import get_next_sequence_value
     next_remittance = get_next_sequence_value(db, "remittance_institute", 100001)
 
@@ -1139,10 +1142,9 @@ def refund_transaction(
         # 🔗 همگام‌سازی منبع حقیقت بدهی: استردادِ پرداختِ لینک‌شده، total_paid ثبت‌نام را کم می‌کند
         if trans.enrollment_id and trans.type in ("deposit", "enrollment_payment", "tuition") and (trans.amount or 0) > 0:
             # FIX B2 (الگوی H8-P4): کسر اتمیک با کف صفر (همان max(0,...) قبلی، به‌صورت CASE اتمیک در SQL).
-            # مثل رفتار قبلی (if تأییدی)، rowcount صفر (ثبت‌نام حذف‌شده/نبود) بی‌صدا رد می‌شود — چون اینجا
-            # برخلاف submit_payment، ثبت‌نام از قبل اعتبارسنجی نشده و نبودش خطا نیست.
+            # A class restore reuses these rows. Keep archived totals in sync without reactivating them.
             db.query(Enrollment).filter(
-                Enrollment.id == trans.enrollment_id, Enrollment.is_deleted == False
+                Enrollment.id == trans.enrollment_id, Enrollment.student_id == trans.student_id,
             ).update(
                 {
                     Enrollment.total_paid: case(
@@ -1160,15 +1162,16 @@ def refund_transaction(
         _allocs = db.query(TransactionInstallmentAllocation).filter(TransactionInstallmentAllocation.transaction_id == transaction_id).order_by(TransactionInstallmentAllocation.id.asc()).all()
         for _al in _allocs:
             for _try in range(3):
-                _rinst = db.query(Installment).filter(Installment.id == _al.installment_id, Installment.is_deleted == False).first()
+                # Undo the exact allocation even while the installment is archived. Don't reactivate it.
+                _rinst = db.query(Installment).populate_existing().filter(Installment.id == _al.installment_id).first()
                 if _rinst is None:
-                    break  # قسط آرشیو/حذف شده — پوشش عملاً بی‌اثر است.
+                    break
                 _ralready = _rinst.paid_amount or 0
                 _rnew = max(0, _ralready - (_al.amount or 0))
                 _rstill = _rnew >= (_rinst.amount or 0)
                 _rrows = (
                     db.query(Installment)
-                    .filter(Installment.id == _rinst.id, Installment.is_deleted == False, func.coalesce(Installment.paid_amount, 0) == _ralready)
+                    .filter(Installment.id == _rinst.id, func.coalesce(Installment.paid_amount, 0) == _ralready)
                     .update({Installment.paid_amount: _rnew, Installment.is_paid: _rstill, Installment.paid_at: (_rinst.paid_at if _rstill else None)}, synchronize_session=False)
                 )
                 if _rrows == 1:

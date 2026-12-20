@@ -161,57 +161,173 @@ def test_installment_partial_then_manual_pays_only_remainder(api):
     assert report(api)["info"]["total_revenue"] == 300_000
 
 
-@pytest.mark.xfail(strict=True, reason="Receipt edit changes cash and debt but leaves old installment allocations")
-def test_reducing_installment_receipt_does_not_keep_excess_coverage(api):
+def receipt_allocation_state(api, receipt):
+    with Session(api.engine) as db:
+        trans = db.get(Transaction, receipt)
+        allocations = db.query(TransactionInstallmentAllocation).filter_by(transaction_id=receipt).all()
+        return (trans.amount, trans.description, trans.date, trans.is_reversed,
+                {a.installment_id: a.amount for a in allocations})
+
+
+@pytest.mark.parametrize("new_amount", [250_000, 500_000, 450_000])
+def test_installment_receipt_edit_conflict_leaves_all_views_unchanged(api, new_amount):
     ids = with_contract_installments(api)
     post_payment(api, 0, 450_000)
     receipt = only_receipt(api)
-    request(api, "PUT", f"/admin/transactions/{receipt}", json={
-        "amount": 250_000, "description": "synthetic correction", "date": "1405/06/13",
-    })
+    before = receipt_allocation_state(api, receipt)
+    assert before[-1] == {ids[0]: 300_000, ids[1]: 150_000}
+    before_profile = ledger_views(api, 101)
+    before_installments = request(api, "GET", "/students/101/installments")
+
+    for _ in range(2):
+        error = request(api, "PUT", f"/admin/transactions/{receipt}", status=409, json={
+            "amount": new_amount, "description": "synthetic correction", "date": "1405/06/13",
+        })
+        assert "قسط" in error["detail"] and "استرداد" in error["detail"]
+        assert receipt_allocation_state(api, receipt) == before
+        assert installment_coverage(api, ids) == [(300_000, True), (150_000, False)]
+        assert request(api, "GET", "/students/101/installments") == before_installments
+        assert ledger_views(api, 101) == before_profile
+        assert report(api)["info"]["total_revenue"] == 450_000
+
+
+def test_installment_receipt_refund_then_replacement_keeps_receipt_history(api):
+    ids = with_contract_installments(api)
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    request(api, "POST", f"/finance/transaction/{receipt}/refund")
+    request(api, "POST", f"/finance/transaction/{receipt}/refund", status=400)
+    assert installment_coverage(api, ids) == [(0, False), (0, False)]
+
+    post_payment(api, 0, 250_000)
+    assert receipt_allocation_state(api, receipt)[3:] == (True, {ids[0]: 300_000, ids[1]: 150_000})
+    assert installment_coverage(api, ids) == [(250_000, False), (0, False)]
+    installments = request(api, "GET", "/students/101/installments")
+    assert [(row["paid_amount"], row["remaining"], row["is_paid"]) for row in installments] == [
+        (250_000, 50_000, False), (0, 300_000, False),
+    ]
     assert ledger_views(api, 101)[0]["total_debt"] == 350_000
     assert report(api)["info"]["total_revenue"] == 250_000
-    assert installment_coverage(api, ids) == [(250_000, False), (0, False)]
 
 
-@pytest.mark.xfail(strict=True, reason="Deleting a receipt referenced by installment allocations returns HTTP 500")
-def test_delete_linked_installment_receipt_is_either_safe_or_explained(api, monkeypatch):
+def test_receipt_without_installment_allocations_keeps_existing_edit_path(api):
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    assert receipt_allocation_state(api, receipt)[-1] == {}
+    request(api, "PUT", f"/admin/transactions/{receipt}", json={
+        "amount": 250_000, "description": "normal correction", "date": "1405/06/13",
+    })
+    assert receipt_allocation_state(api, receipt)[0:2] == (250_000, "normal correction")
+    assert report(api)["info"]["total_revenue"] == 250_000
+
+
+def test_generic_delete_refuses_installment_receipt_without_changing_ledger(api, monkeypatch):
     ids = with_contract_installments(api)
     post_payment(api, 0, 450_000)
     receipt = only_receipt(api)
-    # Explicitly allow either reversing all effects or refusing with a safe client error.
+    before = receipt_allocation_state(api, receipt)
+    assert before[-1] == {ids[0]: 300_000, ids[1]: 150_000}
+    before_profile = ledger_views(api, 101)
+    before_installments = request(api, "GET", "/students/101/installments")
+
     with monkeypatch.context() as patch:
         patch.setattr(api.client._transport, "raise_server_exceptions", False)
-        response = api.client.delete(f"/admin/transactions/{receipt}")
-    if response.status_code != 200:
-        assert installment_coverage(api, ids) == [(300_000, True), (150_000, False)]
-        assert ledger_views(api, 101)[0]["total_debt"] == 150_000
-        assert report(api)["info"]["total_revenue"] == 450_000
-    assert response.status_code in (200, 400, 409), response.text
-    if response.status_code == 200:
-        assert installment_coverage(api, ids) == [(0, False), (0, False)]
-        assert ledger_views(api, 101)[0]["total_debt"] == 600_000
+        for _ in range(2):
+            error = request(api, "DELETE", f"/admin/transactions/{receipt}", status=409)
+            assert "قسط" in error["detail"] and "استرداد" in error["detail"]
+            assert receipt_allocation_state(api, receipt) == before
+            assert ledger_views(api, 101) == before_profile
+            assert request(api, "GET", "/students/101/installments") == before_installments
+            assert report(api)["info"]["total_revenue"] == 450_000
+
+    # This is the existing Android remittance action, not generic physical deletion.
+    request(api, "DELETE", f"/finance/remittances/{receipt}")
+    request(api, "DELETE", f"/finance/remittances/{receipt}", status=404)
+    assert receipt_allocation_state(api, receipt)[3:] == (True, before[-1])
+    assert installment_coverage(api, ids) == [(0, False), (0, False)]
+    assert ledger_views(api, 101)[0]["total_debt"] == 600_000
+    assert report(api)["info"]["total_revenue"] == 0
 
 
+def test_generic_delete_keeps_existing_path_for_unlinked_receipt(api):
+    post_payment(api, 0, 450_000)
+    receipt = only_receipt(api)
+    assert receipt_allocation_state(api, receipt)[-1] == {}
+    request(api, "DELETE", f"/admin/transactions/{receipt}")
+    request(api, "DELETE", f"/admin/transactions/{receipt}", status=404)
+    assert report(api)["info"]["total_revenue"] == 0
+
+
+def settlement_document_state(api):
+    with Session(api.engine) as db:
+        settlements = db.query(Settlement).order_by(Settlement.id).all()
+        documents = db.query(Transaction).filter(Transaction.student_id.is_(None)).order_by(Transaction.id).all()
+        return (
+            [(s.id, s.total_amount, s.payout_transaction_id, s.is_reversed) for s in settlements],
+            [(t.id, t.type, t.amount, t.settlement_id, t.date, t.description, t.is_deleted) for t in documents],
+        )
+
+
+@pytest.mark.parametrize("link", ["current", "legacy-type", "legacy-back-reference"])
 @pytest.mark.parametrize("action", ["edit", "delete"])
-@pytest.mark.xfail(strict=True, reason="Generic receipt mutation can desynchronize a linked teacher settlement payout")
-def test_linked_teacher_payout_is_protected_or_kept_reconciled(api, action):
+def test_generic_mutation_refuses_teacher_settlement_payout(api, link, action):
     saved = submit(api, "1405/06/10")
     settled = request(api, "POST", "/teachers/1/settle", json={"session_ids": [saved["session_id"]]})
     with Session(api.engine) as db:
-        payout_id = db.get(Settlement, settled["settlement_id"]).payout_transaction_id
+        settlement = db.get(Settlement, settled["settlement_id"])
+        payout_id = settlement.payout_transaction_id
+        payout = db.get(Transaction, payout_id)
+        if link != "current":
+            payout.settlement_id = None
+            if link == "legacy-type":
+                settlement.payout_transaction_id = None
+            else:
+                payout.type = "expense"
+            db.commit()
+
+    before = settlement_document_state(api)
+    profile = ledger_views(api, 101)
     path = f"/admin/transactions/{payout_id}"
     if action == "edit":
-        response = api.client.put(path, json={"amount": -500_000, "description": "synthetic", "date": "1405/06/11"})
+        error = request(api, "PUT", path, status=409,
+                        json={"amount": -500_000, "description": "synthetic", "date": "1405/06/11"})
     else:
-        response = api.client.delete(path)
-    assert response.status_code in (200, 400, 403, 409), response.text
-    with Session(api.engine) as db:
-        settlement = db.get(Settlement, settled["settlement_id"])
-        payout = db.get(Transaction, settlement.payout_transaction_id)
-        if not settlement.is_reversed:
-            assert payout is not None and not payout.is_deleted and -payout.amount == settlement.total_amount
-    assert_student(api, 101, present=1, paid=0, unpaid=1, debt=450_000)
+        error = request(api, "DELETE", path, status=409)
+    assert "تسویه" in error["detail"] and "پروفایل معلم" in error["detail"]
+    assert settlement_document_state(api) == before
+    assert ledger_views(api, 101) == profile
+    assert report(api)["info"]["total_revenue"] == 0
+    assert request(api, "GET", "/teachers/1/pending_settlement")["total_amount"] == 0
+
+
+def test_dedicated_settlement_edit_and_reverse_preserve_protected_documents(api):
+    saved = submit(api, "1405/06/10")
+    profile = ledger_views(api, 101)
+    base = "/teachers/1"
+    settled = request(api, "POST", f"{base}/settle", json={"session_ids": [saved["session_id"]]})
+    first = settled["settlement_id"]
+    edit = request(api, "PUT", f"{base}/settlements/{first}/edit",
+                   json={"total_amount": 500_000, "reason": "synthetic settlement correction"})
+    replacement = edit["settlement_id"]
+    before = settlement_document_state(api)
+    assert [(row[0], row[1], row[3]) for row in before[0]] == [(first, 700_000, True), (replacement, 500_000, False)]
+    assert [(row[1], row[2]) for row in before[1]] == [
+        ("settlement_payout", -700_000), ("reversal", 700_000), ("settlement_payout", -500_000),
+    ]
+    for document in before[1]:
+        path = f"/admin/transactions/{document[0]}"
+        request(api, "DELETE", path, status=409)
+        request(api, "PUT", path, status=409, json={"amount": 1, "description": "synthetic", "date": "1405/06/11"})
+    assert settlement_document_state(api) == before
+
+    request(api, "POST", f"{base}/settlements/{replacement}/reverse", params={"reason": "synthetic reverse"})
+    pending = request(api, "GET", f"{base}/pending_settlement")
+    assert (pending["total_amount"], pending["settled_total_amount"]) == (700_000, 0)
+    after = settlement_document_state(api)
+    assert after[1][:-1] == before[1]
+    assert after[1][-1][1:4] == ("reversal", 500_000, replacement)
+    assert ledger_views(api, 101) == profile
+    assert report(api)["info"]["total_revenue"] == 0
 
 
 def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api):
@@ -222,8 +338,11 @@ def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api)
     request(api, "DELETE", f"/enrollments/{old_id}", status=404)
     with Session(api.engine) as db:
         assert db.get(Enrollment, old_id).is_deleted
-        old_charge = db.query(Transaction).filter_by(student_id=101, type="session_charge", session_id=submitted["session_id"]).one()
-        assert old_charge.is_deleted
+        old_charge, retained = db.query(Transaction).filter_by(
+            student_id=101, type="session_charge", session_id=submitted["session_id"],
+        ).order_by(Transaction.id).all()
+        assert old_charge.is_deleted and old_charge.amount == -450_000
+        assert (retained.is_deleted, retained.enrollment_id, retained.amount, retained.share_institute) == (False, old_id, -90_000, 90_000)
         old_receipt = db.query(Transaction).filter_by(student_id=101, type="deposit").one()
         assert not old_receipt.is_deleted and old_receipt.enrollment_id == old_id
     joined = request(api, "POST", "/enrollments/add", json={"student_id": 101, "course_id": 1,
@@ -234,7 +353,7 @@ def test_cancel_enrollment_forgives_charges_not_actual_receipts_then_rejoin(api)
     profile, detail = ledger_views(api, 101)
     assert detail["sessions_unpaid"] == 1  # Only the new enrolment's non-forgiven charge.
     assert (detail["debt_teacher"], detail["debt_institute"]) == (350_000, 100_000)
-    assert profile["total_debt"] == 360_000  # The old real receipt remains in the student's global wallet.
+    assert profile["total_debt"] == 450_000  # The old receipt remains in the wallet, not applied to the new enrollment.
     assert_student(api, 102, present=2, paid=0, unpaid=2, debt=900_000)
 
 
@@ -266,17 +385,89 @@ def test_bad_payment_inputs_do_not_change_any_financial_view(api, case, status):
         assert db.query(Transaction).filter_by(type="deposit").count() == 0
 
 
-@pytest.mark.xfail(strict=True, reason="Class collections only sum active enrolments, excluding intact archived-enrolment receipts")
-def test_class_collections_keeps_actual_unreversed_receipt_after_withdrawal(api):
-    submit(api, "1405/06/10")
-    post_payment(api, 0, 90_000)
-    receipt_id = only_receipt(api)
-    assert report(api)["info"]["total_revenue"] == 90_000
+@pytest.mark.parametrize("has_session,paid,covered,unused", [
+    (True, 90_000, 90_000, 0), (True, 150_000, 100_000, 50_000), (False, 90_000, 0, 90_000),
+])
+def test_class_cash_history_distinguishes_paid_sessions_and_unused_credit_after_withdrawal(
+    api, monkeypatch, has_session, paid, covered, unused,
+):
+    if has_session:
+        submit(api, "1405/06/10")
+    if covered:
+        post_payment(api, 0, covered)
+        covered_receipt = only_receipt(api)
+    if unused:
+        post_payment(api, 0, unused)
+        with Session(api.engine) as db:
+            unused_receipt = db.query(Transaction).filter_by(student_id=101, type="deposit").order_by(Transaction.id.desc()).first().id
+    info = report(api)["info"]
+    before = info["collections"]
+    assert before == {
+        "received": paid, "refunded": 0, "net_received": paid,
+        "applied_to_sessions": covered, "unused_credit": unused, "unclassified": 0,
+        "credit_transferred_out": 0, "credit_applied_from_other_classes": 0,
+        "months": [{"month": "1405/06", "received": paid, "refunded": 0}],
+    }
     request(api, "DELETE", f"/enrollments/{api.enrollments[101]}")
     with Session(api.engine) as db:
-        tx = db.get(Transaction, receipt_id)
-        assert tx.amount == 90_000 and not tx.is_reversed and not tx.is_deleted
-    assert report(api)["info"]["total_revenue"] == 90_000
+        tx = db.query(Transaction).filter_by(student_id=101, type="deposit", is_deleted=False, is_reversed=False).all()
+        assert sum(row.amount for row in tx) == paid
+        if covered:
+            retained = db.query(Transaction).filter_by(student_id=101, type="session_charge", is_deleted=False).one()
+            assert retained.amount == -covered and retained.enrollment_id == api.enrollments[101]
+    info = report(api)["info"]
+    assert info["total_students"] == 1 and info["total_revenue"] == 0  # old active-only contract
+    assert info["collections"] == before
+
+    from services import payments
+    monkeypatch.setattr(payments, "_jalali_now_str", lambda: "1405/07/02")
+    if covered:
+        request(api, "DELETE", f"/finance/remittances/{covered_receipt}", status=409)
+        assert report(api)["info"]["collections"] == before
+    if unused:
+        request(api, "DELETE", f"/finance/remittances/{unused_receipt}")
+        assert report(api)["info"]["collections"] == {
+            **before, "refunded": unused, "net_received": covered, "unused_credit": 0,
+            "months": [{"month": "1405/06", "received": paid, "refunded": 0},
+                       {"month": "1405/07", "received": 0, "refunded": unused}],
+        }
+
+
+def test_class_history_keeps_legacy_withdrawal_unclassified_and_does_not_count_it_twice_on_rejoin(api):
+    post_payment(api, 0, 70_000)
+    old_id = api.enrollments[101]
+    request(api, "DELETE", f"/enrollments/{old_id}")
+    with Session(api.engine) as db:
+        db.get(Enrollment, old_id).withdrawal_session_basis = None
+        db.commit()
+    joined = request(api, "POST", "/enrollments/add", json={"student_id": 101, "course_id": 1,
+                     "register_date": "1405/06/11", "shift": "عصر", "total_tuition": 0,
+                     "without_base_tuition": True, "paid_amount": 0, "payment_method": "-", "receiver": "-"})
+    api.enrollments[101] = joined["enrollment_id"]
+    post_payment(api, 0, 30_000)
+    info = report(api)["info"]
+    assert info["total_students"] == 2 and info["total_revenue"] == 30_000
+    totals = info["collections"]
+    assert (totals["received"], totals["unclassified"], totals["unused_credit"]) == (100_000, 70_000, 30_000)
+
+
+def test_class_cash_history_prefers_enrollment_link_and_never_counts_general_wallet(api):
+    with Session(api.engine) as db:
+        db.add(Course(id=2, code="W10002", title="Test B", teacher_id=1, branch_id=1))
+        db.flush()
+        other = Enrollment(student_id=101, course_id=2, branch_id=1, total_tuition=0, total_paid=0)
+        db.add(other)
+        db.flush()
+        db.add_all([
+            Transaction(student_id=101, enrollment_id=other.id, course_id=1, amount=60_000,
+                        type="deposit", target_wallet="teacher", date=None),
+            Transaction(student_id=101, amount=20_000, type="deposit", target_wallet="institute", date=None),
+        ])
+        db.commit()
+    assert report(api)["info"]["collections"]["received"] == 0
+    totals = request(api, "GET", "/classes/2/full_report")["info"]["collections"]
+    assert (totals["received"], totals["unused_credit"]) == (60_000, 60_000)
+    assert totals["months"] == [{"month": None, "received": 60_000, "refunded": 0}]
 
 
 def test_explicit_split_is_authoritative_even_when_request_total_disagrees(api):
