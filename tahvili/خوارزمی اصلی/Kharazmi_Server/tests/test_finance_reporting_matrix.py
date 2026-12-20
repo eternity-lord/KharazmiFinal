@@ -162,20 +162,40 @@ def test_split_method_report_refund_keeps_other_wallet_method(api, refunded):
 
 
 @pytest.mark.parametrize("bad_date", ["not-a-date", "2099/01/01"], ids=["invalid", "future"])
-@pytest.mark.xfail(strict=True, reason="Receipt edit bypasses the date validation used for original payment")
 def test_payment_edit_should_not_move_receipt_outside_report_with_invalid_date(api, bad_date):
     pay(api, 101, "1405/06/11", teacher=20_000, institute=80_000)
     with Session(api.engine) as db:
         receipt = db.query(Transaction).filter_by(student_id=101, type="deposit", target_wallet="institute").one()
         receipt_id = receipt.id
+        previous = (receipt.amount, receipt.date, receipt.description)
     params = {"user_type": "institute", "year": 1405, "month": 6}
     summary = "/reports/financial_summary"
     assert request(api, "GET", summary, params=params)["monthly"]["collected"] == 80_000
     response = api.client.put(f"/admin/transactions/{receipt_id}", json={
-        "amount": 80_000, "description": "synthetic", "date": bad_date,
+        "amount": 79_999, "description": "must not be persisted", "date": bad_date,
     })
     after = request(api, "GET", summary, params=params)
-    assert (response.status_code, after["monthly"]["collected"]) in ((400, 80_000), (422, 80_000))
+    assert (response.status_code, after["monthly"]["collected"]) == (400, 80_000)
+    with Session(api.engine) as db:
+        receipt = db.get(Transaction, receipt_id)
+        assert (receipt.amount, receipt.date, receipt.description) == previous
+
+
+@pytest.mark.parametrize("stored,sent", [("date not recorded", "date not recorded"), (None, ""), ("1405/06/30", "1405/06/31")])
+def test_payment_amount_edit_preserves_unchanged_legacy_date_and_accepts_valid_date_change(api, stored, sent):
+    post_payment(api, 0, 80_000)
+    with Session(api.engine) as db:
+        receipt = db.query(Transaction).filter_by(student_id=101, type="deposit").one()
+        receipt.date = stored
+        receipt_id = receipt.id
+        db.commit()
+    request(api, "PUT", f"/admin/transactions/{receipt_id}", json={
+        "amount": 70_000, "description": "corrected", "date": sent,
+    })
+    with Session(api.engine) as db:
+        receipt = db.get(Transaction, receipt_id)
+        expected_date = stored if not stored or stored == sent else sent
+        assert (receipt.amount, receipt.date) == (70_000, expected_date)
 
 
 @pytest.mark.parametrize("day", ["1405/06/30", "1405/06/31", "1405/07/01", "1405/07/30"])

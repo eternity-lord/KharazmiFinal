@@ -15,6 +15,7 @@ from models import (
     TransactionInstallmentAllocation,
 )
 from schemas import TransactionTestData, TransactionUpdate
+from services.payment_dates import validate_payment_date
 
 """لایهٔ سرویسِ «مدیریت تراکنش‌ها از سمت ادمین».
 
@@ -254,13 +255,19 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
             detail="این رسید برای پرداخت قسط استفاده شده و قابل ویرایش نیست. برای اصلاح، رسید را استرداد و رسید درست را ثبت کنید.",
         )
 
+    received_payment = trans.type in ("deposit", "enrollment_payment", "tuition")
+    date_changed = data.date != (trans.date or "")
+    if received_payment and date_changed:
+        validate_payment_date(data.date)
+
     old_amount = trans.amount
     new_amount = data.amount
 
     # آپدیت فیلدها
     trans.amount = new_amount
     trans.description = data.description
-    trans.date = data.date
+    if not received_payment or date_changed:
+        trans.date = data.date
 
     # اصلاح حساب کلاس (اگر شهریه بوده)
     # 🔗 لینک دقیق ثبت‌نام مقدم است (منبع حقیقت واحد)؛ وگرنه رفتار قدیمی حفظ می‌شود

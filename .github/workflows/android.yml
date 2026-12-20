@@ -350,7 +350,7 @@ jobs:
           retention-days: 14
 
   redesign-unit-tests:
-    name: Android redesign (JVM unit tests)
+    name: Android redesign (assembleDebug + JVM unit tests)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -376,10 +376,10 @@ jobs:
             yes | "$sdkm" --licenses >/dev/null 2>&1 || true
             "$sdkm" "platforms;android-34"
           fi
-      - name: Run all redesign JVM unit tests
+      - name: Build redesign debug and run JVM unit tests
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --console=plain :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-redesign-unit.log
+          ./gradlew --no-daemon --console=plain :app:assembleDebug :app:testDebugUnitTest 2>&1 | tee /tmp/gradle-redesign-unit.log
       - name: Expose redesign failure in the check summary
         if: failure()
         run: |
