@@ -880,6 +880,14 @@ def delete_session_endpoint(
     return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
 
 
+@router.get("/attendance/session_search")
+def search_past_sessions(
+    query: str = Query(min_length=1, max_length=100), db: Session = Depends(get_db),
+    authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return session_lookup.search(db, query, role, authorization)
+
+
 @router.get("/attendance/session_search/students")
 def search_session_students(
     query: str = Query(min_length=1, max_length=100), db: Session = Depends(get_db),

@@ -10,6 +10,7 @@ ATTENDANCE_ROUTES = [
     ("POST", "/attendance/missed_session/requests"),
     ("GET", "/admin/missed_session_requests/{request_id}"),
     ("POST", "/admin/missed_session_requests/{request_id}/decision"),
+    ("GET", "/attendance/session_search"),
     ("GET", "/attendance/session_search/students"),
     ("GET", "/attendance/session_search/students/{student_id}/sessions"),
     ("GET", "/admin/session_deletion_requests"),
@@ -61,12 +62,18 @@ def test_session_removal_contract_lists_only_class_sessions_and_protects_admin_q
 
 
 def test_session_search_routes_require_login_and_disallow_portals(client, auth_headers):
-    search = "/attendance/session_search/students"
+    unified = "/attendance/session_search"
+    search = f"{unified}/students"
     detail = f"{search}/1/sessions"
     assert client.get(search, params={"query": "تست"}).status_code == 401
+    assert client.get(unified, params={"query": "۵۰۰۱"}).status_code == 401
     for role in ("student", "parent"):
+        assert client.get(unified, params={"query": "۵۰۰۱"}, headers=auth_headers[role]).status_code == 403
         assert client.get(search, params={"query": "تست"}, headers=auth_headers[role]).status_code == 403
         assert client.get(detail, headers=auth_headers[role]).status_code == 403
+    exact = client.get(unified, params={"query": "۵۰۰۱"}, headers=auth_headers["admin"])
+    assert exact.status_code == 200, exact.text
+    assert exact.json()["exact_session"]["session_code"] == 5001
     result = client.get(detail, headers=auth_headers["admin"])
     assert result.status_code == 200, result.text
     assert any(row["session_code"] == 5001 for row in result.json()["sessions"])

@@ -2262,6 +2262,62 @@ def test_surname_session_lookup_is_newest_first_and_scoped_to_student_and_teache
     assert client.get(url, params={"query": "%_"}, headers=admin).json() == []
 
 
+def test_unified_past_session_search_separates_colliding_codes_and_preserves_scope(session_delete_client, world):
+    db = world.db
+    student = db.get(models.Student, 101)
+    student.first_name = "سارا"
+    student.last_name = "ملكی‌پور"
+    first = submit(world, items((101, "Present")))
+    second = submit(world, items((101, "Absent")), OTHER_JALALI)
+    direct_session = db.get(models.SessionLog, first["session_id"])
+    class_session = db.get(models.SessionLog, second["session_id"])
+    course = db.get(models.Course, 1)
+    course.code = str(direct_session.session_code)
+    # An exact session and sessions in a class with the same code are separate results.
+    class_session.is_penalty_settled = True
+    db.add(models.SessionLog(course_id=1, date="1400/01/01", is_deleted=True))
+    db.commit()
+    url = "/attendance/session_search"
+    admin = {"Authorization": f"Bearer {TOKEN}"}
+    owner = {"Authorization": "Bearer delete-owner-token"}
+    unrelated = {"Authorization": "Bearer delete-other-token"}
+    secretary = {"Authorization": "Bearer delete-secretary-token"}
+    code = course.code.translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+    for headers in (admin, owner, secretary):
+        response = session_delete_client.get(url, params={"query": code}, headers=headers)
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["students"] == [] and not data["truncated"]
+        assert data["exact_session"]["session_id"] == direct_session.id
+        assert data["exact_session"]["can_edit"]
+        assert data["exact_session"]["can_delete"] == (headers != secretary)
+        assert [session["session_id"] for session in data["sessions"]] == [class_session.id]
+        locked = data["sessions"][0]
+        assert locked["settled"] and not locked["can_edit"] and not locked["can_delete"]
+        for term in ("ملکی پور", "سارا ملکی پور"):
+            name_match = session_delete_client.get(url, params={"query": term}, headers=headers).json()
+            assert [row["id"] for row in name_match["students"]] == [101]
+            assert name_match["sessions"] == [] and name_match["exact_session"] is None
+
+    denied = session_delete_client.get(url, params={"query": code}, headers=unrelated).json()
+    assert denied["exact_session"] is None and denied["sessions"] == []
+    course.code = "AT00123"
+    db.commit()
+    matches = session_delete_client.get(url, params={"query": "at۰۰۱۲۳"}, headers=owner).json()
+    assert matches["exact_session"] is None
+    assert [row["session_id"] for row in matches["sessions"]] == [class_session.id, direct_session.id]
+    assert session_delete_client.get(url, params={"query": "۱"}, headers=admin).json()["sessions"] == []
+    db.add(models.Branch(id=2, name="شعبه دیگر"))
+    db.flush()
+    course.branch_id = 2
+    db.commit()
+    for headers in (owner, secretary):
+        by_class = session_delete_client.get(url, params={"query": "AT00123"}, headers=headers).json()
+        by_session = session_delete_client.get(url, params={"query": code}, headers=headers).json()
+        assert by_class["sessions"] == [] and by_session["exact_session"] is None
+
+
 def test_deleted_paid_session_preserves_both_receipts_and_credits_next_class(session_delete_client, world):
     db = world.db
     admin = {"Authorization": f"Bearer {TOKEN}"}

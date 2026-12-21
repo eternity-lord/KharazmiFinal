@@ -1,7 +1,6 @@
 package com.example.kharazmiadmin
 
 import android.view.View
-import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -70,30 +69,7 @@ internal class MissedSessionDialogs(private val screen: AppCompatActivity) {
         }
     }
 
-    private fun pickDate(original: String? = null, selected: (String) -> Unit) {
-        val today = JalaliUtils.todayJalaliString(TimeZone.getTimeZone("Asia/Tehran")).split('/').map { it.toInt() }
-        val originalDate = JalaliUtils.parseProjectDate(original)
-        val initial = originalDate?.let {
-            val (year, month, day) = JalaliUtils.gregorianToJalali(
-                it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH),
-            )
-            listOf(year, month, day).takeIf { year in 1300..today[0] }
-        } ?: today
-        PersianDatePickerDialog(screen)
-            .setPositiveButtonString(text(R.string.common_yes))
-            .setNegativeButton(text(R.string.common_cancel))
-            .setMinYear(1300)
-            .setMaxYear(today[0])
-            .setInitDate(initial[0], initial[1], initial[2])
-            .setListener(object : PersianPickerListener {
-                override fun onDateSelected(date: PersianPickerDate?) {
-                    if (date != null) selected(JalaliUtils.formatJalali(date.persianYear, date.persianMonth, date.persianDay))
-                }
-                override fun onDismissed() = Unit
-            }).show()
-    }
-
-    fun changeDate(code: Int, original: String, done: (String) -> Unit) = pickDate(original) { date ->
+    fun changeDate(code: Int, original: String, done: (String) -> Unit) = showSessionDayPicker(screen, original) { date ->
         if (date != original) {
             builder().setTitle(R.string.missed_change_date)
                 .setMessage(text(R.string.missed_change_confirm, original, date))
@@ -102,97 +78,6 @@ internal class MissedSessionDialogs(private val screen: AppCompatActivity) {
                     run { val reply = api.correctDate(code, DateCorrectionRequest(original, date)); done(reply.date); toast(reply.message) }
                 }.show()
         }
-    }
-
-    fun start() = run {
-        val courses = api.classes()
-        if (courses.isEmpty()) { toast(text(R.string.missed_no_classes)); return@run }
-        val labels = courses.map { "${it.title} (${it.code ?: it.id})" }.toTypedArray()
-        builder().setTitle(R.string.missed_class)
-            .setItems(labels) { _, which ->
-                val course = courses[which]
-                pickDate { day -> run { chooseRoster(course, api.roster(course.id, day)) } }
-            }.setNegativeButton(R.string.common_cancel, null).show()
-    }
-
-    private fun chooseRoster(course: MissedClass, roster: MissedRoster) {
-        val students = roster.students
-        if (students.isEmpty()) { toast(text(R.string.missed_no_roster)); return }
-        val checked = BooleanArray(students.size) { students[it].eligibility == "eligible" }
-        val labels = students.map {
-            val name = if (it.student_code != null) "${it.name} (${it.student_code})" else it.name
-            val status = when (it.eligibility) {
-                "later" -> R.string.missed_later
-                "archived" -> R.string.missed_archived
-                "unverified" -> R.string.missed_unverified
-                else -> 0
-            }
-            if (status == 0) name else "$name — ${text(status)}"
-        }.toTypedArray()
-        val dialog = builder().setTitle(text(R.string.missed_roster, roster.date))
-            .setMultiChoiceItems(labels, checked) { clicked, which, selected ->
-                when (students[which].eligibility) {
-                    "later", "archived" -> {
-                        checked[which] = false
-                        (clicked as AlertDialog).listView.setItemChecked(which, false)
-                        toast(labels[which])
-                    }
-                    else -> checked[which] = selected
-                }
-            }.setNegativeButton(R.string.common_cancel, null).setPositiveButton(R.string.missed_continue, null).create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                val chosen = students.filterIndexed { index, _ -> checked[index] }
-                if (chosen.isEmpty()) toast(text(R.string.missed_no_roster))
-                else { dialog.dismiss(); takeAttendance(course, roster, chosen) }
-            }
-        }
-        dialog.show()
-    }
-
-    private fun takeAttendance(course: MissedClass, roster: MissedRoster, students: List<MissedStudent>) {
-        val states = mutableMapOf<Int, SessionItem>()
-        val labels = intArrayOf(R.string.missed_present, R.string.missed_late, R.string.missed_absent, R.string.missed_excused)
-        val status = arrayOf("Present", "Late", "Absent", "Absent")
-        val rows = LinearLayout(screen).apply { orientation = LinearLayout.VERTICAL }
-        students.forEach { student ->
-            val button = com.google.android.material.button.MaterialButton(screen)
-            button.text = text(R.string.missed_student_state, student.name, text(R.string.missed_unset))
-            button.setOnClickListener {
-                builder().setTitle(student.name).setItems(labels.map { text(it) }.toTypedArray()) { _, which ->
-                    states[student.student_id] = SessionItem(student.student_id, status[which], which == 3)
-                    button.text = text(R.string.missed_student_state, student.name, text(labels[which]))
-                }.setNegativeButton(R.string.common_cancel, null).show()
-            }
-            rows.addView(button)
-        }
-        val dialog = builder().setTitle(text(R.string.missed_teacher_attendance, roster.date)).setView(scroll(rows))
-            .setPositiveButton(R.string.missed_send, null).setNegativeButton(R.string.common_cancel, null).create()
-        dialog.setOnShowListener {
-            val send = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            send.setOnClickListener {
-                if (states.size != students.size) { toast(text(R.string.missed_incomplete)); return@setOnClickListener }
-                val items = students.map { states.getValue(it.student_id) }
-                val names = students.associate { it.student_id to it.name }
-                val absences = items.filter { it.status == "Absent" }.map {
-                    TeacherShareAbsence(it.student_id, names.getValue(it.student_id), it.excused)
-                }
-                val sendWith: (List<Int>?) -> Unit = { absenceIds ->
-                    send.isEnabled = false
-                    run {
-                        try {
-                            val reply = api.send(MissedRequest(course.id, roster.date, items, students.map { it.enrollment_id }, absenceIds))
-                            dialog.dismiss()
-                            toast(reply.message)
-                        } finally { send.isEnabled = true }
-                    }
-                }
-                if (roster.fixed_teacher && absences.isNotEmpty()) {
-                    showTeacherShareAbsences(screen, absences, emptySet()) { sendWith(it) }
-                } else sendWith(if (roster.fixed_teacher) emptyList() else null)
-            }
-        }
-        dialog.show()
     }
 
     private fun scroll(view: View) = ScrollView(screen).apply {
@@ -255,4 +140,32 @@ internal class MissedSessionDialogs(private val screen: AppCompatActivity) {
         toast(reply.message)
         done()
     }
+}
+
+internal fun showSessionDayPicker(screen: AppCompatActivity, original: String? = null, selected: (String) -> Unit) {
+    val themed = androidx.appcompat.view.ContextThemeWrapper(screen, R.style.ThemeOverlay_Kharazmi_SessionPicker)
+    val today = JalaliUtils.todayJalaliString(TimeZone.getTimeZone("Asia/Tehran")).split('/').map { it.toInt() }
+    val originalDate = JalaliUtils.parseProjectDate(original)
+    val initial = originalDate?.let {
+        val (year, month, day) = JalaliUtils.gregorianToJalali(
+            it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH),
+        )
+        listOf(year, month, day).takeIf { year in 1300..today[0] }
+    } ?: today
+    PersianDatePickerDialog(themed)
+        .setBackgroundColor(UiColors.resolve(themed, R.color.ds_bg_surface))
+        .setPickerBackgroundColor(UiColors.resolve(themed, R.color.ds_bg_surface_2))
+        .setTitleColor(UiColors.resolve(themed, R.color.ds_text_primary))
+        .setActionTextColor(UiColors.resolve(themed, R.color.ds_text_primary))
+        .setPositiveButtonString(screen.getString(R.string.ps_date_select))
+        .setNegativeButton(screen.getString(R.string.common_cancel))
+        .setMinYear(1300)
+        .setMaxYear(today[0])
+        .setInitDate(initial[0], initial[1], initial[2])
+        .setListener(object : PersianPickerListener {
+            override fun onDateSelected(date: PersianPickerDate?) {
+                if (date != null) selected(JalaliUtils.formatJalali(date.persianYear, date.persianMonth, date.persianDay))
+            }
+            override fun onDismissed() = Unit
+        }).show()
 }

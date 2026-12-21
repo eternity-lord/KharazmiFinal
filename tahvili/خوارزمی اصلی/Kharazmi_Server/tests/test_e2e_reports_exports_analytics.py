@@ -203,6 +203,67 @@ class TestFinancialReports(ReportWorld):
         self.assertIn("آموزشگاه خوارزمی", html)
         self.assertNotIn("None", html, "مقدار None نباید در برگهٔ چاپی ظاهر شود")
 
+    def test_statement_print_details_match_class_and_session_ledger(self):
+        db = self.db
+        db.get(models.Transaction, 903).date = "1405/06/10"  # Legacy balance with no session ID.
+        db.add(models.Teacher(id=52, first_name="سارا", last_name="دبیر", mobile="09120000222", branch_id=1))
+        db.add(models.Course(id=72, title="علوم <ویژه>", code="C-002", teacher_id=52, branch_id=1))
+        db.add(models.Enrollment(id=3, student_id=41, course_id=72, register_date="نامعلوم", total_tuition=120000))
+        db.add_all([
+            models.SessionLog(id=81, course_id=71, session_code=910001, date="1405/06/02"),
+            models.SessionLog(id=82, course_id=71, session_code=910002, date="1405/06/03"),
+            models.SessionLog(id=83, course_id=71, session_code=910003, date="1405/06/04"),
+            models.SessionLog(id=84, course_id=71, session_code=910004, date="1405/06/05", is_deleted=True),
+        ])
+        db.add_all([
+            models.Attendance(student_id=41, session_id=81, status="Late"),
+            models.Attendance(student_id=41, session_id=82, status="Absent", excused=True),
+            models.Attendance(student_id=41, session_id=83, status="Present", is_deleted=True),
+            models.Attendance(student_id=42, session_id=83, status="Present"),
+            models.Attendance(student_id=41, session_id=84, status="Present"),
+            models.Transaction(student_id=41, enrollment_id=1, course_id=71, type="deposit",
+                               target_wallet="teacher", amount=50000, date="1405/06/03"),
+        ])
+        for sid, day, amount in ((81, "02", 100000), (81, "02", 30000), (82, "03", 200000), (84, "05", 990000)):
+            db.add(models.Transaction(student_id=41, enrollment_id=1, course_id=71, session_id=sid,
+                                      type="session_charge", date=f"1405/06/{day}", amount=-amount, share_teacher=amount))
+        db.add(models.User(id=103, username="09120000113", role="teacher", sub_role="teacher", password="unused"))
+        db.add(models.UserSession(token="tok-report-teacher", user_id=103, teacher_id=51,
+                                  sub_role="teacher", created_at=datetime.datetime.now()))
+        db.commit()
+
+        path = "/reports/student_statement/print?student_id=41"
+        headers = hdr("tok-admin")
+        rendered = self.client.get(path, headers=headers)
+        self.assertEqual(rendered.status_code, 200, rendered.text)
+        html = rendered.text
+        totals = self.client.get("/reports/student_statement?student_id=41", headers=headers).json()
+        self.assertEqual(totals["total_debt"], 550000)
+        self.assertIn('class="value highlight">550,000 تومان', html)
+        _, math, science = html.split('<section class="class-card">')
+        for fragment in ("ریاضی دهم", "700001", "مریم معلم", "17:30", "1405/06/01",
+                         "جلسات برگزارشدهٔ کلاس</dt><dd>3", "جلسات دارای مانده با شناسهٔ ثبت‌شده</dt><dd>2",
+                         "با تأخیر: 1", "غیبت موجه: 1", "1405/06/03", "80,000", "150,000", "بدون شناسهٔ جلسه"):
+            self.assertIn(fragment, math)
+        self.assertEqual(math.count("910001"), 1, "دو شارژِ یک جلسه باید یک ردیف چاپی باشند")
+        self.assertIn("910002", math)
+        self.assertNotIn("910003", math)
+        self.assertNotIn("910004", html)
+        self.assertNotIn("حاضر: 1", math)
+        self.assertNotIn("C-002", math)
+        self.assertIn("علوم &lt;ویژه&gt;", science)
+        self.assertIn("سارا دبیر", science)
+        self.assertIn("C-002", science)
+        self.assertIn("بخش قراردادیِ مانده", science)
+        self.assertNotIn("910001", science)
+        self.assertNotIn("<table>", science)
+
+        teacher = self.client.get(path, headers=hdr("tok-report-teacher"))
+        self.assertEqual(teacher.status_code, 200, teacher.text)
+        self.assertIn("700001", teacher.text)
+        self.assertNotIn("C-002", teacher.text)
+        self.assertEqual(self.client.get(path).status_code, 401)
+
     def test_6_student_profile_print_is_html_for_teacher_or_admin(self):
         resp = self.client.get("/reports/student_profile/print?student_id=41", headers=hdr("tok-admin"))
         self.assertEqual(resp.status_code, 200, resp.text)

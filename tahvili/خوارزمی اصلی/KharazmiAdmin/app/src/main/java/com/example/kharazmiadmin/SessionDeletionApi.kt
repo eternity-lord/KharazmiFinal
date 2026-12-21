@@ -26,6 +26,13 @@ internal data class PendingSessionDeletion(
 internal data class SessionDeletionDecision(val approve: Boolean)
 
 internal data class PastSessionStudent(val id: Int, val name: String, val student_code: Int?)
+internal data class PastSessionSearch(
+    val can_delete_directly: Boolean,
+    val students: List<PastSessionStudent>,
+    val sessions: List<PastSessionRow>,
+    val exact_session: PastSessionRow?,
+    val truncated: Boolean = false
+)
 internal data class PastSessionResults(val can_delete_directly: Boolean, val sessions: List<PastSessionRow>)
 internal data class PastSessionRow(
     val session_id: Int, val course_id: Int, val session_code: Int?, val date: String?,
@@ -34,6 +41,9 @@ internal data class PastSessionRow(
 )
 
 internal interface SessionDeletionApi {
+    @GET("attendance/session_search")
+    suspend fun search(@Query("query") query: String): PastSessionSearch
+
     @GET("attendance/session_search/students")
     suspend fun findStudents(@Query("query") query: String): List<PastSessionStudent>
 

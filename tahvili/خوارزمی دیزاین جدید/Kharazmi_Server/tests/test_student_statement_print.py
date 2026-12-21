@@ -67,7 +67,11 @@ def test_print_total_uses_enrollment_debt_after_unrelated_payment(report_api):
                    "payment_method": "نقدی", "description": "synthetic payment", "idempotency_key": "statement-other-class"}
     client.post("/finance/pay", json=payment).raise_for_status()
     assert statement(client)["total_debt_institute"] == 0  # legacy wallet only
-    assert "معلم: 350,000 | آموزشگاه: 100,000 | کل: 450,000 تومان" in assert_print_total(client, 450_000)
+    html = assert_print_total(client, 450_000)
+    first_class = html.split('<section class="class-card">')[1]
+    assert 'ماندهٔ معلم</dt><dd><span class="money"><bdi dir="ltr">350,000</bdi>' in first_class
+    assert 'ماندهٔ آموزشگاه</dt><dd><span class="money"><bdi dir="ltr">100,000</bdi>' in first_class
+    assert 'جمع قابل پرداخت کلاس</dt><dd><span class="money"><bdi dir="ltr">450,000</bdi>' in first_class
     client.post("/finance/pay", json=payment | {
         "enrollment_id": 1, "amount": 450_000, "target_wallet": "both", "amount_teacher": 350_000, "amount_institute": 100_000,
         "idempotency_key": "statement-settlement",

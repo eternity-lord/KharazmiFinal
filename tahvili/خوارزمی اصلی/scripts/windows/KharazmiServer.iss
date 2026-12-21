@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Kharazmi Server"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 [Setup]
 AppId={{98E1E6AA-4682-4FC5-AFC5-1B078F7E3B73}
 AppName={#MyAppName}
