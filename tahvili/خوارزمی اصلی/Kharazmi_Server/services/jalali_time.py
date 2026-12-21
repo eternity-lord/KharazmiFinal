@@ -20,6 +20,15 @@
 `jalali_date_string` داخلش، که الگوی مستندِ همین ریپو است).
 """
 import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+def now_tehran() -> datetime.datetime:
+    try:
+        zone: datetime.tzinfo = ZoneInfo("Asia/Tehran")
+    except ZoneInfoNotFoundError:
+        zone = datetime.timezone(datetime.timedelta(hours=3, minutes=30))
+    return datetime.datetime.now(zone)
 
 
 def _jalali_now_str() -> str:

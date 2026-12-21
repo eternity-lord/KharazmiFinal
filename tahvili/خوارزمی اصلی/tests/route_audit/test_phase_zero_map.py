@@ -36,7 +36,15 @@ interface ExampleApi {
 
 def test_current_android_inventory_is_source_grounded_and_complete():
     calls = parse_retrofit_calls()
-    assert len(calls) == 187  # Includes the four recorded class credit calls.
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "MissedSessionApi"} == {
+        ("PUT", "attendance/session/{session_code}/date"),
+        ("GET", "attendance/missed_session/classes"),
+        ("GET", "attendance/missed_session/classes/{course_id}/roster"),
+        ("POST", "attendance/missed_session/requests"),
+        ("GET", "admin/missed_session_requests/{request_id}"),
+        ("POST", "admin/missed_session_requests/{request_id}/decision"),
+    }
+    assert len(calls) == 193  # Includes the six missed-session and date-correction calls.
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "ClassCreditApi"} == {
         ("GET", "finance/class-credit-transfers"),
         ("POST", "finance/class-credit-transfers"),

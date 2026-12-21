@@ -4,6 +4,12 @@ from __future__ import annotations
 from .clock import FIXED_NOW
 
 ATTENDANCE_ROUTES = [
+    ("PUT", "/attendance/session/{session_code}/date"),
+    ("GET", "/attendance/missed_session/classes"),
+    ("GET", "/attendance/missed_session/classes/{course_id}/roster"),
+    ("POST", "/attendance/missed_session/requests"),
+    ("GET", "/admin/missed_session_requests/{request_id}"),
+    ("POST", "/admin/missed_session_requests/{request_id}/decision"),
     ("GET", "/attendance/session_search/students"),
     ("GET", "/attendance/session_search/students/{student_id}/sessions"),
     ("GET", "/admin/session_deletion_requests"),

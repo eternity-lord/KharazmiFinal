@@ -136,6 +136,7 @@
                     >
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/sessionDateContainer"
                             style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="0dp"
                             android:layout_weight="1.2"

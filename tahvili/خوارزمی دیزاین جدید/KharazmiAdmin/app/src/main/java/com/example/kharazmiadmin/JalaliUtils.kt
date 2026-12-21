@@ -2,6 +2,7 @@ package com.example.kharazmiadmin
 
 import java.util.Calendar
 import java.util.GregorianCalendar
+import java.util.TimeZone
 
 /**
  * FIX H3-B1: Kotlin mirror of the server's central date converter
@@ -159,8 +160,8 @@ object JalaliUtils {
         String.format(java.util.Locale.US, "%04d/%02d/%02d", jy, jm, jd)
 
     /** Today's date as a real Jalali string (replaces the year-621 approximation). */
-    fun todayJalaliString(): String {
-        val cal = GregorianCalendar.getInstance()
+    fun todayJalaliString(timeZone: TimeZone = TimeZone.getDefault()): String {
+        val cal = GregorianCalendar.getInstance(timeZone)
         val (jy, jm, jd) = gregorianToJalali(
             cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH)
         )

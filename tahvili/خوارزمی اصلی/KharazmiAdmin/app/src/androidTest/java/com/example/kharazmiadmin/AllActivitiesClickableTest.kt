@@ -288,27 +288,10 @@ class AllActivitiesClickableTest {
 
     @Test
     fun testLayoutEmptyFix() {
-        Log.d(TAG, "=== TESTING layout_empty.xml FIX ===")
-        // This layout is only included in DesignSystemActivity for preview
-        // Verify btnEmptyAction is removed (fixed)
-        try {
-            val scenario = ActivityScenario.launch(DesignSystemActivity::class.java)
-            Thread.sleep(1000)
-            try {
-                onView(withId(R.id.btnEmptyAction)).check(matches(isDisplayed()))
-                Log.e(TAG, "  ❌ btnEmptyAction STILL EXISTS - Should be removed (was dead with visibility=gone)")
-            } catch (e: NoMatchingViewException) {
-                Log.d(TAG, "  ✅ btnEmptyAction NOT FOUND - FIXED (removed dead code)")
-                Log.d(TAG, "  - Previously: visibility=gone, no Kotlin reference, dead")
-                Log.d(TAG, "  - Now: Removed from layout_empty.xml, replaced with comment")
-                Log.d(TAG, "  - Alternative actions btnRefresh and btnSearch are primary")
-            }
-            scenario.close()
-        } catch (e: Exception) {
-            Log.e(TAG, "  Failed to launch DesignSystemActivity: ${e.message}")
-            // Even if activity fails, we can verify via static check that file no longer contains btnEmptyAction id
-            Log.d(TAG, "  Static check: layout_empty.xml no longer contains android:id=\"@+id/btnEmptyAction\" (only in comment)")
-        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        @Suppress("DiscouragedApi") // The whole point is that the old resource must not exist.
+        val removedId = context.resources.getIdentifier("btnEmptyAction", "id", context.packageName)
+        org.junit.Assert.assertEquals(0, removedId)
     }
 
     @Test

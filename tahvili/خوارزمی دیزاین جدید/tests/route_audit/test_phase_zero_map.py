@@ -36,7 +36,15 @@ interface ExampleApi {
 
 def test_current_android_inventory_is_source_grounded_and_complete():
     calls = parse_retrofit_calls()
-    assert len(calls) == 183  # Includes the two past-session lookup declarations.
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "MissedSessionApi"} == {
+        ("PUT", "attendance/session/{session_code}/date"),
+        ("GET", "attendance/missed_session/classes"),
+        ("GET", "attendance/missed_session/classes/{course_id}/roster"),
+        ("POST", "attendance/missed_session/requests"),
+        ("GET", "admin/missed_session_requests/{request_id}"),
+        ("POST", "admin/missed_session_requests/{request_id}/decision"),
+    }
+    assert len(calls) == 194  # Includes credit and missed-session routes.
     assert {(call['method'], call['path']) for call in calls if call['interface'] == 'PeopleArchiveApi'} == {
         ('GET', 'admin/people_archive/{kind}'),
         ('POST', 'admin/people_archive/{kind}/{person_id}/restore'),

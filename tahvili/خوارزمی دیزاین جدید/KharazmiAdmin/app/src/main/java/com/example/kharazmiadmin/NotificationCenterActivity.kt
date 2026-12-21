@@ -19,7 +19,7 @@ import retrofit2.http.Path
 // گروه‌های فیلتر اعلان — منطبق با typeهای واقعیِ تولیدشده در سرور
 // (installment/payment = مالی، attendance = حضور و غیاب، بقیه ⇒ «سیستمی و کلاس»)
 private val MONEY_TYPES = setOf("installment", "payment")
-private val ATTENDANCE_TYPES = setOf("attendance")
+private val ATTENDANCE_TYPES = setOf("attendance", "missed_session_request", "missed_session_result")
 
 // API Models for Notification Center
 // FIX(admin-notifications): این ستون‌ها در دیتابیس nullable هستند (رکوردهای legacy) و سرور
@@ -31,7 +31,8 @@ data class NotificationItem(
     val title: String? = null,
     val body: String? = null,
     val is_read: Boolean? = null,
-    val created_at: String? = null
+    val created_at: String? = null,
+    val request_id: Int? = null
 )
 
 // FIX(admin-notifications): پاسخ endpoint شمارش خوانده‌نشده‌ها (GET /notifications/unread_count)
@@ -159,6 +160,16 @@ class NotificationCenterActivity : BaseActivity() {
     }
 
     private fun showNotificationDetailDialog(item: NotificationItem) {
+        if (item.type == "missed_session_request" && item.request_id != null) {
+            MissedSessionDialogs(this).review(item.request_id) {
+                lifecycleScope.launch {
+                    try { api.markRead(item.id) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { /* The decision is already saved on the server. */ }
+                    loadNotifications()
+                }
+            }
+            return
+        }
         val dialog = redesignAlertDialog(this)
             .setTitle(item.title ?: getString(R.string.notif_untitled))
             .setMessage(listOf(getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty(), item.body.orEmpty())

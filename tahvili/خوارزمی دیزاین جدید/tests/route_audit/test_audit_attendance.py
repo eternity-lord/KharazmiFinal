@@ -4,6 +4,12 @@ from __future__ import annotations
 from .clock import FIXED_NOW
 
 ATTENDANCE_ROUTES = [
+    ("PUT", "/attendance/session/{session_code}/date"),
+    ("GET", "/attendance/missed_session/classes"),
+    ("GET", "/attendance/missed_session/classes/{course_id}/roster"),
+    ("POST", "/attendance/missed_session/requests"),
+    ("GET", "/admin/missed_session_requests/{request_id}"),
+    ("POST", "/admin/missed_session_requests/{request_id}/decision"),
     ("GET", "/attendance/session_search/students"),
     ("GET", "/attendance/session_search/students/{student_id}/sessions"),
     ("GET", "/admin/session_deletion_requests"),
@@ -85,8 +91,8 @@ def test_session_details_and_class_attendance_have_values(client, auth_headers):
     assert student.json()["attendance_history"][0]["status"] == "حاضر"
 
 
-def test_qr_checkin_rejects_stale_session_then_records_same_day_attendance(client, auth_headers, db, frozen_server_clock):
-    """Probe both stale-state rejection and a valid same-day QR check-in without external calls."""
+def test_qr_checkin_rejects_stale_session_and_redirects_posted_same_day_attendance(client, auth_headers, db, frozen_server_clock):
+    """Stale rejection and same-day correction guidance both leave the ledger untouched."""
     import models
     from today_summary import jalali_date_string
 
@@ -95,6 +101,7 @@ def test_qr_checkin_rejects_stale_session_then_records_same_day_attendance(clien
     original_date = session.date
     original_status = attendance.status
     original_notification_ids = {row.id for row in db.query(models.Notification).all()}
+    original_transaction_ids = {row.id for row in db.query(models.Transaction).all()}
     payload = {
         "session_code": 5001,
         "token": "route-audit-qr-token",
@@ -112,12 +119,14 @@ def test_qr_checkin_rejects_stale_session_then_records_same_day_attendance(clien
         session.date = jalali_date_string(FIXED_NOW.date())
         attendance.status = "Absent"
         db.commit()
-        accepted = client.post("/attendance/qr_check-in", json=payload, headers=auth_headers["student"])
-        assert accepted.status_code == 200, accepted.text
+        posted = client.post("/attendance/qr_check-in", json=payload, headers=auth_headers["student"])
+        assert posted.status_code == 409, posted.text
         db.expire_all()
         attendance = db.query(models.Attendance).filter_by(session_id=session.id, student_id=1).one()
-        assert attendance.status == "Present"
-        assert accepted.json()["message"] == "حضور شما با موفقیت با اسکن کد QR ثبت گردید"
+        assert attendance.status == "Absent"
+        assert "اصلاح حضور" in posted.json()["detail"]
+        assert {row.id for row in db.query(models.Notification).all()} == original_notification_ids
+        assert {row.id for row in db.query(models.Transaction).all()} == original_transaction_ids
     finally:
         db.expire_all()
         session = db.query(models.SessionLog).filter_by(session_code=5001).one()
