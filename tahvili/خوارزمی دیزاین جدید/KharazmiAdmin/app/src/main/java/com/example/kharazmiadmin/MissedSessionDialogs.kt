@@ -8,8 +8,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import ir.hamsaa.persiandatepicker.Listener
-import ir.hamsaa.persiandatepicker.util.PersianCalendar
+import ir.hamsaa.persiandatepicker.api.PersianPickerDate
+import ir.hamsaa.persiandatepicker.api.PersianPickerListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -20,7 +20,8 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
-import java.util.Locale
+import java.util.Calendar
+import java.util.TimeZone
 
 internal data class DateCorrectionRequest(val original_date: String, val date: String)
 internal data class DateCorrectionResult(val date: String, val message: String)
@@ -69,19 +70,23 @@ internal class MissedSessionDialogs(private val screen: AppCompatActivity) {
     }
 
     private fun pickDate(original: String? = null, selected: (String) -> Unit) {
-        val today = PersianCalendar()
-        val parts = original?.split('/')?.mapNotNull { it.toIntOrNull() }.orEmpty()
-        val initial = if (parts.size == 3 && parts[0] in 1300..today.persianYear) parts
-            else listOf(today.persianYear, today.persianMonth, today.persianDay)
+        val today = JalaliUtils.todayJalaliString(TimeZone.getTimeZone("Asia/Tehran")).split('/').map { it.toInt() }
+        val originalDate = JalaliUtils.parseProjectDate(original)
+        val initial = originalDate?.let {
+            val (year, month, day) = JalaliUtils.gregorianToJalali(
+                it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH),
+            )
+            listOf(year, month, day).takeIf { year in 1300..today[0] }
+        } ?: today
         redesignPersianDatePicker(screen)
             .setPositiveButtonString(text(R.string.common_yes))
             .setNegativeButton(text(R.string.common_cancel))
             .setMinYear(1300)
-            .setMaxYear(today.persianYear)
+            .setMaxYear(today[0])
             .setInitDate(initial[0], initial[1], initial[2])
-            .setListener(object : Listener {
-                override fun onDateSelected(date: PersianCalendar?) {
-                    if (date != null) selected(String.format(Locale.ROOT, "%04d/%02d/%02d", date.persianYear, date.persianMonth, date.persianDay))
+            .setListener(object : PersianPickerListener {
+                override fun onDateSelected(date: PersianPickerDate?) {
+                    if (date != null) selected(JalaliUtils.formatJalali(date.persianYear, date.persianMonth, date.persianDay))
                 }
                 override fun onDismissed() = Unit
             }).show()
