@@ -13,17 +13,30 @@
         android:background="@drawable/bg_ds_header"
         app:elevation="@dimen/elevation_none"
     >
-        <androidx.appcompat.widget.Toolbar
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/spacing_normal"
+            android:paddingVertical="@dimen/spacing_small">
             <TextView
                 android:id="@+id/tvPageTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/redesign_class_detail_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
-        </androidx.appcompat.widget.Toolbar>
+
+            <TextView
+                android:id="@+id/tvOverviewStudent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_tiny"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                android:textColor="@color/ds_text_secondary"
+                android:visibility="gone" />
+        </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
     <com.google.android.material.tabs.TabLayout
@@ -70,6 +83,16 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="@dimen/spacing_normal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOverviewStudent"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/cdetail_overview_choose_student"
+                    android:visibility="gone" />
 
                 <!-- Info summary wrapped in Card -->
                 <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->

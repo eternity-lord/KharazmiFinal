@@ -321,7 +321,7 @@ class ClassManagementActivity : BaseActivity() {
             holder.tvTeacherDebt.text = String.format("%,d", item.debt_to_teacher)
             holder.tvInstituteDebt.text = String.format("%,d", item.debt_to_institute)
             ClassBannerNotes.bindDebtNote(
-                holder.tvDebtNote, item.unpaid_sessions, item.sessions_billed, item.debt_to_teacher, item.debt_to_institute
+                holder.tvDebtNote, item.unpaid_class_sessions, item.sessions_billed, item.debt_to_teacher, item.debt_to_institute
             )
 
             // دکمه تعلیق تکی

@@ -26,7 +26,7 @@ from dependencies import (
     normalize_mobile,
     validate_image_upload,
 )
-from financial_calculations import calculate_enrollment_debt_breakdown
+from financial_calculations import calculate_enrollment_debt_breakdown, unpaid_linked_session_ids
 from models import (
     Attendance,
     Course,
@@ -324,6 +324,7 @@ def get_my_classes(
         debt_to_institute = 0
         unpaid_sessions_total = 0   # فقط اطلاع‌رسانی بنر؛ روی محاسبهٔ مالی اثری ندارد
         sessions_billed_total = 0
+        unpaid_class_session_ids: set[int] = set()
         all_enrollments = (
             db.query(Enrollment)
             .filter(Enrollment.is_deleted == False)
@@ -343,6 +344,7 @@ def get_my_classes(
             total_debt += breakdown["debt"]
             unpaid_sessions_total += int(breakdown.get("unpaid_sessions", 0) or 0)
             sessions_billed_total += int(breakdown.get("sessions_billed", 0) or 0)
+            unpaid_class_session_ids.update(unpaid_linked_session_ids(breakdown))
 
         # 4. Build Result Dictionary
         class_teacher = c.teacher
@@ -366,6 +368,8 @@ def get_my_classes(
                 "debt_to_institute": debt_to_institute,
                 "unpaid_sessions": unpaid_sessions_total,
                 "sessions_billed": sessions_billed_total,
+                # Old totals count per enrollment; the banner needs real class meetings.
+                "unpaid_class_sessions": len(unpaid_class_session_ids),
                 "enrollment_id": None,
                 "course_id": c.id,
                 "course_title": c.title,

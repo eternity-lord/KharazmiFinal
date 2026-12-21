@@ -561,6 +561,20 @@ def enrollment_charge_rows(db: Session, enrollment: models.Enrollment) -> list[m
         models.Transaction.is_reversed == False,
     ).order_by(models.Transaction.id.asc()).all()
 
+def unpaid_linked_session_ids(breakdown: dict) -> set[int]:
+    """Distinct sessions with an unpaid share in this enrollment's FIFO result.
+
+    The breakdown already excludes archived sessions and reversed charges. A
+    legacy charge without a session link contributes debt but cannot count as
+    a known session: do not infer a session identity from the date or amount.
+    """
+    return {
+        int(item["session_id"])
+        for item in breakdown.get("unpaid_session_items", ())
+        if item.get("session_id") is not None
+    }
+
+
 def class_balance_fields(breakdown: dict) -> dict:
     payable_teacher = breakdown["debt_teacher"]
     session_institute = breakdown["debt_institute"]
