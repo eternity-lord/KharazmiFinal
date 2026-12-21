@@ -15,10 +15,14 @@ internal class PastSessionDialogs(private val screen: AppCompatActivity) {
     private val api = RetrofitClient.getInstance(screen).create(SessionDeletionApi::class.java)
 
     fun show() {
-        val methods = arrayOf(screen.getString(R.string.session_search_surname), screen.getString(R.string.session_search_code))
+        val methods = arrayOf(screen.getString(R.string.session_search_surname), screen.getString(R.string.session_search_code), screen.getString(R.string.missed_start))
         AlertDialog.Builder(screen).setTitle(R.string.main_edit_session_title)
             .setItems(methods) { _, index ->
-                if (index == 0) enterSurname() else enterCode()
+                when (index) {
+                    0 -> enterSurname()
+                    1 -> enterCode()
+                    else -> MissedSessionDialogs(screen).start()
+                }
             }.setNegativeButton(R.string.common_cancel, null).show()
     }
 

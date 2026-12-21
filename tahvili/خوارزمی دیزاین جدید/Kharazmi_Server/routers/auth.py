@@ -559,6 +559,7 @@ def get_notifications(db: Session = Depends(get_db), current_user = Depends(get_
             "type": n.type,
             "title": n.title,
             "body": n.body,
+            **({"request_id": int(n.data)} if n.type == "missed_session_request" and (n.data or "").isdigit() else {}),
             # FIX(admin-notifications): is_read می‌تواند NULL باشد (رکورد legacy) — به boolean واقعی
             # نرمال می‌شود تا پاسخ هیچ‌وقت null به کلاینت ندهد (کلاینت هم جداگانه null-safe است).
             "is_read": bool(n.is_read),

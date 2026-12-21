@@ -100,7 +100,7 @@ class AttendanceActivity : BaseActivity() {
             findViewById<TextView>(R.id.tvPageTitle).text = getString(R.string.attendance_edit_title_code, targetSessionCode)
         } else {
             findViewById<TextView>(R.id.tvPageTitle).text = getString(R.string.attendance_title_class, className)
-            findViewById<TextView>(R.id.etSessionDate).text = JalaliUtils.todayJalaliString() // FIX (audit-v2/#13): نمایش تاریخ شمسی امروز (قبلاً خالی بود)
+            findViewById<TextView>(R.id.etSessionDate).text = JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran")) // FIX (audit-v2/#13): نمایش تاریخ شمسی امروز (قبلاً خالی بود)
         }
 
         rv = findViewById(R.id.rvAttendanceList)
@@ -121,8 +121,12 @@ class AttendanceActivity : BaseActivity() {
             showClassPickerDialog()
         }
 
-        findViewById<MaterialButton>(R.id.btnFinishSession).setOnClickListener {
-            promptConfirmSession()
+        findViewById<MaterialButton>(R.id.btnFinishSession).apply {
+            if (mode == "EDIT_SESSION") {
+                setText(R.string.missed_save_attendance)
+                isEnabled = false
+            }
+            setOnClickListener { promptConfirmSession() }
         }
 
         // FIX C10-B3-step5: restore rotation-saved entries (loaders use putIfAbsent, so any order is safe).
@@ -460,7 +464,10 @@ class AttendanceActivity : BaseActivity() {
             // مرحله‌ی ۲: لود و نمایش لیست دانش‌آموزان از روی کلاس متناظر
             try {
                 val classResponse = apiDetails.getClassDetails(classId)
-                studentList = classResponse.students
+                // Edit the original meeting roster, never auto-add a later class enrollee.
+                val originalStudentIds = details.items.map { it.student_id }.toSet()
+                studentList = classResponse.students.filter { it.student_id in originalStudentIds }
+                val attendanceEditable = studentList.isNotEmpty() && studentList.size == originalStudentIds.size
                 isFixedTeacherShare = when (details.teacher_rate_mode) {
                     "fixed" -> true
                     "per_student" -> false
@@ -477,7 +484,25 @@ class AttendanceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     findViewById<TextView>(R.id.tvPageTitle).text = getString(R.string.attendance_edit_loaded, details.session_code, details.class_title)
                     showClassIdentity(details.class_title, details.class_code, details.teacher_name)
-                    findViewById<TextView>(R.id.etSessionDate).text = details.date // FIX (audit-v2/#13): نمایش تاریخ اصلی جلسه
+                    findViewById<TextView>(R.id.etSessionDate).apply {
+                        text = details.date
+                        setOnClickListener {
+                            val original = editSessionDate?.takeIf { it.isNotBlank() } ?: return@setOnClickListener
+                            MissedSessionDialogs(this@AttendanceActivity).changeDate(targetSessionCode, original) { updated ->
+                                editSessionDate = updated
+                                text = updated
+                                invalidateClassCaches(classId)
+                            }
+                        }
+                    }
+                    findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.sessionDateContainer).apply {
+                        hint = getString(R.string.missed_date_label)
+                        helperText = getString(R.string.missed_change_date)
+                    }
+                    findViewById<MaterialButton>(R.id.btnFinishSession).isEnabled = attendanceEditable
+                    if (!attendanceEditable) {
+                        Toast.makeText(this@AttendanceActivity, R.string.missed_original_roster_inactive, Toast.LENGTH_LONG).show()
+                    }
                     rv.adapter = AttendanceAdapter(studentList, attendanceMap, excusedMap)
                 }
             } catch (e: Exception) {
@@ -644,7 +669,7 @@ class AttendanceActivity : BaseActivity() {
         }
 
         // FIX (audit-v2/#13): ثبت → امروزِ شمسی (JalaliUtils)؛ ویرایش → تاریخ اصلی جلسه (قبلاً امروزِ میلادی برای هر دو بود).
-        val date = if (mode == "EDIT_SESSION") (editSessionDate ?: JalaliUtils.todayJalaliString()) else JalaliUtils.todayJalaliString()
+        val date = if (mode == "EDIT_SESSION") (editSessionDate ?: JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran"))) else JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran"))
         val data = SessionSubmitData(classId, date, items)
 
         // بررسی واقعی اتصال: بدون شبکه اجازه‌ی ثبت نده؛ اطلاعات روی صفحه می‌ماند تا وصل شود.

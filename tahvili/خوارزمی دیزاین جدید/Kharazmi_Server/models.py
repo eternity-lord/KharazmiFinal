@@ -1055,6 +1055,25 @@ class ClassDeletionRequest(Base):
     decided_at = Column(DateTime, nullable=True)
 
 
+class MissedSessionRequest(Base):  # type: ignore[valid-type,misc]
+    __tablename__ = "missed_session_requests"
+    __table_args__ = (
+        Index("uq_missed_session_pending", "course_id", "date", unique=True,
+              sqlite_where=text("status = 'pending'"), postgresql_where=text("status = 'pending'")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), index=True)
+    date: Mapped[str] = mapped_column(String)
+    requester_user_id: Mapped[int] = mapped_column(Integer)
+    requester_teacher_id: Mapped[int | None] = mapped_column(ForeignKey("teachers.id"))
+    payload: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String, default="pending")
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    decided_at: Mapped[datetime.datetime | None] = mapped_column(DateTime)
+    decided_by_user_id: Mapped[int | None] = mapped_column(Integer)
+    session_id: Mapped[int | None] = mapped_column(ForeignKey("session_logs.id"))
+
+
 class SessionDeletionRequest(Base):  # type: ignore[valid-type,misc]
     """Approval history for whole, recorded class sessions (not individual attendance rows)."""
     __tablename__ = "session_deletion_requests"

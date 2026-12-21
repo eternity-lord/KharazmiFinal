@@ -45,7 +45,7 @@ from schemas import (
 # و تست‌ها هم `attendance.finalize_live_session` را صدا می‌زنند؛ پس همهٔ مسیرهای قبلی
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
-from services import session_deletions, session_lookup, session_submission
+from services import missed_sessions, session_deletions, session_lookup, session_submission
 from services.class_rate_corrections import correct_session_teacher_share
 from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
@@ -586,7 +586,7 @@ def get_class_attendance(req: AttendanceLogRequest, db: Session = Depends(get_db
 @router.post("/attendance/submit_session")
 def submit_attendance_http(data: AttendanceSubmitData, db: Session = Depends(get_db),
                            authorization: str | None = Header(None), sub_role: str = Depends(check_user_login)):
-    return submit_session_and_calculate(data, db, authorization, sub_role)
+    return session_submission.submit_session_and_calculate(data, db, authorization, sub_role, _teacher_today_only=True)
 
 
 def submit_session_and_calculate(
@@ -834,6 +834,41 @@ def edit_past_session(
     # تست‌ها و اسکریپت‌ها این handler را مستقیم — گاهی با آرگومان پوزیشنال —
     # صدا می‌زنند، پس `routers.attendance.edit_past_session` باید همان قرارداد قبلی را داشته باشد.
     return session_submission.edit_past_session(session_code, data, db, authorization, sub_role)
+
+@router.put("/attendance/session/{session_code}/date")
+def correct_session_date(session_code: int, data: missed_sessions.DateCorrection, db: Session = Depends(get_db),
+                         authorization: str | None = Header(None), role: str = Depends(check_user_login)):
+    return missed_sessions.correct_date(db, session_code, data, role, authorization)
+
+
+@router.get("/attendance/missed_session/classes")
+def missed_session_classes(db: Session = Depends(get_db), authorization: str | None = Header(None),
+                           role: str = Depends(check_user_login)):
+    return missed_sessions.classes(db, role, authorization)
+
+
+@router.get("/attendance/missed_session/classes/{course_id}/roster")
+def missed_session_roster(course_id: int, date: str, db: Session = Depends(get_db),
+                          authorization: str | None = Header(None), role: str = Depends(check_user_login)):
+    return missed_sessions.roster_for_actor(db, course_id, date, role, authorization)
+
+
+@router.post("/attendance/missed_session/requests")
+def request_missed_session(data: missed_sessions.RequestBody, db: Session = Depends(get_db),
+                           authorization: str | None = Header(None), role: str = Depends(check_user_login)):
+    return missed_sessions.request_session(db, data, role, authorization)
+
+
+@router.get("/admin/missed_session_requests/{request_id}")
+def missed_session_request_detail(request_id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
+    return missed_sessions.detail(db, request_id)
+
+
+@router.post("/admin/missed_session_requests/{request_id}/decision")
+def decide_missed_session(request_id: int, data: missed_sessions.Decision, db: Session = Depends(get_db),
+                          authorization: str | None = Header(None), _: str = Depends(check_admin_access)):
+    return missed_sessions.decide(db, request_id, data, authorization)
+
 
 @router.delete("/attendance/session/{session_code}")
 def delete_session_endpoint(

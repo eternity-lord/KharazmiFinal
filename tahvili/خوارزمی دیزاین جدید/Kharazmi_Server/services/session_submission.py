@@ -36,11 +36,12 @@ from dependencies import (
 )
 from financial_calculations import compute_session_shares
 from models import Attendance, Course, SessionLog, Student, Transaction
-from schemas import AttendanceSubmitData
+from schemas import AttendanceItem, AttendanceSubmitData
 
 # آجرهای مشترک، از همان لایهٔ سرویس (نه از روتر) گرفته می‌شوند؛ `routers/attendance.py`
 # هم همین نام‌ها را بازصادرات می‌کند تا مسیرهای قدیمی دست‌نخورده بمانند.
 from services.class_teacher_rates import TeacherRate, teacher_rate_for_session
+from services.jalali_time import now_tehran
 from services.live_session import _upsert_attendance_row, _verify_live_course_teacher
 
 
@@ -64,10 +65,25 @@ def _quote_session(db: Session, course: Course, data: AttendanceSubmitData, pres
         raise HTTPException(422, "انتخاب سهم معلم برای دانش‌آموزان غایب را بررسی کنید") from exc
 
 
+def _allocated_shares(shares: dict, item: AttendanceItem, index: int, charge_absences: bool) -> tuple[int, int]:
+    """Read precisely the same per-student allocation for posting and preview."""
+    fixed = shares.get("fixed_teacher_by_student")
+    if item.status in ("Present", "Late"):
+        def distributed(side: str) -> int:
+            values = shares[f"{side}_share_distribution"]
+            return values[index] if index < len(values) else shares[f"{side}_share_per_student"]
+        teacher, institute = distributed("teacher"), distributed("institute")
+    elif charge_absences and not item.excused:
+        teacher, institute = shares["teacher_share_per_student"], shares["institute_share_per_student"]
+    else:
+        teacher, institute = 0, 0
+    return (fixed.get(item.student_id, 0) if fixed is not None else teacher), institute
+
+
 def submit_session_and_calculate(
     data: AttendanceSubmitData, db: Session = Depends(get_db), authorization: str | None = Header(None),
     sub_role: str = Depends(check_user_login), _system_caller: str | None = None,
-    *, _teacher_rate: TeacherRate | None = None
+    *, _teacher_rate: TeacherRate | None = None, _approval: bool = False, _teacher_today_only: bool = False
 ):
     print(f"--- شروع ثبت جلسه برای کلاس {data.course_id} ---")  # Log
 
@@ -96,6 +112,8 @@ def submit_session_and_calculate(
     _sday = parse_project_date(data.date)
     if _sday is None:
         raise HTTPException(status_code=422, detail="فرمت تاریخ جلسه معتبر نیست (yyyy/MM/dd شمسی یا میلادی)")
+    if _teacher_today_only and sub_role == "teacher" and _sday != now_tehran().date():
+        raise HTTPException(422, "برای روز گذشته از گزینهٔ ثبت جلسهٔ جاافتاده و تأیید مدیر استفاده کنید")
     data.date = jalali_date_string(_sday)
     # FIX: Bug 17 - reject duplicates before allocating a session code or changing any wallet.
     if db.query(SessionLog.id).filter(
@@ -138,10 +156,6 @@ def submit_session_and_calculate(
     rate = _teacher_rate or teacher_rate_for_session(course, _sday)
     shares = _quote_session(db, course, data, present_count, absent_unexcused_count, rate)
     fixed_by_student: dict[int, int] | None = shares.get("fixed_teacher_by_student")
-    teacher_share_per_student = shares["teacher_share_per_student"]
-    institute_share_per_student = shares["institute_share_per_student"]
-    teacher_share_distribution = shares["teacher_share_distribution"]
-    institute_share_distribution = shares["institute_share_distribution"]
     total_cost_per_student = shares["total_cost_per_student"]
     final_teacher_income = shares["T_total"]
     final_institute_income = shares["I_total"]
@@ -229,27 +243,14 @@ def submit_session_and_calculate(
             curr_w_t = st.wallet_teacher if st.wallet_teacher is not None else 0
             curr_w_i = st.wallet_institute if st.wallet_institute is not None else 0
 
-            if item.status in ["Present", "Late"]:
-                inst_share_value = (
-                    institute_share_distribution[charge_index]
-                    if charge_index < len(institute_share_distribution)
-                    else institute_share_per_student
-                )
-                teacher_share_value = (
-                    teacher_share_distribution[charge_index]
-                    if charge_index < len(teacher_share_distribution)
-                    else teacher_share_per_student
-                )
+            teacher_share_value, inst_share_value = _allocated_shares(shares, item, charge_index, bool(course.rule_calc_absent))
+            if item.status in ("Present", "Late"):
                 charge_index += 1
             else:
-                inst_share_value = institute_share_per_student if should_charge else 0
-                teacher_share_value = teacher_share_per_student if fixed_by_student is None else 0
-                # In fixed mode the selected student's payment is part of the total, not a penalty.
-                session.absent_penalty_teacher += teacher_share_value
+                # Fixed teacher share is part of the total, never a penalty.
+                if fixed_by_student is None:
+                    session.absent_penalty_teacher += teacher_share_value
                 session.absent_penalty_institute += inst_share_value
-            if fixed_by_student is not None:
-                teacher_share_value = fixed_by_student.get(item.student_id, 0)
-
 
             # عملیات کسر از کیف پول‌ها
             st.wallet_teacher = curr_w_t - teacher_share_value
@@ -282,7 +283,7 @@ def submit_session_and_calculate(
                 )
             )
 
-        if item.status == "Absent":
+        if item.status == "Absent" and not _approval:
             from dependencies import NotificationService, ensure_student_shadow_users
             excused_str = "موجه" if excused_val else "غیرموجه"
             if st.parent_user_id is None:
@@ -300,7 +301,7 @@ def submit_session_and_calculate(
 
     # FIX: H6(C2) - backstop یکتایی (session_id, student_id) در سطح دیتابیس.
     try:
-        if _system_caller == "live_system":
+        if _system_caller == "live_system" or _approval:
             db.flush()  # Finalization commits the live state and the wallet changes together.
         else:
             db.commit()
