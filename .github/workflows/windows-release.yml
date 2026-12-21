@@ -15,6 +15,20 @@ on:
         description: 'Optional earlier updater in the customer upgrade chain (applied before previous_windows_update_run)'
         type: string
         required: false
+  workflow_call:
+    inputs:
+      previous_windows_run:
+        description: 'Run ID of the initial production Setup.exe used to seed the upgrade fixture'
+        type: string
+        required: true
+      previous_windows_update_run:
+        description: 'Run ID of the last production Update.exe already installed by the customer'
+        type: string
+        required: true
+      intermediate_windows_update_run:
+        description: 'Optional earlier updater in the customer upgrade chain (applied before previous_windows_update_run)'
+        type: string
+        required: false
 
 permissions:
   contents: read
