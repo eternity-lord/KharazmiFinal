@@ -62,7 +62,10 @@ data class ClassStudentData(
     val course_title: String? = null,
     val teacher_id: Int? = null,
     val teacher_name: String? = null,
-    val is_unassigned: Boolean = false
+    val is_unassigned: Boolean = false,
+    val unpaid_teacher_sessions: Int? = null,
+    val unpaid_institute_sessions: Int? = null,
+    val student_code: Int? = null
 )
 // FIX (تاریخچهٔ جلسات): ردیف هر شاگرد داخل یک جلسه (نام حاضر/غایب + برچسب تأخیر/موجه).
 // فیلدهای اختیاری‌اند تا کش/پاسخ قدیمی (بدون این کلیدها) صفحه را نشکند.
@@ -190,6 +193,7 @@ class ClassDetailActivity : BaseActivity() {
         }
     }
 
+    private var overviewEnrollmentId: Int? = null
     private var classId: Int = -1
     private var reportData: FullClassReport? = null
     var studentsFullData: ClassStudentsFullResponse? = null
@@ -208,6 +212,8 @@ class ClassDetailActivity : BaseActivity() {
 
         classId = intent.getIntExtra("CLASS_ID", -1)
         tvContent = findViewById(R.id.tvClassContent)
+        overviewEnrollmentId = savedInstanceState?.getInt("overviewEnrollmentId")?.takeIf { it > 0 }
+        findViewById<Button>(R.id.btnOverviewStudent).setOnClickListener { pickOverviewStudent() }
 
         // Setup RecyclerView for students
         rvStudents = findViewById(R.id.rvStudents)
@@ -752,10 +758,103 @@ class ClassDetailActivity : BaseActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        overviewEnrollmentId?.let { outState.putInt("overviewEnrollmentId", it) }
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun overviewStudentLabel(row: ClassStudentData): String = row.student_code?.takeIf { it > 0 }?.let {
+        getString(R.string.cdetail_overview_id, row.name, it.toString())
+    } ?: row.name
+
+    private fun pickOverviewStudent() {
+        val students = reportData?.students.orEmpty().filter { it.enrollment_id != null }
+        if (students.size <= 1) return
+        val labels = (listOf(getString(R.string.cdetail_overview_all)) + students.map(::overviewStudentLabel)).toTypedArray()
+        val current = students.indexOfFirst { it.enrollment_id == overviewEnrollmentId } + 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.cdetail_overview_choose_student)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                overviewEnrollmentId = students.getOrNull(which - 1)?.enrollment_id
+                dialog.dismiss()
+                updateUI(0)
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun appendOverviewFinance(sb: android.text.SpannableStringBuilder, data: FullClassReport) {
+        fun heading(title: String) {
+            val start = sb.length
+            sb.append(title).append('\n')
+            sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), start, sb.length - 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        fun money(value: Long): String = String.format("%,d", value)
+        fun share(label: Int, amount: Long, sessions: Int?): String {
+            val debt = getString(label, money(amount))
+            if (amount <= 0) return debt
+            return if (sessions != null && sessions > 0) getString(R.string.cdetail_overview_sessions, debt, sessions)
+            else getString(R.string.cdetail_overview_unlinked, debt)
+        }
+
+        val selected = overviewEnrollmentId?.let { id -> data.students.firstOrNull { it.enrollment_id == id } }
+        // A refreshed roster can drop a selected enrollment; restore the class view.
+        overviewEnrollmentId = selected?.enrollment_id
+        val scope = (selected ?: data.students.singleOrNull())?.let(::overviewStudentLabel)
+            ?: getString(R.string.cdetail_overview_all)
+        findViewById<TextView>(R.id.tvOverviewStudent).apply {
+            text = getString(R.string.cdetail_overview_scope, scope)
+            visibility = if (data.students.isEmpty()) View.GONE else View.VISIBLE
+        }
+        findViewById<Button>(R.id.btnOverviewStudent).visibility =
+            if (data.students.count { it.enrollment_id != null } > 1) View.VISIBLE else View.GONE
+
+        sb.append('\n')
+        heading(getString(R.string.cdetail_overview_student_finance))
+        val visible = if (selected == null) data.students else listOf(selected)
+        if (visible.isEmpty()) sb.append(getString(R.string.cdetail_overview_empty)).append('\n')
+        visible.forEach { student ->
+            sb.append('\n')
+            heading(overviewStudentLabel(student))
+            sb.append(getString(R.string.cdetail_overview_paid, money(student.paid))).append('\n')
+            sb.append(share(R.string.cdetail_overview_teacher, student.debt_to_teacher, student.unpaid_teacher_sessions)).append('\n')
+            sb.append(share(R.string.cdetail_overview_institute, student.debt_to_institute, student.unpaid_institute_sessions)).append('\n')
+            sb.append(getString(R.string.cdetail_overview_student_total, money(student.debt_to_teacher + student.debt_to_institute))).append('\n')
+        }
+        sb.append('\n')
+        heading(getString(R.string.cdetail_overview_class_summary))
+        sb.append(getString(R.string.cdetail_overview_active_paid, money(data.info.total_revenue))).append('\n')
+        sb.append(getString(R.string.cdetail_info_debt_teacher, money(data.info.debt_to_teacher)))
+        sb.append(getString(R.string.cdetail_info_debt_institute, money(data.info.debt_to_institute)))
+        sb.append(getString(R.string.cdetail_overview_class_total, money(data.info.debt_to_teacher + data.info.debt_to_institute))).append('\n')
+        data.info.collections?.let { collections ->
+            sb.append('\n')
+            heading(getString(R.string.cdetail_overview_collection_history))
+            sb.append(getString(R.string.cdetail_collected_history, money(collections.received)))
+            sb.append(getString(R.string.cdetail_refunded_history, money(collections.refunded)))
+            sb.append(getString(R.string.cdetail_net_collection, money(collections.net_received)))
+            sb.append(getString(R.string.cdetail_applied_collections, money(collections.applied_to_sessions)))
+            sb.append(getString(R.string.cdetail_unused_collection, money(collections.unused_credit)))
+            if (collections.unclassified > 0) {
+                sb.append(getString(R.string.cdetail_unclassified_collection, money(collections.unclassified)))
+            }
+        }
+        studentsFullData?.let { fullData ->
+            sb.append(getString(R.string.cdetail_fin_teacher_paid, money(fullData.students.sumOf { it.paid_teacher })))
+            sb.append(getString(R.string.cdetail_fin_inst_paid, money(fullData.students.sumOf { it.paid_institute })))
+            if (fullData.course_info.is_suspended) sb.append(getString(R.string.cdetail_suspended))
+        }
+    }
+
     private fun updateUI(tabIndex: Int) {
         val scrollView = findViewById<View>(R.id.scrollViewContent)
         val tabContainer = findViewById<View>(R.id.llStudentTabContainer)
 
+        if (tabIndex != 0) {
+            findViewById<View>(R.id.tvOverviewStudent).visibility = View.GONE
+            findViewById<View>(R.id.btnOverviewStudent).visibility = View.GONE
+        }
         when (tabIndex) {
             0 -> { // اطلاعات کلی
                 if (reportData == null) return
@@ -764,49 +863,14 @@ class ClassDetailActivity : BaseActivity() {
                 scrollView.visibility = View.VISIBLE
                 tabContainer.visibility = View.GONE
 
-                val sb = StringBuilder()
+                val sb = android.text.SpannableStringBuilder()
                 sb.append(getString(R.string.cdetail_info_name, data.info.title))
                 sb.append(getString(R.string.cdetail_info_code, data.info.code))
                 sb.append(getString(R.string.cdetail_info_teacher, data.info.teacher_name))
                 sb.append(getString(R.string.cdetail_info_sessions, data.info.session_count))
                 sb.append(getString(R.string.cdetail_info_students, data.info.total_students))
-                val collections = data.info.collections
-                if (collections == null) {
-                    sb.append(getString(R.string.cdetail_info_revenue, String.format("%,d", data.info.total_revenue)))
-                } else {
-                    sb.append(getString(R.string.cdetail_collected_history, String.format("%,d", collections.received)))
-                    sb.append(getString(R.string.cdetail_refunded_history, String.format("%,d", collections.refunded)))
-                    sb.append(getString(R.string.cdetail_net_collection, String.format("%,d", collections.net_received)))
-                    sb.append(getString(R.string.cdetail_applied_collections, String.format("%,d", collections.applied_to_sessions)))
-                    sb.append(getString(R.string.cdetail_unused_collection, String.format("%,d", collections.unused_credit)))
-                    if (collections.unclassified > 0) {
-                        sb.append(getString(R.string.cdetail_unclassified_collection, String.format("%,d", collections.unclassified)))
-                    }
-                }
-                sb.append(getString(R.string.cdetail_info_debt_teacher, String.format("%,d", data.info.debt_to_teacher)))
-                sb.append(getString(R.string.cdetail_info_debt_institute, String.format("%,d", data.info.debt_to_institute)))
-
-                // پرداخت‌ها نیز از همان enrollmentهای کلاس جمع می‌شوند؛ کیف کلی دانش‌آموز
-                // عمداً در گزارش کلاس وارد نمی‌شود.
-                studentsFullData?.let { fullData ->
-                    val totalPaidTeacher = fullData.students.sumOf { it.paid_teacher }
-                    val totalPaidInstitute = fullData.students.sumOf { it.paid_institute }
-                    
-                    sb.append("\n===========================\n")
-                    sb.append(getString(R.string.cdetail_fin_teacher_title))
-                    sb.append(getString(R.string.cdetail_fin_teacher_paid, String.format("%,d", totalPaidTeacher)))
-                    sb.append(getString(R.string.cdetail_fin_inst_title))
-                    sb.append(getString(R.string.cdetail_fin_inst_paid, String.format("%,d", totalPaidInstitute)))
-                }
-
-                // نمایش وضعیت تعلیق کلاس
-                studentsFullData?.let {
-                    if (it.course_info.is_suspended) {
-                        sb.append(getString(R.string.cdetail_suspended))
-                    }
-                }
-
-                tvContent.text = sb.toString()
+                appendOverviewFinance(sb, data)
+                tvContent.text = sb
             }
             1 -> { // لیست دانش‌آموزان
                 scrollView.visibility = View.GONE

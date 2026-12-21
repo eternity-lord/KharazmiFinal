@@ -35,7 +35,8 @@ data class TeacherClassItem(
     val unpaid_sessions: Int? = null,
     val sessions_billed: Int? = null,
     val session_count: Int? = null,
-    val teacher_name: String? = null
+    val teacher_name: String? = null,
+    val unpaid_class_sessions: Int? = null
 )
 
 data class TeacherPendingClassItem(
@@ -578,7 +579,7 @@ class TeacherClassAdapter(
         holder.tvTeacherDebt.text = String.format("%,d", item.debt_to_teacher)
         holder.tvInstituteDebt.text = String.format("%,d", item.debt_to_institute)
         ClassBannerNotes.bindDebtNote(
-            holder.tvDebtNote, item.unpaid_sessions, item.sessions_billed, item.debt_to_teacher, item.debt_to_institute
+            holder.tvDebtNote, item.unpaid_class_sessions, item.sessions_billed, item.debt_to_teacher, item.debt_to_institute
         )
 
         // FIX (گروه۳/آیتم۱۲): تعلیق و ثبت حواله از اختیارات ادمین/منشی‌اند؛ در پنل معلم

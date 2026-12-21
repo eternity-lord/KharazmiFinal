@@ -931,7 +931,8 @@ class TestClassBannerPerClassNoteGuard(unittest.TestCase):
         for src in (self.mgmt, self.teacher):
             self.assertIn("R.id.tvDebtSessionsNote", src)
             self.assertIn("ClassBannerNotes.bindDebtNote(", src)
-            self.assertIn("item.unpaid_sessions", src)
+            self.assertIn("item.unpaid_class_sessions", src)
+            self.assertNotIn("item.unpaid_sessions", src)
             self.assertIn("item.sessions_billed", src)
 
     def test_10c_models_carry_new_fields_nullable(self):
@@ -939,10 +940,12 @@ class TestClassBannerPerClassNoteGuard(unittest.TestCase):
             fields = _kotlin_declaration(self.models + self.teacher, decl)
             self.assertRegex(fields, r"unpaid_sessions: Int\? = null", decl)
             self.assertRegex(fields, r"sessions_billed: Int\? = null", decl)
+            self.assertRegex(fields, r"unpaid_class_sessions: Int\? = null", decl)
 
     def test_10d_note_hidden_for_old_server_and_for_no_debt(self):
         body = _kotlin_function_body(self.notes, "fun debtNoteRes(")
-        self.assertIn("unpaidSessions == null && sessionsBilled == null", body)
+        self.assertIn("unpaidClassSessions == null", body)
+        self.assertIn("debtTeacher <= 0 && debtInstitute <= 0", body)
         self.assertIn("return null", body)
         self.assertIn("View.GONE", _kotlin_function_body(self.notes, "fun bindDebtNote("))
 
@@ -951,6 +954,17 @@ class TestClassBannerPerClassNoteGuard(unittest.TestCase):
         self.assertIn("fullStudent.present_count", self.detail)
         self.assertIn("fullStudent.total_sessions", self.detail)
         self.assertEqual(len(_placeholders(self.strings["cdetail_att_counts"])), 3)
+
+    def test_class_overview_uses_share_specific_sessions_and_class_totals(self):
+        rendering = _kotlin_function_body(self.detail, "private fun appendOverviewFinance(")
+        self.assertIn("student.unpaid_teacher_sessions", rendering)
+        self.assertIn("student.unpaid_institute_sessions", rendering)
+        self.assertIn("data.info.debt_to_teacher + data.info.debt_to_institute", rendering)
+        self.assertIn("if (selected == null) data.students else listOf(selected)", rendering)
+        overview = _read(os.path.join(RES_DIR, "layout", "activity_class_detail.xml"))
+        header = overview.split("</com.google.android.material.appbar.AppBarLayout>")[0]
+        self.assertIn("@+id/tvOverviewStudent", header)
+        self.assertIn("@+id/btnOverviewStudent", overview)
 
     def test_10f_strings_exist_with_right_arity(self):
         self.assertEqual(len(_placeholders(self.strings["banner_debt_sessions"])), 1)

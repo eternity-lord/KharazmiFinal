@@ -17,7 +17,12 @@ from dependencies import (
     get_enrollment_tuition_and_discount,
     get_logged_in_teacher,
 )
-from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, session_fields_for_client
+from financial_calculations import (
+    calculate_enrollment_debt_breakdown,
+    class_balance_fields,
+    session_fields_for_client,
+    unpaid_linked_session_ids,
+)
 from models import Attendance, Course, Enrollment, SessionLog, Student, Teacher
 from schemas import (
     ClassCollectionSummary,
@@ -146,6 +151,7 @@ def get_all_classes(
         # فقط اطلاع‌رسانی برای بنر: «بدهی بابت چند جلسهٔ همین کلاس» (روی هیچ محاسبهٔ مالی اثر ندارد).
         unpaid_sessions_total = 0
         sessions_billed_total = 0
+        unpaid_class_session_ids: set[int] = set()
 
         # Get all students in this class
         all_enrollments = (
@@ -181,6 +187,7 @@ def get_all_classes(
                 total_debt += breakdown["debt"]
                 unpaid_sessions_total += int(breakdown.get("unpaid_sessions", 0) or 0)
                 sessions_billed_total += int(breakdown.get("sessions_billed", 0) or 0)
+                unpaid_class_session_ids.update(unpaid_linked_session_ids(breakdown))
                 paid_to_teacher += student_paid_teacher
                 paid_to_institute += student_paid_institute
                 total_paid += student_paid_teacher + student_paid_institute
@@ -220,6 +227,8 @@ def get_all_classes(
                 "paid_to_institute": paid_to_institute,
                 "unpaid_sessions": unpaid_sessions_total,
                 "sessions_billed": sessions_billed_total,
+                # Old totals count per enrollment; the banner needs real class meetings.
+                "unpaid_class_sessions": len(unpaid_class_session_ids),
                 # این ردیف aggregate کلاس است؛ enrollment_id عمداً null می‌ماند.
                 "enrollment_id": None,
                 "course_id": c.id,
@@ -230,6 +239,14 @@ def get_all_classes(
         )
 
     return result
+
+
+def _unpaid_sessions_for_share(breakdown: dict, share: str) -> int | None:
+    """Count distinct linked meetings; don't guess for contractual/legacy debt."""
+    if not breakdown[f"debt_{share}"]:
+        return 0
+    matching = [row["session_id"] for row in breakdown["unpaid_session_items"] if row[f"remaining_{share}"] > 0]
+    return len(set(matching)) if matching and None not in matching else None
 
 
 def get_class_full_report(id: int, db: Session = Depends(get_db), authorization: str | None = Header(None), sub_role: str = Depends(check_user_login)):
@@ -285,6 +302,9 @@ def get_class_full_report(id: int, db: Session = Depends(get_db), authorization:
                 debt=debt,
                 debt_to_teacher=breakdown["debt_teacher"],
                 debt_to_institute=breakdown["debt_institute"],
+                unpaid_teacher_sessions=_unpaid_sessions_for_share(breakdown, "teacher"),
+                unpaid_institute_sessions=_unpaid_sessions_for_share(breakdown, "institute"),
+                student_code=st.student_code,
                 enrollment_id=en.id,
                 course_id=course.id,
                 course_title=course.title,

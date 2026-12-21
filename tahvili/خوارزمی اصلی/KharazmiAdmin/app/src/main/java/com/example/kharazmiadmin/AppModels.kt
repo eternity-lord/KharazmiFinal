@@ -679,9 +679,10 @@ data class ClassListItem(
     val course_id: Int? = null,
     val course_title: String? = null,
     val is_unassigned: Boolean = false,
-    // «بدهی بابت چند جلسهٔ همین کلاس» (nullable: سرور قدیمی نمی‌فرستد ⇒ یادداشت بنر پنهان می‌ماند)
     val unpaid_sessions: Int? = null,
-    val sessions_billed: Int? = null
+    val sessions_billed: Int? = null,
+    // Distinct class meetings, not the legacy sum across enrollments.
+    val unpaid_class_sessions: Int? = null
 )
 
 // ==========================================

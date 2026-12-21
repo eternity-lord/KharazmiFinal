@@ -10,21 +10,22 @@ import android.widget.TextView
  * فقط نمایش است و هیچ عدد مالی را تغییر نمی‌دهد. سرور قدیمی فیلد را نمی‌فرستد ⇒ یادداشت پنهان.
  */
 object ClassBannerNotes {
-    fun debtNoteRes(unpaidSessions: Int?, sessionsBilled: Int?, debtTeacher: Long, debtInstitute: Long): Int? {
-        if (unpaidSessions == null && sessionsBilled == null) return null   // سرور قدیمی
-        if ((unpaidSessions ?: 0) > 0) return R.string.banner_debt_sessions
-        if ((sessionsBilled ?: 0) == 0 && debtTeacher + debtInstitute > 0) return R.string.banner_debt_contract
+    fun debtNoteRes(unpaidClassSessions: Int?, sessionsBilled: Int?, debtTeacher: Long, debtInstitute: Long): Int? {
+        // A legacy per-student sum cannot tell us how many class meetings are unpaid.
+        if (unpaidClassSessions == null || (debtTeacher <= 0 && debtInstitute <= 0)) return null
+        if (unpaidClassSessions > 0) return R.string.banner_debt_sessions
+        if (sessionsBilled == 0) return R.string.banner_debt_contract
         return null
     }
 
-    fun bindDebtNote(view: TextView, unpaidSessions: Int?, sessionsBilled: Int?, debtTeacher: Long, debtInstitute: Long) {
-        val res = debtNoteRes(unpaidSessions, sessionsBilled, debtTeacher, debtInstitute)
+    fun bindDebtNote(view: TextView, unpaidClassSessions: Int?, sessionsBilled: Int?, debtTeacher: Long, debtInstitute: Long) {
+        val res = debtNoteRes(unpaidClassSessions, sessionsBilled, debtTeacher, debtInstitute)
         if (res == null) {
             view.visibility = View.GONE
             view.text = ""
         } else {
             view.text = if (res == R.string.banner_debt_sessions)
-                view.context.getString(res, unpaidSessions ?: 0)
+                view.context.getString(res, unpaidClassSessions ?: 0)
             else view.context.getString(res)
             view.visibility = View.VISIBLE
         }

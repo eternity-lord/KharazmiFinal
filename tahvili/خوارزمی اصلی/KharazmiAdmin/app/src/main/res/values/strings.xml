@@ -1707,4 +1707,20 @@
     <string name="iset_statement_card">شماره کارت آموزشگاه برای صورت‌حساب</string>
     <string name="iset_statement_card_help">اختیاری؛ در صورت خالی بودن، شماره کارت چاپ نمی‌شود.</string>
     <string name="iset_statement_card_invalid">شماره کارت واقعی آموزشگاه را به‌صورت ۱۶ رقم وارد کنید.</string>
+    <string name="cdetail_overview_choose_student">انتخاب دانش‌آموز برای گزارش مالی</string>
+    <string name="cdetail_overview_all">همهٔ دانش‌آموزان</string>
+    <string name="cdetail_overview_scope">نمای مالی: %1$s</string>
+    <string name="cdetail_overview_id">%1$s (کد: %2$s)</string>
+    <string name="cdetail_overview_student_finance">وضعیت مالی دانش‌آموزان همین کلاس</string>
+    <string name="cdetail_overview_empty">دانش‌آموز فعالی برای نمایش وجود ندارد.</string>
+    <string name="cdetail_overview_paid">وصولی این ثبت‌نام: %1$s تومان</string>
+    <string name="cdetail_overview_teacher">بدهی به معلم: %1$s تومان</string>
+    <string name="cdetail_overview_institute">بدهی به آموزشگاه: %1$s تومان</string>
+    <string name="cdetail_overview_sessions">%1$s — بابت %2$d جلسه</string>
+    <string name="cdetail_overview_unlinked">%1$s — تعداد جلسات قابل تعیین نیست</string>
+    <string name="cdetail_overview_student_total">جمع بدهی دانش‌آموز: %1$s تومان</string>
+    <string name="cdetail_overview_class_total">جمع بدهی کلاس: %1$s تومان</string>
+    <string name="cdetail_overview_class_summary">جمع‌بندی کل کلاس</string>
+    <string name="cdetail_overview_active_paid">جمع وصولی ثبت‌نام‌های فعال: %1$s تومان</string>
+    <string name="cdetail_overview_collection_history">سابقهٔ دریافت و استرداد کل کلاس</string>
 </resources>

@@ -311,6 +311,9 @@ class ClassStudentData(BaseModel):
     debt: int  # سازگاری پاسخ قدیمی؛ UI از دو سهم پایین استفاده می‌کند.
     debt_to_teacher: int = 0
     debt_to_institute: int = 0
+    unpaid_teacher_sessions: int | None = None
+    unpaid_institute_sessions: int | None = None
+    student_code: int | None = None
     # Per-enrollment identity; optional defaults keep old clients/responses compatible.
     enrollment_id: int | None = None
     course_id: int | None = None
