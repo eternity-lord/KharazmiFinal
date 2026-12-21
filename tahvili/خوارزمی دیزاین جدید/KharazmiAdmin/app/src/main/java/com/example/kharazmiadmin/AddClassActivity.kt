@@ -56,7 +56,7 @@ class AddClassActivity : BaseActivity() {
         val grades = arrayOf("اول ", "دوم ", "سوم ", "چهارم ", "پنجم ", "ششم ",
             "هفتم", "هشتم", "نهم",
             "دهم", "یازدهم", "دوازدهم",
-            "کنکور", "فارغ‌التحصیل", "سایر")
+            "کنکور", "فارغ‌التحصیل", "مشاوره", "آزمون", "سایر")
         findViewById<AutoCompleteTextView>(R.id.acGrade).setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, grades))
 
         val eduTypes = arrayOf("تقویتی", "تیزهوشان", "کنکور", "المپیاد")

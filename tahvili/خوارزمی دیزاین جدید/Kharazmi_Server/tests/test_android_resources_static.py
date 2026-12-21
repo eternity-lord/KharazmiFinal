@@ -1304,3 +1304,14 @@ def test_class_detail_shortcuts_reuse_class_scoped_attendance_and_invoice():
     assert "lookup.search(scopedCourseCode ?: id.toString(), id)" in past
     assert ".filter { it.course_id == id }" in past
     assert "courses.firstOrNull { it.id == classId }" in past
+
+
+def test_add_class_grade_dropdown_includes_consultation_and_exam():
+    dropdowns = _kotlin_function_body(_kotlin_source("AddClassActivity.kt"), "private fun setupDropdowns()")
+    parts = dropdowns.split("R.id.acGrade", 1)
+    assert len(parts) == 2
+    grades = re.findall(r'"([^"\n]*)"', parts[0])
+    assert [grade.strip() for grade in grades[:12]] == [
+        "اول", "دوم", "سوم", "چهارم", "پنجم", "ششم", "هفتم", "هشتم", "نهم", "دهم", "یازدهم", "دوازدهم",
+    ]
+    assert grades[-3:] == ["مشاوره", "آزمون", "سایر"]
