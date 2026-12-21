@@ -180,7 +180,7 @@ class TestInstallments(FinanceWorld):
                                 params={"payment_method": "کارت"}, headers=hdr("tok-admin"))
         self.assertEqual(paid.status_code, 200, paid.text)
         if isinstance(paid.json(), dict) and "message" in paid.json():
-            self.assertIn("رسید", paid.json()["message"])
+            self.assertIn("حواله", paid.json()["message"])
         self.db.refresh(inst)
         self.assertTrue(bool(inst.is_paid))
         self.assertIsNotNone(inst.paid_at)

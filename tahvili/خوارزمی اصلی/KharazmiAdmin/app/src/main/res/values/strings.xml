@@ -131,7 +131,7 @@
     <string name="attendance_server_error_retry">❌ خطای سرور (%1$d)؛ لطفاً دوباره تلاش کنید.</string>
     <string name="attendance_http_fallback">❌ خطای %1$d؛ %2$s</string>
     <string name="attendance_submit_failed">❌ ثبت جلسه ناموفق بود (%1$s)؛ دوباره تلاش کنید.</string>
-    <string name="attendance_html_title">فرم حضور و غیاب در آموزشگاه خوارزمی و نیلوفر</string>
+    <string name="attendance_html_title">سند حضور و غیاب</string>
     <string name="attendance_html_contact">📍 آدرس: %1$s | 📞 تلفن: %2$s</string>
     <string name="attendance_html_doc">سند رسمی جلسه شماره #%1$s</string>
     <string name="attendance_lbl_teacher">نام مربی:</string>
@@ -143,15 +143,19 @@
     <string name="attendance_toman">تومان</string>
     <string name="attendance_th_debt">بدهی (معلم/آموزشگاه)</string>
     <string name="attendance_th_paid">واریزی (معلم/آموزشگاه)</string>
-    <string name="attendance_receipt_ok">سند حضور غیاب جلسه شماره #%1$s با موفقیت ثبت شد!\nمبلغ کل مربی: %2$s تومان\nمبلغ کل آموزشگاه: %3$s تومان</string>
-    <string name="attendance_print_receipt">چاپ فیش جلسه</string>
-    <string name="attendance_pdf_title">فرم حضور و غیاب - خوارزمی و نیلوفر</string>
+    <string name="attendance_receipt_ok">سند حضور و غیاب جلسهٔ شمارهٔ %1$s با موفقیت ثبت شد!\nمبلغ کل مربی: %2$s تومان\nمبلغ کل آموزشگاه: %3$s تومان</string>
+    <string name="attendance_print_receipt">چاپ سند جلسه</string>
+    <string name="attendance_pdf_title">سند حضور و غیاب</string>
     <string name="attendance_pdf_teacher">مربی: %1$s | کد کلاس: %2$s</string>
     <string name="attendance_pdf_debt">کل بدهی (معلم/آموزشگاه): %1$s / %2$s</string>
     <string name="attendance_pdf_paid">کل واریزی (معلم/آموزشگاه): %1$s / %2$s</string>
-    <string name="attendance_pdf_list">لیست وضعیت دانش‌آموزان:</string>
+    <string name="attendance_doc_roster_count">تعداد دانش‌آموزان کلاس: %1$d نفر</string>
+    <string name="attendance_doc_session_students">دانش‌آموزان ثبت‌شده در این جلسه:</string>
+    <string name="attendance_doc_student_row">%1$d. %2$s</string>
+    <string name="attendance_doc_unknown_name">نام ثبت نشده</string>
+    <string name="attendance_pdf_list">ریز مالی دانش‌آموزان کلاس:</string>
     <string name="attendance_pdf_row">%1$s -&gt; بدهی: %2$s/%3$s | واریز: %4$s/%5$s</string>
-    <string name="attendance_receipt_error">خطا در صدور فیش چاپی جلسه</string>
+    <string name="attendance_receipt_error">خطا در آماده‌سازی سند جلسه</string>
     <string name="main_live_count">کلاس‌های\nدر حال برگزاری (%1$d)</string>
     <string name="main_live">کلاس‌های\nدر حال برگزاری</string>
     <string name="main_started">%1$d شروع‌شده</string>
@@ -227,24 +231,24 @@
     <string name="invoice_confirm_amount">آیا از ثبت مبلغ %1$s تومان برای %2$s اطمینان دارید؟</string>
     <string name="invoice_confirm_wallet">کیف پول هدف: %1$s</string>
     <string name="invoice_confirm_paymethod">روش پرداخت: %1$s</string>
-    <string name="invoice_confirm_title">تایید صدور فیش</string>
+    <string name="invoice_confirm_title">تأیید ثبت حواله</string>
     <string name="invoice_confirm_yes">بله، ثبت شود</string>
-    <string name="invoice_duplicate">این پرداخت قبلاً ثبت شده بود؛ رسید قبلی نمایش داده می‌شود.</string>
+    <string name="invoice_duplicate">این پرداخت قبلاً ثبت شده بود؛ حوالهٔ قبلی نمایش داده می‌شود.</string>
     <string name="invoice_submit_error">خطا در ثبت: %1$s</string>
     <!-- FIX (F-D4): پیام‌های فارسی مشخص برای خطاهای رایج پرداخت -->
     <string name="invoice_err_too_many">درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید</string>
     <string name="invoice_err_server">خطای سرور؛ اگر پول کم نشد دوباره تلاش کنید</string>
     <string name="invoice_err_network">قطع ارتباط با سرور؛ اتصال اینترنت را بررسی کنید</string>
-    <string name="invoice_receipt_invalid">شناسه رسید نامعتبر است</string>
-    <string name="invoice_receipt_missing">رسید مورد نظر یافت نشد (ممکن است حذف یا برگشت خورده باشد)</string>
-    <string name="invoice_receipt_error">خطا در دریافت رسید: %1$s</string>
+    <string name="invoice_receipt_invalid">شناسهٔ حواله نامعتبر است</string>
+    <string name="invoice_receipt_missing">حوالهٔ موردنظر یافت نشد (ممکن است حذف یا برگشت خورده باشد)</string>
+    <string name="invoice_receipt_error">خطا در دریافت حواله: %1$s</string>
     <string name="invoice_thanks_payment">با تشکر از پرداخت شما</string>
     <string name="invoice_html_address">📍 آدرس: %1$s</string>
     <string name="invoice_html_phone">📞 تلفن تماس: %1$s</string>
-    <string name="invoice_html_title">رسید پرداخت وجه (حواله)</string>
+    <string name="invoice_html_title">حوالهٔ پرداخت</string>
     <string name="invoice_pdf_address">آدرس: %1$s</string>
     <string name="invoice_pdf_phone">تلفن: %1$s</string>
-    <string name="invoice_pdf_modified">« فیش اصلاح شده »</string>
+    <string name="invoice_pdf_modified">«حوالهٔ اصلاح‌شده»</string>
     <string name="invoice_pdf_student">نام دانش‌آموز: %1$s</string>
     <string name="invoice_pdf_class">کلاس: %1$s</string>
     <string name="invoice_pdf_amount">مبلغ: %1$s تومان</string>
@@ -310,7 +314,7 @@
     <string name="installment_error_amount">مبلغ باید عددی مثبت و بزرگ‌تر از صفر باشد</string>
     <string name="installment_error_due">تاریخ سررسید نامعتبر است (فرمت: ۱۴۰۳/۰۶/۲۲)</string>
     <string name="installment_create_success">قسط جدید با موفقیت ایجاد شد</string>
-    <string name="installment_pay_success">قسط با موفقیت پرداخت و رسید ثبت شد</string>
+    <string name="installment_pay_success">قسط با موفقیت پرداخت و حواله ثبت شد</string>
     <string name="installment_remind_success">یادآوری با موفقیت ارسال شد</string>
     <string name="installment_loading_enrollments">در حال دریافت ثبت‌نام‌ها...</string>
     <string name="installment_no_installments">هیچ قسطی برای این دانش‌آموز وجود ندارد — با افزودن قسط جدید شروع کنید</string>
@@ -719,7 +723,7 @@
     <string name="txn_del_error">خطا در حذف</string>
     <string name="txn_amount_hint">مبلغ جدید (ریال)</string>
     <string name="txn_edit_title">ویرایش مبلغ حواله</string>
-    <string name="txn_edit_done">ویرایش انجام شد و نسخه اصلاح‌شده فیش صادر گردید.</string>
+    <string name="txn_edit_done">ویرایش انجام شد و حوالهٔ اصلاح‌شده صادر شد.</string>
     <string name="txn_edit_error">خطا در ویرایش</string>
     <string name="chart_att_title">روند حضور و غیاب کلاس %1$s</string>
     <string name="chart_funnel_loading">در حال دریافت قیف ثبت‌نام...</string>
@@ -1323,7 +1327,7 @@
     <string name="profile_wallet_zero">%1$s تومان</string>
     <string name="profile_global_teacher_wallet">مانده کیف عمومی معلم: %1$s</string>
     <string name="profile_global_institute_wallet">مانده کیف عمومی آموزشگاه: %1$s</string>
-    <string name="ds_profile_issue_invoice">صدور فیش و ثبت حواله</string>
+    <string name="ds_profile_issue_invoice">ثبت حواله</string>
     <string name="ds_profile_installments_header">اقساط و سررسیدها</string>
     <string name="ds_profile_comm_header">تاریخچه ارتباطات با اولیا</string>
     <string name="ds_profile_timeline_header">تایم‌لاین فعالیت‌های دانش‌آموز</string>
@@ -1341,7 +1345,7 @@
     <string name="ds_inv_step_summary">۲. خلاصه حساب دانش‌آموز</string>
     <string name="ds_inv_step_payment">۳. اطلاعات پرداخت</string>
     <string name="ds_inv_search_title">جست‌وجوی دانش‌آموز یا کلاس</string>
-    <string name="ds_inv_receipt_no">شماره فیش: خودکار (سیستمی)</string>
+    <string name="ds_inv_receipt_no">شمارهٔ حواله: خودکار (سیستمی)</string>
     <string name="ds_inv_wallet_label">کیف پول مقصد پرداخت</string>
     <string name="invoice_method_teacher_label">روش پرداخت سهم معلم</string>
     <string name="invoice_method_institute_label">روش پرداخت سهم آموزشگاه</string>
@@ -1349,13 +1353,13 @@
     <string name="invoice_confirm_institute_method">روش پرداخت سهم آموزشگاه: %1$s</string>
     <string name="ds_inv_method_label">روش پرداخت</string>
     <string name="ds_inv_submit">تأیید و ثبت نهایی</string>
-    <string name="ds_inv_confirm_note">قبل از ثبت نهایی، پنجره خلاصه (مبلغ، سهم‌ها و روش پرداخت) نمایش داده می‌شود و پس از تأیید، رسید صادر می‌گردد.</string>
+    <string name="ds_inv_confirm_note">قبل از ثبت نهایی، پنجره خلاصه (مبلغ، سهم‌ها و روش پرداخت) نمایش داده می‌شود و پس از تأیید، حواله صادر می‌شود.</string>
     <string name="ds_inv_sign_note">علامت − یعنی مبلغ قابل پرداخت (بدهی) و علامت + یعنی اعتبار کیف پول.</string>
 
     <!-- مدیریت تراکنش‌ها -->
     <string name="ds_txn_excel">خروجی Excel</string>
     <string name="ds_txn_pdf">چاپ PDF</string>
-    <string name="ds_txn_safety_note">پیش از ویرایش یا حذف، مبلغ و شماره حواله را با رسید کاغذی مقایسه کنید.</string>
+    <string name="ds_txn_safety_note">پیش از ویرایش یا حذف، مبلغ و شماره حواله را با حوالهٔ چاپی مقایسه کنید.</string>
     <string name="ds_txn_amount_label">مبلغ تراکنش</string>
     <string name="ds_txn_print">چاپ</string>
     <string name="ds_txn_edit">ویرایش</string>
@@ -1387,7 +1391,7 @@
 
     <!-- تکمیل کلیدهای فاز ۲ (چیدمان‌های مالی) -->
     <string name="ds_profile_content_loading">در حال دریافت اطلاعات…</string>
-    <string name="ds_inv_page_title">صدور فیش و ثبت حواله</string>
+    <string name="ds_inv_page_title">ثبت حواله</string>
     <string name="ds_inv_search_hint">نام، نام خانوادگی، کد ملی یا نام کلاس</string>
     <string name="ds_inv_desc_hint">توضیحات (بابت…)</string>
     <string name="ds_inv_wallet_both">هر دو</string>
@@ -1525,7 +1529,7 @@
     <string name="rpt_hint_month_empty">ℹ️ در این ماه جلسه‌ای ثبت نشده است. آخرین جلسهٔ ثبت‌شده: %1$s — ماه/سال را عوض کنید.</string>
     <string name="rpt_hint_month_empty_undated">ℹ️ در این ماه جلسه‌ای با تاریخ معتبر نیست (%1$d جلسه تاریخ نامعتبر دارد).</string>
     <string name="rpt_hint_zero_share">ℹ️ جلسه‌ای در این ماه ثبت شده ولی سهم این بخش از آن صفر است.</string>
-    <string name="rpt_hint_prepaid">💡 پیش‌پرداخت ثبت‌نام/شهریه در این ماه: %1$d مورد، %2$s تومان. این مبلغ در «وصول‌شده» نمی‌آید (فقط واریزی‌های فیش حساب می‌شود).</string>
+    <string name="rpt_hint_prepaid">💡 پیش‌پرداخت ثبت‌نام/شهریه در این ماه: %1$d مورد، %2$s تومان. این مبلغ در «وصول‌شده» نمی‌آید (فقط پرداخت‌های ثبت‌شده با حواله حساب می‌شوند).</string>
     <string name="arch_stale_server">⚠️ سرور به‌روز نیست: گزارش کامل این کلاس (دانش‌آموزان، حضور و غیاب، مبالغ) از سرور نمی‌رسد. سرور را با آخرین نسخه به‌روزرسانی (Deploy) و دوباره اجرا کنید.</string>
     <string name="arch_s_students_plain">دانش‌آموزان</string>
     <string name="pcls_schedule_unknown">برنامه کلاس مشخص نیست؛ بررسی تداخل ممکن نیست.</string>
@@ -1582,7 +1586,7 @@
     <string name="invoice_split_total">جمع پرداخت: %1$s تومان</string>
     <string name="invoice_loading_dues">در حال دریافت سهم معلم و آموزشگاه؛ کمی صبر کنید.</string>
     <string name="receipt_payment_success">ثبت حواله با موفقیت انجام شد!</string>
-    <string name="receipt_attendance_success">فیش حضور و غیاب</string>
+    <string name="receipt_attendance_success">سند حضور و غیاب</string>
     <string name="receipt_settlement_success">تسویه‌حساب معلم ثبت شد</string>
     <string name="receipt_settlement_number">شمارهٔ تسویه‌حساب: %1$s</string>
     <string name="receipt_record_id">شناسهٔ ثبت: %1$s</string>
@@ -1599,7 +1603,7 @@
     <string name="receipt_pdf_saved_cannot_open">فایل PDF ذخیره شد، اما باز نشد. آن را از برنامهٔ فایل‌ها باز کنید.</string>
     <string name="receipt_pdf_save_failed">ذخیرهٔ PDF انجام نشد. دوباره تلاش کنید.</string>
     <string name="invoice_class_lookup_failed">ثبت‌نام این کلاس تأیید نشد. دوباره همین کلاس را انتخاب کنید.</string>
-    <string name="receipt_remittance_title">رسید حواله</string>
+    <string name="receipt_remittance_title">حوالهٔ پرداخت</string>
     <string name="people_archive_title">آرشیو افراد</string>
     <string name="people_archive_students">دانش‌آموزان</string>
     <string name="people_archive_teachers">معلمان</string>
@@ -1629,7 +1633,7 @@
     <string name="session_delete_pending">درخواست حذف این جلسه قبلاً ثبت شده و منتظر تأیید مدیر است.</string>
     <string name="session_delete_effects">%1$s
 
-کل جلسه و حضور و غیاب همهٔ دانش‌آموزان حذف می‌شود. رسیدهای پرداخت باقی می‌مانند و هزینهٔ جلسه جداگانه به کیف پول معلم و آموزشگاه برمی‌گردد. ماندهٔ مثبت، اعتبار دانش‌آموز است.</string>
+کل جلسه و حضور و غیاب همهٔ دانش‌آموزان حذف می‌شود. حواله‌های پرداخت باقی می‌مانند و هزینهٔ جلسه جداگانه به کیف پول معلم و آموزشگاه برمی‌گردد. ماندهٔ مثبت، اعتبار دانش‌آموز است.</string>
     <string name="session_delete_request_title">درخواست حذف کل جلسه</string>
     <string name="session_delete_request_body">%1$s
 
@@ -1656,7 +1660,7 @@
     <string name="profile_class_wallet_credit">اعتبار این کلاس — معلم: %1$s، آموزشگاه: %2$s\n</string>
     <string name="class_credit_action">مدیریت اعتبار کلاس</string>
     <string name="class_credit_empty">اعتبار قابل استرداد، تخصیص یا سابقهٔ استردادی پیدا نشد.</string>
-    <string name="class_credit_offer">%1$s — %2$s · رسید %3$s · تا %4$s تومان</string>
+    <string name="class_credit_offer">%1$s — %2$s · حوالهٔ %3$s · تا %4$s تومان</string>
     <string name="class_credit_active">برگشت تخصیص به %1$s — %2$s، %3$s تومان</string>
     <string name="class_credit_wallet_teacher">سهم معلم</string>
     <string name="class_credit_wallet_institute">سهم آموزشگاه</string>
@@ -1671,11 +1675,11 @@
     <string name="class_credit_revoke">تأیید برگشت تخصیص</string>
     <string name="class_credit_done">تصمیم اعتبار ثبت شد</string>
     <string name="class_credit_archived">اعتبار کلاس قبلی: %1$s — %2$s\nسهم معلم: %3$s · سهم آموزشگاه: %4$s تومان</string>
-    <string name="class_credit_refund_offer">استرداد اعتبار — رسید %1$s · %2$s · تا %3$s تومان</string>
-    <string name="class_credit_refund_confirm">فقط مبلغی که وارد می‌کنید از اعتبار این رسید کسر و سند برگشت آن ثبت می‌شود. این عملیات پرداخت بانکی انجام نمی‌دهد.</string>
+    <string name="class_credit_refund_offer">استرداد اعتبار — حوالهٔ %1$s · %2$s · تا %3$s تومان</string>
+    <string name="class_credit_refund_confirm">فقط مبلغی که وارد می‌کنید از اعتبار این حواله کسر و سند برگشت آن ثبت می‌شود. این عملیات پرداخت بانکی انجام نمی‌دهد.</string>
     <string name="class_credit_refund_action">ثبت استرداد اعتبار</string>
-    <string name="class_credit_refund_history">استرداد ثبت‌شده — رسید %1$s · %2$s · %3$s تومان</string>
-    <string name="class_credit_refund_history_detail">شناسهٔ سند برگشت: %1$s\nماندهٔ رسید پس از این استرداد: %2$s تومان\nدلیل: %3$s</string>
+    <string name="class_credit_refund_history">استرداد ثبت‌شده — حوالهٔ %1$s · %2$s · %3$s تومان</string>
+    <string name="class_credit_refund_history_detail">شناسهٔ سند برگشت: %1$s\nماندهٔ حواله پس از این استرداد: %2$s تومان\nدلیل: %3$s</string>
     <string name="invoice_roster_choose">دانش‌آموزان و بدهی‌های همین کلاس</string>
     <string name="invoice_roster_loading">در حال دریافت دانش‌آموزان کلاس…</string>
     <string name="invoice_roster_checking">در حال بررسی بدهی دانش‌آموز انتخاب‌شده…</string>

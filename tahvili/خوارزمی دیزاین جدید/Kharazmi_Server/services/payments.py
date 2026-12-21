@@ -548,7 +548,7 @@ def payment_callback(
                     <p>دانش‌آموز گرامی، تراکنش مالی شما تایید شد.</p>
                     <p>کد پیگیری تراکنش: <code>{trk_code}</code></p>
                     <p>مبلغ پرداختی: <strong>{payment.amount:,} تومان</strong></p>
-                    <p style="color: #666; font-size: 0.9em; margin-top: 20px;">کیف پول شما بروزرسانی شد و این رسید به عنوان حواله در سیستم ثبت گردید.</p>
+                    <p style="color: #666; font-size: 0.9em; margin-top: 20px;">کیف پول شما به‌روز شد و حوالهٔ پرداخت در سیستم ثبت شد.</p>
                 </div>
             </body>
             </html>
