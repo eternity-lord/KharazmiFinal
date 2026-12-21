@@ -238,6 +238,13 @@ class ClassDetailActivity : BaseActivity() {
             }
         }
 
+        findViewById<Button>(R.id.btnEditAttendanceSession).setOnClickListener {
+            if (classId > 0) {
+                val info = reportData?.info
+                startActivity(PastSessionsActivity.forClass(this, classId, info?.title, info?.code))
+            }
+        }
+
         // ۲) دکمه ثبت‌نام و ویرایش تعداد دانش‌آموزان
         findViewById<Button>(R.id.btnClassSetupAction).setOnClickListener {
             if (reportData != null) {
@@ -262,6 +269,19 @@ class ClassDetailActivity : BaseActivity() {
         // همان چک نقش موجود پروژه: `UserCreds` → `USER_SUB_ROLE` (showDeleteClassDialog:334).
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
+        val canRegisterInvoice = credsPrefs.getString("USER_ROLE", "") == "admin" &&
+            subRole in setOf("admin", "secretary")
+        if (canRegisterInvoice) {
+            findViewById<Button>(R.id.btnClassRegisterInvoice).apply {
+                visibility = View.VISIBLE
+                setOnClickListener {
+                    if (classId > 0) {
+                        val info = reportData?.info
+                        startActivity(InvoiceActivity.forClass(this@ClassDetailActivity, classId, info?.title, info?.code))
+                    }
+                }
+            }
+        }
         val deleteAttendance = findViewById<Button>(R.id.btnDeleteAttendanceSession)
         if (subRole == "admin" || subRole == "teacher") {
             deleteAttendance.visibility = View.VISIBLE

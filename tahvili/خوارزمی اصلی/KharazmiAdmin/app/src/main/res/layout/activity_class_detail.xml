@@ -149,6 +149,19 @@
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnEditAttendanceSession"
+                            style="@style/Widget.Kharazmi.Button.Gold"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/spacing_normal"
+                            android:text="@string/cdetail_edit_attendance"
+                            android:textColor="@color/text_on_gold"
+                            app:backgroundTint="@color/gold_primary"
+                            app:icon="@drawable/ic_ds_edit_24"
+                            app:iconTint="@color/text_on_gold"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDeleteAttendanceSession"
                             style="@style/Widget.Kharazmi.Button.Gold"
                             android:layout_width="match_parent"
@@ -159,6 +172,20 @@
                             android:visibility="gone"
                             app:backgroundTint="@color/gold_primary"
                             app:icon="@drawable/ic_ds_delete_24"
+                            app:iconTint="@color/text_on_gold"
+                            app:iconGravity="textStart" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnClassRegisterInvoice"
+                            style="@style/Widget.Kharazmi.Button.Gold"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/spacing_normal"
+                            android:text="@string/ds_inv_page_title"
+                            android:textColor="@color/text_on_gold"
+                            android:visibility="gone"
+                            app:backgroundTint="@color/gold_primary"
+                            app:icon="@drawable/ic_ds_receipt_24"
                             app:iconTint="@color/text_on_gold"
                             app:iconGravity="textStart" />
 

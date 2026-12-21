@@ -2262,6 +2262,39 @@ def test_surname_session_lookup_is_newest_first_and_scoped_to_student_and_teache
     assert client.get(url, params={"query": "%_"}, headers=admin).json() == []
 
 
+def test_class_detail_session_lookup_is_scoped_to_course_id(session_delete_client, world):
+    first = submit(world, items((101, "Present")))
+    second = submit(world, items((101, "Absent")), OTHER_JALALI)
+    unrelated = submit(world, items((103, "Present")), course_id=2)
+    db = world.db
+    locked = db.get(models.SessionLog, second["session_id"])
+    locked.is_penalty_settled = True
+    collision = db.get(models.SessionLog, unrelated["session_id"]).session_code
+    db.add(models.SessionLog(course_id=1, date="1400/01/01", is_deleted=True))
+    db.commit()
+    params = {"query": str(collision), "course_id": 1}
+    url = "/attendance/session_search"
+
+    for token in (TOKEN, "delete-owner-token", "delete-secretary-token"):
+        response = session_delete_client.get(url, params=params, headers={"Authorization": f"Bearer {token}"})
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["exact_session"] is None and data["students"] == []
+        assert [row["session_id"] for row in data["sessions"]] == [second["session_id"], first["session_id"]]
+        assert all(row["course_id"] == 1 for row in data["sessions"])
+        assert not data["sessions"][0]["can_edit"] and data["sessions"][1]["can_edit"]
+        assert data["can_delete_directly"] == (token == TOKEN)
+
+    headers = {"Authorization": "Bearer delete-other-token"}
+    assert session_delete_client.get(url, params=params, headers=headers).json()["sessions"] == []
+    db.add(models.Branch(id=2, name="شعبه دیگر"))
+    db.flush()
+    db.get(models.Course, 1).branch_id = 2
+    db.commit()
+    headers = {"Authorization": "Bearer delete-secretary-token"}
+    assert session_delete_client.get(url, params=params, headers=headers).json()["sessions"] == []
+
+
 def test_unified_past_session_search_separates_colliding_codes_and_preserves_scope(session_delete_client, world):
     db = world.db
     student = db.get(models.Student, 101)

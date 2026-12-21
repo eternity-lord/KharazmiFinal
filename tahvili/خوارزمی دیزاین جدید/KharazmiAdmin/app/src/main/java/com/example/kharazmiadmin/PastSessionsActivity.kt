@@ -1,5 +1,6 @@
 package com.example.kharazmiadmin
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
@@ -30,6 +31,22 @@ import retrofit2.HttpException
 
 /** One workspace for search, existing-session actions, and submitting a missed session. */
 class PastSessionsActivity : BaseActivity() {
+    companion object {
+        private const val EXTRA_COURSE_ID = "past_sessions_course_id"
+        private const val EXTRA_COURSE_TITLE = "past_sessions_course_title"
+        private const val EXTRA_COURSE_CODE = "past_sessions_course_code"
+
+        fun forClass(context: Context, courseId: Int, title: String?, code: String?): Intent =
+            Intent(context, PastSessionsActivity::class.java).apply {
+                putExtra(EXTRA_COURSE_ID, courseId)
+                putExtra(EXTRA_COURSE_TITLE, title)
+                putExtra(EXTRA_COURSE_CODE, code)
+            }
+    }
+
+    private val scopedCourseId by lazy { intent.getIntExtra(EXTRA_COURSE_ID, 0).takeIf { it > 0 } }
+    private val scopedCourseCode by lazy { intent.getStringExtra(EXTRA_COURSE_CODE) }
+
     private val lookup by lazy { RetrofitClient.getInstance(this).create(SessionDeletionApi::class.java) }
     private val missed by lazy { RetrofitClient.getInstance(this).create(MissedSessionApi::class.java) }
     private lateinit var toolbar: MaterialToolbar
@@ -70,7 +87,11 @@ class PastSessionsActivity : BaseActivity() {
         }
         lastQuery = savedInstanceState?.getString("query").orEmpty()
         query.setText(lastQuery)
-        if (lastQuery.isNotBlank()) search() else renderSearch()
+        if (scopedCourseId != null) {
+            findViewById<View>(R.id.psSearchBox).isVisible = false
+            findViewById<View>(R.id.psSearch).isVisible = false
+            loadClassSessions()
+        } else if (lastQuery.isNotBlank()) search() else renderSearch()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -184,6 +205,23 @@ class PastSessionsActivity : BaseActivity() {
         }
     }
 
+    private fun loadClassSessions() {
+        val id = scopedCourseId ?: return
+        frame(0, R.string.cdetail_edit_attendance)
+        load({ showError(it) { loadClassSessions() } }, { lookup.search(scopedCourseCode ?: id.toString(), id) }) { data ->
+            // Older servers can ignore course_id or return a colliding session code; never show another class.
+            val rows = (data.sessions + listOfNotNull(data.exact_session))
+                .filter { it.course_id == id }.distinctBy { it.session_id }
+            val sample = rows.firstOrNull()
+            val title = intent.getStringExtra(EXTRA_COURSE_TITLE) ?: sample?.course_title
+            val code = scopedCourseCode ?: sample?.course_code
+            if (title != null || code != null) line(EnrollmentLabels.classTitle(this, title, code), true)
+            if (rows.isEmpty()) line(getString(R.string.ps_class_empty))
+            showSessions(rows, data.can_delete_directly)
+            if (data.truncated) line(getString(R.string.ps_only_recent))
+        }
+    }
+
     private fun renderSearch() {
         frame(0, R.string.main_edit_session_title)
         val current = result ?: run { line(getString(R.string.ps_start_hint)); return }
@@ -242,7 +280,13 @@ class PastSessionsActivity : BaseActivity() {
         }
     }
 
-    private fun refresh() { selectedStudent?.let { loadStudent(it) } ?: search() }
+    private fun refresh() {
+        if (scopedCourseId != null) loadClassSessions() else selectedStudent?.let { loadStudent(it) } ?: search()
+    }
+
+    private fun returnToLanding() {
+        if (scopedCourseId != null) loadClassSessions() else renderSearch()
+    }
 
     private fun showError(message: String, retry: () -> Unit) {
         content.removeAllViews()
@@ -271,8 +315,15 @@ class PastSessionsActivity : BaseActivity() {
         status.clear()
         wizard(1, getString(R.string.missed_class))
         load({ showError(it) { startMissed() } }, { missed.classes() }) { courses ->
-            if (courses.isEmpty()) line(getString(R.string.missed_no_classes))
-            courses.forEach { item -> actionLabel("${item.title} (${item.code ?: item.id})") { course = item; chooseDate() } }
+            val classId = scopedCourseId
+            if (classId != null) {
+                val selected = courses.firstOrNull { it.id == classId }
+                if (selected == null) line(getString(R.string.missed_no_classes))
+                else { course = selected; chooseDate() }
+            } else {
+                if (courses.isEmpty()) line(getString(R.string.missed_no_classes))
+                courses.forEach { item -> actionLabel("${item.title} (${item.code ?: item.id})") { course = item; chooseDate() } }
+            }
         }
     }
 
@@ -406,7 +457,7 @@ class PastSessionsActivity : BaseActivity() {
                 frame(6, R.string.missed_start)
                 line(getString(R.string.ps_finish_title), true)
                 line(it.message)
-                footer(R.string.ps_back_to_search) { renderSearch() }
+                footer(if (scopedCourseId != null) R.string.ps_back_to_class else R.string.ps_back_to_search) { returnToLanding() }
             }
         }
     }
@@ -418,8 +469,8 @@ class PastSessionsActivity : BaseActivity() {
         }
         when (step) {
             0 -> if (selectedStudent != null) { stopWork(); selectedStudent = null; renderSearch() } else finish()
-            1, 6 -> { stopWork(); renderSearch() }
-            2 -> startMissed()
+            1, 6 -> { stopWork(); returnToLanding() }
+            2 -> if (scopedCourseId != null) returnToLanding() else startMissed()
             3 -> chooseDate()
             4 -> chooseRoster()
             5 -> attendanceForm()

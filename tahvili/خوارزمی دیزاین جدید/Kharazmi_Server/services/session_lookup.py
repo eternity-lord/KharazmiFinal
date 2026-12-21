@@ -66,13 +66,18 @@ def sessions_for_student(db: Session, student_id: int, role: str, authorization:
     return {"can_delete_directly": role == "admin", "sessions": _format_sessions(rows, role)}
 
 
-def search(db: Session, query: str, role: str, authorization: str | None) -> dict:
+def search(
+    db: Session, query: str, role: str, authorization: str | None, *, course_id: int | None = None,
+) -> dict:
     filters = _course_filters(db, role, authorization)
     term = normalize_search(query)
     exact_session = None
     class_sessions: list[dict] = []
     students: list[dict] = []
-    if term:
+    if course_id is not None:
+        rows = _session_rows(db).filter(*filters, Course.id == course_id).all()
+        class_sessions = _format_sessions(rows, role)
+    elif term:
         scoped = _session_rows(db).filter(*filters)
         # Class codes are stored strings; keep leading zeroes and allow the displayed Latin code in either case.
         matched_classes = scoped.filter(Course.code.in_({query.strip(), term, term.upper(), term.lower()}))

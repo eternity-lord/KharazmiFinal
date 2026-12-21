@@ -1179,7 +1179,7 @@ def test_whole_session_deletion_is_under_attendance_and_uses_server_role_and_ref
     attr = "{http://schemas.android.com/apk/res/android}id"
     group = next(node for node in layout.iter() if any(child.get(attr) == "@+id/btnGoToAttendance" for child in node))
     ids = [node.get(attr) for node in group]
-    assert ids[ids.index("@+id/btnGoToAttendance") + 1] == "@+id/btnDeleteAttendanceSession"
+    assert ids[ids.index("@+id/btnEditAttendanceSession") + 1] == "@+id/btnDeleteAttendanceSession"
     source = _kotlin_source("SessionDeletionDialogs.kt")
     assert "options.can_delete_directly" in source
     assert "session.session_code, session.date" in source
@@ -1273,3 +1273,26 @@ class TestMainDashboardCards(unittest.TestCase):
         )[0]
         self.assertIn('visibility = if (subRole == "admin") View.VISIBLE else View.GONE', block)
         self.assertIn("ClassManagementActivity::class.java", block)
+
+
+def test_class_detail_shortcuts_reuse_class_scoped_attendance_and_invoice():
+    android = "{http://schemas.android.com/apk/res/android}"
+    root = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_detail.xml"))
+    buttons = {node.get(android + "id"): node for node in root.iter() if node.tag.endswith("MaterialButton")}
+    ids = list(buttons)
+    assert ids[ids.index("@+id/btnGoToAttendance") + 1] == "@+id/btnEditAttendanceSession"
+    assert buttons["@+id/btnEditAttendanceSession"].get(android + "text") == "@string/cdetail_edit_attendance"
+    assert buttons["@+id/btnClassRegisterInvoice"].get(android + "text") == "@string/ds_inv_page_title"
+    assert buttons["@+id/btnClassRegisterInvoice"].get(android + "visibility") == "gone"
+
+    detail = _kotlin_source("ClassDetailActivity.kt")
+    assert "PastSessionsActivity.forClass(this, classId, info?.title, info?.code)" in detail
+    assert 'credsPrefs.getString("USER_ROLE", "") == "admin"' in detail
+    assert "if (canRegisterInvoice)" in detail
+    assert "InvoiceActivity.forClass(this@ClassDetailActivity, classId, info?.title, info?.code)" in detail
+    assert "InvoiceActivity.forClass(context, item.id, item.title, item.code)" in _kotlin_source("ClassManagementActivity.kt")
+    assert "putExtra(EXTRA_LOCKED_COURSE_ID, courseId)" in _kotlin_source("InvoiceActivity.kt")
+    past = _kotlin_source("PastSessionsActivity.kt")
+    assert "lookup.search(scopedCourseCode ?: id.toString(), id)" in past
+    assert ".filter { it.course_id == id }" in past
+    assert "courses.firstOrNull { it.id == classId }" in past

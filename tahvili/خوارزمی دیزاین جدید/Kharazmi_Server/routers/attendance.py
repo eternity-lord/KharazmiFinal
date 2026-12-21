@@ -884,8 +884,9 @@ def delete_session_endpoint(
 def search_past_sessions(
     query: str = Query(min_length=1, max_length=100), db: Session = Depends(get_db),
     authorization: str | None = Header(None), role: str = Depends(check_user_login),
+    course_id: int | None = Query(default=None, gt=0),
 ):
-    return session_lookup.search(db, query, role, authorization)
+    return session_lookup.search(db, query, role, authorization, course_id=course_id)
 
 
 @router.get("/attendance/session_search/students")
