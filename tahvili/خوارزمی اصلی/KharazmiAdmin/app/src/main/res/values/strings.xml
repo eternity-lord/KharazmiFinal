@@ -1204,7 +1204,8 @@
     <string name="ds_main_section_finance">مالی و شهریه</string>
     <string name="ds_main_section_academic">آموزشی</string>
     <string name="ds_main_section_admin">مدیریت ارشد</string>
-    <string name="ds_main_menu_register">ثبت‌نام سریع</string>
+    <string name="ds_main_menu_register">ثبت‌نام</string>
+    <string name="ds_main_menu_class_management">مدیریت کلاس</string>
     <string name="ds_main_menu_students">دانش‌آموزان</string>
     <string name="ds_main_menu_teachers">لیست مربیان</string>
     <string name="ds_main_menu_management">بخش مدیریت</string>

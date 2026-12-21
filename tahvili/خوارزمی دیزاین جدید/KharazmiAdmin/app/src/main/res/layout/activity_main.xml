@@ -539,7 +539,7 @@
                             app:drawableTint="@color/ds_group_ops" />
                     </com.google.android.material.card.MaterialCardView>
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_people_archive"
+                        android:id="@+id/menu_class_management"
                         style="@style/Widget.Kharazmi.DS.Card.Interactive"
                         android:clickable="true"
                         android:focusable="true"
@@ -557,10 +557,10 @@
                             android:gravity="start|center_vertical"
                             android:minHeight="@dimen/dash_card_min_height"
                             android:padding="@dimen/spacing_normal"
-                            android:text="@string/people_archive_title"
+                            android:text="@string/ds_main_menu_class_management"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_ds_event_24"
+                            app:drawableTopCompat="@drawable/ic_ds_dashboard_24"
                             app:drawableTint="@color/ds_group_ops" />
                     </com.google.android.material.card.MaterialCardView>
                     <TextView
@@ -709,6 +709,32 @@
                                 android:textStyle="bold"
                                 android:layout_weight="1" />
                         </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/menu_people_archive"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="fill_horizontal"
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:minHeight="@dimen/min_touch_target"
+                        app:layout_columnWeight="1">
+                        <androidx.appcompat.widget.AppCompatTextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:drawablePadding="@dimen/spacing_xs"
+                            android:gravity="start|center_vertical"
+                            android:minHeight="@dimen/dash_card_min_height"
+                            android:padding="@dimen/spacing_normal"
+                            android:text="@string/people_archive_title"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:textStyle="bold"
+                            app:drawableTopCompat="@drawable/ic_history_24"
+                            app:drawableTint="@color/ds_group_tools" />
                     </com.google.android.material.card.MaterialCardView>
                     <TextView
                         style="@style/Widget.Kharazmi.DS.SectionHeader"
