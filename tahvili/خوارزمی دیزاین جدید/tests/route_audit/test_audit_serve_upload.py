@@ -55,8 +55,13 @@ def test_android_profile_image_callers_use_authenticated_upload_urls():
         assert '"uploads/profiles/" + ' in source, filename
         assert "GlideUrl(" in source, filename
         assert "SecureLoginStore.getToken" in source, filename
-        assert '.addHeader("Authorization", "Bearer $glideAuthToken")' in source, filename
-        assert ".load(glideUrl)" in source, filename
+        if filename == "InstituteSettingsActivity.kt":
+            # Redesign builds the header directly from the authenticated session.
+            assert '.addHeader("Authorization", "Bearer ${SecureLoginStore.getToken(this)}")' in source
+            assert ".load(thumb)" in source
+        else:
+            assert '.addHeader("Authorization", "Bearer $glideAuthToken")' in source, filename
+            assert ".load(glideUrl)" in source, filename
         assert ".error(android.R.drawable.sym_def_app_icon)" in source, filename
 
 
