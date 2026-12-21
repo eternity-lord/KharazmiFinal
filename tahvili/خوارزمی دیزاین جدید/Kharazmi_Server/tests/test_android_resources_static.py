@@ -1214,10 +1214,10 @@ def test_remittance_shortcut_sits_beside_statement_and_teacher_uses_scoped_api()
 
 def test_past_session_entry_uses_shared_search_and_keeps_direct_code_entry():
     for dashboard in ("MainActivity.kt", "TeacherDashboardActivity.kt"):
-        assert "PastSessionDialogs(this).show()" in _kotlin_source(dashboard)
-    chooser = _kotlin_source("PastSessionDialogs.kt")
-    for token in ("api.findStudents(text)", "api.studentSessions(student.id)", "row.can_edit", "row.can_delete",
-                  "SessionDeletionDialogs(screen).confirmSession", 'putExtra("TARGET_SESSION_CODE", code)'):
+        assert "startActivity(Intent(this, PastSessionsActivity::class.java))" in _kotlin_source(dashboard)
+    chooser = _kotlin_source("PastSessionsActivity.kt")
+    for token in ("lookup.search(term)", "lookup.studentSessions(student.id)", "current.exact_session", "showSessionDayPicker(this", "row.can_edit", "row.can_delete",
+                  "SessionDeletionDialogs(this).confirmSession", 'putExtra("TARGET_SESSION_CODE", code)'):
         assert token in chooser
     assert "menu_1_dashboard" not in _kotlin_source("MainActivity.kt")
     layout = ET.parse(os.path.join(RES_DIR, "layout", "activity_main.xml"))

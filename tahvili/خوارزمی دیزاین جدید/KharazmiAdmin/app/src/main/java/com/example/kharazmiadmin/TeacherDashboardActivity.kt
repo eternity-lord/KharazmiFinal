@@ -112,7 +112,7 @@ class TeacherDashboardActivity : BaseActivity() {
                 .setItems(options) { _, which ->
                     when (which) {
                         0 -> Toast.makeText(this, getString(R.string.tdash_pick_class), Toast.LENGTH_LONG).show()
-                        1 -> showEditSessionDialog()
+                        1 -> openPastSessions()
                     }
                 }
                 .show()
@@ -436,7 +436,7 @@ class TeacherDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun showEditSessionDialog() = PastSessionDialogs(this).show()
+    private fun openPastSessions() = startActivity(Intent(this, PastSessionsActivity::class.java))
 
     private fun fetchClasses() {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.

@@ -1,0 +1,61 @@
+name: Publish Kharazmi 1.0.8
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/releases/v1.0.8.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-1.0.8
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      previous_android_run: '50785604213'
+
+  windows:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      previous_windows_run: '49128276623'
+      intermediate_windows_update_run: '50284321612'
+      previous_windows_update_run: '50785604213'
+
+  publish:
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          path: release/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          path: release/windows
+      - name: Publish the two verified files from the same commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp release/android/app-release.apk release/Kharazmi-1.0.8.apk
+          cp release/windows/KharazmiServer-Update.exe release/KharazmiServer-Update.exe
+          (cd release && sha256sum Kharazmi-1.0.8.apk KharazmiServer-Update.exe > SHA256SUMS.txt)
+          gh release create v1.0.8 --target "$GITHUB_SHA" --title 'Kharazmi 1.0.8' \
+            --notes-file .github/releases/v1.0.8.md \
+            release/Kharazmi-1.0.8.apk release/KharazmiServer-Update.exe release/SHA256SUMS.txt

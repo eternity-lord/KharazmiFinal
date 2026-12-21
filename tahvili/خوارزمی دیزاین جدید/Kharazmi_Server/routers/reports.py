@@ -54,6 +54,7 @@ from financial_calculations import (
     count_undated_payments,
     report_period_diagnostics,
 )
+from services.student_statement_print import enrollment_print_card
 from today_summary import jalali_date_string  # FIX O-07: برچسب قلم‌های زمانی نمودار، شمسی
 from validation import statement_card_for_display
 
@@ -916,12 +917,14 @@ def print_student_statement(
 
     # Print the amount due from the same enrollment rows as the breakdown,
     # not from the legacy aggregate wallet (which can net unrelated classes).
-    class_breakdown = []
+    class_cards: list[str] = []
+    teacher = get_logged_in_teacher(db, authorization) if role == "teacher" else None
+    total_debt_teacher = total_debt_institute = class_debt = 0
     scoped_balances = []
     active_enrollments = db.query(Enrollment).filter(
         Enrollment.student_id == student_id,
         Enrollment.is_deleted == False,
-    ).all()
+    ).order_by(Enrollment.id).all()
     for enrollment in active_enrollments:
         course = enrollment.course
         if not course:
@@ -929,22 +932,16 @@ def print_student_statement(
         breakdown = calculate_enrollment_debt_breakdown(db, enrollment)
         scoped_balances.append(breakdown)
         payable = class_balance_fields(breakdown)
-        class_breakdown.append({
-            "title": course.title or "کلاس بدون نام",
-            "teacher": display_name(course.teacher, "بدون معلم") if course.teacher else "بدون معلم",
-            "debt_teacher": payable["payable_teacher"],
-            "debt_institute": payable["payable_institute"],
-            "debt": payable["payable_balance"],
-        })
+        total_debt_teacher += payable["payable_teacher"]
+        total_debt_institute += payable["payable_institute"]
+        class_debt += payable["payable_balance"]
+        # Do not expand a teacher's view with enrollment or attendance details
+        # from another teacher's class; their existing summary stays unchanged.
+        detailed = role != "teacher" or (teacher is not None and course.teacher_id == teacher.id)
+        class_cards.append(enrollment_print_card(db, enrollment, breakdown, payable, detailed=detailed))
     unassigned_debt = unassigned_legacy_debt(student, scoped_balances)
-    total_debt_teacher = sum(row["debt_teacher"] for row in class_breakdown)
-    total_debt_institute = sum(row["debt_institute"] for row in class_breakdown)
-    total_debt = sum(row["debt"] for row in class_breakdown) + unassigned_debt
-    class_rows_html = "".join(
-        f"<div class=\"row-info\"><span class=\"label\">{html.escape(row['title'])} / {html.escape(row['teacher'])}</span>"
-        f"<span class=\"value\">معلم: {row['debt_teacher']:,} | آموزشگاه: {row['debt_institute']:,} | کل: {row['debt']:,} تومان</span></div>"
-        for row in class_breakdown
-    )
+    total_debt = class_debt + unassigned_debt
+    class_rows_html = "".join(class_cards)
     if unassigned_debt:
         class_rows_html += (
             f"<div class=\"row-info\"><span class=\"label\">بدون انتساب به کلاس</span>"
@@ -996,7 +993,7 @@ def print_student_statement(
                 line-height: 1.6;
             }}
             .ticket {{
-                max-width: 320px;
+                max-width: 860px;
                 margin: 0 auto;
                 padding: 15px;
                 border: 1px dashed #00695C;
@@ -1064,9 +1061,29 @@ def print_student_statement(
                 letter-spacing: 1px;
                 margin: 4px 0 0 0;
             }}
+            .section-title {{ color: #00594e; font-size: 15px; margin: 18px 0 8px; }}
+            .class-card {{ margin: 0 0 16px; border-top: 2px solid #00695c; }}
+            .class-card h3 {{ font-size: 15px; margin: 8px 0; break-after: avoid; overflow-wrap: anywhere; }}
+            .class-meta {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; margin: 0 0 8px; }}
+            .class-meta > div {{ padding: 4px 0; border-bottom: 1px solid #dadada; break-inside: avoid; overflow-wrap: anywhere; }}
+            dt {{ font-size: 0.9em; color: #444; }}
+            dd {{ margin: 0; font-weight: bold; }}
+            .money {{ white-space: nowrap; }}
+            table {{ border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.94em; }}
+            caption {{ font-weight: bold; text-align: right; padding: 3px 0; break-after: avoid; }}
+            th, td {{ text-align: right; padding: 4px 3px; border-bottom: 1px solid #ccc; }}
+            thead {{ display: table-header-group; }}
+            tr {{ break-inside: avoid; page-break-inside: avoid; }}
+            .class-notes {{ margin: 4px 0 8px; padding-inline-start: 20px; }}
+            @media screen and (max-width: 480px) {{
+                td .money {{ white-space: normal; }}
+                .ticket {{ padding: 8px; }}
+            }}
+            @page {{ margin: 12mm; }}
             @media print {{
                 body {{
                     padding: 0;
+                    font-size: 10pt;
                 }}
                 .ticket {{
                     border: none;
@@ -1082,7 +1099,7 @@ def print_student_statement(
                 <p>صورت‌حساب رسمی دانش‌آموز</p>
                 <p>تاریخ چاپ: <bdi dir="ltr">{current_date}</bdi></p>
             </div>
-            
+
             <div class="row-info">
                 <span class="label">نام دانش‌آموز:</span>
                 <span class="value">{html.escape(display_name(student, 'نامشخص'))}</span>
@@ -1095,11 +1112,11 @@ def print_student_statement(
                 <span class="label">کد ملی:</span>
                 <span class="value">{html.escape(student.national_code or "")}</span>
             </div>
-            
+
             <div style="margin-top: 15px; border-bottom: 1px solid #00695C; padding-bottom: 5px; font-weight: bold; color: #00695C;">خلاصه تراز مالی آموزشگاه:</div>
-            
+
             <div class="row-info">
-                <span class="label">مجموع کل واریزی‌ها:</span>
+                <span class="label">مجموع واریزی به آموزشگاه:</span>
                 <span class="value success-val">{total_paid_institute:,} تومان</span>
             </div>
             <div class="row-info">
@@ -1115,11 +1132,11 @@ def print_student_statement(
                 <span class="value">{total_debt_institute:,} تومان</span>
             </div>
 
-            <div style="margin-top: 15px; border-bottom: 1px solid #00695C; padding-bottom: 5px; font-weight: bold; color: #00695C;">تفکیک بدهی هر کلاس و معلم:</div>
+            <h2 class="section-title">جزئیات کلاس‌ها و ریز بدهی جلسات</h2>
             {class_rows_html}
-            
+
             {card_box}
-            
+
             <div class="footer">
                 <p>{html.escape(footer or "")}</p>
                 <p style="font-size: 9px; color: #888888;">آدرس: {html.escape(address or "")} | تلفن: {html.escape(phone or "")}</p>

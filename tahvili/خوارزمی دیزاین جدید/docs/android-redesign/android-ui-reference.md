@@ -45,7 +45,8 @@
 | `ClassDashboardActivity` | — |
 | `ClassSetupActivity` | AddClassActivity, ClassDashboardActivity, ClassDetailActivity, TeacherDashboardActivity |
 | `ClassDetailActivity` | AuditDashboardActivity, ClassManagementActivity, MainActivity, TeacherDashboardActivity, TeacherProfileActivity |
-| `AttendanceActivity` | ClassDashboardActivity, ClassDetailActivity, MainActivity, PastSessionDialogs |
+| `PastSessionsActivity` | MainActivity, TeacherDashboardActivity |
+| `AttendanceActivity` | ClassDashboardActivity, ClassDetailActivity, PastSessionsActivity |
 | `SessionHistoryActivity` | ClassDashboardActivity |
 | `AdminSessionHistoryActivity` | — |
 | `PendingClassesActivity` | ClassSetupActivity, MainActivity |
@@ -96,8 +97,6 @@
 | [`dialog_create_installment.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_create_installment.xml) | StudentProfileActivity.kt |
 | [`dialog_invoice_review.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_invoice_review.xml) | InvoiceActivity.kt |
 | [`dialog_ip_input.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_ip_input.xml) | ClassDetailActivity.kt, LoginActivity.kt, TransactionManageActivity.kt |
-| [`dialog_past_session_actions.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_past_session_actions.xml) | PastSessionDialogs.kt |
-| [`dialog_past_session_input.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_past_session_input.xml) | PastSessionDialogs.kt |
 | [`dialog_pending_rejection.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_pending_rejection.xml) | PendingClassesActivity.kt |
 | [`dialog_remittance_success.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_remittance_success.xml) | AttendanceActivity.kt, InvoiceActivity.kt, TeacherProfileActivity.kt |
 | [`dialog_search_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/dialog_search_student.xml) | ClassSetupActivity.kt |
@@ -107,6 +106,7 @@
 | [`item_archive_tile.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archive_tile.xml) | ArchivedClassDetailActivity.kt |
 | [`item_archived_class.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_class.xml) | ArchivedClassesActivity.kt |
 | [`item_archived_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_student.xml) | ArchivedClassDetailActivity.kt |
+| [`activity_past_sessions.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_past_sessions.xml) | PastSessionsActivity.kt |
 | [`item_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_attendance.xml) | AttendanceActivity.kt |
 | [`item_audit_alert.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_audit_alert.xml) | AuditDashboardActivity.kt |
 | [`item_portal_child.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_portal_child.xml) | ParentPortalActivity.kt |
@@ -239,11 +239,6 @@
 | [`NotificationCenterActivity.kt:72`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L72) | `onCreate` | `redesignAlertDialog` | notif_readall_title |
 | [`NotificationCenterActivity.kt:162`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L162) | `showNotificationDetailDialog` | `redesignAlertDialog` | عنوان اعلان |
 | [`NotificationCenterActivity.kt:172`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt#L172) | `showFilterDialog` | `redesignAlertDialog` | notif_filter_title |
-| [`PastSessionDialogs.kt:23`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L23) | `show` | `redesignAlertDialog` | `main_edit_session_title` |
-| [`PastSessionDialogs.kt:69`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L69) | `input` | `redesignAlertDialog` | — |
-| [`PastSessionDialogs.kt:90`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L90) | `showStudents` | `redesignAlertDialog` | `session_search_pick_student` |
-| [`PastSessionDialogs.kt:114`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L114) | `showSessions` | `redesignAlertDialog` | — |
-| [`PastSessionDialogs.kt:125`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionDialogs.kt#L125) | `showActions` | `redesignAlertDialog` | `session_search_actions` |
 | [`PendingClassDetailActivity.kt:51`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassDetailActivity.kt#L51) | `onCreate` | `redesignAlertDialog` | `redesign_pending_approve_detail` |
 | [`PendingClassDetailActivity.kt:92`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassDetailActivity.kt#L92) | `approveClass` | `redesignAlertDialog` | `pclsdet_warn_title` |
 | [`PendingClassesActivity.kt:93`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PendingClassesActivity.kt#L93) | `confirmUnscheduled` | `redesignAlertDialog` | `pcls_unscheduled_title` |

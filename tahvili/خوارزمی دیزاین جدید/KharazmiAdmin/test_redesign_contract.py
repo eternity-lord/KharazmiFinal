@@ -46,10 +46,10 @@ class TestRedesignContract(unittest.TestCase):
                     self.assertIsNotNone(item.get(ANDROID + 'popupBackground'), str(file))
 
     def test_past_session_form_does_not_repurpose_server_address_field(self):
-        past = next((MAIN / 'java').rglob('PastSessionDialogs.kt')).read_text(encoding='utf-8')
-        self.assertIn('R.layout.dialog_past_session_input', past)
+        past = next((MAIN / 'java').rglob('PastSessionsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('R.layout.activity_past_sessions', past)
         self.assertNotIn('R.layout.dialog_ip_input', past)
-        self.assertIn('View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_RTL', past)
+        self.assertIn('IME_ACTION_SEARCH', past)
         ip = ET.parse(RES / 'layout/dialog_ip_input.xml')
         field = ip.find(f".//EditText[@{ANDROID}id='@+id/etIpInput']")
         self.assertEqual(field.get(ANDROID + 'textDirection'), 'ltr')
@@ -71,10 +71,10 @@ class TestRedesignContract(unittest.TestCase):
             self.assertTrue(button.get(ANDROID + 'text', '').startswith('@string/redesign_attendance_'))
 
     def test_session_change_and_reopen_still_require_permission_and_confirmation(self):
-        past = next((MAIN / 'java').rglob('PastSessionDialogs.kt')).read_text(encoding='utf-8')
-        self.assertIn('R.layout.dialog_past_session_actions', past)
-        self.assertIn('isVisible = row.can_delete', past)
-        self.assertIn('SessionDeletionDialogs(screen).confirmSession(', past)
+        past = next((MAIN / 'java').rglob('PastSessionsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (row.can_edit && code != null)', past)
+        self.assertIn('if (row.can_delete)', past)
+        self.assertIn('SessionDeletionDialogs(this).confirmSession(', past)
         self.assertNotIn('api.removeOrRequest(', past)
         admin = next((MAIN / 'java').rglob('AdminSessionHistoryActivity.kt')).read_text(encoding='utf-8')
         reopen = admin.split('private fun reopenSession(', 1)[1].split('private fun requestReopen', 1)[0]

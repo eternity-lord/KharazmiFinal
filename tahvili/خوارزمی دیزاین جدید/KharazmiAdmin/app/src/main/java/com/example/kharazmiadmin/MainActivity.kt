@@ -310,7 +310,7 @@ class MainActivity : BaseActivity() {
 
         // ۱۲. اصلاح حضور غیاب
         findViewById<View>(R.id.menu_12_sessions).setOnClickListener {
-            showEditSessionDialog()
+            openPastSessions()
         }
 
         // ۱۳. کلاس‌های در حال برگزاری (زنده)
@@ -649,7 +649,7 @@ class MainActivity : BaseActivity() {
         startActivity(Intent(this, ArchivedClassesActivity::class.java))
     }
 
-    private fun showEditSessionDialog() = PastSessionDialogs(this).show()
+    private fun openPastSessions() = startActivity(Intent(this, PastSessionsActivity::class.java))
 
     private fun animateEntrance() {
         val menuIds = intArrayOf(
