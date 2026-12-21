@@ -365,13 +365,8 @@ class ClassManagementActivity : BaseActivity() {
                 if (isMultiSelectMode) {
                     holder.cbSelectClass.isChecked = !holder.cbSelectClass.isChecked
                 } else {
-                    val intent = Intent(holder.itemView.context, InvoiceActivity::class.java).apply {
-                        putExtra(InvoiceActivity.EXTRA_LOCKED_COURSE_ID, item.id)
-                        putExtra(InvoiceActivity.EXTRA_PREFILL_CLASS_NAME,
-                            EnrollmentLabels.classTitle(holder.itemView.context, item.title, item.code))
-                        putExtra(InvoiceActivity.EXTRA_IS_ADMIN, true)
-                    }
-                    holder.itemView.context.startActivity(intent)
+                    val context = holder.itemView.context
+                    context.startActivity(InvoiceActivity.forClass(context, item.id, item.title, item.code))
                 }
             }
 

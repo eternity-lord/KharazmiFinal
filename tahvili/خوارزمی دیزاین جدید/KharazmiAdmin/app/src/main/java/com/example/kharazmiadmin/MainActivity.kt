@@ -222,7 +222,7 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.menu_16_dashboard)?.let { dashboardCard ->
             dashboardCard.visibility = if (subRole == "admin") View.VISIBLE else View.GONE
         }
-        // ۲. ثبت‌نام سریع
+        // ۲. ثبت‌نام
         findViewById<View>(R.id.menu_2_register).setOnClickListener {
             showRegisterDialog()
         }
@@ -249,6 +249,13 @@ class MainActivity : BaseActivity() {
             }
             classAttendance.setOnClickListener {
                 startActivity(Intent(this, ClassManagementActivity::class.java))
+            }
+        }
+
+        findViewById<View>(R.id.menu_class_management).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            if (subRole == "admin") setOnClickListener {
+                startActivity(Intent(this@MainActivity, ClassManagementActivity::class.java))
             }
         }
 

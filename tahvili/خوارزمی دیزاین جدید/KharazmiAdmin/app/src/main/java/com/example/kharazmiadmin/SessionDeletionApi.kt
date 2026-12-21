@@ -42,7 +42,7 @@ internal data class PastSessionRow(
 
 internal interface SessionDeletionApi {
     @GET("attendance/session_search")
-    suspend fun search(@Query("query") query: String): PastSessionSearch
+    suspend fun search(@Query("query") query: String, @Query("course_id") courseId: Int? = null): PastSessionSearch
 
     @GET("attendance/session_search/students")
     suspend fun findStudents(@Query("query") query: String): List<PastSessionStudent>

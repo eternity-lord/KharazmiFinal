@@ -198,6 +198,9 @@
     <string name="main_trash_restore_ok">کلاس و تاریخچهٔ عملیاتی بازیابی شد</string>
     <string name="main_trash_restore_fail">بازیابی انجام نشد؛ وضعیت فعلی را بررسی کنید و دوباره تلاش کنید.</string>
     <string name="main_trash_restore_warnings_title">کلاس بازیابی شد — نکته‌های مهم</string>
+    <string name="cdetail_edit_attendance">اصلاح حضور و غیاب</string>
+    <string name="ps_class_empty">جلسه‌ای برای این کلاس پیدا نشد.</string>
+    <string name="ps_back_to_class">بازگشت به جلسات کلاس</string>
     <string name="main_edit_session_title">اصلاح جلسه قبلی</string>
     <string name="main_date_format">%1$s، %2$s %3$s %4$s</string>
     <string name="common_unknown_class">کلاس نامشخص</string>
@@ -1228,7 +1231,8 @@
     <string name="ds_main_section_finance">مالی و شهریه</string>
     <string name="ds_main_section_academic">آموزشی</string>
     <string name="ds_main_section_admin">مدیریت ارشد</string>
-    <string name="ds_main_menu_register">ثبت‌نام سریع</string>
+    <string name="ds_main_menu_register">ثبت‌نام</string>
+    <string name="ds_main_menu_class_management">مدیریت کلاس</string>
     <string name="ds_main_menu_students">دانش‌آموزان</string>
     <string name="ds_main_menu_teachers">لیست مربیان</string>
     <string name="ds_main_menu_management">بخش مدیریت</string>

@@ -1183,6 +1183,13 @@ class InvoiceActivity : BaseActivity() {
     }
 
     companion object {
+        fun forClass(context: Context, courseId: Int, title: String?, code: String?): Intent =
+            Intent(context, InvoiceActivity::class.java).apply {
+                putExtra(EXTRA_LOCKED_COURSE_ID, courseId)
+                putExtra(EXTRA_PREFILL_CLASS_NAME, EnrollmentLabels.classTitle(context, title, code))
+                putExtra(EXTRA_IS_ADMIN, true)
+            }
+
         const val EXTRA_PREFILL_STUDENT_ID = "EXTRA_PREFILL_STUDENT_ID"
         const val EXTRA_PREFILL_STUDENT_NAME = "EXTRA_PREFILL_STUDENT_NAME"
         const val EXTRA_PREFILL_CLASS_NAME = "EXTRA_PREFILL_CLASS_NAME"
