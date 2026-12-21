@@ -1216,3 +1216,30 @@ def test_past_session_entry_uses_shared_search_and_keeps_direct_code_entry():
     ids = {item.get("{http://schemas.android.com/apk/res/android}id") for item in layout.iter()}
     assert "@+id/menu_1_dashboard" not in ids
     assert "@+id/menu_16_dashboard" in ids
+
+def test_attendance_document_renders_submitted_students_and_class_count_in_all_outputs():
+    activity = _kotlin_source("AttendanceActivity.kt")
+    submit = _kotlin_function_body(activity, "private fun executeSessionSubmissionOnServer(")
+    document = _kotlin_function_body(activity, "private fun showAttendancePrintDialog(")
+    assert "data.items.map { it.student_id }.distinct()" in submit
+    assert "showAttendancePrintDialog(res, submittedStudentIds, submittedNames)" in submit
+    assert "studentsFull.students.associate { it.student_id to it.student_name }" in document
+    assert "getString(R.string.attendance_doc_roster_count, rosterNames.size)" in document
+    assert "submittedStudentIds.mapIndexed" in document
+    assert "submittedNames[id]?.takeIf" in document
+    assert 'text = (details + listOf("") + sessionRoster).joinToString' in document
+    assert '${classStudentCount.htmlEncode()}' in document and '$sessionRosterHtml' in document
+    assert 'it.htmlEncode()' in document
+    assert 'listOf("") + sessionRoster +' in document.split('receiptPdf.bind', 1)[1]
+    assert document.index('override fun onPageFinished') < document.index('createPrintDocumentAdapter')
+
+
+def test_attendance_and_payment_documents_have_distinct_user_facing_names():
+    strings = ET.parse(os.path.join(RES_DIR, "values", "strings.xml"))
+    values = {item.get("name"): item.text for item in strings.iter("string")}
+    assert values["receipt_attendance_success"] == "سند حضور و غیاب"
+    assert values["attendance_html_title"] == values["attendance_pdf_title"] == "سند حضور و غیاب"
+    assert values["attendance_print_receipt"] == "چاپ سند جلسه"
+    assert values["receipt_print"] == "چاپ حواله"
+    assert values["receipt_remittance_title"] == "حوالهٔ پرداخت"
+    assert not any("فیش" in (value or "") for value in values.values())

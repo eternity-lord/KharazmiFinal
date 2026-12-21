@@ -69,7 +69,7 @@ def protect_covered_withdrawal(db: Session, enrollment_id: int | None) -> None:
     paid_t, paid_i = _coverage(db, en)
     if paid_t < need_t or paid_i < need_i:
         db.rollback()
-        raise HTTPException(409, "استرداد کامل این رسید، هزینهٔ پوشش‌یافتهٔ جلسهٔ پیش از انصراف را برمی‌گرداند؛ فقط اعتبار مصرف‌نشده از مسیر استرداد اعتبار قابل برگشت است")
+        raise HTTPException(409, "استرداد کامل این حواله، هزینهٔ پوشش‌یافتهٔ جلسهٔ پیش از انصراف را برمی‌گرداند؛ فقط اعتبار مصرف‌نشده از مسیر استرداد اعتبار قابل برگشت است")
 
 
 def archived_credit_rows(db: Session, student_id: int, branch_id: int | None) -> list[dict]:

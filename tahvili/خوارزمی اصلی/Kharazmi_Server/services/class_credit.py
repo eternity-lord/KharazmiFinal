@@ -51,14 +51,14 @@ def lock_live_receipt(db: Session, receipt_id: int) -> None:
     ).update({Transaction.is_reversed: Transaction.is_reversed}, synchronize_session=False)
     if count != 1:
         db.rollback()
-        raise HTTPException(409, "رسید فعال نیست یا قبلاً مسترد شده است")
+        raise HTTPException(409, "حواله فعال نیست یا قبلاً مسترد شده است")
 
 
 def protect_backing_receipt(db: Session, receipt_id: int) -> None:
     # Call AFTER the existing receipt claim: rollback also undoes that claim.
     if db.query(ClassCreditTransfer.id).filter_by(receipt_id=receipt_id, revoked_at=None).first():
         db.rollback()
-        raise HTTPException(409, "اعتبار این رسید منتقل شده است؛ ابتدا تخصیص اعتبار را در مسیر اختصاصی برگردانید")
+        raise HTTPException(409, "اعتبار این حواله منتقل شده است؛ ابتدا تخصیص اعتبار را در مسیر اختصاصی برگردانید")
 
 
 def _scope(user: User, student: Student, rows: list[tuple[Enrollment, Course]], receipt: Transaction) -> None:
@@ -120,7 +120,7 @@ def _transfer(db: Session, user: User, data: TransferRequest) -> dict:
     target = _registration(db, data.destination_enrollment_id)
     student = db.get(Student, receipt.student_id) if receipt.student_id else None
     if not source or not target or not student or student.is_deleted:
-        raise HTTPException(404, "رسید یا ثبت‌نام معتبر یافت نشد")
+        raise HTTPException(404, "حواله یا ثبت‌نام معتبر یافت نشد")
     origin, course_a = source
     dest, course_b = target
     _scope(user, student, [(origin, course_a), (dest, course_b)], receipt)
@@ -146,7 +146,7 @@ def _transfer(db: Session, user: User, data: TransferRequest) -> dict:
     target_balance = calculate_enrollment_debt_breakdown(db, dest)
     available = _credit_limit(db, origin, receipt, origin_balance)
     if data.amount > min(available, target_balance.get(f"debt_{receipt.target_wallet}", 0)):
-        raise HTTPException(409, "مبلغ از اعتبار آزادِ رسید یا بدهی همان سهم در مقصد بیشتر است")
+        raise HTTPException(409, "مبلغ از اعتبار آزادِ حواله یا بدهی همان سهم در مقصد بیشتر است")
     row = ClassCreditTransfer(operation_key=data.operation_key, receipt_id=data.receipt_id,
                               source_enrollment_id=origin.id, destination_enrollment_id=dest.id,
                               student_id=student.id, teacher_id=course_a.teacher_id, wallet=receipt.target_wallet,

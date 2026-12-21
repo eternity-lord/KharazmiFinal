@@ -729,7 +729,7 @@ def update_installment(
     if actor.branch_id is None and _ != "admin":
         raise HTTPException(status_code=403, detail="شعبه کاربر مشخص نیست")
     if req.is_paid is False and inst.is_paid:
-        raise HTTPException(status_code=409, detail="برای بازگرداندن تسویه، ابتدا رسید را استرداد کنید")
+        raise HTTPException(status_code=409, detail="برای بازگرداندن تسویه، ابتدا حواله را استرداد کنید")
 
     old_amount = inst.amount
 
@@ -974,7 +974,7 @@ def pay_installment_manually(
         details=f"وصول دستی قسط #{inst.id} به مبلغ {_marginal:,} تومان. رسید #{new_trans.id}."
     ))
     db.commit()
-    return {"message": "قسط تسویه و رسید پرداخت ثبت شد", "receipt_id": new_trans.id}
+    return {"message": "قسط تسویه و حوالهٔ پرداخت ثبت شد", "receipt_id": new_trans.id}
 
 
 # --- ۸. سیستم ارسال دستی پیامک یادآوری اقساط شهریه ---
@@ -1151,7 +1151,7 @@ def get_receipt_details(
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
     trans = db.query(Transaction).filter(or_(Transaction.is_reversed == False, Transaction.original_receipt_amount.is_not(None))).filter(Transaction.id == transaction_id, Transaction.is_deleted == False).first()
     if not trans:
-        raise HTTPException(status_code=404, detail="رسید مورد نظر یافت نشد")
+        raise HTTPException(status_code=404, detail="حوالهٔ موردنظر یافت نشد")
 
     # راستی‌آزمایی IDOR
     verify_financial_idor(trans.student_id, authorization, db)

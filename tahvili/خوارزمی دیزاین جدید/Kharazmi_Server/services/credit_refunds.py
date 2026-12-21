@@ -22,7 +22,7 @@ def protect_refund_documents(db: Session, tx: Transaction) -> None:
         refund_transaction_id=tx.id,
     ).first() is not None):
         db.rollback()
-        raise HTTPException(409, "رسیدِ دارای استرداد جزئی و سند برگشت آن قابل ویرایش یا حذف نیستند")
+        raise HTTPException(409, "حوالهٔ دارای استرداد جزئی و سند برگشت آن قابل ویرایش یا حذف نیستند")
 
 
 def max_refundable(db: Session, en: Enrollment, tx: Transaction, balance: dict, student: Student) -> int:
@@ -58,7 +58,7 @@ def protect_mixed_receipt(db: Session, tx: Transaction) -> None:
 
     if tx.original_receipt_amount is not None:
         db.rollback()
-        raise HTTPException(409, "ماندهٔ این رسید فقط از مسیر استرداد اعتبار قابل برگشت است")
+        raise HTTPException(409, "ماندهٔ این حواله فقط از مسیر استرداد اعتبار قابل برگشت است")
     if tx.target_wallet not in ("teacher", "institute") or not tx.enrollment_id:
         return
     en = db.get(Enrollment, tx.enrollment_id)
@@ -70,7 +70,7 @@ def protect_mixed_receipt(db: Session, tx: Transaction) -> None:
     needed = balance[f"billed_{tx.target_wallet}"] - covered_without
     if 0 < needed < int(tx.amount or 0):
         db.rollback()
-        raise HTTPException(409, "بخشی از این رسید هزینهٔ جلسه است؛ فقط مازاد آن از مسیر استرداد اعتبار قابل برگشت است")
+        raise HTTPException(409, "بخشی از این حواله هزینهٔ جلسه است؛ فقط مازاد آن از مسیر استرداد اعتبار قابل برگشت است")
 
 
 def refund_view(row: ClassCreditRefund) -> dict:
@@ -107,7 +107,7 @@ def refund(db: Session, user: User, data: CreditRefundRequest) -> dict:
         source = _registration(db, cast(int | None, tx.enrollment_id)) if tx is not None else None
         student = db.get(Student, tx.student_id) if tx is not None and tx.student_id else None
         if tx is None or source is None or student is None:
-            raise HTTPException(404, "رسید یا ثبت‌نام معتبر یافت نشد")
+            raise HTTPException(404, "حواله یا ثبت‌نام معتبر یافت نشد")
         en, _ = source
         _scope(user, student, [source], tx)
         if prior is not None:

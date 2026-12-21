@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.widget.Toast
 import android.widget.ImageView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.text.htmlEncode
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -694,6 +695,8 @@ class AttendanceActivity : BaseActivity() {
     }
 
     private fun executeSessionSubmissionOnServer(data: SessionSubmitData) {
+        val submittedNames = studentList.associate { it.student_id to it.student_name }
+        val submittedStudentIds = data.items.map { it.student_id }.distinct()
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -707,7 +710,7 @@ class AttendanceActivity : BaseActivity() {
                 // «درآمد وصول شده / بدهی به معلم / بدهی به آموزشگاه» قدیمی — مثلاً صفر — را نشان می‌داد.
                 invalidateClassCaches(data.course_id)
                 withContext(Dispatchers.Main) {
-                    showAttendancePrintDialog(res)
+                    showAttendancePrintDialog(res, submittedStudentIds, submittedNames)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -761,7 +764,11 @@ class AttendanceActivity : BaseActivity() {
         }
     }
 
-    private fun showAttendancePrintDialog(res: SessionResponse) {
+    private fun showAttendancePrintDialog(
+        res: SessionResponse,
+        submittedStudentIds: List<Int>,
+        submittedNames: Map<Int, String>
+    ) {
         val retrofit = RetrofitClient.getInstance(this)
         val detailsApi = retrofit.create(ClassDetailApi::class.java)
         val settingsApi = retrofit.create(InstituteSettingsApi::class.java)
@@ -788,8 +795,17 @@ class AttendanceActivity : BaseActivity() {
                     val totalPaidTeacher = studentsFull.students.sumOf { it.paid_teacher }
                     val totalPaidInstitute = studentsFull.students.sumOf { it.paid_institute }
 
-                    // ساخت قالب HTML فیش حضور و غیاب باریک (عرض ۸۰ میلی‌متر)
-                    val webView = android.webkit.WebView(this@AttendanceActivity)
+                    val rosterNames = studentsFull.students.associate { it.student_id to it.student_name }
+                    val classStudentCount = getString(R.string.attendance_doc_roster_count, rosterNames.size)
+                    val sessionStudentHeading = getString(R.string.attendance_doc_session_students)
+                    val sessionStudentRows = submittedStudentIds.mapIndexed { index, id ->
+                        val name = submittedNames[id]?.takeIf { it.isNotBlank() }
+                            ?: rosterNames[id]?.takeIf { it.isNotBlank() }
+                            ?: getString(R.string.attendance_doc_unknown_name)
+                        getString(R.string.attendance_doc_student_row, index + 1, name)
+                    }
+                    val sessionRoster = listOf(sessionStudentHeading) + sessionStudentRows
+                    val sessionRosterHtml = sessionRoster.joinToString("") { "<div>${it.htmlEncode()}</div>" }
                     
                     val studentRows = studentsFull.students.mapIndexed { index, student ->
                         val paidTeacher = student.paid_teacher
@@ -799,7 +815,7 @@ class AttendanceActivity : BaseActivity() {
 
                         """
                         <tr>
-                            <td>${index + 1}. ${student.student_name}</td>
+                            <td>${index + 1}. ${student.student_name.htmlEncode()}</td>
                             <td>${String.format("%,d", debtTeacher)} / ${String.format("%,d", debtInstitute)}</td>
                             <td>${String.format("%,d", paidTeacher)} / ${String.format("%,d", paidInstitute)}</td>
                         </tr>
@@ -807,8 +823,9 @@ class AttendanceActivity : BaseActivity() {
                     }.joinToString("")
 
                     val htmlContent = """
-                        <html>
+                        <html lang="fa" dir="rtl">
                         <head>
+                            <meta charset="UTF-8">
                             <style>
                                 body { width: 80mm; font-family: Tahoma, sans-serif; direction: rtl; padding: 10px; margin: 0; font-size: 11px; }
                                 .header { text-align: center; border-bottom: 1px dashed #333; padding-bottom: 8px; margin-bottom: 15px; }
@@ -819,22 +836,30 @@ class AttendanceActivity : BaseActivity() {
                                 table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 9px; }
                                 th, td { border: 1px solid #ddd; padding: 4px; text-align: center; }
                                 th { background-color: #f5f5f5; }
+                                tr { break-inside: avoid; }
+                                .session-roster { overflow-wrap: anywhere; margin: 8px 0; }
+                                .session-roster > div { break-inside: avoid; }
+                                .session-roster > div:first-child { font-weight: bold; break-after: avoid; }
                             </style>
                         </head>
                         <body>
                             <div class="header">
                                 <div class="title">${getString(R.string.attendance_html_title)}</div>
-                                <div style="font-size: 9px; margin-top: 4px;">${getString(R.string.attendance_html_contact, instAddress, instPhone)}</div>
+                                <div>${settings.name.htmlEncode()}</div>
+                                <div style="font-size: 9px; margin-top: 4px;">${getString(R.string.attendance_html_contact, instAddress, instPhone).htmlEncode()}</div>
                                 <div style="font-size: 10px; font-weight: bold; margin-top: 6px;">${getString(R.string.attendance_html_doc, codeVal)}</div>
                             </div>
 
                             <div style="padding: 5px;">
-                                <div class="row"><span class="label">${getString(R.string.attendance_lbl_teacher)}</span> $teacherName</div>
-                                <div class="row"><span class="label">${getString(R.string.attendance_lbl_class)}</span> $classCode</div>
+                                <div class="row"><span class="label">${getString(R.string.attendance_lbl_teacher)}</span> ${teacherName.htmlEncode()}</div>
+                                <div class="row"><span class="label">${getString(R.string.attendance_lbl_class)}</span> ${classCode.htmlEncode()}</div>
                                 <div class="row"><span class="label">${getString(R.string.attendance_lbl_present)}</span> ${res.details?.present_count ?: 0} ${getString(R.string.attendance_present_suffix)}</div>
                                 <div class="row"><span class="label">${getString(R.string.attendance_lbl_debt)}</span> ${String.format("%,d", totalDebtTeacher)} / ${String.format("%,d", totalDebtInstitute)} ${getString(R.string.attendance_toman)}</div>
                                 <div class="row"><span class="label">${getString(R.string.attendance_lbl_paid)}</span> ${String.format("%,d", totalPaidTeacher)} / ${String.format("%,d", totalPaidInstitute)} ${getString(R.string.attendance_toman)}</div>
                                 
+                                <div class="row label">${classStudentCount.htmlEncode()}</div>
+                                <div class="session-roster">$sessionRosterHtml</div>
+                                <div class="row label">${getString(R.string.attendance_pdf_list).htmlEncode()}</div>
                                 <table>
                                     <thead>
                                         <tr>
@@ -850,7 +875,7 @@ class AttendanceActivity : BaseActivity() {
                             </div>
 
                             <div class="footer">
-                                $instFooter
+                                ${instFooter.htmlEncode()}
                             </div>
                         </body>
                         </html>
@@ -888,25 +913,39 @@ class AttendanceActivity : BaseActivity() {
                     val btnPrint = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPrintRemittance)
                     btnPrint.text = getString(R.string.attendance_print_receipt)
                     btnPrint.setOnClickListener {
-                        webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
-                        val printManager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
-                        val printAdapter = webView.createPrintDocumentAdapter("Attendance_Session_$codeVal")
-                        printManager.print("Kharazmi_Attendance_Session_$codeVal", printAdapter, android.print.PrintAttributes.Builder().build())
+                        btnPrint.isEnabled = false
+                        val printView = android.webkit.WebView(this@AttendanceActivity)
+                        printView.webViewClient = object : android.webkit.WebViewClient() {
+                            override fun onPageFinished(view: android.webkit.WebView, url: String) {
+                                view.webViewClient = android.webkit.WebViewClient()
+                                btnPrint.isEnabled = true
+                                if (!dialog.isShowing || isFinishing || isDestroyed) {
+                                    view.destroy()
+                                    return
+                                }
+                                val manager = getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager
+                                val adapter = view.createPrintDocumentAdapter("Attendance_Session_$codeVal")
+                                manager.print("Kharazmi_Attendance_Session_$codeVal", adapter, android.print.PrintAttributes.Builder().build())
+                            }
+                        }
+                        printView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
                     }
 
                     val details = listOf(
                         getString(R.string.attendance_pdf_teacher, teacherName, classCode),
+                        classStudentCount,
                         getString(R.string.attendance_pdf_debt, String.format(java.util.Locale.getDefault(), "%,d", totalDebtTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalDebtInstitute)),
                         getString(R.string.attendance_pdf_paid, String.format(java.util.Locale.getDefault(), "%,d", totalPaidTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalPaidInstitute)),
                     )
                     dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).setText(R.string.receipt_attendance_success)
                     dialogView.findViewById<TextView>(R.id.tvReceiptDetails).apply {
-                        text = details.joinToString("\n")
+                        text = (details + listOf("") + sessionRoster).joinToString("\n")
                         visibility = View.VISIBLE
                     }
                     val btnSavePdf = dialogView.findViewById<MaterialButton>(R.id.btnSaveAsPdf)
                     receiptPdf.bind(btnSavePdf, "Attendance_Session_${res.session_code ?: res.session_id}.pdf") {
                         listOf(settings.name, getString(R.string.attendance_pdf_title), sessionSummary) + details +
+                            listOf("") + sessionRoster +
                             listOf("", getString(R.string.attendance_pdf_list)) + studentsFull.students.map { s ->
                                 getString(R.string.attendance_pdf_row, s.student_name, s.debt_teacher,
                                     s.debt_institute, s.paid_teacher, s.paid_institute)
