@@ -1,4 +1,4 @@
-﻿param([switch]$Worker, [ValidatePattern('^[0-9a-f]{64}$')][string]$Confirmation)
+﻿param([switch]$Worker, [ValidatePattern('^[0-9a-f]{64}$')][string]$Confirmation, [switch]$UiSmoke)
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
@@ -6,6 +6,8 @@ $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.Wind
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { exit 1 }
 $server = Join-Path $PSScriptRoot 'KharazmiServer\KharazmiServer.exe'
 $data = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) 'KharazmiServer'
+if ($UiSmoke -and ($env:GITHUB_ACTIONS -ne 'true' -or $Worker -or $Confirmation)) { exit 1 }
+$scriptFile = $PSCommandPath
 if ($Worker) {
     $restart = $false
     $code = 1
@@ -92,7 +94,7 @@ $timer.Interval = 250
 function Start-Review([string]$Token) {
     $start = [Diagnostics.ProcessStartInfo]::new()
     $start.FileName = Join-Path $PSHOME 'powershell.exe'
-    $start.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Worker' -f $PSCommandPath
+    $start.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Worker' -f $scriptFile
     if ($Token -match '^[0-9a-f]{64}$') { $start.Arguments += ' -Confirmation ' + $Token }
     $start.UseShellExecute = $false
     $start.CreateNoWindow = $true
@@ -147,8 +149,16 @@ $timer.Add_Tick({
             }
         }
         $details.Lines = $lines.ToArray()
+        if ($UiSmoke) {
+            if (-not $form.Visible -or -not $apply.Enabled -or -not $details.Text.Contains('937003')) {
+                throw 'Unexpected preview window state.'
+            }
+            [Console]::WriteLine('ROUNDING_PREVIEW_VISIBLE')
+            $form.DialogResult = 'OK'
+        }
     } catch {
         $status.Text = 'عملیات کامل نشد. پیش‌نمایش تازه بگیرید و وضعیت سرویس را بررسی کنید.'
+        if ($UiSmoke) { $form.DialogResult = 'Cancel' }
     }
 })
 $preview.Add_Click({ try { Start-Review } catch { $status.Text = 'پیش‌نمایش باز نشد.' } })
@@ -161,4 +171,5 @@ $apply.Add_Click({
 $close.Add_Click({ $form.Close() })
 $form.Add_FormClosing({ param($sender, $eventArgs) if ($state.Process) { $eventArgs.Cancel = $true } })
 $form.Add_Shown({ $preview.PerformClick() })
-try { [void]$form.ShowDialog() } finally { $timer.Dispose(); $form.Dispose() }
+try { $dialogResult = $form.ShowDialog() } finally { $timer.Dispose(); $form.Dispose() }
+if ($UiSmoke -and $dialogResult -ne 'OK') { exit 1 }

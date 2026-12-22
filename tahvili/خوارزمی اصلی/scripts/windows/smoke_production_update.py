@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from contextlib import closing
 from pathlib import Path
@@ -116,6 +117,10 @@ def verify_rounding_worker(app: Path, database: Path) -> None:
             raise RuntimeError(f'Rounding worker failed: {result.stderr}')
         return json.loads(result.stdout)
 
+    window = subprocess.run([*args[:-1], '-UiSmoke'], capture_output=True, encoding='utf-8', errors='replace',
+                            timeout=40, check=False)
+    if window.returncode or 'ROUNDING_PREVIEW_VISIBLE' not in window.stdout:
+        raise RuntimeError(f'Admin preview window did not display the eligible fixture: {window.stderr}')
     preview = worker()
     if preview['wallets'] != [{'student_id': 937003, 'before': [-196000, 0], 'after': [-196500, 0]}]:
         raise RuntimeError(f'Unexpected rounding preview: {preview}')
@@ -127,7 +132,15 @@ def verify_rounding_worker(app: Path, database: Path) -> None:
         snapshot = connection.execute('SELECT id, amount FROM transactions WHERE id IN (937003,937004) ORDER BY id').fetchall()
         if snapshot != [(937003, -217000), (937004, 20500)]:
             raise RuntimeError('Rounding changed the receipt or posted the wrong charge')
-    assert_service_healthy()
+    deadline = time.monotonic() + 35
+    while True:
+        try:
+            assert_service_healthy()
+            break
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.25)
     if worker()['wallets']:
         raise RuntimeError('Previously corrected charges were offered again')
 
