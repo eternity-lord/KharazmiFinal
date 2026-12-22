@@ -477,6 +477,82 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('RetrofitClient', source)
         self.assertIn('previewState.failed', source)
 
+    def test_class_wave_preserves_visible_actions_and_input_contracts(self):
+        def layout(name):
+            return ET.parse(RES / f'layout/{name}.xml').getroot()
+
+        def node(root, id_):
+            return next(e for e in root.iter() if e.get(ANDROID + 'id', '').endswith('/' + id_))
+
+        mgmt = layout('activity_class_management')
+        section = next(e for e in mgmt.iter('LinearLayout') if node(mgmt, 'rvClasses') in list(e))
+        self.assertEqual(list(section)[-2:], [node(mgmt, 'rvClasses'), node(mgmt, 'fabAddClass')])
+        self.assertEqual(node(mgmt, 'fabAddClass').tag, 'com.google.android.material.button.MaterialButton')
+        self.assertEqual(node(mgmt, 'llClassBulkContainer').get(ANDROID + 'visibility'), 'gone')
+        row = layout('item_class_row')
+        chips = row.find('.//com.google.android.material.chip.ChipGroup')
+        self.assertIn(node(row, 'chipSessionCount'), list(chips))
+        parents = {child: parent for parent in row.iter() for child in parent}
+        invoice, suspend = node(row, 'btnRegisterInvoice'), node(row, 'btnSuspend')
+        self.assertEqual(list(parents[invoice]), [invoice, suspend])
+        for id_ in ('tvTeacherDebt', 'tvInstituteDebt'):
+            self.assertEqual(node(row, id_).get(ANDROID + 'layout_width'), 'match_parent')
+
+        form = layout('activity_add_class')
+        cards = form.findall('.//com.google.android.material.card.MaterialCardView')
+        self.assertEqual(len(cards), 3)
+        for id_, typ in {'etClassTitle': 'text', 'acTeacher': 'text', 'acGrade': 'none',
+                         'acEduType': 'none', 'etTeacherPrice': 'number', 'etTeacherSessionTotal': 'number'}.items():
+            self.assertEqual(node(form, id_).get(ANDROID + 'inputType'), typ)
+        self.assertIn(node(form, 'btnColorPicker'), list(cards[2].iter()))
+
+        dashboard = layout('activity_class_dashboard')
+        controls = [node(dashboard, id_) for id_ in ('btnNewSession', 'btnSessionHistory', 'btnStudentList', 'btnFinancial')]
+        self.assertEqual([e for e in dashboard.iter() if e in controls], controls)
+        self.assertTrue(all(e.get(ANDROID + 'clickable') == 'true' for e in controls))
+        setup = layout('activity_class_setup')
+        scroll = setup.find('ScrollView')
+        self.assertIn(node(setup, 'btnAddStudent'), list(scroll.iter()))
+        self.assertNotIn(node(setup, 'btnFinalizeClass'), list(scroll.iter()))
+        self.assertEqual(node(setup, 'classSetupRosterStatus').get(ANDROID + 'accessibilityLiveRegion'), 'polite')
+
+    def test_people_wave5_keeps_confirmation_controls_and_real_list_hosts(self):
+        def layout(name):
+            return ET.parse(RES / f'layout/{name}.xml').getroot()
+
+        def node(root, id_):
+            return next(e for e in root.iter() if e.get(ANDROID + 'id', '').endswith('/' + id_))
+
+        credentials = layout('activity_teacher_credentials')
+        cards = credentials.findall('.//com.google.android.material.card.MaterialCardView')
+        self.assertEqual(sum(node(credentials, 'btnSaveCredentials') in list(card.iter()) for card in cards), 1)
+        self.assertEqual(sum(node(credentials, 'btnResetPassword') in list(card.iter()) for card in cards), 1)
+        self.assertFalse(any(node(credentials, 'btnSaveCredentials') in list(card.iter()) and
+                             node(credentials, 'btnResetPassword') in list(card.iter()) for card in cards))
+        password = node(credentials, 'tvCurrentPassword')
+        self.assertEqual(password.get(ANDROID + 'visibility'), 'gone')
+        self.assertEqual(password.get(ANDROID + 'saveEnabled'), 'false')
+
+        queue = layout('activity_pending_teachers')
+        self.assertEqual(node(queue, 'rvPendingTeachers').get(ANDROID + 'layout_weight'), '1')
+        pending = layout('item_pending')
+        self.assertNotEqual(node(pending, 'btnApprove').get('style'), node(pending, 'btnReject').get('style'))
+
+        contacts = layout('activity_parent_contacts')
+        swipe = node(contacts, 'swipeRefreshLayout')
+        self.assertEqual(list(swipe), [node(contacts, 'rvContacts')])
+        self.assertIsNone(node(contacts, 'rvContacts').get(ANDROID + 'layoutAnimation'))
+        contact = layout('item_parent_contact')
+        self.assertNotEqual(node(contact, 'btnCallParent').get(ANDROID + 'text'),
+                            node(contact, 'btnSmsParent').get(ANDROID + 'text'))
+
+        archive = layout('activity_people_archive')
+        kind = node(archive, 'rgPeopleArchiveKind')
+        self.assertTrue(kind.get(ANDROID + 'checkedButton').endswith('/rbPeopleArchiveStudents'))
+        self.assertEqual([e.tag for e in kind], ['RadioButton', 'RadioButton'])
+        self.assertEqual(node(archive, 'tvPeopleArchiveStatus').get(ANDROID + 'accessibilityLiveRegion'), 'polite')
+        self.assertEqual(node(archive, 'btnPeopleArchiveMore').get(ANDROID + 'visibility'), 'gone')
+
     def test_access_rebuild_keeps_bound_controls_and_input_contracts(self):
         edit = 'com.google.android.material.textfield.TextInputEditText'
         button = 'com.google.android.material.button.MaterialButton'

@@ -47,34 +47,25 @@
                 android:orientation="vertical"
             >
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvClassTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                >
+                    tools:text="ریاضی کنکور"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                    android:textColor="@color/text_primary"
+                    android:textStyle="bold"
+                />
 
-                    <TextView
-                        android:id="@+id/tvClassTitle"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        tools:text="ریاضی کنکور"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/text_primary"
-                        android:textStyle="bold"
-                    />
-
-                    <TextView
-                        android:id="@+id/tvClassCode"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="(3406)"
-                        android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginStart="@dimen/spacing_small"
-                    />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/tvClassCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    tools:text="(3406)"
+                    android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="@dimen/spacing_tiny"
+                />
 
                 <TextView
                     android:id="@+id/tvTeacherName"
@@ -87,27 +78,30 @@
                 />
             </LinearLayout>
 
-            <!-- Status Badge -->
-            <TextView
-                android:id="@+id/tvStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/chip_background"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                tools:text="فعال"
-                android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                android:textColor="@color/status_success"
-                android:textStyle="normal"
-            />
         </LinearLayout>
 
+        <!-- Status Badge -->
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/chip_background"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/spacing_snug"
+            android:paddingVertical="@dimen/spacing_xs"
+            tools:text="فعال"
+            android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
+            android:textColor="@color/status_success"
+            android:textStyle="normal"
+        />
+
         <!-- Tags Row -->
-        <LinearLayout
+        <com.google.android.material.chip.ChipGroup
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            app:singleLine="false"
+            app:chipSpacingHorizontal="@dimen/spacing_small"
+            app:chipSpacingVertical="@dimen/spacing_tiny"
             android:layout_marginBottom="@dimen/spacing_normal"
         >
 
@@ -117,7 +111,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 tools:text="پایه دهم"
-                android:layout_marginEnd="@dimen/spacing_small"
             />
 
             <com.google.android.material.chip.Chip
@@ -126,7 +119,6 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 tools:text="زن"
-                android:layout_marginEnd="@dimen/spacing_small"
             />
 
             <com.google.android.material.chip.Chip
@@ -136,7 +128,7 @@
                 android:layout_height="wrap_content"
                 tools:text="۱۲ جلسه"
             />
-        </LinearLayout>
+        </com.google.android.material.chip.ChipGroup>
 
         <!-- Students Preview -->
         <LinearLayout
@@ -199,76 +191,47 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-            >
+                android:layout_marginBottom="@dimen/spacing_tiny"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small"
+                android:background="@color/ds_bg_surface_2">
 
-                <!-- Teacher Debt -->
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_small"
-                    android:background="@color/gold_bg_elevated_variant"
-                    android:layout_marginEnd="4dp"
-                    android:backgroundTint="@color/status_info_light"
-                >
+                    android:text="@string/rebuild_class_teacher_debt"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
-                    <TextView
-                        android:fontFeatureSettings="tnum"
-        android:id="@+id/tvTeacherDebt"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="۱,۲۰۰,۰۰۰"
-                        android:textAppearance="@style/TextAppearance.GajAdmin.Subtitle2"
-                        android:textColor="@color/status_info"
-                        android:textStyle="bold"
-                    />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="بدهی معلم"
-                        android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginTop="2dp"
-                    />
-                </LinearLayout>
-
-                <!-- Institute Debt -->
-                <LinearLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/tvTeacherDebt"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="@dimen/spacing_small"
-                    android:background="@color/gold_bg_elevated_variant"
-                    android:layout_marginStart="4dp"
-                    android:backgroundTint="@color/status_success_light"
-                >
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                    tools:text="۱٬۲۰۰٬۰۰۰" />
+            </LinearLayout>
 
-                    <TextView
-                        android:fontFeatureSettings="tnum"
-        android:id="@+id/tvInstituteDebt"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        tools:text="۱,۳۰۰,۰۰۰"
-                        android:textAppearance="@style/TextAppearance.GajAdmin.Subtitle2"
-                        android:textColor="@color/status_success"
-                        android:textStyle="bold"
-                    />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_tiny"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_small"
+                android:background="@color/ds_bg_surface_2">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="بدهی آموزشگاه"
-                        android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                        android:textColor="@color/text_secondary"
-                        android:layout_marginTop="2dp"
-                    />
-                </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rebuild_class_institute_debt"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+                <TextView
+                    android:id="@+id/tvInstituteDebt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                    tools:text="۱٬۳۰۰٬۰۰۰" />
             </LinearLayout>
 
             <!-- یادداشت «بدهی بابت چند جلسه» — فقط برای همین کلاس؛ بدون داده پنهان می‌ماند -->
@@ -317,49 +280,21 @@
             />
         </LinearLayout>
 
-        <!-- Action Buttons -->
+        <!-- The class card's primary action stays separate from suspension. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-        >
+            android:orientation="vertical">
 
-            <!-- Suspend Button -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSuspend"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
-                android:layout_weight="1"
-                android:layout_marginEnd="@dimen/spacing_small"
-                android:background="@drawable/button_state_selector"
-                android:text="تعلیق"
-                android:textAppearance="@style/TextAppearance.GajAdmin.Button"
-                android:textAllCaps="false"
-                android:textColor="@color/text_on_gold"
-                android:textSize="12sp"
-                app:cornerRadius="@dimen/spacing_small"
-                app:icon="@android:drawable/ic_lock_lock"
-                app:iconGravity="textStart"
-                app:iconPadding="4dp"
-                app:iconSize="16dp"
-                app:iconTint="@color/text_on_gold"
-            />
-
-            <!-- Invoice Button -->
-            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:id="@+id/btnRegisterInvoice"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/min_touch_target"
-                android:layout_weight="1"
-                android:layout_marginStart="@dimen/spacing_small"
                 android:backgroundTint="@color/gold_primary"
                 android:text="ثبت حواله"
-                android:textAppearance="@style/TextAppearance.GajAdmin.Button"
                 android:textColor="@color/text_on_gold"
-                android:textSize="12sp"
                 app:cornerRadius="@dimen/spacing_small"
                 app:icon="@android:drawable/ic_menu_add"
                 app:iconGravity="textStart"
@@ -367,8 +302,25 @@
                 app:iconSize="16dp"
                 app:iconTint="@color/text_on_gold"
             />
+
+            <com.google.android.material.button.MaterialButton
+                android:layout_marginTop="@dimen/spacing_tiny"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:id="@+id/btnSuspend"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target"
+                android:background="@drawable/button_state_selector"
+                android:text="تعلیق"
+                android:textAllCaps="false"
+                android:textColor="@color/text_on_gold"
+                app:cornerRadius="@dimen/spacing_small"
+                app:icon="@android:drawable/ic_lock_lock"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="16dp"
+                app:iconTint="@color/text_on_gold"
+            />
         </LinearLayout>
-
     </LinearLayout>
-
 </com.google.android.material.card.MaterialCardView>

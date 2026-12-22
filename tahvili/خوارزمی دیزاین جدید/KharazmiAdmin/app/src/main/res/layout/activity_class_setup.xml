@@ -7,24 +7,15 @@
     android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <TextView
+        android:id="@+id/tvHeaderTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_none"
-    >
-        <androidx.appcompat.widget.Toolbar
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
-            <TextView
-                android:id="@+id/tvHeaderTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="راه‌اندازی کلاس"
-                android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
-        </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+        android:text="@string/rebuild_class_setup_title"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+        android:paddingHorizontal="@dimen/spacing_normal"
+        android:paddingVertical="@dimen/spacing_snug" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -47,13 +38,21 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
 
-            <!-- List wrapped inside a warm rounded Card -->
-                        <com.google.android.material.card.MaterialCardView
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddStudent"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/rebuild_class_setup_add"
+                app:icon="@android:drawable/ic_input_add"
+                app:iconGravity="textStart"
+                android:layout_marginBottom="@dimen/spacing_small" />
+
+            <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="20dp">
+                android:layout_marginBottom="@dimen/spacing_normal">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -74,21 +73,6 @@
                         android:nestedScrollingEnabled="false"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <!-- Styled buttons using central design system Widget.Kharazmi.Button -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAddStudent"
-                style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="افزودن دانش‌آموز جدید"
-                app:icon="@android:drawable/ic_input_add"
-                app:iconGravity="textStart"
-                android:layout_marginHorizontal="@dimen/spacing_small"
-                android:layout_marginBottom="@dimen/spacing_normal"/>
-
-
-
         </LinearLayout>
     </ScrollView>
     <LinearLayout
@@ -102,10 +86,10 @@
             style="@style/Widget.Kharazmi.DS.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="ثبت نهایی و اتمام کلاس"
+            android:text="@string/rebuild_class_setup_finalize"
             app:icon="@android:drawable/ic_menu_save"
             app:iconGravity="textStart"
             android:layout_marginHorizontal="@dimen/spacing_small"
-            android:layout_marginBottom="@dimen/spacing_normal"/>
+            android:layout_marginBottom="@dimen/spacing_small" />
     </LinearLayout>
 </LinearLayout>

@@ -7,32 +7,27 @@
     android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="@dimen/elevation_appbar"
-    >
-        <androidx.appcompat.widget.Toolbar
+        android:background="@drawable/bg_ds_header"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/spacing_normal"
+        android:paddingVertical="@dimen/spacing_snug">
+        <TextView
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="دفترچه تلفن اولیا"
-                android:textColor="?attr/colorOnPrimary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle"/>
-        </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+            android:layout_height="wrap_content"
+            android:text="@string/rebuild_parent_contacts_title"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+    </LinearLayout>
 
     <!-- Search Card -->
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.Kharazmi.DS.Card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/spacing_normal"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="2dp">
+        android:layout_marginHorizontal="@dimen/spacing_normal"
+        android:layout_marginTop="@dimen/spacing_small">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -44,7 +39,8 @@
                 style="@style/Widget.Kharazmi.DS.Input"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="جستجوی دانش‌آموز یا کلاس"
+                android:hint="@string/rebuild_parent_contacts_search"
+                app:endIconMode="clear_text"
                 app:startIconDrawable="@drawable/ic_search_24"
                 app:startIconTint="@color/gold_primary">
 
@@ -70,8 +66,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:padding="@dimen/spacing_small"
-            android:clipToPadding="false" 
-            android:layoutAnimation="@anim/layout_animation_fall_down"/>
+            android:clipToPadding="false" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </LinearLayout>

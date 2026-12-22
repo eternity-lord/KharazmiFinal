@@ -2,7 +2,6 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/ds_bg_base"
@@ -15,31 +14,22 @@
         android:orientation="vertical"
     >
 
-        <com.google.android.material.appbar.AppBarLayout
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_ds_header"
-            app:elevation="@dimen/elevation_none"
-        >
-            <androidx.appcompat.widget.Toolbar
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize">
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/redesign_classes_title"
-                    android:textColor="@color/ds_text_primary"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                />
-            </androidx.appcompat.widget.Toolbar>
-        </com.google.android.material.appbar.AppBarLayout>
+            android:text="@string/redesign_classes_title"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+            android:paddingHorizontal="@dimen/spacing_normal"
+            android:paddingVertical="@dimen/spacing_snug" />
 
         <!-- Search and live results share one surface. -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Kharazmi.DS.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="@dimen/spacing_normal">
+            android:layout_marginHorizontal="@dimen/spacing_normal"
+            android:layout_marginVertical="@dimen/spacing_small">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -53,7 +43,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/spacing_small"
                     android:text="@string/redesign_classes_search_title"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Kharazmi.DS.Input"
@@ -99,13 +89,10 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBulkSuspend"
-                style="@style/Widget.Kharazmi.Button.Gold"
+                style="@style/Widget.Kharazmi.DS.Button.Danger"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="تعلیق کلاس‌های انتخاب‌شده"
-                app:backgroundTint="@color/gold_primary"
-                android:textColor="@color/text_on_gold"
-                app:iconTint="@color/text_on_gold"
+                android:text="@string/rebuild_class_bulk_suspend"
                 app:icon="@android:drawable/ic_lock_lock"
                 app:iconGravity="textStart"/>
         </LinearLayout>
@@ -117,22 +104,18 @@
             android:layout_weight="1"
             android:paddingStart="@dimen/spacing_small"
             android:paddingEnd="@dimen/spacing_small"
-            android:paddingBottom="@dimen/redesign_class_list_bottom_space"
+            android:paddingBottom="@dimen/spacing_small"
             android:clipToPadding="false" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/fabAddClass"
+            style="@style/Widget.Kharazmi.DS.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/spacing_normal"
+            android:layout_marginBottom="@dimen/spacing_small"
+            android:text="@string/redesign_add_class"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconGravity="textStart" />
     </LinearLayout>
-
-    <!-- FAB: styled with secondary accent color -->
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddClass"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="@dimen/spacing_large"
-        android:src="@android:drawable/ic_input_add"
-        android:contentDescription="@string/redesign_add_class"
-        app:tint="@color/text_on_gold"
-        app:backgroundTint="@color/gold_primary"
-        app:elevation="6dp"
-    />
-
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
