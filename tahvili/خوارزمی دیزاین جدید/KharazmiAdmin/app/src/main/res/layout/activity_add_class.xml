@@ -9,29 +9,19 @@
     android:layoutDirection="rtl"
 >
 
-    <com.google.android.material.appbar.AppBarLayout
+    <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_none"
-    >
-        <androidx.appcompat.widget.Toolbar
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-        >
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/redesign_create_class_title"
-                android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-            />
-        </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+        android:text="@string/redesign_create_class_title"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+        android:paddingHorizontal="@dimen/spacing_normal"
+        android:paddingVertical="@dimen/spacing_snug" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:fillViewport="true"
     >
 
@@ -42,20 +32,16 @@
             android:padding="@dimen/spacing_normal"
         >
 
-            <!-- Card wrapper for class inputs (Balanced personality) -->
-                        <com.google.android.material.card.MaterialCardView
+            <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="18dp">
-
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_normal">
-
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -67,7 +53,7 @@
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="نام درس">
+                        android:hint="@string/rebuild_class_subject">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etClassTitle"
                             android:layout_width="match_parent"
@@ -88,7 +74,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="انتخاب معلم"
+                        android:hint="@string/rebuild_class_teacher"
                         app:startIconDrawable="@drawable/ic_calendar_24"
                     >
                         <AutoCompleteTextView
@@ -101,72 +87,79 @@
                         />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Grade and Education Type Row -->
-                    <LinearLayout
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxStrokeColor="@color/gold_primary"
+                        app:hintTextColor="@color/gold_primary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:baselineAligned="false"
+                        android:layout_marginTop="@dimen/spacing_snug"
+                        android:hint="@string/rebuild_class_grade"
                     >
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                            app:boxCornerRadiusTopStart="14dp"
-                            app:boxCornerRadiusTopEnd="14dp"
-                            app:boxCornerRadiusBottomStart="14dp"
-                            app:boxCornerRadiusBottomEnd="14dp"
-                            app:boxStrokeColor="@color/gold_primary"
-                            app:hintTextColor="@color/gold_primary"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                        <AutoCompleteTextView
+                            android:popupBackground="@drawable/bg_redesign_dropdown"
+                            android:id="@+id/acGrade"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginLeft="6dp"
-                            android:hint="پایه"
-                        >
-                            <AutoCompleteTextView
-                                android:popupBackground="@drawable/bg_redesign_dropdown"
-                                android:id="@+id/acGrade"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none"
-                                android:text="دوازدهم"
-                                android:textColor="@color/text_primary"
-                            />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:inputType="none"
+                            android:text="دوازدهم"
+                            android:textColor="@color/text_primary"
+                        />
+                    </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                            app:boxCornerRadiusTopStart="14dp"
-                            app:boxCornerRadiusTopEnd="14dp"
-                            app:boxCornerRadiusBottomStart="14dp"
-                            app:boxCornerRadiusBottomEnd="14dp"
-                            app:boxStrokeColor="@color/gold_primary"
-                            app:hintTextColor="@color/gold_primary"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        app:boxCornerRadiusTopStart="14dp"
+                        app:boxCornerRadiusTopEnd="14dp"
+                        app:boxCornerRadiusBottomStart="14dp"
+                        app:boxCornerRadiusBottomEnd="14dp"
+                        app:boxStrokeColor="@color/gold_primary"
+                        app:hintTextColor="@color/gold_primary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_snug"
+                        android:hint="@string/rebuild_class_education_type"
+                    >
+                        <AutoCompleteTextView
+                            android:popupBackground="@drawable/bg_redesign_dropdown"
+                            android:id="@+id/acEduType"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginRight="6dp"
-                            android:hint="نوع آموزش"
-                        >
-                            <AutoCompleteTextView
-                                android:popupBackground="@drawable/bg_redesign_dropdown"
-                                android:id="@+id/acEduType"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none"
-                                android:text="تقویتی"
-                                android:textColor="@color/text_primary"
-                            />
-                        </com.google.android.material.textfield.TextInputLayout>
-                    </LinearLayout>
+                            android:inputType="none"
+                            android:text="تقویتی"
+                            android:textColor="@color/text_primary"
+                        />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
                         android:text="@string/redesign_create_class_tariff"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/aclass_teacher_price_help"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
@@ -205,49 +198,36 @@
                             android:fontFeatureSettings="tnum"
                         />
                     </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/aclass_teacher_price_help"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                        android:layout_marginTop="6dp"
-                    />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="0.5dp"
-                        android:background="@color/gold_border_subtle"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:layout_marginBottom="@dimen/spacing_normal"
-                    />
-
-                    <!-- Color Picker Section -->
-                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                    >
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="رنگ پس زمینه کارت کلاس:"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textColor="@color/text_primary"
-                        />
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnColorPicker"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:backgroundTint="@color/ds_bg_surface_disabled"
-                            android:layout_marginRight="12dp"
-                            style="@style/Widget.Kharazmi.Button.Gold.Outline"
-                            app:cornerRadius="10dp"
-                            app:strokeWidth="1dp"
-                        />
-                    </LinearLayout>
+                        android:layout_marginBottom="@dimen/spacing_small"
+                        android:text="@string/rebuild_class_card_appearance"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnColorPicker"
+                        android:layout_width="@dimen/min_touch_target"
+                        android:layout_height="@dimen/min_touch_target"
+                        android:backgroundTint="@color/ds_bg_surface_disabled"
+                        android:contentDescription="@string/aclass_color_title"
+                        style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                        app:cornerRadius="10dp"
+                        app:strokeWidth="1dp"
+                    />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -257,7 +237,7 @@
                 style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ثبت کلاس"
+                android:text="@string/rebuild_class_submit"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_normal"
             />

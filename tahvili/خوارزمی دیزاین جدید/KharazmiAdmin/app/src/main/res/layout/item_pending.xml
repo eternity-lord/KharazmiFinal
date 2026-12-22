@@ -2,6 +2,7 @@
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
@@ -13,11 +14,18 @@
         android:padding="@dimen/spacing_normal"
         android:layoutDirection="rtl">
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_snug"
+            android:text="@string/rebuild_pending_teacher_badge"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="top">
 
             <ImageView
                 android:id="@+id/imgAvatar"
@@ -29,7 +37,7 @@
                 android:background="@drawable/border_bg"
                 android:padding="10dp"/>
 
-            <Space android:layout_width="16dp" android:layout_height="wrap_content"/>
+            <Space android:layout_width="@dimen/spacing_snug" android:layout_height="wrap_content"/>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -42,7 +50,7 @@
                     android:id="@+id/tvName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="نام معلم"
+                    tools:text="نام معلم"
                     android:textColor="@color/text_primary"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
@@ -50,8 +58,8 @@
                     android:id="@+id/tvMobile"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0912..."
+                    android:layout_marginTop="@dimen/spacing_tiny"
+                    tools:text="0912…"
                     android:textColor="@color/text_secondary" />
 
                 <!-- FIX(teacher-approval): شعبه‌ی درخواست (رکورد بدون انتساب → «بدون شعبه») -->
@@ -59,10 +67,10 @@
                     android:id="@+id/tvBranch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="@dimen/spacing_2xs"
                     android:text="@string/ptch_no_branch"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
             </LinearLayout>
         </LinearLayout>
 
@@ -87,7 +95,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_tiny"
             android:text="@string/redesign_pending_teacher_reject"
-            android:textColor="@color/ds_danger_on_container" />
+            android:textColor="@color/ds_danger" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

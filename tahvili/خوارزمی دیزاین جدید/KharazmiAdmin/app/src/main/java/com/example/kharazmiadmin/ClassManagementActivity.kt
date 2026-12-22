@@ -16,7 +16,6 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.chip.Chip
 import kotlinx.coroutines.CancellationException
@@ -43,7 +42,7 @@ class ClassManagementActivity : BaseActivity() {
     private val selectedClassIds = HashSet<Int>()
     private lateinit var llClassBulkContainer: LinearLayout
     private lateinit var btnBulkSuspend: Button
-    private lateinit var fabAddClass: FloatingActionButton
+    private lateinit var fabAddClass: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

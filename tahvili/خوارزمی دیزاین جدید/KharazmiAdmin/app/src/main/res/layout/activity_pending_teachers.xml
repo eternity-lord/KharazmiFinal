@@ -1,29 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@color/ds_bg_base"
     android:layoutDirection="rtl">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_none"
-    >
-        <androidx.appcompat.widget.Toolbar
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/spacing_normal"
+        android:paddingVertical="@dimen/spacing_snug">
+        <TextView
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/redesign_pending_teacher_title"
-                android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
-        </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_tiny"
+            android:text="@string/redesign_pending_teacher_title"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/rebuild_pending_teachers_intro"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+    </LinearLayout>
 
     <include layout="@layout/layout_people_load_state" />
 

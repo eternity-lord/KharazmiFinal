@@ -9,31 +9,21 @@
     android:layoutDirection="rtl"
 >
 
-    <com.google.android.material.appbar.AppBarLayout
+    <TextView
+        android:id="@+id/tvClassName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_none"
-    >
-        <androidx.appcompat.widget.Toolbar
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-        >
-            <TextView
-                android:id="@+id/tvClassName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="مدیریت کلاس ..."
-                android:textColor="@color/ds_text_primary"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-            />
-        </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+        android:text="@string/rebuild_class_dashboard_title"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+        android:paddingHorizontal="@dimen/spacing_normal"
+        android:paddingVertical="@dimen/spacing_snug" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-    >
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -43,14 +33,11 @@
         >
 
             <!-- Class Status Card (Theme compatible and elegant) -->
-                        <com.google.android.material.card.MaterialCardView
+            <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="18dp"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1dp"
             >
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -82,7 +69,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Full-width actions in priority order. -->
+            <!-- Primary session action precedes the links for follow-up work. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -90,12 +77,12 @@
             >
 
                 <!-- 1. Start New Session -->
-                                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnNewSession"
                     style="@style/Widget.Kharazmi.DS.Card.Interactive"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="4dp"
+                    android:layout_marginBottom="@dimen/spacing_small"
                     app:cardBackgroundColor="@color/ds_info_container"
                     android:clickable="true"
                     android:focusable="true"
@@ -114,27 +101,44 @@
                             android:src="@drawable/ic_history_24"
                             app:tint="@color/gold_primary"
                         />
-                        <TextView
-                            android:text="شروع جلسه جدید\n(حضور و غیاب)"
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textStyle="bold"
-                            android:layout_marginStart="@dimen/spacing_normal"
-                            android:textColor="@color/text_primary"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                        />
+                            android:layout_weight="1"
+                            android:layout_marginStart="@dimen/spacing_snug"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_tiny"
+                                android:text="@string/rebuild_class_start_session"
+                                android:textColor="@color/ds_info_on_container"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_2xs"
+                                android:text="@string/rebuild_class_start_session_desc"
+                                android:textColor="@color/ds_info_on_container"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:text="@string/rebuild_class_follow_up"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
                 <!-- 2. Session History -->
-                                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnSessionHistory"
                     style="@style/Widget.Kharazmi.DS.Card.Interactive"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="4dp"
-                    app:cardCornerRadius="18dp"
+                    android:layout_marginBottom="@dimen/spacing_small"
                     android:clickable="true"
                     android:focusable="true"
                 >
@@ -152,27 +156,35 @@
                             android:src="@drawable/ic_history_24"
                             app:tint="@color/gold_primary"
                         />
-                        <TextView
-                            android:text="تاریخچه جلسات\nبرگزار شده"
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textStyle="bold"
-                            android:layout_marginStart="@dimen/spacing_normal"
-                            android:textColor="@color/text_primary"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                        />
+                            android:layout_weight="1"
+                            android:layout_marginStart="@dimen/spacing_snug"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_tiny"
+                                android:text="@string/rebuild_class_sessions"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_2xs"
+                                android:text="@string/rebuild_class_sessions_desc"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- 3. Student List -->
-                                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnStudentList"
                     style="@style/Widget.Kharazmi.DS.Card.Interactive"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="4dp"
-                    app:cardCornerRadius="18dp"
+                    android:layout_marginBottom="@dimen/spacing_small"
                     android:clickable="true"
                     android:focusable="true"
                 >
@@ -190,27 +202,35 @@
                             android:src="@drawable/ic_calendar_24"
                             app:tint="@color/gold_primary"
                         />
-                        <TextView
-                            android:text="لیست دانش‌آموزان\nو پروفایل"
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textStyle="bold"
-                            android:layout_marginStart="@dimen/spacing_normal"
-                            android:textColor="@color/text_primary"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                        />
+                            android:layout_weight="1"
+                            android:layout_marginStart="@dimen/spacing_snug"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_tiny"
+                                android:text="@string/rebuild_class_students"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_2xs"
+                                android:text="@string/rebuild_class_students_desc"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- 4. Financial Share -->
-                                <com.google.android.material.card.MaterialCardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnFinancial"
                     style="@style/Widget.Kharazmi.DS.Card.Interactive"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="4dp"
-                    app:cardCornerRadius="18dp"
+                    android:layout_marginBottom="@dimen/spacing_small"
                     android:clickable="true"
                     android:focusable="true"
                 >
@@ -228,16 +248,25 @@
                             android:src="@drawable/ic_group"
                             app:tint="@color/gold_primary"
                         />
-                        <TextView
-                            android:text="گزارش مالی\n(سهم معلم)"
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                            android:textStyle="bold"
-                            android:layout_marginStart="@dimen/spacing_normal"
-                            android:textColor="@color/text_primary"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                        />
+                            android:layout_weight="1"
+                            android:layout_marginStart="@dimen/spacing_snug"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_tiny"
+                                android:text="@string/rebuild_class_finance"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/spacing_2xs"
+                                android:text="@string/rebuild_class_finance_desc"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

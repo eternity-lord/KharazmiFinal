@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rebuild_teacher_access_title">مدیریت دسترسی معلمان</string>
+    <string name="rebuild_teacher_access_search_title">انتخاب معلم</string>
+    <string name="rebuild_teacher_access_search">نام، نام خانوادگی یا کد ملی</string>
+    <string name="rebuild_teacher_access_contact_section">اطلاعات تماس و بانکی</string>
+    <string name="rebuild_teacher_access_security_section">دسترسی حساب</string>
+    <string name="rebuild_teacher_access_phone">شماره همراه معلم</string>
+    <string name="rebuild_teacher_access_card">شماره کارت بانکی</string>
+    <string name="rebuild_teacher_access_save">ذخیرهٔ اطلاعات تماس و کارت</string>
+    <string name="rebuild_pending_teachers_intro">مشخصات هر درخواست را پیش از تأیید یا رد بررسی کنید.</string>
+    <string name="rebuild_pending_teacher_badge">در انتظار بررسی</string>
+    <string name="rebuild_parent_contacts_title">دفترچهٔ تلفن اولیا</string>
+    <string name="rebuild_parent_contacts_search">جست‌وجوی دانش‌آموز یا کلاس</string>
+    <string name="rebuild_parent_contacts_phones">شماره‌های تماس</string>
+    <string name="rebuild_people_archive_filter">نوع پروندهٔ آرشیوشده</string>
+</resources>

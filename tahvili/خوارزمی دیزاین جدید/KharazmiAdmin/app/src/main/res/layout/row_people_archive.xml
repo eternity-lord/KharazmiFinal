@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/spacing_snug">
+        android:padding="@dimen/spacing_normal">
 
         <TextView
             android:id="@+id/tvArchivedPersonName"
@@ -27,7 +27,9 @@
             android:id="@+id/tvArchivedPersonState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_tiny"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:background="@color/ds_bg_surface_2"
+            android:padding="@dimen/spacing_small"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
         <com.google.android.material.button.MaterialButton

@@ -899,8 +899,8 @@
     <string name="lrost_excused">💙 غیبت موجه</string>
     <string name="lrost_absent">🔴 غایب</string>
     <string name="lrost_unknown">⚪ مشخص نشده</string>
-    <string name="lrost_st_phone">📱 دانش‌آموز: %1$s</string>
-    <string name="lrost_par_phone">📱 ولی: %1$s</string>
+    <string name="lrost_st_phone">دانش‌آموز: %1$s</string>
+    <string name="lrost_par_phone">ولی: %1$s</string>
     <string name="lrost_unset">ثبت نشده</string>
     <string name="lrost_no_phone">شماره تماس ثبت نشده است</string>
     <string name="lcls_title">کلاس زنده: %1$s</string>
@@ -1012,8 +1012,8 @@
     <string name="msg_send_error">خطا در ارسال پیام</string>
     <string name="msg_group_error">خطا در ارسال پیام گروهی</string>
     <string name="pcon_empty">موردی یافت نشد</string>
-    <string name="pcon_par_phone">📱 ولی: %1$s</string>
-    <string name="pcon_st_phone">📱 دانش‌آموز: %1$s</string>
+    <string name="pcon_par_phone">ولی: %1$s</string>
+    <string name="pcon_st_phone">دانش‌آموز: %1$s</string>
     <string name="pcon_unset">ثبت نشده</string>
     <string name="pcon_classes">کلاس‌ها: %1$s</string>
     <string name="pcon_unenrolled">ثبت‌نام نشده</string>

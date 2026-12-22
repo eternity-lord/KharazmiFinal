@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rebuild_class_bulk_suspend">تعلیق کلاس‌های انتخاب‌شده</string>
+    <string name="rebuild_class_subject">نام درس</string>
+    <string name="rebuild_class_teacher">انتخاب معلم</string>
+    <string name="rebuild_class_grade">پایه</string>
+    <string name="rebuild_class_education_type">نوع آموزش</string>
+    <string name="rebuild_class_card_appearance">ظاهر کارت کلاس</string>
+    <string name="rebuild_class_submit">ثبت کلاس</string>
+    <string name="rebuild_class_dashboard_title">داشبورد کلاس</string>
+    <string name="rebuild_class_start_session">شروع جلسهٔ جدید</string>
+    <string name="rebuild_class_start_session_desc">ثبت حضور و غیاب</string>
+    <string name="rebuild_class_follow_up">پیگیری کلاس</string>
+    <string name="rebuild_class_sessions">تاریخچهٔ جلسات</string>
+    <string name="rebuild_class_sessions_desc">مشاهدهٔ جلسات برگزارشده</string>
+    <string name="rebuild_class_students">دانش‌آموزان کلاس</string>
+    <string name="rebuild_class_students_desc">فهرست دانش‌آموزان و پرونده‌هایشان</string>
+    <string name="rebuild_class_finance">گزارش مالی کلاس</string>
+    <string name="rebuild_class_finance_desc">جزئیات سهم معلم</string>
+    <string name="rebuild_class_setup_title">راه‌اندازی کلاس</string>
+    <string name="rebuild_class_setup_add">افزودن دانش‌آموز</string>
+    <string name="rebuild_class_setup_finalize">ثبت نهایی راه‌اندازی کلاس</string>
+    <string name="rebuild_class_setup_remove">حذف دانش‌آموز از کلاس</string>
+    <string name="rebuild_class_teacher_debt">بدهی به معلم</string>
+    <string name="rebuild_class_institute_debt">بدهی به آموزشگاه</string>
+</resources>
