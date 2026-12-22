@@ -80,10 +80,10 @@ class ClassFlowWorld(unittest.TestCase):
         self.engine.dispose()
 
     # ---------------- کمکی ----------------
-    def create_class(self, title="ریاضی دهم", days="شنبه", time="17:30", price=150000, token="tok-admin"):
+    def create_class(self, title="ریاضی دهم", days="شنبه", time="17:30", price=150000, token="tok-admin", *, grade_level="دهم"):
         payload = {
             "title": title, "code": "999", "teacher_id": self.teacher.id,
-            "education_type": "عادی", "grade_level": "دهم", "gender_type": "مختلط",
+            "education_type": "عادی", "grade_level": grade_level, "gender_type": "مختلط",
             "class_type": "خصوصی", "days_of_week": days, "class_time": time,
             "teacher_session_price": price, "branch_id": 1,
         }
@@ -122,6 +122,22 @@ class TestClassCreation(ClassFlowWorld):
         self.assertEqual(course.branch_id, 1, "کلاس باید شعبه داشته باشد (سیاست resolve_creation_branch)")
         self.assertEqual(course.code, body["code"])
         self.assertFalse(bool(course.is_deleted))
+
+    def test_non_school_grade_options_can_be_created_and_updated(self):
+        cases = (("مشاوره", "آزمون", "شنبه"), ("آزمون", "مشاوره", "دوشنبه"))
+        for original, updated, day in cases:
+            with self.subTest(grade=original):
+                created = self.create_class(title=original, days=day, grade_level=original)
+                self.assertEqual(created.status_code, 200, created.text)
+                self.assertEqual(created.json()["status"], "success")
+                course = self.db.get(models.Course, created.json()["id"])
+                self.assertEqual(course.grade_level, original)
+                result = self.client.put(f"/classes/update_info/{course.id}",
+                                         json={"grade_level": updated}, headers=hdr("tok-admin"))
+                self.assertEqual(result.status_code, 200, result.text)
+                self.db.refresh(course)
+                self.assertEqual(course.grade_level, updated)
+                self.assertEqual(course.teacher_session_price, 150000)
 
     def test_2_same_time_clash_returns_warning_without_creating_class(self):
         self.assertEqual(self.create_class().status_code, 200)
