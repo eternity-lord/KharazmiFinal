@@ -165,11 +165,11 @@ def refresh_if_due() -> None:
         _lock.release()
 
 
-def poll_catalog() -> None:
-    """Prewarm on boot and refresh independently of users opening Android."""
-    while os.environ.get("KHARAZMI_UPDATES_ENABLED") == "1":
+def poll_catalog(stop: threading.Event) -> None:
+    """Refresh independently of client requests, without delaying startup."""
+    while not stop.is_set():
         refresh_if_due()
-        time.sleep(60)
+        stop.wait(60)
 
 
 @router.get("/updates/status")
@@ -180,7 +180,6 @@ def update_status(channel: str = "original"):
         raise HTTPException(400, "Unknown update channel")
     if os.environ.get("KHARAZMI_UPDATES_ENABLED") != "1":
         return {"serverVersion": VERSION, "android": None}
-    refresh_if_due()
     return {"serverVersion": VERSION, "android": _cache.get(channel)}
 
 

@@ -1,5 +1,7 @@
 import datetime
 import os
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, status
@@ -55,12 +57,24 @@ from routers import (
 from server_version import VERSION
 from services import release_updates
 
+@asynccontextmanager
+async def release_catalog_lifespan(_app: FastAPI):
+    stop = threading.Event()
+    if os.environ.get("KHARAZMI_UPDATES_ENABLED") == "1":
+        threading.Thread(target=release_updates.poll_catalog, args=(stop,), daemon=True, name="release-catalog").start()
+    try:
+        yield
+    finally:
+        stop.set()
+
+
 # ساخت اپلیکیشن
 # FIX M2: مستندات تعاملی فقط در توسعه؛ در پروداکشن (ENV=production) خاموش.
 _ENV = os.getenv("ENV", "development").lower()
 app = FastAPI(
     title="Gaj Institute System",
     version=VERSION,
+    lifespan=release_catalog_lifespan,
     docs_url=None if _ENV == "production" else "/docs",
     redoc_url=None if _ENV == "production" else "/redoc",
     openapi_url=None if _ENV == "production" else "/openapi.json",

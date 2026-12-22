@@ -133,10 +133,6 @@ def main(argv=None):
         import uvicorn
 
         import main as server
-        from services.release_updates import poll_catalog
-
-        if args.service_stdio and os.environ.get('KHARAZMI_UPDATES_ENABLED') == '1':
-            threading.Thread(target=poll_catalog, daemon=True, name='release-catalog').start()
 
         @server.app.get('/_installer/health', include_in_schema=False)
         def installer_health():

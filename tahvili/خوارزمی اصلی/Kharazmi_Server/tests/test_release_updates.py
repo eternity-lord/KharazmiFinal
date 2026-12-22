@@ -122,16 +122,20 @@ def test_public_status_is_versioned_and_cached_on_catalog_failure(monkeypatch):
     monkeypatch.setattr(updates, '_cache', {})
     monkeypatch.setattr(updates, '_session', lambda: GitHub([]))
     monkeypatch.setattr(updates, 'android_releases', lambda _: {'original': info})
+    assert client.get('/updates/status').json()['android'] is None
+    updates.refresh_if_due()
     status = client.get('/updates/status').json()
     assert status['serverVersion'] == VERSION and status['android']['versionCode'] == 101
     assert client.get('/updates/status?channel=redesign').json()['android'] is None
     assert client.get('/updates/status?channel=bad').status_code == 400
+    assert client.post('/updates/status').status_code == 405
     monkeypatch.setattr(updates, '_refresh_at', 0.0)
 
     def fail(_):
         raise ValueError('offline')
 
     monkeypatch.setattr(updates, 'android_releases', fail)
+    updates.refresh_if_due()
     assert client.get('/updates/status').json() == status
     monkeypatch.setenv('KHARAZMI_UPDATES_ENABLED', '0')
     assert client.get('/updates/status').json()['android'] is None
