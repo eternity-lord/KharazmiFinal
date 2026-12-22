@@ -52,12 +52,15 @@ from routers import (
     timeline,
 )
 
+from server_version import VERSION
+from services import release_updates
+
 # ساخت اپلیکیشن
 # FIX M2: مستندات تعاملی فقط در توسعه؛ در پروداکشن (ENV=production) خاموش.
 _ENV = os.getenv("ENV", "development").lower()
 app = FastAPI(
     title="Gaj Institute System",
-    version="1.0.0",
+    version=VERSION,
     docs_url=None if _ENV == "production" else "/docs",
     redoc_url=None if _ENV == "production" else "/redoc",
     openapi_url=None if _ENV == "production" else "/openapi.json",
@@ -103,7 +106,7 @@ class PublicRouteIsolationMiddleware(BaseHTTPMiddleware):
             allowed = (
                 path.startswith("/parent") or
                 path.startswith("/uploads") or
-                path == "/favicon.ico"
+                path in ("/favicon.ico", "/updates/status")
             )
             if not allowed:
                 # Return raw 404 to pretend these endpoints don't exist publicly!
@@ -770,6 +773,7 @@ except Exception:
 # GET /teachers/{teacher_id} را دارد) زودتر ثبت شود، «/teachers/pending» به آن می‌خورد و
 # رکوئست با خطای 422 (int parsing روی "pending") رد می‌شود ⇒ لیست درخواست‌های تایید معلم
 # هرگز بارگذاری نمی‌شد. با ترتیب زیر (admin قبل از teachers) هیچ مسیری سایه نمی‌شود.
+app.include_router(release_updates.router)
 app.include_router(auth.router)
 app.include_router(students.router)
 app.include_router(admin.router)

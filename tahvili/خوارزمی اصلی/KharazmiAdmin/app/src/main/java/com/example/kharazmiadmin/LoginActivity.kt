@@ -85,9 +85,6 @@ class LoginActivity : BaseActivity() {
         // 1. Setup Biometric Logic
         setupBiometric()
 
-        // 2. Check for saved credentials -> Trigger Biometric if exists
-        checkAndTriggerBiometric()
-
         // Click Listener: Login Button
         btnLogin.setOnClickListener {
             val mobile = etMobile.text.toString()
@@ -126,6 +123,14 @@ class LoginActivity : BaseActivity() {
     // ==========================================
     // Biometric Logic
     // ==========================================
+    private var biometricChecked = false
+
+    override fun onUpdateGateReady() {
+        if (biometricChecked) return
+        biometricChecked = true
+        checkAndTriggerBiometric()
+    }
+
     private fun setupBiometric() {
         executor = ContextCompat.getMainExecutor(this)
 
@@ -209,6 +214,7 @@ class LoginActivity : BaseActivity() {
                     // FIX: Reject malformed server addresses without crashing the configuration screen.
                     try {
                         RetrofitClient.saveIp(this, newIp)
+                        checkAppUpdate()
                         Toast.makeText(this, getString(R.string.login_server_saved), Toast.LENGTH_SHORT).show()
                     } catch (error: Exception) {
                         Toast.makeText(this, getString(R.string.login_server_invalid), Toast.LENGTH_LONG).show()

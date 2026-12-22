@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Kharazmi Server"
-#define MyAppVersion "1.0.10"
+#define MyAppVersion "1.0.11"
 [Setup]
 AppId={{98E1E6AA-4682-4FC5-AFC5-1B078F7E3B73}
 AppName={#MyAppName}
@@ -30,6 +30,18 @@ Source: "firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "AdminWizard.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ShowAddress.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\docs\WINDOWS_INSTALLER_CUSTOMER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
+
+Source: "UpdateNotifier.ps1"; DestDir: "{app}"; Flags: ignoreversion
+
+[Registry]
+#ifndef CI_TEST
+Root: HKLM64; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "KharazmiServerUpdateNotifier"; ValueData: """{sys}\WindowsPowerShell\v1.0\powershell.exe"" -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\UpdateNotifier.ps1"""; Flags: uninsdeletevalue
+#endif
+
+[Run]
+#ifndef CI_TEST
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File ""{app}\UpdateNotifier.ps1"""; Flags: nowait skipifsilent runasoriginaluser
+#endif
 
 [Icons]
 Name: "{group}\Create first admin"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\AdminWizard.ps1"" -Mode FirstAdmin"; WorkingDir: "{app}"

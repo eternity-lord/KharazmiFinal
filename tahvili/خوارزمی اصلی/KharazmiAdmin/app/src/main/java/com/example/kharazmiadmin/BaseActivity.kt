@@ -9,8 +9,21 @@ open class BaseActivity : AppCompatActivity() {
 
     private var sessionDialog: AlertDialog? = null
 
+    private val updateGate by lazy { AppUpdateGate(this, ::onUpdateGateReady) }
+
+    protected open fun onUpdateGateReady() = Unit
+
+    protected fun checkAppUpdate(): Boolean = updateGate.run()
+
+    override fun onDestroy() {
+        updateGate.destroy()
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (checkAppUpdate()) return
+        onUpdateGateReady()
         // FIX M30: خودِ صفحه‌ی لاگین دیالوگ انقضا نمی‌خواهد.
         if (this is LoginActivity) return
         if (isFinishing) return
