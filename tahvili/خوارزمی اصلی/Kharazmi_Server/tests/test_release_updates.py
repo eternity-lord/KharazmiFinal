@@ -159,3 +159,29 @@ def test_installed_version_and_update_gate_contracts():
     assert 'Intent.FLAG_GRANT_READ_URI_PERMISSION' in gate and 'Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES' in gate
     assert 'checkAppUpdate()' in (app_sources / 'BaseActivity.kt').read_text()
     assert f'buildConfigString("{CHANNEL}")' in (main.parents[1] / 'build.gradle.kts').read_text()
+
+
+def test_server_only_release_does_not_replace_the_android_candidate():
+    version = '1.0.12'
+    content = b'{"schema":1,"version":"1.0.12","android":{"original":13}}'
+    manifest = asset(version, 'kharazmi-update.json', content)
+    apk = asset(version, f'Kharazmi-{version}.apk', b'android-package')
+    installer = asset('1.0.13', 'KharazmiServer-Update.exe', b'server-package')
+    http = GitHub([release('1.0.13', installer), release(version, manifest, apk)],
+                  {manifest['browser_download_url']: Response(content)})
+    assert updates.windows_release(http, version, 'original').version == '1.0.13'
+    assert updates.android_releases(http)['original'].version == version
+
+
+def test_logon_and_manual_update_have_separate_console_and_window_controls():
+    windows = Path(__file__).resolve().parents[2] / 'scripts/windows'
+    installer = (windows / 'KharazmiServer.iss').read_text(encoding='utf-8-sig')
+    run_entry = next(line for line in installer.splitlines() if 'ValueName: "KharazmiServerUpdateNotifier"' in line)
+    assert 'KharazmiUpdateNotifier.exe' in run_entry and '-WindowStyle Hidden' not in run_entry
+    assert 'Parameters: "--check"' in installer
+    launcher = (windows / 'KharazmiUpdateNotifier.cs').read_text(encoding='utf-8-sig')
+    assert 'CreateNoWindow = true' in launcher and 'WindowStyle' not in launcher
+    script = (windows / 'UpdateNotifier.ps1').read_text(encoding='utf-8-sig')
+    assert '-Verb RunAs -WindowStyle Hidden -PassThru' in script
+    assert 'ShowInTaskbar = $true' in script and 'ProgressBar' in script
+    assert '$wake.Set()' in script and '$wake.WaitOne([TimeSpan]::FromMinutes(15))' in script
