@@ -44,13 +44,15 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 195
+    assert len(calls) == 197
     assert any(call["interface"] == "SessionDeletionApi" and call["method"] == "GET"
                and call["path"] == "attendance/session_search" for call in calls)
     assert {(call['method'], call['path']) for call in calls if call['interface'] == 'PeopleArchiveApi'} == {
         ('GET', 'admin/people_archive/{kind}'),
         ('POST', 'admin/people_archive/{kind}/{person_id}/restore'),
         ('POST', 'admin/people_archive/{kind}/{person_id}/purge'),
+        ('GET', 'admin/people_archive/legacy_finance/cases'),
+        ('POST', 'admin/people_archive/legacy_finance/{enrollment_id}/apply'),
     }
     assert any(call['method'] == 'POST' and call['path'] ==
                'attendance/{course_id}/session/{session_code}/teacher_rate_correction' for call in calls)
