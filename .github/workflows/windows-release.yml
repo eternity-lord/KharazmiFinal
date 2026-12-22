@@ -102,6 +102,12 @@ jobs:
           $serviceExe = Join-Path (Resolve-Path 'dist').Path 'KharazmiService.exe'
           & $csc /nologo /target:exe "/out:$serviceExe" /reference:System.ServiceProcess.dll $sourceFile
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $notifierSource = (Resolve-Path 'scripts\windows\KharazmiUpdateNotifier.cs').Path
+          $notifierExe = Join-Path (Resolve-Path 'dist').Path 'KharazmiUpdateNotifier.exe'
+          & $csc /nologo /target:winexe /platform:x64 "/out:$notifierExe" /reference:System.Windows.Forms.dll $notifierSource
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify a visible update window without a console
+        run: python scripts/windows/smoke_update_notifier.py dist/KharazmiUpdateNotifier.exe
       - name: Verify service and firewall in disposable environment
         shell: pwsh
         run: |

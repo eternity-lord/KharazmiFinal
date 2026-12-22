@@ -102,6 +102,8 @@ def main() -> None:
         app = Path(tmp) / 'customer application fixture'
         if run(str(update), *args, f'/DIR={app}').returncode == 0 or data.exists() or app.exists():
             raise RuntimeError('The updater must reject a fresh machine without writing data or application files')
+        import winreg
+
         try:
             if run(str(setup), *args, f'/DIR={app}').returncode or not database.is_file():
                 raise RuntimeError('Previous production installer failed on the fixture VM')
@@ -118,6 +120,14 @@ def main() -> None:
             backups_before = set((data / 'backups').glob('*.sqlite3'))
             verify_update(update, data, config_hash, args)
             verify_new_schema(database)
+            notifier = app / 'KharazmiUpdateNotifier.exe'
+            if not notifier.is_file() or not (app / 'UpdateNotifier.ps1').is_file():
+                raise RuntimeError('Production installer did not include the window launcher and script')
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'Software\Microsoft\Windows\CurrentVersion\Run',
+                                access=winreg.KEY_READ | winreg.KEY_WOW64_64KEY) as key:
+                command = winreg.QueryValueEx(key, 'KharazmiServerUpdateNotifier')[0]
+            if command.casefold() != f'"{notifier}"'.casefold():
+                raise RuntimeError('Logon registration did not use the console-free launcher')
             candidates = set((data / 'backups').glob('*.sqlite3')) - backups_before
             if ledger_snapshot(database) != ledger_before or not all(ledger_snapshot(backup) == ledger_before for backup in candidates):
                 raise RuntimeError('Upgrade or backup changed a prior receipt, enrollment, session or attendance record')
