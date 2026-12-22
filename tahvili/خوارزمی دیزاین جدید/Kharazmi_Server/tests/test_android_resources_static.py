@@ -1144,11 +1144,12 @@ class TestPeopleArchiveResources(unittest.TestCase):
 
     def test_permanent_deletion_requires_a_second_explicit_confirmation(self):
         source = _kotlin_source("PeopleArchiveActivity.kt")
-        self.assertIn("if (person.can_purge)", source)
+        self.assertIn('if (person.can_purge || selectedKind == "students")', source)
         self.assertIn(".setItems(options)", source)
         self.assertIn("showConfirmation(selectedKind, person, purge = which == 1)", source)
         self.assertIn(".setPositiveButton(title)", source)
-        self.assertIn("ArchivePurgeConfirmation(code)", source)
+        self.assertIn("ArchivePurgeConfirmation(code, confirmation)", source)
+        self.assertIn("R.string.people_archive_confirm_student_history", source)
 
 
 class TestClassManagementSearch(unittest.TestCase):
