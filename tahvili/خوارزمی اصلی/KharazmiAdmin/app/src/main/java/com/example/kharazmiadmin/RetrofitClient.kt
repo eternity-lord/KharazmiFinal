@@ -30,7 +30,7 @@ object RetrofitClient {
         }
     }
 
-    private fun getBaseUrl(context: Context): String {
+    internal fun getBaseUrl(context: Context): String {
         val prefs = context.getSharedPreferences("AppConfig", Context.MODE_PRIVATE)
         val saved = prefs.getString("SERVER_IP", ServerAddress.DEFAULT_ADDRESS) ?: ServerAddress.DEFAULT_ADDRESS
         val url = try {
@@ -64,6 +64,9 @@ object RetrofitClient {
             // FIX: Do not silently follow redirects that downgrade HTTPS to cleartext HTTP.
             .followSslRedirects(false)
             .addInterceptor { chain ->
+                if (AndroidUpdates.pending(appContext) != null) {
+                    throw java.io.IOException(appContext.getString(R.string.update_required_title))
+                }
                 val request = chain.request()
                 
                 // دریافت خودکار توکن امنیت کاربر و تزریق آن به عنوان هدر سراسری Authorization

@@ -60,6 +60,11 @@ def test_enforce_endpoint_security():
             if path in PUBLIC_WHITELIST:
                 continue
 
+            # Pre-login Android clients read only the snapshot of public release metadata.
+            # Any new method on this route still needs the regular authentication checks.
+            if path == "/updates/status" and route.methods == {"GET"}:
+                continue
+
             # Check the route's dependencies
             dependencies = getattr(route, "dependencies", [])
             has_explicit_dependency = False

@@ -1,8 +1,11 @@
 import datetime
 import os
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from server_version import VERSION
 from sqlalchemy import text
 
 import models
@@ -51,13 +54,27 @@ from routers import (
     teachers,
     timeline,
 )
+from services import release_updates
+
+
+@asynccontextmanager
+async def release_catalog_lifespan(_app: FastAPI):
+    stop = threading.Event()
+    if os.environ.get("KHARAZMI_UPDATES_ENABLED") == "1":
+        threading.Thread(target=release_updates.poll_catalog, args=(stop,), daemon=True, name="release-catalog").start()
+    try:
+        yield
+    finally:
+        stop.set()
+
 
 # ساخت اپلیکیشن
 # FIX M2: مستندات تعاملی فقط در توسعه؛ در پروداکشن (ENV=production) خاموش.
 _ENV = os.getenv("ENV", "development").lower()
 app = FastAPI(
     title="Gaj Institute System",
-    version="1.0.0",
+    version=VERSION,
+    lifespan=release_catalog_lifespan,
     docs_url=None if _ENV == "production" else "/docs",
     redoc_url=None if _ENV == "production" else "/redoc",
     openapi_url=None if _ENV == "production" else "/openapi.json",
@@ -103,7 +120,7 @@ class PublicRouteIsolationMiddleware(BaseHTTPMiddleware):
             allowed = (
                 path.startswith("/parent") or
                 path.startswith("/uploads") or
-                path == "/favicon.ico"
+                path in ("/favicon.ico", "/updates/status")
             )
             if not allowed:
                 # Return raw 404 to pretend these endpoints don't exist publicly!
@@ -770,6 +787,7 @@ except Exception:
 # GET /teachers/{teacher_id} را دارد) زودتر ثبت شود، «/teachers/pending» به آن می‌خورد و
 # رکوئست با خطای 422 (int parsing روی "pending") رد می‌شود ⇒ لیست درخواست‌های تایید معلم
 # هرگز بارگذاری نمی‌شد. با ترتیب زیر (admin قبل از teachers) هیچ مسیری سایه نمی‌شود.
+app.include_router(release_updates.router)
 app.include_router(auth.router)
 app.include_router(students.router)
 app.include_router(admin.router)

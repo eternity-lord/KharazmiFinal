@@ -2277,4 +2277,12 @@
     <string name="ps_continue">ادامه</string>
     <string name="ps_preview">بازبینی درخواست</string>
     <string name="ps_approval_help">این جلسه پس از تأیید مدیر ثبت می‌شود و تا آن زمان اثری در حساب‌ها ندارد.</string>
+    <string name="update_checking">در حال بررسی نسخهٔ برنامه…</string>
+    <string name="update_required_title">به‌روزرسانی برنامه لازم است</string>
+    <string name="update_required_body">نسخهٔ %1$s آماده است. برای ادامهٔ کار، آن را دانلود و نصب کنید.</string>
+    <string name="update_download">دانلود و نصب</string>
+    <string name="update_downloading">در حال دانلود و بررسی فایل نصب…</string>
+    <string name="update_install_permission">در تنظیمات اندروید، اجازهٔ نصب برای خوارزمی را فعال کنید؛ سپس به برنامه برگردید تا نصب باز شود.</string>
+    <string name="update_ready">فایل آماده است. اگر نصب کامل نشد، دوباره «دانلود و نصب» را بزنید.</string>
+    <string name="update_failed">دانلود یا تأیید فایل نصب انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</string>
 </resources>

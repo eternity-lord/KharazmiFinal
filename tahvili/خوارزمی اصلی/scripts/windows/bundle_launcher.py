@@ -116,10 +116,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('--service-stdio', action='store_true')
-    parser.add_argument('command', choices=('serve', 'first-admin', 'reset-password'))
+    parser.add_argument('--update-version')
+    parser.add_argument('command', choices=('serve', 'first-admin', 'reset-password', 'check-update', 'download-update'))
     args = parser.parse_args(argv)
     try:
+        if args.command in ('check-update', 'download-update'):
+            from services.release_updates import updater_cli
+
+            return updater_cli(args)
         database = _configure(args.data_dir)
+        os.environ.setdefault('KHARAZMI_UPDATES_ENABLED', '1')
         if args.command in ('first-admin', 'reset-password'):
             if args.service_stdio:
                 raise ValueError('Invalid service mode')

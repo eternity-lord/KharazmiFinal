@@ -1,0 +1,60 @@
+name: Publish Kharazmi 1.0.11
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-1.0.11
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      previous_android_run: '50990540413'
+
+  windows:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      previous_windows_run: '49128276623'
+      intermediate_windows_update_run: '50883834443'
+      previous_windows_update_run: '50990540413'
+
+  publish:
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          path: release/android
+      - uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          path: release/windows
+      - name: Publish the two verified files from the same commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp release/android/app-release.apk release/Kharazmi-1.0.11.apk
+          cp release/windows/KharazmiServer-Update.exe release/KharazmiServer-Update.exe
+          python3 .github/scripts/write_update_manifest.py 1.0.11 release/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          (cd release && sha256sum Kharazmi-1.0.11.apk KharazmiServer-Update.exe kharazmi-update.json > SHA256SUMS.txt)
+          gh release create v1.0.11 --target "$GITHUB_SHA" --title 'Kharazmi 1.0.11' \
+            --notes-file .github/releases/v1.0.11.md \
+            release/Kharazmi-1.0.11.apk release/KharazmiServer-Update.exe release/kharazmi-update.json release/SHA256SUMS.txt

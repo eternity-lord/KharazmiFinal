@@ -79,7 +79,7 @@ def role_for(row: dict[str, str]) -> str:
     if path in {
         "/auth/login", "/auth/student/login", "/auth/request_otp", "/auth/student/request_otp",
         "/parent/login", "/parent/request_otp", "/crm/register_online",
-        "/finance/payment/callback", "/finance/mock_payment_page",
+        "/finance/payment/callback", "/finance/mock_payment_page", "/updates/status",
     } or path == "/teachers/register":
         return "public"
 
