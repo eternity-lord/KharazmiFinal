@@ -1,0 +1,45 @@
+name: Publish Kharazmi Server 1.0.14
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-server-1.0.14
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      previous_windows_run: '49128276623'
+      intermediate_windows_update_run: '51032928485'
+      previous_windows_update_run: '51038909113'
+
+  publish:
+    needs: windows
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          path: release
+      - name: Publish the verified server-only update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum KharazmiServer-Update.exe > SHA256SUMS.txt)
+          gh release create v1.0.14 --target "$GITHUB_SHA" --title 'Kharazmi Server 1.0.14' \
+            --notes-file .github/releases/v1.0.14.md \
+            release/KharazmiServer-Update.exe release/SHA256SUMS.txt

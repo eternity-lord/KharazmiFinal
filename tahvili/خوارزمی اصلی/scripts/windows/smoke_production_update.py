@@ -1,7 +1,9 @@
 """Use the real production install/upgrade chain in a clean Windows CI VM, with synthetic data only."""
 import hashlib
+import json
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -51,8 +53,8 @@ def seed_ledger(database: Path) -> None:
     with closing(sqlite3.connect(database)) as connection, connection:
         connection.execute("INSERT INTO branches (id, name, active) VALUES (937002, 'Upgrade branch', 1)")
         connection.execute("INSERT INTO teachers (id, first_name, branch_id) VALUES (937002, 'Upgrade teacher', 937002)")
-        connection.execute("INSERT INTO courses (id, title, code, teacher_id, branch_id) "
-                           "VALUES (937002, 'Upgrade class', '937002', 937002, 937002)")
+        connection.execute("INSERT INTO courses (id, title, code, teacher_id, branch_id, is_deleted) "
+                           "VALUES (937002, 'Upgrade class', '937002', 937002, 937002, 0)")
         connection.execute("INSERT INTO enrollments (id, course_id, student_id, branch_id, total_tuition) "
                            "VALUES (937002, 937002, 937001, 937002, 450000)")
         connection.execute("INSERT INTO session_logs (id, course_id, date, session_code, attendee_count, "
@@ -85,6 +87,49 @@ def verify_new_schema(database: Path) -> None:
         connection.execute('SELECT operation_id, transaction_id FROM payment_operation_receipts LIMIT 1')
         connection.execute('SELECT receipt_class_snapshot FROM transactions LIMIT 1')
         connection.execute('SELECT id, course_id, date, status, session_id FROM missed_session_requests LIMIT 1')
+
+
+def verify_rounding_worker(app: Path, database: Path) -> None:
+    """Run the very worker the popup uses, on an isolated, pre-existing debt."""
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.executescript("""
+            INSERT INTO students (id, first_name, branch_id, wallet_teacher, wallet_institute, wallet_balance)
+                VALUES (937003, 'Rounding fixture', 937002, -196000, 0, -196000);
+            INSERT INTO enrollments (id, student_id, course_id, branch_id, total_tuition, total_paid, register_date)
+                VALUES (937003, 937003, 937002, 937002, 0, 20500, '1405/06/01');
+            INSERT INTO session_logs (id, course_id, date, session_code, attendee_count, final_teacher_cost, final_institute_share)
+                VALUES (937003, 937002, '1405/06/14', 937003, 1, 216500, 0);
+            INSERT INTO attendances (id, session_id, student_id, status, is_billed)
+                VALUES (937003, 937003, 937003, 'Present', 0);
+            INSERT INTO transactions (id, course_id, student_id, branch_id, enrollment_id, session_id,
+                                      amount, type, share_teacher, share_institute, is_deleted, is_reversed)
+                VALUES (937003, 937002, 937003, 937002, 937003, 937003, -216500, 'session_charge', 216500, 0, 0, 0);
+            INSERT INTO transactions (id, course_id, student_id, branch_id, enrollment_id,
+                                      amount, type, target_wallet, remittance_number, is_deleted, is_reversed)
+                VALUES (937004, 937002, 937003, 937002, 937003, 20500, 'deposit', 'teacher', 937004, 0, 0);
+        """)
+    args = ('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(app / 'RoundOldSessions.ps1'), '-Worker')
+
+    def worker(*extra: str) -> dict:
+        result = subprocess.run([*args, *extra], capture_output=True, encoding='utf-8', errors='replace', timeout=140, check=False)
+        if result.returncode:
+            raise RuntimeError(f'Rounding worker failed: {result.stderr}')
+        return json.loads(result.stdout)
+
+    preview = worker()
+    if preview['wallets'] != [{'student_id': 937003, 'before': [-196000, 0], 'after': [-196500, 0]}]:
+        raise RuntimeError(f'Unexpected rounding preview: {preview}')
+    assert_service_healthy()
+    applied = worker('-Confirmation', preview['confirmation'])
+    if applied['students_updated'] != 1 or not (database.parent / 'backups' / applied['backup']).is_file():
+        raise RuntimeError('Rounding did not produce the expected wallet update and backup')
+    with closing(sqlite3.connect(database)) as connection:
+        snapshot = connection.execute('SELECT id, amount FROM transactions WHERE id IN (937003,937004) ORDER BY id').fetchall()
+        if snapshot != [(937003, -217000), (937004, 20500)]:
+            raise RuntimeError('Rounding changed the receipt or posted the wrong charge')
+    assert_service_healthy()
+    if worker()['wallets']:
+        raise RuntimeError('Previously corrected charges were offered again')
 
 
 def main() -> None:
@@ -131,6 +176,7 @@ def main() -> None:
             candidates = set((data / 'backups').glob('*.sqlite3')) - backups_before
             if ledger_snapshot(database) != ledger_before or not all(ledger_snapshot(backup) == ledger_before for backup in candidates):
                 raise RuntimeError('Upgrade or backup changed a prior receipt, enrollment, session or attendance record')
+            verify_rounding_worker(app, database)
             print('Verified production Setup -> previous Update -> new Update: healthy service, unchanged configuration, '
                   'intact balances, migrated tables and readable backups at every stage')
         finally:

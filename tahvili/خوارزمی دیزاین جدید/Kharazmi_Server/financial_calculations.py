@@ -1,4 +1,5 @@
 import hashlib
+import os
 from datetime import date
 from typing import Any
 
@@ -709,6 +710,19 @@ def session_fields_for_client(breakdown: dict, *, include_items: bool = False) -
 
 
 # FIX: H5/H6 - منطق یگانه‌ی تقسیم سهم جلسه؛ استخراج‌شده از submit/edit تا فقط یک‌بار نوشته/تست شود.
+def round_session_share(amount: int, recipients: int = 1) -> int:
+    """Round the exact ratio half-up to 1,000 toman per recipient."""
+    if amount < 0 or recipients <= 0:
+        raise ValueError("Expected a nonnegative charge and a positive recipient count.")
+    return ((amount + 500 * recipients) // (1000 * recipients)) * 1000
+
+
+def _round_session_charges() -> bool:
+    # Distribution policy is chosen by the deployment. The original Windows
+    # release opts in; standalone/other editions keep their current policy.
+    return os.environ.get("KHARAZMI_SESSION_ROUNDING") == "nearest_1000"
+
+
 def _distribute_remainder(base: int, remainder: int, count: int, seed: str, salt: str) -> list:
     """FIX L2: توزیع عادلانه‌ی باقیمانده — به‌جای idxهای اول، از آفست چرخشی قطعی
     (sha256 پایدار روی seed جلسه؛ هر جلسه نفرات متفاوتی) شروع می‌شود.
@@ -737,6 +751,8 @@ def allocate_fixed_teacher_session(
     recipients = sorted(present | selected)
     if not recipients:
         return {}
+    if _round_session_charges():
+        return dict.fromkeys(recipients, round_session_share(amount, len(recipients)))
     base, remainder = divmod(amount, len(recipients))
     distribution = _distribute_remainder(base, remainder, len(recipients), rotation_seed, "t-fixed")
     return dict(zip(recipients, distribution, strict=True))
@@ -859,6 +875,9 @@ def compute_session_shares(
                         detail="تنظیمات سهم آموزشگاه یافت نشد؛ لطفاً ابتدا تعرفه‌ی سهم آموزشگاه را ثبت کنید",
                     )
                 _pen_base_i = (getattr(_share_row, f"count_{_n_cap_i}", 0) or 0) // _u
+            if _round_session_charges():
+                _pen_base_t = round_session_share(_pen_base_t)
+                _pen_base_i = round_session_share(_pen_base_i)
             result.update({
                 "teacher_share_per_student": int(_pen_base_t),
                 "institute_share_per_student": int(_pen_base_i),
@@ -938,6 +957,15 @@ def compute_session_shares(
         base_i = I_total // present_count
         remainder_i = I_total - (base_i * present_count)
         institute_dist = _distribute_remainder(base_i, remainder_i, present_count, rotation_seed, "i")
+
+    if _round_session_charges():
+        if fixed_by_student is None:
+            base_t = round_session_share(T_total, present_count)
+            teacher_dist = [base_t] * present_count
+            T_total = sum(teacher_dist)
+        base_i = round_session_share(I_total, present_count)
+        institute_dist = [base_i] * present_count
+        I_total = sum(institute_dist)
 
     unexcused = absent_unexcused_count or 0
     result.update({
