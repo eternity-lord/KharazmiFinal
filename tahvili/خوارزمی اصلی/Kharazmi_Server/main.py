@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, status
+from server_version import VERSION
 from sqlalchemy import text
 
 import models
@@ -53,9 +54,8 @@ from routers import (
     teachers,
     timeline,
 )
-
-from server_version import VERSION
 from services import release_updates
+
 
 @asynccontextmanager
 async def release_catalog_lifespan(_app: FastAPI):

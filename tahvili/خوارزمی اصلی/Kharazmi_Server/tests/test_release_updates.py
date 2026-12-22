@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
 from server_version import CHANNEL, VERSION
+
 from services import release_updates as updates
 
 

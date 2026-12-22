@@ -133,7 +133,7 @@ def android_releases(http: requests.Session) -> dict[str, AndroidUpdate]:
             code = data.get("android", {}).get(channel)
             if type(code) is int and 0 < code <= 2_100_000_000:
                 updates[channel] = AndroidUpdate(**asdict(apk), versionCode=code)
-        if CHANNELS <= updates.keys():
+        if updates.keys() >= CHANNELS:
             break
     return updates
 
