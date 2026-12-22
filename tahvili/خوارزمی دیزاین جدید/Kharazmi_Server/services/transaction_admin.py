@@ -1,5 +1,6 @@
 
 import os
+from typing import cast
 
 from fastapi import Depends, HTTPException
 from sqlalchemy import case, func
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from dependencies import check_admin_access, get_db
 from models import (
+    Attendance,
     Enrollment,
     PaymentOperationReceipt,
     Settlement,
@@ -65,6 +67,12 @@ def _protect_teacher_settlement_document(db: Session, trans: Transaction) -> Non
             detail="سند تسویهٔ معلم از این بخش قابل ویرایش یا حذف نیست. برای اصلاح، به بخش تسویه در پروفایل معلم بروید.",
         )
 
+    if trans.type == "session_charge" and trans.session_id and db.query(Attendance.id).filter(
+        Attendance.session_id == trans.session_id, Attendance.student_id == trans.student_id,
+        Attendance.is_deleted.is_(False), Attendance.is_billed.is_(True),
+    ).first() is not None:
+        raise HTTPException(409, "هزینهٔ جلسهٔ تسویه‌شده قابل تغییر نیست؛ ابتدا تسویهٔ معلم را بررسی کنید.")
+
 
 def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
     """بدنهٔ دامنه‌ایِ `delete_transaction`؛ توضیح HTTP در پوستهٔ روتر است."""
@@ -73,6 +81,9 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
+    from services.student_retirement import protect_retired_ledger
+
+    protect_retired_ledger(db, cast(int | None, trans.student_id))
     _protect_teacher_settlement_document(db, trans)
     from services.credit_refunds import protect_refund_documents
 
@@ -252,6 +263,9 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش یافت نشد")
 
+    from services.student_retirement import protect_retired_ledger
+
+    protect_retired_ledger(db, cast(int | None, trans.student_id))
     _protect_teacher_settlement_document(db, trans)
     from services.credit_refunds import protect_refund_documents
 

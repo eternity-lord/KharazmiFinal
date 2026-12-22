@@ -8,7 +8,14 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from models import ActivityLog, ClassCreditRefund, Enrollment, Installment, Student, Transaction, User
-from services.class_credit import RevokeRequest, _credit_limit, _registration, _scope, allocation_totals, lock_live_receipt
+from services.class_credit import (
+    RevokeRequest,
+    _credit_limit,
+    _registration,
+    _scope,
+    allocation_totals,
+    lock_live_receipt,
+)
 
 
 class CreditRefundRequest(RevokeRequest):

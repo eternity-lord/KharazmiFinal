@@ -304,6 +304,8 @@ def _build_migrations() -> list[Migration]:
     items.append(('column_transactions_receipt_class_snapshot', _column_patch('transactions', 'receipt_class_snapshot', 'JSON', None)))
     items.append(('column_enrollments_withdrawal_session_basis', _column_patch('enrollments', 'withdrawal_session_basis', 'JSON', None)))
     items.append(('column_transactions_original_receipt_amount', _column_patch('transactions', 'original_receipt_amount', 'BIGINT', None)))
+    items.append(("column_students_archive_identity_removed", _column_patch(
+        "students", "archive_identity_removed", "BOOLEAN NOT NULL DEFAULT FALSE", None)))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 

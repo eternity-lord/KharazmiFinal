@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layoutDirection="rtl" android:orientation="vertical" android:padding="16dp">
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/legacy_finance_search_hint">
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/legacyFinanceQuery" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:inputType="text" android:maxLength="100" android:maxLines="1"
+            android:importantForAutofill="no" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.button.MaterialButton android:id="@+id/legacyFinanceSearch"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/legacy_finance_search" />
+    <TextView android:id="@+id/legacyFinanceStatus" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" />
+    <ListView android:id="@+id/legacyFinanceResults" android:layout_width="match_parent" android:layout_height="220dp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/legacyFinanceMore"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/people_archive_more" />
+</LinearLayout>
