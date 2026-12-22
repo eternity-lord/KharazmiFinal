@@ -6,6 +6,7 @@ ROUTE_IDS = ["GET /updates/status"]
 
 def test_public_update_status_is_read_only_on_public_portal(client, monkeypatch):
     from server_version import VERSION
+
     from services import release_updates
 
     def forbidden():
