@@ -3,6 +3,7 @@ import datetime
 import html
 import json
 import os
+from typing import cast
 from uuid import uuid4
 
 from fastapi import Depends, Header, HTTPException, Request
@@ -1036,6 +1037,9 @@ def refund_transaction(
     trans = db.query(Transaction).filter(Transaction.id == transaction_id, Transaction.is_deleted == False).first()
     if not trans:
         raise HTTPException(status_code=404, detail="تراکنش مورد نظر یافت نشد")
+    from services.student_retirement import protect_retired_ledger
+
+    protect_retired_ledger(db, cast(int | None, trans.student_id))
     # FIX M16: فقط واریز واقعی از مسیر استرداد عمومی برمی‌گردد — قبل از تسخیر اتمیک، پس چیزی ثبت نمی‌شود.
     # session_charge مسیر مخصوص خودش را دارد (reverse_session_financial_impacts هنگام حذف جلسه)؛
     # استرداد عمومی آن هم کیف را دست‌نخورده می‌گذاشت، هم is_reversed را می‌سوزاند (مسیر درست را برای همیشه می‌بست).

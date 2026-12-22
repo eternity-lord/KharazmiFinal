@@ -834,20 +834,21 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
 
 
 @router.delete("/admin/students/{id}")
-def delete_student(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
-    st = db.query(Student).filter(Student.id == id, Student.is_deleted == False).first()
+def delete_student(id: int, db: Session = Depends(get_db), _: str = Depends(check_admin_access),
+                   actor: User = Depends(get_current_user)):
+    from services.student_retirement import revoke_student_access
+
+    query = db.query(Student).filter(Student.id == id, Student.is_deleted.is_(False))
+    if isinstance(actor, User) and actor.branch_id is not None:
+        query = query.filter(Student.branch_id == actor.branch_id)
+    st = query.first()
     if not st:
         raise HTTPException(status_code=404, detail="دانش‌آموز یافت نشد")
 
-    # سافت‌دیلیت: ثبت‌نام‌ها، نمرات، حضورها و تراکنش‌ها دست‌نخورده می‌مانند (حفظ سوابق مالی)؛
-    # فقط خود شاگرد آرشیو و نشست‌ها + سایه‌های ورود او باطل/حذف می‌شود (آینه‌ی delete_teacher).
+    # Do not delete financial records or users still referenced by audit rows.
     st.is_deleted = True
-    shadow_ids = [i for i in (st.user_id, st.parent_user_id) if i]
-    if shadow_ids:
-        db.query(UserSession).filter(UserSession.user_id.in_(shadow_ids)).delete()
-        db.query(User).filter(User.id.in_(shadow_ids)).delete()
-        st.user_id = None
-        st.parent_user_id = None
+    revoke_student_access(db, st.id, strict=False)
+    st.user_id = st.parent_user_id = None
     db.commit()
     return {"message": "دانش‌آموز با موفقیت آرشیو شد و سوابق مالی او حفظ گردید."}
 

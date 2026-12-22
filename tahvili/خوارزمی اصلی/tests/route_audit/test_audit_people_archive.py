@@ -1,6 +1,8 @@
 """Check the archive against the actual server and seeded auth/finance fixtures."""
 
 ROUTE_IDS = [
+    'GET /admin/people_archive/legacy_finance/cases',
+    'POST /admin/people_archive/legacy_finance/{enrollment_id}/apply',
     'GET /admin/people_archive/{kind}',
     'POST /admin/people_archive/{kind}/{person_id}/restore',
     'POST /admin/people_archive/{kind}/{person_id}/purge',
@@ -29,3 +31,11 @@ def test_people_archive_real_auth_and_existing_finance(client, auth_headers, db)
     db.expire_all()
     assert not student.is_deleted
     assert (student.wallet_teacher, student.wallet_institute, student.wallet_balance) == balance
+
+
+def test_legacy_finance_is_admin_only_and_empty_without_legacy_case(client, auth_headers):
+    path = '/admin/people_archive/legacy_finance'
+    assert client.get(f'{path}/cases').status_code == 401
+    assert client.get(f'{path}/cases', headers=auth_headers['teacher']).status_code == 403
+    assert client.get(f'{path}/cases', headers=auth_headers['admin']).status_code == 200
+    assert client.post(f'{path}/1/apply', headers=auth_headers['admin'], json={}).status_code == 422

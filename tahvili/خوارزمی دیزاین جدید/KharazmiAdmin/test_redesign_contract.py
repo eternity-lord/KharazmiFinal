@@ -212,8 +212,10 @@ class TestRedesignContract(unittest.TestCase):
         screen = next((MAIN / 'java').rglob('PeopleArchiveActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('if (!append) {\n            cursor = null\n            rows = emptyList()', screen)
         self.assertIn('if (append) getString(R.string.redesign_people_archive_more_error, rows.size)', screen)
-        self.assertIn('(purge && !person.can_purge)', screen)
-        self.assertIn('ArchivePurgeConfirmation(code)', screen)
+        self.assertIn('(purge && !person.can_purge && selectedKind != "students")', screen)
+        self.assertIn('ArchivePurgeConfirmation(code, confirmation)', screen)
+        self.assertIn('R.string.people_archive_confirm_student_history', screen)
+        self.assertIn('.setNegativeButton(R.string.common_cancel, null)', screen)
 
     def test_teacher_credentials_binds_changes_to_loaded_teacher_and_hides_password(self):
         screen = next((MAIN / 'java').rglob('TeacherCredentialsActivity.kt')).read_text(encoding='utf-8')

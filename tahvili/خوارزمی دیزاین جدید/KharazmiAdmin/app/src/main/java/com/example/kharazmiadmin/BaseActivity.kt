@@ -3,10 +3,16 @@ package com.example.kharazmiadmin
 import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 // FIX M30: بیس مشترک همه‌ی اکتیویتی‌ها — هاست دیالوگ «نشست منقضی شد» در onResume.
 open class BaseActivity : AppCompatActivity() {
 
+    private var updatePolling: Job? = null
     private var sessionDialog: AlertDialog? = null
 
     private val updateGate by lazy { AppUpdateGate(this, ::onUpdateGateReady) }
@@ -22,6 +28,13 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        updatePolling?.cancel()
+        updatePolling = lifecycleScope.launch {
+            while (isActive) {
+                delay(AndroidUpdates.CHECK_INTERVAL_MS)
+                updateGate.run(quiet = true)
+            }
+        }
         if (checkAppUpdate()) return
         onUpdateGateReady()
         // FIX M30: خودِ صفحه‌ی لاگین دیالوگ انقضا نمی‌خواهد.
@@ -48,6 +61,8 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        updatePolling?.cancel()
+        updatePolling = null
         // FIX M30: بستن دیالوگ هنگام ترک صفحه تا Window leak نشود؛ فلگ سیگنال می‌ماند
         // و در صفحه‌ی بعدی دوباره نشان داده می‌شود.
         sessionDialog?.dismiss()

@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit
 internal data class AndroidUpdate(val version: String, val versionCode: Int, val url: String, val sha256: String, val size: Long)
 
 internal object AndroidUpdates {
+    const val CHECK_INTERVAL_MS = 15 * 60_000L
     private data class Status(val android: AndroidUpdate? = null)
     private data class Published(val draft: Boolean?, val prerelease: Boolean?, val assets: List<ReleaseAsset>?)
     private data class ReleaseAsset(val name: String?, val digest: String?, val size: Long?, val state: String?)
@@ -79,7 +80,7 @@ internal object AndroidUpdates {
                 }
             }.getOrNull()
             lastBase = base
-            nextCheck = android.os.SystemClock.elapsedRealtime() + 60_000L
+            nextCheck = android.os.SystemClock.elapsedRealtime() + CHECK_INTERVAL_MS
             if (latest != null && (cached == null || latest.versionCode > cached.versionCode) &&
                 runCatching { corroborate(latest) }.getOrDefault(false)) {
                 prefs(context).edit().putString(BuildConfig.UPDATE_CHANNEL, gson.toJson(latest)).apply()
@@ -200,7 +201,7 @@ internal class AppUpdateGate(private val activity: BaseActivity, private val onC
     private var checking = false
     private var awaitingPermission: File? = null
 
-    fun run(): Boolean {
+    fun run(quiet: Boolean = false): Boolean {
         if (activity.isFinishing || activity.isDestroyed) return true
         val readyAfterPermission = awaitingPermission
         if (readyAfterPermission != null) {
@@ -216,7 +217,7 @@ internal class AppUpdateGate(private val activity: BaseActivity, private val onC
         if (cached != null) showRequired(cached)
         if (!AndroidUpdates.needsCheck(activity)) return cached != null
         checking = true
-        if (cached == null) {
+        if (cached == null && !quiet) {
             dialog = AlertDialog.Builder(activity).setMessage(R.string.update_checking)
                 .setCancelable(false).show()
         }
@@ -227,8 +228,10 @@ internal class AppUpdateGate(private val activity: BaseActivity, private val onC
                 if (cached == null) {
                     dialog?.dismiss()
                     dialog = null
-                    if (result != null) showRequired(result)
-                    else if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) onClear()
+                    if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        if (result != null) showRequired(result)
+                        else if (!quiet) onClear()
+                    }
                 }
             } finally {
                 checking = false

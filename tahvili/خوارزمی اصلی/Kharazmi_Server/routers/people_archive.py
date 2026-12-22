@@ -10,6 +10,8 @@ from sqlalchemy.sql.elements import ColumnElement
 
 import models
 from dependencies import check_admin_access, display_name, get_current_user, get_db
+from services.legacy_finance_admin import repair_case, search_cases
+from services.student_retirement import retire_student_identity, revoke_student_access
 
 router = APIRouter(prefix="/admin/people_archive", tags=["People archive"],
                    dependencies=[Depends(check_admin_access)])
@@ -36,11 +38,13 @@ class ArchiveTarget(BaseModel):
 
 
 class PurgeConfirmation(ArchiveTarget):
-    confirmation: Literal["permanent_delete"]
+    confirmation: Literal["permanent_delete", "remove_student_identity_keep_history"]
 
 
 def _scope(person: PersonModel, actor: models.User):
     filters = [person.is_deleted.is_(True)]
+    if person is models.Student:
+        filters.append(person.archive_identity_removed.is_(False))
     if actor.branch_id is not None:
         filters.append(person.branch_id == actor.branch_id)
     return filters
@@ -80,6 +84,36 @@ def _person(kind: Kind) -> PersonModel:
 
 def _code(kind: Kind):
     return models.Student.student_code if kind == "students" else models.Teacher.teacher_code
+
+
+class LegacyRepairPlan(BaseModel):
+    student_id: int
+    enrollment_id: int
+    transaction_ids: list[int]
+    settlement_ids: list[int]
+    covered: list[int]
+    wallet_before: list[int]
+    wallet_after: list[int]
+
+
+class LegacyRepairConfirmation(BaseModel):
+    confirmation: Literal["repair_one_legacy_case"]
+    plan: LegacyRepairPlan
+
+
+@router.get("/legacy_finance/cases")
+def search_legacy_finance(db: Annotated[Session, Depends(get_db)],
+                          actor: Annotated[models.User, Depends(get_current_user)],
+                          q: Annotated[str, Query(max_length=100)] = "",
+                          before_id: Annotated[int | None, Query(gt=0)] = None):
+    return search_cases(db, actor, q, before_id)
+
+
+@router.post("/legacy_finance/{enrollment_id}/apply")
+def apply_legacy_finance(enrollment_id: int, request: LegacyRepairConfirmation,
+                         db: Annotated[Session, Depends(get_db)],
+                         actor: Annotated[models.User, Depends(get_current_user)]):
+    return repair_case(db, actor, enrollment_id, request.plan.model_dump())
 
 
 @router.get("/{kind}", response_model=ArchivePage)
@@ -128,6 +162,8 @@ def restore_archived_person(kind: Kind, person_id: int, target: ArchiveTarget,
         # Some legacy archive/rejection paths left teacher sessions behind. Never
         # let restoring the record reactivate a token issued before archiving.
         db.execute(delete(models.UserSession).where(models.UserSession.teacher_id == person_id))
+    else:
+        revoke_student_access(db, person_id, strict=False)
     db.add(models.ActivityLog(admin_username=actor.username, action=f"restore_archived_{kind}", target_id=person_id,
                               details=str(target.expected_code)))
     db.commit()
@@ -141,6 +177,19 @@ def purge_archived_person(kind: Kind, person_id: int, confirmation: PurgeConfirm
     person = _person(kind)
     filters = [person.id == person_id, *_scope(person, actor),
                func.coalesce(_code(kind), 0) == confirmation.expected_code]
+    if confirmation.confirmation == "remove_student_identity_keep_history":
+        if kind != "students":
+            raise HTTPException(422, "این تأیید فقط برای پروندهٔ دانش‌آموز است.")
+        try:
+            retire_student_identity(db, actor, person_id, filters)
+            db.commit()
+        except HTTPException:
+            db.rollback()
+            raise
+        except IntegrityError as exc:
+            db.rollback()
+            raise HTTPException(409, _BLOCKED) from exc
+        return {"message": "پرونده از آرشیو حذف شد؛ سوابق حسابداری بدون تغییر باقی ماند."}
     try:
         # A single write with correlated predicates prevents stale UI checks and ORM cascades.
         identity = db.execute(delete(person).where(*filters, *_no_history(person))

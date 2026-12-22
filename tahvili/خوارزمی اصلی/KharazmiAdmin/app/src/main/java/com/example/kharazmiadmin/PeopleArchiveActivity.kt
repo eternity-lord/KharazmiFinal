@@ -51,6 +51,9 @@ class PeopleArchiveActivity : BaseActivity() {
             adapter = this@PeopleArchiveActivity.adapter
         }
         findViewById<View>(R.id.btnPeopleArchiveBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.btnLegacyFinance).setOnClickListener {
+            if (!changing) showLegacyFinance(api, ::errorText)
+        }
         findViewById<android.widget.RadioGroup>(R.id.rgPeopleArchiveKind).setOnCheckedChangeListener { _, checked ->
             kind = if (checked == R.id.rbPeopleArchiveTeachers) "teachers" else "students"
             load()
@@ -99,7 +102,7 @@ class PeopleArchiveActivity : BaseActivity() {
     private fun showActions(person: ArchivedPerson) {
         if (changing || loadJob?.isActive == true || person !in rows) return
         val selectedKind = kind
-        val options = if (person.can_purge) arrayOf(getString(R.string.people_archive_restore), getString(R.string.people_archive_purge))
+        val options = if (person.can_purge || selectedKind == "students") arrayOf(getString(R.string.people_archive_restore), getString(R.string.people_archive_purge))
                       else arrayOf(getString(R.string.people_archive_restore))
         AlertDialog.Builder(this).setTitle(personLabel(person))
             .setItems(options) { _, which -> showConfirmation(selectedKind, person, purge = which == 1) }
@@ -108,7 +111,11 @@ class PeopleArchiveActivity : BaseActivity() {
 
     private fun showConfirmation(selectedKind: String, person: ArchivedPerson, purge: Boolean) {
         val title = if (purge) R.string.people_archive_purge else R.string.people_archive_restore
-        val message = if (purge) R.string.people_archive_confirm_purge else R.string.people_archive_confirm_restore
+        val message = when {
+            !purge -> R.string.people_archive_confirm_restore
+            selectedKind == "students" && !person.can_purge -> R.string.people_archive_confirm_student_history
+            else -> R.string.people_archive_confirm_purge
+        }
         val dialog = AlertDialog.Builder(this).setTitle(title).setMessage(getString(message, personLabel(person)))
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(title) { _, _ -> change(selectedKind, person, purge) }.show()
@@ -124,7 +131,9 @@ class PeopleArchiveActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 val code = person.code ?: 0
-                val result = if (purge) api.purge(selectedKind, person.id, ArchivePurgeConfirmation(code))
+                val confirmation = if (selectedKind == "students" && !person.can_purge)
+                    "remove_student_identity_keep_history" else "permanent_delete"
+                val result = if (purge) api.purge(selectedKind, person.id, ArchivePurgeConfirmation(code, confirmation))
                              else api.restore(selectedKind, person.id, ArchiveTarget(code))
                 val teacher = selectedKind == "teachers"
                 CacheManager.clearByPrefix(this@PeopleArchiveActivity, if (teacher) "person_list_TEACHER" else "person_list_STUDENT")
@@ -165,7 +174,7 @@ class PeopleArchiveActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: PersonHolder, position: Int) {
             val person = getItem(position)
-            holder.button.text = if (person.can_purge) personLabel(person)
+            holder.button.text = if (person.can_purge || kind == "students") personLabel(person)
                                  else getString(R.string.people_archive_person_protected, personLabel(person))
             holder.button.setOnClickListener { onSelected(person) }
         }

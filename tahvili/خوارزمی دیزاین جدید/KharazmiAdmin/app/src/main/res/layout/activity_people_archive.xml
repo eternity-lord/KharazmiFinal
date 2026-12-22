@@ -48,7 +48,12 @@
                 android:text="@string/rebuild_people_archive_filter"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
-            <RadioGroup
+            <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLegacyFinance" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/legacy_finance_title" />
+
+    <RadioGroup
                 android:id="@+id/rgPeopleArchiveKind"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

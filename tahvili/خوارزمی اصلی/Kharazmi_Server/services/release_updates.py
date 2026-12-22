@@ -157,19 +157,22 @@ def refresh_if_due() -> None:
             for key, entry in refreshed.items():
                 if key not in _cache or entry.versionCode >= _cache[key].versionCode:
                     _cache[key] = entry
-            _refresh_at = time.monotonic() + 900
+            _refresh_at = time.monotonic() + UPDATE_INTERVAL_SECONDS
         except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
-            _refresh_at = time.monotonic() + 60
+            _refresh_at = time.monotonic() + UPDATE_INTERVAL_SECONDS
             log.warning("Release catalog refresh failed")
     finally:
         _lock.release()
+
+
+UPDATE_INTERVAL_SECONDS = 15 * 60
 
 
 def poll_catalog(stop: threading.Event) -> None:
     """Refresh independently of client requests, without delaying startup."""
     while not stop.is_set():
         refresh_if_due()
-        stop.wait(60)
+        stop.wait(UPDATE_INTERVAL_SECONDS)
 
 
 @router.get("/updates/status")

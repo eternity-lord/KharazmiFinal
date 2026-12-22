@@ -19,6 +19,11 @@
         android:text="@string/people_archive_title"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLegacyFinance" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/legacy_finance_title" />
+
     <RadioGroup
         android:id="@+id/rgPeopleArchiveKind"
         android:layout_width="match_parent"

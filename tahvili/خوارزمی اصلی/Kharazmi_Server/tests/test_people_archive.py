@@ -134,3 +134,76 @@ def test_purge_rechecks_new_link_after_the_list_was_loaded(world):
     result = client.post(f'{BASE}/students/2/purge', json={'expected_code': 10002, 'confirmation': 'permanent_delete'})
     assert result.status_code == 409
     assert db.get(models.Student, 2).is_deleted
+
+
+def test_confirmed_identity_removal_keeps_history_and_revokes_only_owned_access(world):
+    db, client, state = world
+    student = db.get(models.Student, 4)
+    student.first_name, student.last_name, student.national_code = 'نام', 'آزمایشی', '0123459007'
+    student.profile_image = 'profiles/old.png'
+    db.add_all([
+        models.User(id=41, username='student:4', full_name='نام آزمایشی', role='student', sub_role='student'),
+        models.User(id=42, username='admin', role='admin', sub_role='admin'),
+        models.UserSession(user_id=41, token='retired-token'),
+        models.UserSession(user_id=42, token='admin-token'),
+        models.DeviceToken(user_id=41, role='student', token='retired-device'),
+        models.Transaction(id=44, student_id=4, course_id=1, amount=245, type="deposit"),
+    ])
+    student.user_id = 41
+    student.parent_user_id = 42  # corrupt legacy linkage, never permission to delete admin
+    db.commit()
+    body = {'expected_code': 10004, 'confirmation': 'remove_student_identity_keep_history'}
+    state['branch'] = 2
+    assert client.post(f'{BASE}/students/4/purge', json=body).status_code == 404
+    state['branch'] = 1
+    state['role'] = 'secretary'
+    assert client.post(f'{BASE}/students/4/purge', json=body).status_code == 403
+    state['role'] = 'admin'
+    assert client.post(f'{BASE}/teachers/1/purge', json=body).status_code == 422
+    assert client.post(f'{BASE}/students/4/purge', json=body).status_code == 200
+    assert client.post(f'{BASE}/students/4/purge', json=body).status_code == 404
+    assert client.post(f'{BASE}/students/4/restore', json={'expected_code': 10004}).status_code == 404
+    assert 4 not in {row['id'] for row in client.get(f'{BASE}/students').json()['items']}
+    db.expire_all()
+    assert student.archive_identity_removed and student.is_deleted
+    assert student.national_code is student.profile_image is student.user_id is student.parent_user_id is None
+    assert db.get(models.Transaction, 44).amount == 245 and db.get(models.Enrollment, 1).student_id == 4
+    with pytest.raises(HTTPException) as retired_edit:
+        admin.delete_transaction(44, db, 'admin')
+    assert retired_edit.value.status_code == 409
+    assert db.get(models.User, 42).username == 'admin'
+    assert db.get(models.User, 41).username is None
+    assert db.query(models.UserSession.token).all() == [('admin-token',)]
+    assert db.query(models.DeviceToken).count() == 0
+    assert db.query(models.ActivityLog).filter_by(action='retire_archived_student_identity').count() == 1
+
+
+def test_identity_removal_blocks_wallet_and_class_debt_even_when_net_is_zero(world):
+    db, client, _ = world
+    body = {'expected_code': 10005, 'confirmation': 'remove_student_identity_keep_history'}
+    assert client.post(f'{BASE}/students/5/purge', json=body).status_code == 409
+    student = db.get(models.Student, 5)
+    student.wallet_teacher = 0
+    db.add(models.Enrollment(student_id=5, course_id=1, is_deleted=False, total_tuition=100))
+    db.commit()
+    assert client.post(f'{BASE}/students/5/purge', json=body).status_code == 409
+    db.expire_all()
+    assert not student.archive_identity_removed
+    assert client.post(f'{BASE}/students/5/restore', json={'expected_code': 10005}).status_code == 200
+
+
+def test_archive_rejects_branch_mismatch_and_never_revokes_unrelated_account(world):
+    db, _, _ = world
+    db.add_all([models.User(id=61, username='admin', role='admin', sub_role='admin'),
+                models.UserSession(user_id=61, token='admin-session')])
+    student = models.Student(id=6, student_code=10006, branch_id=2, user_id=61)
+    db.add(student)
+    db.commit()
+    with pytest.raises(HTTPException) as error:
+        admin.delete_student(6, db, 'admin', models.User(branch_id=1))
+    assert error.value.status_code == 404
+    assert not student.is_deleted
+    admin.delete_student(6, db, 'admin', models.User(branch_id=2))
+    assert student.is_deleted and student.user_id is None
+    assert db.get(models.User, 61).username == 'admin'
+    assert db.query(models.UserSession.token).scalar() == 'admin-session'

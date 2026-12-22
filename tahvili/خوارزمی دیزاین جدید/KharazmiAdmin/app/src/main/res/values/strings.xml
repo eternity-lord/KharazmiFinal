@@ -1644,6 +1644,7 @@
     <string name="people_archive_restore">بازگردانی پرونده</string>
     <string name="people_archive_purge">حذف دائمی</string>
     <string name="people_archive_confirm_purge">پروندهٔ «%1$s» برای همیشه حذف شود؟ این کار قابل بازگشت نیست.</string>
+    <string name="people_archive_confirm_student_history">پروندهٔ «%1$s» از آرشیو حذف شود؟ مشخصات پرونده و دسترسی ورود پاک می‌شود و بازگردانی ممکن نیست. اسناد مالی و سوابق قبلی باقی می‌مانند. اگر حساب تسویه نشده باشد، سرور حذف را متوقف می‌کند.</string>
     <string name="people_archive_confirm_restore">پروندهٔ «%1$s» با همان سوابق بازگردد؟ وضعیت تعلیق و تأیید تغییر نمی‌کند.</string>
     <string name="people_archive_person_label">%1$s — کد: %2$s — شعبه: %3$s</string>
     <string name="people_archive_unknown">—</string>
@@ -2285,4 +2286,17 @@
     <string name="update_install_permission">در تنظیمات اندروید، اجازهٔ نصب برای خوارزمی را فعال کنید؛ سپس به برنامه برگردید تا نصب باز شود.</string>
     <string name="update_ready">فایل آماده است. اگر نصب کامل نشد، دوباره «دانلود و نصب» را بزنید.</string>
     <string name="update_failed">دانلود یا تأیید فایل نصب انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="legacy_finance_title">اصلاح حساب‌های قدیمی</string>
+    <string name="legacy_finance_search_hint">نام دانش‌آموز، معلم، نام یا کد کلاس</string>
+    <string name="legacy_finance_search">جست‌وجو</string>
+    <string name="legacy_finance_item">%1$s — %2$s (%3$s)\nمعلم: %4$s · %5$s</string>
+    <string name="legacy_finance_ready">آمادهٔ بررسی و تأیید</string>
+    <string name="legacy_finance_manual">نیاز به بررسی دستی</string>
+    <string name="legacy_finance_manual_note">برای این پرونده شواهد کافی نیست. هیچ اصلاحی انجام نمی‌شود.</string>
+    <string name="legacy_finance_empty">موردی یافت نشد. با نام یا کد دیگری جست‌وجو کنید.</string>
+    <string name="legacy_finance_pick">برای دیدن جزئیات، پرونده را انتخاب کنید. جست‌وجو حساب را تغییر نمی‌دهد.</string>
+    <string name="legacy_finance_preview">پیش‌نمایش اصلاح حساب</string>
+    <string name="legacy_finance_confirm">%1$s\n\nهزینه‌های تاریخی: %2$s تومان\nکیف معلم: از %3$s به %4$s تومان\nکیف آموزشگاه: از %5$s به %6$s تومان\n\nسرور پیش از اصلاح بکاپ می‌گیرد. تعرفه‌ها، حواله‌ها و تسویهٔ معلم تغییر نمی‌کنند.</string>
+    <string name="legacy_finance_apply">تأیید و اصلاح همین پرونده</string>
+    <string name="legacy_finance_applying">در حال تهیهٔ بکاپ و اصلاح پرونده…</string>
 </resources>

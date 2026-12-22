@@ -162,6 +162,8 @@ class Student(Base):
     is_suspended = Column(Boolean, default=False)
     is_deleted = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False) # سافت‌دیلیت 🆕
 
+    archive_identity_removed = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False)
+
     # کیف پول (مثبت = بستانکار / منفی = بدهکار)
     wallet_balance = Column(BigInteger, default=0)
     profile_image = Column(String, nullable=True)
