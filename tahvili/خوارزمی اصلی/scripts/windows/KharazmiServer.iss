@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Kharazmi Server"
-#define MyAppVersion "1.0.13"
+#define MyAppVersion "1.0.14"
 [Setup]
 AppId={{98E1E6AA-4682-4FC5-AFC5-1B078F7E3B73}
 AppName={#MyAppName}
@@ -31,6 +31,7 @@ Source: "AdminWizard.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ShowAddress.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\docs\WINDOWS_INSTALLER_CUSTOMER_GUIDE.md"; DestDir: "{app}"; Flags: ignoreversion
 
+Source: "RoundOldSessions.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "UpdateNotifier.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\KharazmiUpdateNotifier.exe"; DestDir: "{app}"; Flags: ignoreversion
 
@@ -45,6 +46,7 @@ Filename: "{app}\KharazmiUpdateNotifier.exe"; Flags: nowait skipifsilent runasor
 #endif
 
 [Icons]
+Name: "{group}\اصلاح مبلغ جلسات قبلی"; Filename: "{app}\KharazmiUpdateNotifier.exe"; Parameters: "--round-old"; WorkingDir: "{app}"
 Name: "{group}\Check for server updates"; Filename: "{app}\KharazmiUpdateNotifier.exe"; Parameters: "--check"; WorkingDir: "{app}"
 Name: "{group}\Create first admin"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\AdminWizard.ps1"" -Mode FirstAdmin"; WorkingDir: "{app}"
 Name: "{group}\Reset password"; Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\AdminWizard.ps1"" -Mode ResetPassword"; WorkingDir: "{app}"

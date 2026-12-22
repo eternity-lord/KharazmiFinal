@@ -1,22 +1,39 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Security.Principal;
 using System.Windows.Forms;
 
 // Windows-subsystem launcher: suppress only the console, never the WinForms
-// window's initial show state. This launcher never requests elevation.
+// window's initial show state. Only the explicit repair shortcut requests elevation.
 internal static class KharazmiUpdateNotifier
 {
     [STAThread]
     private static int Main(string[] args)
     {
         bool once = args.Length == 1 && args[0] == "--check";
-        if (args.Length != 0 && !once)
+        bool rounding = args.Length == 1 && args[0] == "--round-old";
+        if (args.Length != 0 && !once && !rounding)
             return 2;
         try
         {
             string directory = AppDomain.CurrentDomain.BaseDirectory;
-            string script = Path.Combine(directory, "UpdateNotifier.ps1");
+            if (rounding)
+            {
+                using (var identity = WindowsIdentity.GetCurrent())
+                {
+                    if (!new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator))
+                    {
+                        using (Process.Start(new ProcessStartInfo(Application.ExecutablePath)
+                        {
+                            Arguments = "--round-old", WorkingDirectory = directory,
+                            UseShellExecute = true, Verb = "runas"
+                        })) { }
+                        return 0;
+                    }
+                }
+            }
+            string script = Path.Combine(directory, rounding ? "RoundOldSessions.ps1" : "UpdateNotifier.ps1");
             if (!File.Exists(script))
                 throw new FileNotFoundException();
             string shell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
@@ -37,8 +54,8 @@ internal static class KharazmiUpdateNotifier
         }
         catch (Exception)
         {
-            if (once)
-                MessageBox.Show("امکان اجرای بررسی نسخه وجود ندارد. نصب سرور خوارزمی را بررسی کنید.", "خوارزمی");
+            if (once || rounding)
+                MessageBox.Show("پنجره باز نشد. دسترسی مدیر و نصب سرور خوارزمی را بررسی کنید.", "خوارزمی");
             return 1;
         }
     }

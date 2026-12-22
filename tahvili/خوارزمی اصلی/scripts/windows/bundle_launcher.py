@@ -1,5 +1,6 @@
 """Entry point for the Windows bundle; no implicit database or secret defaults."""
 import argparse
+import json
 import os
 import sqlite3
 import sys
@@ -117,7 +118,10 @@ def main(argv=None):
     parser.add_argument('--data-dir', required=True)
     parser.add_argument('--service-stdio', action='store_true')
     parser.add_argument('--update-version')
-    parser.add_argument('command', choices=('serve', 'first-admin', 'reset-password', 'check-update', 'download-update'))
+    parser.add_argument('--rounding-session-id', type=int, help='Internal session ID; omit to preview all sessions')
+    parser.add_argument('--confirm-rounding', help='Fingerprint from an unchanged rounding preview')
+    parser.add_argument('command', choices=('serve', 'first-admin', 'reset-password', 'check-update',
+                                             'download-update', 'round-old-sessions'))
     args = parser.parse_args(argv)
     try:
         if args.command in ('check-update', 'download-update'):
@@ -126,6 +130,19 @@ def main(argv=None):
             return updater_cli(args)
         database = _configure(args.data_dir)
         os.environ.setdefault('KHARAZMI_UPDATES_ENABLED', '1')
+        os.environ['KHARAZMI_SESSION_ROUNDING'] = 'nearest_1000'
+        if args.command == 'round-old-sessions':
+            from services.legacy_session_rounding import run
+
+            if args.service_stdio or (args.rounding_session_id is not None and args.rounding_session_id <= 0):
+                raise ValueError('Invalid maintenance arguments')
+            try:
+                report = run(database, session_id=args.rounding_session_id, confirmation=args.confirm_rounding)
+            except ValueError:
+                print('Rounding not applied. Preview again before confirming.', file=sys.stderr)
+                return 1
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
         if args.command in ('first-admin', 'reset-password'):
             if args.service_stdio:
                 raise ValueError('Invalid service mode')
