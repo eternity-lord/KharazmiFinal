@@ -1,0 +1,46 @@
+name: Publish Kharazmi Original Android 1.0.16
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-1.0.16
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      previous_android_run: '51316704093'
+
+  publish:
+    needs: android
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          path: release
+      - name: Publish the signed original Android update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv release/app-release.apk release/Kharazmi-1.0.16.apk
+          python3 .github/scripts/write_update_manifest.py 1.0.16 release/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          (cd release && sha256sum Kharazmi-1.0.16.apk kharazmi-update.json > SHA256SUMS.txt)
+          gh release create v1.0.16 --target "$GITHUB_SHA" --title 'Kharazmi 1.0.16 — Original Android' \
+            --notes-file .github/releases/v1.0.16.md release/*
