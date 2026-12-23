@@ -610,8 +610,10 @@ class TestRedesignContract(unittest.TestCase):
         self.assertEqual(len(scroll), 1)
         self.assertEqual(view(scroll, 'cardTodaySummary').tag.split('.')[-1], 'MaterialCardView')
         grid = view(scroll, 'dashboardGrid')
-        self.assertEqual(grid.get('{http://schemas.android.com/apk/res-auto}columnCount'), '1')
-        for id_ in ('menu_class_registration', 'menu_class_attendance', 'menu_people_archive'):
+        self.assertEqual(len(grid), 5)
+        for group in grid:
+            self.assertEqual(group[0][1].get('{http://schemas.android.com/apk/res-auto}columnCount'), '1')
+        for id_ in ('menu_class_registration', 'menu_class_attendance', 'menu_people_archive', 'menu_today_attendance'):
             self.assertEqual(view(grid, id_).get(ANDROID + 'visibility'), 'gone')
         self.assertTrue(view(home, 'nav_view').tag.endswith('NavigationView'))
 

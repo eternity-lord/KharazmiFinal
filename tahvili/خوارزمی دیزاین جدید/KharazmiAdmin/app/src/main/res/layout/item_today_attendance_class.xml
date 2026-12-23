@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.Dashboard.Tile"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_xs" android:clickable="true" android:focusable="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target" android:orientation="vertical"
+        android:padding="@dimen/spacing_small">
+        <TextView android:id="@+id/todayAttendanceClassTitle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView android:id="@+id/todayAttendanceClassCode"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

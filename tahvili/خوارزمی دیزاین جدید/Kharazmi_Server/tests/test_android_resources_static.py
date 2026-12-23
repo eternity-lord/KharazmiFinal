@@ -1259,18 +1259,21 @@ class TestMainDashboardCards(unittest.TestCase):
         android = "{http://schemas.android.com/apk/res/android}"
         root = ET.parse(os.path.join(RES_DIR, "layout", "activity_main.xml")).getroot()
         grid = next(node for node in root.iter() if node.get(android + "id") == "@+id/dashboardGrid")
-        order = [node.get(android + "id") or node.get(android + "text") for node in grid]
+        sections = [(group[0][0], *group[0][1]) for group in grid]
+        entries = [entry for section in sections for entry in section]
+        order = [node.get(android + "id") or node.get(android + "text") for node in entries]
         classes = order.index("@+id/menu_class_management")
         archive = order.index("@+id/menu_people_archive")
         settings = order.index("@+id/menu_8_settings")
         self.assertEqual(order[classes - 1], "@+id/menu_class_attendance")
         self.assertEqual(order[classes + 1], "@string/ds_main_section_tools")
         self.assertEqual(archive, settings + 1)
-        self.assertEqual(order[archive + 1], "@string/ds_main_section_finance")
-        self.assertEqual(grid[classes].get(android + "visibility"), "gone")
-        self.assertEqual(grid[archive].get(android + "visibility"), "gone")
-        self.assertIn("@string/ds_main_menu_class_management", [node.get(android + "text") for node in grid[classes].iter()])
-        self.assertIn("@string/people_archive_title", [node.get(android + "text") for node in grid[archive].iter()])
+        self.assertEqual(order[archive + 1], "@+id/menu_today_attendance")
+        self.assertEqual(order[archive + 2], "@string/ds_main_section_finance")
+        self.assertEqual(entries[classes].get(android + "visibility"), "gone")
+        self.assertEqual(entries[archive].get(android + "visibility"), "gone")
+        self.assertIn("@string/ds_main_menu_class_management", [node.get(android + "text") for node in entries[classes].iter()])
+        self.assertIn("@string/people_archive_title", [node.get(android + "text") for node in entries[archive].iter()])
 
         strings = dict(_string_entries(os.path.join(RES_DIR, "values", "strings.xml")))
         self.assertEqual(strings["ds_main_menu_register"], "ثبت‌نام")

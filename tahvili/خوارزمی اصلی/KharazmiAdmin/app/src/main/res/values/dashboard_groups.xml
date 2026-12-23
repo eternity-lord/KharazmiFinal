@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.Kharazmi.Dashboard.Group" parent="Widget.Kharazmi.DS.Card.Surface2">
+        <item name="strokeColor">@color/ds_accent</item>
+        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+    <style name="Widget.Kharazmi.Dashboard.Tile" parent="Widget.Kharazmi.DS.Card.Interactive">
+        <item name="strokeWidth">0dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+</resources>

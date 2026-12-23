@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="rtl" android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/todayAttendanceToolbar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@color/ds_bg_surface"
+        app:title="@string/today_attendance_title" app:titleTextColor="@color/ds_text_primary"
+        app:navigationIcon="@drawable/ic_past_sessions_back" app:navigationIconTint="@color/ds_text_primary"
+        app:navigationContentDescription="@string/ps_back" />
+
+    <TextView
+        android:id="@+id/todayAttendanceDate"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal"
+        android:paddingTop="@dimen/spacing_small" android:visibility="gone"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal"
+        android:paddingTop="@dimen/spacing_xs" android:text="@string/today_attendance_order"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/todayAttendanceRefresh" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal" android:minHeight="@dimen/min_touch_target"
+        android:text="@string/today_attendance_refresh" />
+
+    <ProgressBar
+        android:id="@+id/todayAttendanceProgress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:indeterminate="true" android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/todayAttendanceState" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:accessibilityLiveRegion="polite"
+        android:padding="@dimen/spacing_normal" android:visibility="gone"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/todayAttendanceList"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false" android:padding="@dimen/spacing_normal" />
+</LinearLayout>

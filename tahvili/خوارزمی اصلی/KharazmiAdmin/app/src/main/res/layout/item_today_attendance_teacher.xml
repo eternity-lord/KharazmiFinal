@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:targetApi="p"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:accessibilityHeading="true" android:paddingTop="@dimen/spacing_normal"
+    android:paddingBottom="@dimen/spacing_small"
+    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+    android:textColor="@color/ds_accent" />

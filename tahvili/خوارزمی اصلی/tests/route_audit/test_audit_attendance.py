@@ -4,6 +4,7 @@ from __future__ import annotations
 from .clock import FIXED_NOW
 
 ATTENDANCE_ROUTES = [
+    ("GET", "/admin/attendance/today"),
     ("PUT", "/attendance/session/{session_code}/date"),
     ("GET", "/attendance/missed_session/classes"),
     ("GET", "/attendance/missed_session/classes/{course_id}/roster"),
@@ -317,3 +318,62 @@ def test_rate_correction_route_requires_admin_or_owner_and_protects_paid_history
     for role in ('admin', 'teacher'):
         paid = client.post(path, json={}, headers=auth_headers[role])
         assert paid.status_code == 409
+
+
+def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_headers, db, monkeypatch, request):
+    from datetime import datetime, timedelta
+
+    import models
+    from services import today_attendance
+    from today_summary import jalali_date_string
+
+    from .conftest import restore_tables
+
+    tables = ('Attendance', 'SessionLog', 'Course', 'Teacher', 'User', 'Branch')
+    original = {table.name: db.execute(table.select()).all()
+                for table in (getattr(models, name).__table__ for name in tables)}
+    request.addfinalizer(lambda: restore_tables(db, original, tables))
+    moment = datetime(2026, 12, 23, 16)
+    day = moment.date()
+    jalali = jalali_date_string(day)
+    persian = jalali.translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
+    monkeypatch.setattr(today_attendance, 'now_tehran', lambda: moment)
+    token = auth_headers['admin']['Authorization'].split()[1]
+    admin = db.get(models.User, db.query(models.UserSession).filter_by(token=token).one().user_id)
+    admin.branch_id = 91
+    db.add_all([models.Branch(id=91, name='آزمون شعبه'), models.Branch(id=92, name='شعبه دیگر')])
+    db.add_all([models.Teacher(id=91, first_name='معلم هم‌نام', branch_id=91),
+                models.Teacher(id=92, first_name='معلم هم‌نام', branch_id=91)])
+    db.flush()
+    for i, cid, teacher, branch, date, deleted, attend in (
+        (1, 1, 91, 91, jalali, False, True),
+        (2, 2, 92, 91, persian, False, True),
+        (3, 3, 91, 91, f'{day.isoformat()}T12:00:00', False, True),
+        (4, 4, 91, 91, (day - timedelta(days=1)).isoformat(), False, True),
+        (5, 5, 91, 91, jalali, True, True),
+        (6, 6, 91, 91, jalali, False, False),
+        (7, 7, 91, 92, jalali, False, True),
+        (8, 1, 91, 91, day.isoformat(), False, True),
+    ):
+        course_id, session_id = 90 + cid, 90 + i
+        if i == cid:
+            db.add(models.Course(id=course_id, code=f'00{course_id}', title=f'کلاس {course_id}',
+                                 teacher_id=teacher, branch_id=branch, is_deleted=False))
+        db.add(models.SessionLog(id=session_id, course_id=course_id, date=date, is_deleted=deleted))
+        if attend:
+            db.add(models.Attendance(session_id=session_id, student_id=1, status='Absent'))
+    db.commit()
+    path = '/admin/attendance/today'
+    assert client.get(path).status_code == 401
+    assert client.get(path, headers=auth_headers['teacher']).status_code == 403
+    assert client.get(path, headers=auth_headers['secretary']).status_code == 403
+    response = client.get(path, headers=auth_headers['admin'])
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['date'] == jalali
+    assert [group['teacher_id'] for group in result['teachers']] == [91, 92]
+    assert [[row['course_id'] for row in group['classes']] for group in result['teachers']] == [[91, 93], [92]]
+    assert result['teachers'][0]['classes'][0]['course_code'] == '0091'
+    assert db.query(models.SessionLog).filter(models.SessionLog.id >= 91).count() == 8
+    monkeypatch.setattr(today_attendance, 'now_tehran', lambda: moment + timedelta(days=1))
+    assert client.get(path, headers=auth_headers['admin']).json()['teachers'] == []
