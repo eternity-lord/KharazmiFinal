@@ -927,7 +927,7 @@ class ClassDetailActivity : BaseActivity() {
                     )
                 }
 
-                data.sessions.forEachIndexed { index, sess ->
+                classSessionsNewestFirst(data.sessions).forEach { (index, sess) ->
                     // FIX (تاریخچهٔ جلسات): روز هفته کنار تاریخ (سرور می‌فرستد؛ اگر پاسخ قدیمی بود،
                     // همین‌جا از تاریخ محاسبه می‌شود) تا «جلسه ۱: 1405/07/07 (دوشنبه)» دیده شود.
                     val weekday = sess.weekday.ifBlank { JalaliUtils.persianWeekdayName(sess.date) }
