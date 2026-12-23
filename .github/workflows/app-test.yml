@@ -62,7 +62,7 @@ jobs:
           script: |
             adb install "$GITHUB_WORKSPACE/$ANDROID_PROJECT/app/build/outputs/apk/debug/app-debug.apk"
             adb shell svc wifi disable && adb shell svc data disable
-            cd "$GITHUB_WORKSPACE/shots" && { status=0; maestro test "$GITHUB_WORKSPACE/.maestro/smoke.yaml" || status=$?; adb exec-out screencap -p > final.png || true; adb logcat -d > logcat.txt || true; exit "$status"; }
+            cd "$GITHUB_WORKSPACE/shots" && { status=0; maestro test --test-output-dir "$PWD/maestro" "$GITHUB_WORKSPACE/.maestro/smoke.yaml" || status=$?; adb exec-out screencap -p > final.png || true; adb logcat -d > logcat.txt || true; exit "$status"; }
 
       - name: Collect Maestro output
         if: always()
@@ -90,10 +90,14 @@ jobs:
           "$RUNNER_TEMP/smoke-preview/bin/python" - <<'PY'
           import base64
           from io import BytesIO
+          from pathlib import Path
           from PIL import Image
 
-          with Image.open('shots/smoke.png') as screenshot:
+          shots = Path('shots')
+          screenshot_path = next(shots.rglob('smoke.png'), shots / 'final.png')
+          with Image.open(screenshot_path) as screenshot:
               image = screenshot.convert('RGB')
+          print(f'::notice title=Maestro smoke preview source::{screenshot_path.as_posix()}')
           image.thumbnail((540, 1080))
           preview = BytesIO()
           image.save(preview, 'JPEG', quality=70, optimize=True)
