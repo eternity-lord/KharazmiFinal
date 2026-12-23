@@ -4,5 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
+    android:minHeight="@dimen/min_touch_target"
+    android:maxLines="12"
+    android:singleLine="false"
     android:gravity="start|center_vertical"
     android:paddingHorizontal="@dimen/spacing_normal" />

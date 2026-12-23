@@ -369,6 +369,7 @@ class ParentPortalActivity : BaseActivity() {
         tvWalletBalance.text = getString(R.string.portal_money, formatter.format(profile.wallet.balance))
         tvTotalDebt.text = getString(R.string.portal_money, formatter.format(profile.wallet.total_debt))
         btnSwitchChild.visibility = if (canSwitchChild) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tvPortalSwitchChildHint).visibility = btnSwitchChild.visibility
         flipper.displayedChild = 2
         flipper.visibility = View.VISIBLE
         state.ready()

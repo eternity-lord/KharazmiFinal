@@ -19,6 +19,14 @@
         android:padding="12dp"
         android:layoutDirection="rtl">
 
+        <TextView
+            android:id="@+id/tvAlertTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="عنوان هشدار"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+            android:textColor="@color/text_primary" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -46,15 +54,6 @@
                 android:textColor="@color/white"
                 android:background="@android:color/transparent" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvAlertTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="عنوان هشدار"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-            android:textColor="@color/text_primary" />
 
         <TextView
             android:id="@+id/tvAlertDesc"

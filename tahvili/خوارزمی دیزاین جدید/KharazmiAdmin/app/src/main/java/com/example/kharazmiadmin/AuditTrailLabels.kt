@@ -20,7 +20,8 @@ object AuditTrailLabels {
     fun diffDialogMetadata(context: Context, item: AuditTrailLog): String {
         val builder = StringBuilder()
         builder.append(context.getString(R.string.audit_trail_dialog_meta,
-            displayActionLabel(context, item), entityLabel(context, item.entityType), item.entityId ?: 0))
+            displayActionLabel(context, item), entityLabel(context, item.entityType),
+            item.entityId?.toString() ?: context.getString(R.string.ds_value_placeholder)))
         // FIX (گروه۲/آیتم۸): «کاربر تغییردهنده» — اگر لاگ ممیزی کاربر نداشت، سرور از
         // ActivityLog همان عملیات نام را برگردانده (actor_source = activity_log).
         val actor = displayActor(item)
@@ -141,14 +142,14 @@ object AuditTrailLabels {
         return formatValue(value)
     }
 
-    fun formatValue(value: Any?): String {
+    fun formatValue(value: Any?, abbreviate: Boolean = true): String {
         if (value == null) return "—"
         val text = when (value) {
             is Double -> if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
             is Map<*, *>, is List<*> -> value.toString()
             else -> value.toString()
         }
-        if (text.length > 60) return text.take(60) + "…"
+        if (abbreviate && text.length > 60) return text.take(60) + "…"
         // اعداد بزرگ را با جداکننده‌ی هزارگان نشان بده (مبلغ‌ها خواناتر شوند)
         val long = text.toLongOrNull()
         return if (long != null && kotlin.math.abs(long) >= 1000) String.format(Locale.US, "%,d", long) else text
@@ -163,7 +164,8 @@ object AuditTrailLabels {
             when (item.action) {
                 "create" -> "${friendlyFieldName(context, field)}: ${formatReferenceValue(item, field, after)}"
                 "delete" -> "${friendlyFieldName(context, field)}: ${formatReferenceValue(item, field, before)}"
-                else -> "${friendlyFieldName(context, field)}: ${formatReferenceValue(item, field, before)} → ${formatReferenceValue(item, field, after)}"
+                // entityRefs names describe the record, not each historical side of an edited reference.
+                else -> "${friendlyFieldName(context, field)}: ${formatValue(before)} → ${formatValue(after)}"
             }
         } + if (changed.size > 3) " …" else ""
     }

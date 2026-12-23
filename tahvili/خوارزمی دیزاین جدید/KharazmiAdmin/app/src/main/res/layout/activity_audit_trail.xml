@@ -9,12 +9,13 @@
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gold_primary"
-        app:elevation="4dp">
+        android:background="@drawable/bg_ds_header"
+        app:elevation="@dimen/elevation_none">
 
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -24,20 +25,11 @@
 
                 <TextView
                     android:id="@+id/tvAuditTrailTitle"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:text="@string/audit_trail_title"
-                    android:textColor="?attr/colorOnPrimary"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.PageTitle" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAuditTrailExport"
-                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minWidth="0dp"
-                    android:text="@string/audit_trail_export" />
+                    android:textColor="@color/ds_text_primary"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -69,141 +61,155 @@
                 android:text="@string/audit_trail_back" />
         </LinearLayout>
 
-        <!-- نوار فیلتر -->
-        <com.google.android.material.card.MaterialCardView
+        <ScrollView
             android:id="@+id/auditFilterPanel"
-            android:visibility="gone"
-            style="@style/Widget.Kharazmi.DS.Card"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="10dp"
-            app:cardCornerRadius="14dp"
-            app:strokeColor="@color/gold_border_subtle"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
+            android:layout_height="0dp"
+            android:layout_weight="2"
+            android:clipToPadding="false"
+            android:visibility="gone">
+            <!-- نوار فیلتر -->
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="12dp">
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/audit_trail_filter_title"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                    android:textColor="@color/gold_primary" />
+                android:layout_margin="10dp"
+                app:cardCornerRadius="14dp"
+                app:strokeColor="@color/gold_border_subtle"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:padding="12dp">
 
-                    <Spinner
-                        android:popupBackground="@drawable/bg_redesign_dropdown"
-                        android:id="@+id/spAuditEntityType"
-                        android:contentDescription="@string/redesign_audit_entity"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:backgroundTint="@color/gold_primary" />
-
-                    <Spinner
-                        android:popupBackground="@drawable/bg_redesign_dropdown"
-                        android:id="@+id/spAuditAction"
-                        android:contentDescription="@string/redesign_audit_action"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="@color/gold_primary" />
-                </LinearLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Kharazmi.DS.Input"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/audit_trail_entity_id_hint">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etAuditEntityId"
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:imeOptions="actionSearch"
-                        android:inputType="number" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:text="@string/audit_trail_filter_title"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                        android:textColor="@color/gold_primary" />
 
-                <!-- FIX (گروه۲/آیتم۸): جست‌وجو بر اساس نام دانش‌آموز/معلم/کلاس/شعبه/گیرنده
-                     (پارامتر search در GET audit-trail/logs) — همان الگوی فیلد بالایی -->
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Kharazmi.DS.Input"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:hint="@string/audit_trail_search_hint">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etAuditSearch"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:imeOptions="actionSearch"
-                        android:inputType="text" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:text="@string/redesign_audit_entity"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAuditFromDate"
-                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                        android:layout_width="0dp"
+                        <Spinner
+                            android:popupBackground="@drawable/bg_redesign_dropdown"
+                            android:id="@+id/spAuditEntityType"
+                            android:contentDescription="@string/redesign_audit_entity"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:backgroundTint="@color/gold_primary" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:text="@string/redesign_audit_action"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+                        <Spinner
+                            android:popupBackground="@drawable/bg_redesign_dropdown"
+                            android:id="@+id/spAuditAction"
+                            android:contentDescription="@string/redesign_audit_action"
+                            android:minHeight="@dimen/min_touch_target"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:backgroundTint="@color/gold_primary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/audit_trail_date_from" />
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/audit_trail_entity_id_hint">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAuditToDate"
-                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                        android:layout_width="0dp"
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etAuditEntityId"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionSearch"
+                            android:inputType="number" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- FIX (گروه۲/آیتم۸): جست‌وجو بر اساس نام دانش‌آموز/معلم/کلاس/شعبه/گیرنده
+                         (پارامتر search در GET audit-trail/logs) — همان الگوی فیلد بالایی -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/audit_trail_date_to" />
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/audit_trail_search_hint">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etAuditSearch"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionSearch"
+                            android:inputType="text" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAuditFromDate"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/audit_trail_date_from" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAuditToDate"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:text="@string/audit_trail_date_to" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAuditTrailRefresh"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/redesign_audit_apply" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAuditTrailClear"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_xs"
+                            android:text="@string/audit_trail_clear_filters" />
+
+                    </LinearLayout>
                 </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAuditTrailRefresh"
-                        style="@style/Widget.Kharazmi.DS.Button.Primary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/redesign_audit_apply" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAuditTrailClear"
-                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:text="@string/audit_trail_clear_filters" />
-
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            </com.google.android.material.card.MaterialCardView>
+        </ScrollView>
 
         <TextView
             android:id="@+id/tvAuditTrailSummary"
@@ -218,9 +224,25 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:accessibilityLiveRegion="polite"
-            android:paddingHorizontal="@dimen/spacing_snug"
+            android:layout_marginHorizontal="@dimen/spacing_small"
+            android:background="?attr/selectableItemBackground"
+            android:padding="@dimen/spacing_small"
+            android:minHeight="@dimen/min_touch_target"
+            android:focusable="true"
+            android:maxLines="3"
+            android:ellipsize="end"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
             android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAuditTrailExport"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/spacing_small"
+            android:enabled="false"
+            android:visibility="gone"
+            android:text="@string/audit_trail_export" />
 
         <ProgressBar
             android:id="@+id/progressAuditTrail"
@@ -243,7 +265,7 @@
             android:id="@+id/rvAuditTrail"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_weight="3"
             android:paddingHorizontal="@dimen/spacing_small"
             android:paddingBottom="@dimen/spacing_small"
             android:clipToPadding="false" />

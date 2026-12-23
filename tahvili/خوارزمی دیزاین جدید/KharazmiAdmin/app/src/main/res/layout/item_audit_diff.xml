@@ -13,11 +13,15 @@
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
     <TextView
         android:id="@+id/tvAuditDiffBefore"
+        android:layout_marginTop="@dimen/spacing_small"
+        android:textIsSelectable="true"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
     <TextView
         android:id="@+id/tvAuditDiffAfter"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:textIsSelectable="true"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />

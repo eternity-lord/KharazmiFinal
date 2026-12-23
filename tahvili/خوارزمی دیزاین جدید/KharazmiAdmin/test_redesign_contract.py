@@ -521,6 +521,54 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_chart_students_scope', source)
         self.assertIn('redesign_chart_undated_note', source)
 
+    def test_audit_filter_editor_scrolls_and_csv_confirms_the_applied_scope(self):
+        trail = ET.parse(RES / 'layout/activity_audit_trail.xml')
+        editor = trail.find(f".//ScrollView[@{ANDROID}id='@+id/auditFilterPanel']")
+        for id_ in ('spAuditEntityType', 'spAuditAction', 'btnAuditFromDate', 'btnAuditToDate', 'btnAuditTrailRefresh'):
+            control = editor.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', control.get(ANDROID + 'layout_width'), id_)
+        trail_list = trail.find(f".//*[@{ANDROID}id='@+id/rvAuditTrail']")
+        self.assertGreater(int(trail_list.get(ANDROID + 'layout_weight')), int(editor.get(ANDROID + 'layout_weight')))
+        export = trail.find(f".//*[@{ANDROID}id='@+id/btnAuditTrailExport']")
+        self.assertEqual('gone', export.get(ANDROID + 'visibility'))
+        self.assertEqual('false', export.get(ANDROID + 'enabled'))
+        source = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        review = source.split('private fun reviewExport()', 1)[1].split('private fun exportFilteredLogs()', 1)[0]
+        self.assertIn('val filter = appliedFilter ?: return', review)
+        self.assertIn('appliedFilterLabel(filter)', review)
+        self.assertIn('if (appliedFilter == filter) exportFilteredLogs()', review)
+        self.assertNotIn('currentFilter()', review)
+
+    def test_audit_detail_keeps_both_historical_values_unabbreviated(self):
+        diff = ET.parse(RES / 'layout/item_audit_diff.xml')
+        for id_ in ('tvAuditDiffBefore', 'tvAuditDiffAfter'):
+            node = diff.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('true', node.get(ANDROID + 'textIsSelectable'))
+        labels = next((MAIN / 'java').rglob('AuditTrailLabels.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (abbreviate && text.length > 60)', labels)
+        source = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        dialog = source.split('private fun showDiffDialog(', 1)[1].split('private fun openEntity(', 1)[0]
+        for value in ('oldValues', 'newValues'):
+            self.assertIn(f'AuditTrailLabels.formatValue(item.{value}?.get(field), abbreviate = false)', dialog)
+        self.assertNotIn('formatReferenceValue', dialog)
+
+    def test_portal_details_show_the_loaded_identity_above_read_only_content(self):
+        modal = ET.parse(RES / 'layout/dialog_portal_details.xml').getroot()
+        self.assertEqual('ScrollView', modal.tag)
+        ids = [v.get(ANDROID + 'id') for v in modal.find('LinearLayout')]
+        self.assertEqual(['@+id/tvPortalDetailIdentity', '@+id/tvPortalDetailContent'], ids)
+        shared = next((MAIN / 'java').rglob('PortalDetails.kt')).read_text(encoding='utf-8')
+        self.assertIn('missing(profile.info.name)', shared)
+        self.assertIn('R.id.tvPortalDetailIdentity).text = identity', shared)
+        for role in ('Parent', 'Student'):
+            page = ET.parse(RES / f'layout/activity_{role.lower()}_portal.xml')
+            for key in ('WalletBalance', 'TotalDebt'):
+                amount = page.find(f".//*[@{ANDROID}id='@+id/tv{role}{key}']")
+                self.assertEqual('match_parent', amount.get(ANDROID + 'layout_width'))
+        parent = ET.parse(RES / 'layout/activity_parent_portal.xml')
+        hint = parent.find(f".//*[@{ANDROID}id='@+id/tvPortalSwitchChildHint']")
+        self.assertEqual('gone', hint.get(ANDROID + 'visibility'))
+
     def test_audit_alert_drilldowns_do_not_mix_entity_types(self):
         dashboard = next((MAIN / 'java').rglob('AuditDashboardActivity.kt')).read_text(encoding='utf-8')
         modal = dashboard.split('private fun showAlert(', 1)[1].split('\n    inner class ', 1)[0]

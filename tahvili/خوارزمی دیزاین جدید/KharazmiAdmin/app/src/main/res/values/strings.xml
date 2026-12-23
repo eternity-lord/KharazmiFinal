@@ -1143,12 +1143,12 @@
     <string name="audit_trail_empty">هیچ تغییری با این فیلترها ثبت نشده است</string>
     <string name="audit_trail_summary">%1$d از %2$d تغییر • صفحه %3$d از %4$d</string>
     <string name="audit_trail_summary_empty">—</string>
-    <string name="audit_trail_item_entity">%1$s #%2$d</string>
-    <string name="audit_trail_item_meta">👤 %1$s • 🕒 %2$s</string>
+    <string name="audit_trail_item_entity">%1$s؛ شناسهٔ %2$s</string>
+    <string name="audit_trail_item_meta">کاربر: %1$s\nزمان ثبت: %2$s</string>
     <string name="audit_trail_item_ip">IP: %1$s</string>
     <string name="audit_trail_no_field_detail">جزئیات فیلد در دسترس نیست</string>
     <string name="audit_trail_dialog_title">%1$s جزئیات تغییر</string>
-    <string name="audit_trail_dialog_meta">عملیات: %1$s روی %2$s #%3$d</string>
+    <string name="audit_trail_dialog_meta">عملیات: %1$s\nرکورد: %2$s؛ شناسهٔ %3$s</string>
     <string name="audit_trail_dialog_user">کاربر: %1$s • زمان: %2$s</string>
     <string name="audit_trail_dialog_ip">آدرس IP: %1$s</string>
     <string name="audit_trail_dialog_ok">بستن</string>
@@ -1865,9 +1865,9 @@
     <string name="redesign_audit_from">از %1$s</string>
     <string name="redesign_audit_to">تا %1$s</string>
     <string name="redesign_audit_query">جست‌وجو: «%1$s»</string>
-    <string name="redesign_audit_applied">فیلتر اعمال‌شده برای فهرست و CSV: %1$s</string>
-    <string name="redesign_audit_before">قبل: %1$s</string>
-    <string name="redesign_audit_after">بعد: %1$s</string>
+    <string name="redesign_audit_applied">فیلتر اعمال‌شده برای فهرست و CSV:\n%1$s</string>
+    <string name="redesign_audit_before">قبل از تغییر:\n%1$s</string>
+    <string name="redesign_audit_after">بعد از تغییر:\n%1$s</string>
     <string name="redesign_report_export">خروجی اکسل ریزتراکنش‌ها</string>
     <string name="redesign_report_export_branch">دامنهٔ مجاز حساب، بدون فیلتر معلم</string>
     <string name="redesign_report_export_confirm">بازهٔ ریزتراکنش‌های تاریخ‌دار: %1$s تا %2$s\nدامنه: %3$s\nفایل ریزتراکنش‌ها با کارت‌های جمع گزارش یکسان نیست و ممکن است ردیف‌های بی‌تاریخ هم داشته باشد.</string>
@@ -1896,7 +1896,7 @@
     <string name="redesign_alert_type_deleted">حذف سریع تراکنش</string>
     <string name="redesign_alert_type_attendance">الگوی حضور کامل</string>
     <string name="redesign_alert_type_other">سایر الگوهای قابل بررسی</string>
-    <string name="redesign_alert_entity">مورد: %1$s · شناسهٔ %2$d</string>
+    <string name="redesign_alert_entity">مورد: %1$s\nشناسه: %2$d</string>
     <string name="redesign_alert_detected">زمان شناسایی: %1$s</string>
     <string name="redesign_alert_details">بررسی جزئیات هشدار</string>
     <string name="redesign_alert_details_named">بررسی %1$s، %2$s</string>
@@ -2325,4 +2325,13 @@
     <string name="rebuild_share_band_capped">۱۵ نفر حاضر یا بیشتر</string>
     <string name="rebuild_share_units">تعرفهٔ هر جلسه به تومان</string>
     <string name="rebuild_dunning_amount">%1$s تومان</string>
+    <string name="rebuild_audit_scope_title">دامنهٔ فهرست و خروجی</string>
+    <string name="rebuild_audit_export_note">فایل CSV شامل داده‌های مالی همین دامنه است. فقط فایل مورد نیاز را با افراد مجاز به اشتراک بگذارید.</string>
+    <string name="rebuild_student_portal_title">پرتال دانش‌آموز</string>
+    <string name="rebuild_parent_portal_title">پرتال اولیا</string>
+    <string name="rebuild_portal_sms_signin">ورود با کد پیامکی</string>
+    <string name="rebuild_portal_choose_child">انتخاب فرزند</string>
+    <string name="rebuild_portal_switch_hint">برای تغییر پرونده باید دوباره با کد پیامکی وارد شوید.</string>
+    <string name="rebuild_portal_wallet">ماندهٔ تراز مالی</string>
+    <string name="rebuild_portal_debt">کل ماندهٔ بدهی شهریه</string>
 </resources>

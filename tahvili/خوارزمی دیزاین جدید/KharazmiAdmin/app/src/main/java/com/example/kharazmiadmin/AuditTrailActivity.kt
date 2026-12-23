@@ -186,7 +186,15 @@ class AuditTrailActivity : BaseActivity() {
         btnFromDate.setOnClickListener { pickDate(isFrom = true) }
         btnToDate.setOnClickListener { pickDate(isFrom = false) }
 
-        btnExport.setOnClickListener { exportFilteredLogs() }
+        filterSummary.setOnClickListener {
+            val filter = appliedFilter ?: return@setOnClickListener
+            redesignAlertDialog(this)
+                .setTitle(R.string.rebuild_audit_scope_title)
+                .setMessage(appliedFilterLabel(filter))
+                .setPositiveButton(R.string.audit_trail_dialog_ok, null)
+                .show()
+        }
+        btnExport.setOnClickListener { reviewExport() }
     }
 
     // ------------------------------------------------------------------
@@ -275,6 +283,7 @@ class AuditTrailActivity : BaseActivity() {
         tvEmpty.visibility = View.GONE
         if (reset) {
             appliedFilter = null
+            btnExport.visibility = View.GONE
             logs.clear()
             adapter = null
             rvLogs.adapter = null
@@ -318,7 +327,9 @@ class AuditTrailActivity : BaseActivity() {
         btnRefresh.isEnabled = enabled
         btnClearFilters.isEnabled = enabled
         btnLoadMore.isEnabled = enabled && appliedFilter != null
-        btnExport.isEnabled = enabled && appliedFilter != null && logs.isNotEmpty()
+        val hasExportScope = appliedFilter != null && logs.isNotEmpty()
+        btnExport.visibility = if (hasExportScope) View.VISIBLE else View.GONE
+        btnExport.isEnabled = enabled && hasExportScope
     }
 
     private fun appliedFilterLabel(filter: AuditTrailFilter): String {
@@ -330,7 +341,7 @@ class AuditTrailActivity : BaseActivity() {
             filter.endDate?.let { getString(R.string.redesign_audit_to, it) },
             filter.search?.let { getString(R.string.redesign_audit_query, it) }
         )
-        return getString(R.string.redesign_audit_applied, fields.joinToString(" · ")
+        return getString(R.string.redesign_audit_applied, fields.joinToString("، ")
             .ifBlank { getString(R.string.audit_trail_filter_all) })
     }
 
@@ -357,6 +368,19 @@ class AuditTrailActivity : BaseActivity() {
     // چون /audit-trail/logs فقط GET (JSON + صفحه‌بندی) است، CSV را سمت اپ از همان
     // مدل داده می‌سازیم (چند صفحه تا سقف MAX_EXPORT_PAGES) — نه فایل سرور.
     // ------------------------------------------------------------------
+    private fun reviewExport() {
+        if (isLoading || logs.isEmpty()) return
+        val filter = appliedFilter ?: return
+        redesignAlertDialog(this)
+            .setTitle(R.string.audit_trail_export)
+            .setMessage(appliedFilterLabel(filter) + "\n\n" + getString(R.string.rebuild_audit_export_note))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.audit_trail_export) { _, _ ->
+                if (appliedFilter == filter) exportFilteredLogs()
+            }
+            .show()
+    }
+
     private fun exportFilteredLogs() {
         if (isLoading) return
         val filter = appliedFilter ?: return
@@ -417,7 +441,6 @@ class AuditTrailActivity : BaseActivity() {
     private fun entityRefsLine(item: AuditTrailLog): String = AuditTrailLabels.entityRefsLine(item)
     private fun displayDiff(item: AuditTrailLog): String = AuditTrailLabels.displayDiff(this, item)
     private fun displayActor(item: AuditTrailLog): String = AuditTrailLabels.displayActor(item)
-    private fun parseColor(hex: String?): Int? = AuditTrailLabels.parseColor(hex)
     private fun actionIcon(action: String): String = AuditTrailLabels.actionIcon(action)
     private fun entityLabel(entityType: String): String = AuditTrailLabels.entityLabel(this, entityType)
 
@@ -434,9 +457,9 @@ class AuditTrailActivity : BaseActivity() {
             row.findViewById<TextView>(R.id.tvAuditDiffLabel).text = item.labels?.get(field)?.takeIf { it.isNotBlank() }
                 ?: AuditTrailLabels.friendlyFieldName(this, field)
             row.findViewById<TextView>(R.id.tvAuditDiffBefore).text = getString(R.string.redesign_audit_before,
-                AuditTrailLabels.formatReferenceValue(item, field, item.oldValues?.get(field)))
+                AuditTrailLabels.formatValue(item.oldValues?.get(field), abbreviate = false))
             row.findViewById<TextView>(R.id.tvAuditDiffAfter).text = getString(R.string.redesign_audit_after,
-                AuditTrailLabels.formatReferenceValue(item, field, item.newValues?.get(field)))
+                AuditTrailLabels.formatValue(item.newValues?.get(field), abbreviate = false))
             container.addView(row)
         }
         val dialog = builder.setTitle(getString(R.string.audit_trail_dialog_title, actionIcon(item.action)))
@@ -511,7 +534,8 @@ class AuditTrailActivity : BaseActivity() {
             holder.tvIcon.text = actionIcon(item.action)
             holder.tvAction.text = displayActionLabel(item)
             holder.tvEntity.text = getString(
-                R.string.audit_trail_item_entity, entityLabel(item.entityType), item.entityId ?: 0
+                R.string.audit_trail_item_entity, entityLabel(item.entityType),
+                item.entityId?.toString() ?: getString(R.string.ds_value_placeholder)
             )
             holder.tvMeta.text = getString(
                 R.string.audit_trail_item_meta, displayActor(item).ifBlank { "—" }, item.timestamp
@@ -526,12 +550,6 @@ class AuditTrailActivity : BaseActivity() {
             }
             holder.tvDiff.text = displayDiff(item)
             holder.tvIp.text = getString(R.string.audit_trail_item_ip, item.ipAddress ?: "—")
-
-            // رنگ آیکون/برچسب بر اساس «نوع تغییر» (سرور Material color می‌فرستد)
-            val iconColor = parseColor(item.iconColor)
-            if (iconColor != null) holder.tvIcon.setTextColor(iconColor)
-            val actionColor = parseColor(item.actionColor)
-            if (actionColor != null) holder.tvAction.setTextColor(actionColor)
 
             holder.card.setOnClickListener { showDiffDialog(item) }
             holder.tvEntity.setOnClickListener { openEntity(item) }
