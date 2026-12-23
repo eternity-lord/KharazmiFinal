@@ -89,6 +89,7 @@ jobs:
           "$RUNNER_TEMP/smoke-preview/bin/python" -m pip --quiet install 'Pillow==12.2.0'
           "$RUNNER_TEMP/smoke-preview/bin/python" - <<'PY'
           import base64
+          from hashlib import sha256
           from io import BytesIO
           from pathlib import Path
           from PIL import Image
@@ -101,12 +102,15 @@ jobs:
           image.thumbnail((540, 1080))
           preview = BytesIO()
           image.save(preview, 'JPEG', quality=70, optimize=True)
-          while preview.tell() > 36000:
+          while preview.tell() > 24000:
               image.thumbnail((image.width * 3 // 4, image.height * 3 // 4))
               preview = BytesIO()
               image.save(preview, 'JPEG', quality=70, optimize=True)
-          data = base64.b64encode(preview.getvalue()).decode('ascii')
-          chunks = [data[i:i + 6000] for i in range(0, len(data), 6000)]
+          payload = preview.getvalue()
+          print(f'::notice title=Maestro smoke preview checksum::{sha256(payload).hexdigest()}')
+          data = base64.b64encode(payload).decode('ascii')
+          # GitHub caps each annotation at 4096 characters, including the prefix.
+          chunks = [data[i:i + 3800] for i in range(0, len(data), 3800)]
           for i, chunk in enumerate(chunks, 1):
               print(f'::notice title=Maestro smoke preview::SMOKE_PREVIEW {i}/{len(chunks)} {chunk}')
           PY
