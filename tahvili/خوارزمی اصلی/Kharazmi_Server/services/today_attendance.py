@@ -2,7 +2,7 @@
 from datetime import date
 
 from sqlalchemy import exists, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from dependencies import display_name
 from models import Attendance, Course, SessionLog, Teacher
@@ -26,7 +26,7 @@ def _prefixes(day: date) -> set[str]:
 
 def list_today(db: Session, branch_id: int | None) -> dict:
     today = now_tehran().date()
-    query = (db.query(SessionLog.date, Course, Teacher).select_from(SessionLog)
+    query: Query[tuple[str, Course, Teacher | None]] = (db.query(SessionLog.date, Course, Teacher).select_from(SessionLog)
              .join(Course, Course.id == SessionLog.course_id)
              .outerjoin(Teacher, Teacher.id == Course.teacher_id)
              .filter(SessionLog.is_deleted.is_(False), Course.is_deleted.is_not(True),
