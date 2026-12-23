@@ -2311,4 +2311,13 @@
     <string name="today_attendance_error">فهرست دریافت نشد. اتصال به سرور را بررسی کنید.</string>
     <string name="today_attendance_old_server">این گزینه به سرورِ دارای قابلیت حضور و غیاب امروز نیاز دارد.</string>
     <string name="today_attendance_refresh">تازه‌سازی</string>
+
+    <!-- Redesign wave 8: approval and request feedback -->
+    <string name="rebuild_pending_roster_count">تعداد دانش‌آموزان: %1$d نفر</string>
+    <string name="rebuild_delete_context">کلاس: %1$s\nدرخواست شمارهٔ %2$d</string>
+    <string name="rebuild_delete_unknown_summary">خلاصهٔ حضور و غیاب در دسترس نیست.</string>
+    <string name="rebuild_delete_unknown_debt">بدهی ثبت‌شده در دسترس نیست.</string>
+    <string name="rebuild_pending_single_confirm">کلاس «%1$s» با کد %2$s فعال شود؟</string>
+    <string name="rebuild_pending_bulk_confirm">%1$d کلاس انتخاب شده‌اند. همهٔ این کلاس‌ها فعال شوند؟</string>
+    <string name="rebuild_pending_unscheduled_bulk_warning">روز یا ساعت بعضی کلاس‌ها مشخص نیست و تداخل زمان‌بندی آن‌ها بررسی نشده است.</string>
 </resources>

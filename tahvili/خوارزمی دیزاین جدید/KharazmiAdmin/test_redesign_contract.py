@@ -59,6 +59,36 @@ class TestRedesignContract(unittest.TestCase):
             self.assertEqual('@style/Widget.Kharazmi.DS.Button.' + variant, button.get('style'))
         self.assertEqual(3, len(overview.findall('.//com.google.android.material.tabs.TabItem')))
 
+    def test_pending_approval_confirms_the_visible_scope_and_keeps_schedule_warning(self):
+        screen = next((MAIN / 'java').rglob('PendingClassesActivity.kt')).read_text(encoding='utf-8')
+        single = screen.split('private fun requestClassApproval', 1)[1].split('private fun approveClass', 1)[0]
+        bulk = screen.split('private fun requestBulkApproval', 1)[1].split('private fun bulkApprove', 1)[0]
+        self.assertIn('R.string.rebuild_pending_single_confirm', single)
+        self.assertIn('getString(R.string.pcls_confirm_unscheduled)', single)
+        self.assertIn('val ids = selectedIds.toList()', bulk)
+        self.assertIn('R.string.rebuild_pending_bulk_confirm, ids.size', bulk)
+        self.assertIn('confirmApproval(summary, warning) { bulkApprove(ids, allow_unscheduled = hasUnscheduled) }', bulk)
+        dialog = screen.split('private fun confirmApproval', 1)[1].split('private fun requestClassApproval', 1)[0]
+        self.assertIn('.setNegativeButton(R.string.action_cancel, null)', dialog)
+
+    def test_pending_class_review_does_not_show_a_fake_zero_member_count(self):
+        layout = ET.parse(RES / 'layout/activity_pending_class_detail.xml')
+        count = layout.find(f".//*[@{ANDROID}id='@+id/tvStudentCount']")
+        self.assertEqual('gone', count.get(ANDROID + 'visibility'))
+        self.assertIsNone(count.get(ANDROID + 'text'))
+        screen = next((MAIN / 'java').rglob('PendingClassDetailActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('R.string.rebuild_pending_roster_count, response.students.size', screen)
+        self.assertIn('R.id.btnRetryPendingStudents).setOnClickListener { loadStudents() }', screen)
+
+    def test_deletion_request_page_has_explicit_details_and_named_confirmation(self):
+        layout = ET.parse(RES / 'layout/item_deletion_request.xml')
+        self.assertIsNotNone(layout.find(f".//*[@{ANDROID}id='@+id/btnDeletionDetails']"))
+        screen = next((MAIN / 'java').rglob('DeletionRequestsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('holder.btnDetails.setOnClickListener { onDetail(item) }', screen)
+        for key in ('delreq_ok_msg', 'delreq_no_msg'):
+            self.assertIn(f'deletionDecisionMessage(id, R.string.{key})', screen)
+        self.assertIn('R.string.rebuild_delete_unknown_debt', screen)
+
     def test_native_modal_and_date_picker_use_shared_factories(self):
         for file in (MAIN / 'java').rglob('*.kt'):
             code = file.read_text(encoding='utf-8')

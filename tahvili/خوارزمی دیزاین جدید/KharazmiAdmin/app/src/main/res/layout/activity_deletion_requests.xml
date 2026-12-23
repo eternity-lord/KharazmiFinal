@@ -15,15 +15,26 @@
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingEnd="@dimen/spacing_normal"
+                android:paddingTop="@dimen/spacing_small"
+                android:paddingBottom="@dimen/spacing_small"
                 android:text="@string/redesign_deletion_queue_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <TextView
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal"
+        android:paddingTop="@dimen/spacing_small"
+        android:text="@string/rebuild_delete_queue_help"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSessionDeletionRequests"
@@ -32,8 +43,7 @@
         android:layout_height="wrap_content"
         android:layout_margin="@dimen/spacing_small"
         android:text="@string/session_delete_requests"
-        app:icon="@drawable/ic_ds_delete_24"
-        app:iconGravity="textStart" />
+ />
 
     <TextView
         android:layout_width="match_parent"
@@ -52,6 +62,13 @@
         android:padding="@dimen/spacing_small"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
         android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRetryDeletionQueue"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal" android:layout_marginEnd="@dimen/spacing_normal"
+        android:text="@string/redesign_history_retry" android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPendingClasses"
