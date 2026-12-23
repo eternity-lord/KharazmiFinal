@@ -8,11 +8,10 @@
        • انیمیشن ورود کارت‌ها در MainActivity است و اینجا هیچ انیمیشن تازه‌ای اضافه نشده.
        • grid داخل NestedScrollView آمده تا در نمایشگرهای کوچک بریده نشود؛
          rowWeight حذف و به‌جایش minHeight توکن‌دار آمده (rowWeight داخل scroll معنا ندارد).
-       • رنگ کارت‌ها بر اساس «اولویت/گروه» است، نه همه طلایی:
-             عملیات روزمره → طلایی | ابزار مدیریتی → اسلیت | مالی → سبز
-             آموزشی → آبی | مدیریت ارشد → هشدار/خطر/اطلاع
+       • هر گروه یک قاب طلایی دارد و کارت‌های تکی بدون قاب‌اند.
        • وضعیت‌ها همیشه رنگ + آیکون + متن دارند (رنگ تنها حامل معنا نیست).
      ==================================================================================== -->
+<!-- The grouped stroke needs a card around the heading and tile grid; preserve tile focus/ripple. -->
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,7 +19,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="rtl"
-    tools:context=".MainActivity">
+    tools:context=".MainActivity"
+    tools:ignore="TooDeepLayout">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -430,6 +430,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityHeading="true"
+                            tools:targetApi="p"
                             android:padding="@dimen/spacing_xs"
                             android:text="@string/ds_main_section_ops"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
@@ -645,6 +646,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityHeading="true"
+                            tools:targetApi="p"
                             android:padding="@dimen/spacing_xs"
                             android:text="@string/ds_main_section_tools"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
@@ -873,6 +875,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityHeading="true"
+                            tools:targetApi="p"
                             android:padding="@dimen/spacing_xs"
                             android:text="@string/ds_main_section_finance"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
@@ -1001,6 +1004,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityHeading="true"
+                            tools:targetApi="p"
                             android:padding="@dimen/spacing_xs"
                             android:text="@string/ds_main_section_academic"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
@@ -1103,6 +1107,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityHeading="true"
+                            tools:targetApi="p"
                             android:padding="@dimen/spacing_xs"
                             android:text="@string/ds_main_section_admin"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"

@@ -155,14 +155,6 @@
     <color name="ds_debt_container">@color/status_danger_light</color>
     <color name="ds_credit_container">@color/status_success_light</color>
 
-    <!-- گروه‌بندی بصری کارت‌های داشبورد (اولویت، نه تزئین) -->
-    <color name="ds_group_ops">@color/gold_primary</color>
-    <color name="ds_group_tools">#8FA6C9</color>
-    <color name="ds_group_finance">@color/status_success</color>
-    <color name="ds_group_academic">@color/status_info</color>
-    <color name="ds_group_admin">@color/status_warning</color>
-    <color name="ds_group_critical">@color/status_danger</color>
-
     <!-- حالت‌های تعاملی -->
     <color name="ds_ripple">@color/gold_ripple</color>
     <color name="ds_ripple_neutral">#22FFFFFF</color>
