@@ -405,6 +405,62 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('submitPayment', receipt)
         self.assertIn('outState.putString("invoice_review_receipt", it)', screen)
 
+    def test_dunning_separates_actions_drafts_and_recipient_details(self):
+        page = ET.parse(RES / 'layout/activity_dunning.xml').getroot().find('./LinearLayout')
+        tools = page.find(f"./ScrollView[@{ANDROID}id='@+id/dunningControls']")
+        for id_ in ('btnSelectAll', 'btnDeselectAll', 'btnDunningRefresh', 'tvDunningResult', 'tvDunningEmpty'):
+            self.assertIsNotNone(tools.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        draft_card = page.find('./com.google.android.material.card.MaterialCardView')
+        self.assertGreater(int(draft_card.get(ANDROID + 'layout_weight')), int(tools.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(page.find(f"./*[@{ANDROID}id='@+id/fabSend']"))
+        draft = ET.parse(RES / 'layout/item_dunning_draft.xml')
+        for id_ in ('tvAmount', 'tvDueDate', 'tvParentMobile', 'tvSmsPreview'):
+            node = draft.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'), id_)
+        source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('draft.suggestedMessage, formatAmount(draft.amount)', source)
+
+    def test_last_share_band_is_explicit_in_form_and_review(self):
+        screen = ET.parse(RES / 'layout/activity_share_config.xml').getroot()
+        band = screen.find(f".//*[@{ANDROID}id='@+id/et15']/..")
+        self.assertIn('۱۵ نفر یا بیشتر', band.get(ANDROID + 'hint'))
+        strings = ET.parse(RES / 'values/strings.xml')
+        diff_format = strings.find("./string[@name='redesign_share_diff']").text
+        self.assertEqual(3, len(diff_format.split(r'\n')))
+        source = next((MAIN / 'java').rglob('ShareConfigActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('idx == fields.lastIndex', source)
+        self.assertIn('R.string.rebuild_share_band_capped', source)
+
+    def test_report_filters_and_money_use_full_rows_and_export_follows_preview(self):
+        report = ET.parse(RES / 'layout/activity_report.xml')
+        scope = report.find(f".//RadioGroup[@{ANDROID}id='@+id/rgReportScope']")
+        self.assertEqual('vertical', scope.get(ANDROID + 'orientation'))
+        for option in scope:
+            self.assertEqual('match_parent', option.get(ANDROID + 'layout_width'))
+            self.assertEqual('@dimen/min_touch_target', option.get(ANDROID + 'minHeight'))
+        monthly = report.find(f".//*[@{ANDROID}id='@+id/cardMonthlySummary']")
+        export = monthly.find(f".//*[@{ANDROID}id='@+id/btnExportFinancial']")
+        self.assertEqual('false', export.get(ANDROID + 'enabled'))
+        for id_ in ('tvMonthlyTotal', 'tvMonthlyCollected', 'tvMonthlyUncollected', 'tvYearlyTotal', 'tvStatementDebt'):
+            row = report.find(f".//*[@{ANDROID}id='@+id/{id_}']/..")
+            number = row.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('vertical', row.get(ANDROID + 'orientation'), id_)
+            self.assertEqual('match_parent', number.get(ANDROID + 'layout_width'), id_)
+
+    def test_chart_text_values_precede_graphs_and_branch_metrics_stand_apart(self):
+        page = ET.parse(RES / 'layout/activity_chart.xml').getroot()
+        order = [node.get(ANDROID + 'id') for node in page.iter()]
+        text = order.index('@+id/btnChartTextDetails')
+        self.assertLess(text, order.index('@+id/barChart'))
+        self.assertLess(text, order.index('@+id/cardEnrollmentFunnel'))
+        for id_ in ('btnFilterWeek', 'btnFilterMonth', 'btnFilterQuarter'):
+            node = page.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'), id_)
+            self.assertEqual('@dimen/min_touch_target', node.get(ANDROID + 'minHeight'), id_)
+        for id_ in ('tvFunnelTotal', 'tvFunnelConverted', 'tvFunnelRate'):
+            node = page.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('@string/ds_value_placeholder', node.get(ANDROID + 'text'), id_)
+
     def test_dunning_only_submits_the_reviewed_draft_ids_after_confirmation(self):
         source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
         review = source.split('private fun reviewSelected()', 1)[1].split('\n    private fun ', 1)[0]

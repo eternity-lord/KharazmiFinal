@@ -6,8 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -16,6 +16,7 @@ import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import java.text.NumberFormat
 
 class DunningActivity : BaseActivity() {
 
@@ -135,7 +136,7 @@ class DunningActivity : BaseActivity() {
         if (batch.isEmpty()) return
         val message = batch.joinToString("\n\n") { draft ->
             getString(R.string.redesign_dunning_preview_row, draft.studentName, draft.parentMobile,
-                draft.dueDate, draft.suggestedMessage)
+                draft.dueDate, draft.suggestedMessage, formatAmount(draft.amount))
         }
         redesignAlertDialog(this)
             .setTitle(getString(R.string.redesign_dunning_review_title, batch.size))
@@ -165,9 +166,13 @@ class DunningActivity : BaseActivity() {
                 text = feedback
                 visibility = View.VISIBLE
             }
+            findViewById<ScrollView>(R.id.dunningControls).scrollTo(0, 0)
             loadDrafts()
         }
     }
+
+    private fun formatAmount(amount: Long): String =
+        getString(R.string.rebuild_dunning_amount, NumberFormat.getIntegerInstance().format(amount))
 
     private fun errorResource(error: Exception, fallback: Int): Int = when ((error as? HttpException)?.code()) {
         401 -> R.string.redesign_dunning_session
@@ -251,14 +256,6 @@ class DunningActivity : BaseActivity() {
             // Card click toggles selection
             holder.card.setOnClickListener {
                 if (holder.cbSelect.isEnabled) holder.cbSelect.isChecked = !holder.cbSelect.isChecked
-            }
-        }
-
-        private fun formatAmount(amount: Long): String {
-            return try {
-                String.format("%,d تومان", amount)
-            } catch (_: Exception) {
-                "$amount تومان"
             }
         }
     }

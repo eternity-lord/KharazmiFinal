@@ -42,26 +42,24 @@
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvAmount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="۲۵۰,۰۰۰ تومان"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textStyle="bold"
-                android:textColor="@color/gold_primary"
-                android:background="@color/gold_bg_subtle"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="4dp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="۲۵۰,۰۰۰ تومان"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
+            android:textStyle="bold"
+            android:background="@color/ds_bg_surface_2"
+            android:paddingHorizontal="8dp"
+            android:paddingVertical="4dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="8dp"
-            android:gravity="center_vertical">
+            android:orientation="vertical"
+            android:layout_marginTop="@dimen/spacing_small">
 
             <TextView
                 android:id="@+id/tvCategory"
@@ -77,19 +75,18 @@
 
             <TextView
                 android:id="@+id/tvDueDate"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_marginTop="@dimen/spacing_xs"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:text="سررسید: ۱۴۰۳/۰۶/۲۲"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/text_secondary" />
 
             <TextView
                 android:id="@+id/tvParentMobile"
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="end"
                 android:text="📱 ۰۹۱۲..."
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/text_secondary"

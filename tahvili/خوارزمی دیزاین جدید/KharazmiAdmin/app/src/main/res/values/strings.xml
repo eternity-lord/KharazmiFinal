@@ -1832,7 +1832,7 @@
     <string name="redesign_dunning_selected_count">%1$d انتخاب‌شده از %2$d پیش‌نویس</string>
     <string name="redesign_dunning_review_title">مرور %1$d یادآوری</string>
     <string name="redesign_dunning_preview_note">این متن پیش‌نویس است. سرور هنگام تأیید، بدهی و گیرنده را دوباره بررسی می‌کند. ثبت یادآوری به معنی تحویل پیامک نیست.</string>
-    <string name="redesign_dunning_preview_row">دانش‌آموز: %1$s · سررسید: %3$s\nشمارهٔ ولی: %2$s\n%4$s</string>
+    <string name="redesign_dunning_preview_row">دانش‌آموز: %1$s\nشمارهٔ ولی: %2$s\nسررسید: %3$s\nمبلغ قسط: %5$s\n\nمتن پیشنهادی:\n%4$s</string>
     <string name="redesign_dunning_confirm">ثبت یادآوری‌ها</string>
     <string name="redesign_dunning_result">%1$d یادآوری ثبت شد؛ %2$d مورد رد شد یا نیاز به یادآوری نداشت.</string>
     <string name="redesign_dunning_fetch_error">پیش‌نویس‌ها دریافت نشدند. دوباره به‌روزرسانی کنید.</string>
@@ -1849,10 +1849,10 @@
     <string name="redesign_share_saving">در حال ذخیرهٔ تعرفهٔ سهم آموزشگاه…</string>
     <string name="redesign_share_review">مرور تغییرات تعرفه</string>
     <string name="redesign_share_review_title">مرور مبلغ قبلی و جدید</string>
-    <string name="redesign_share_diff">%1$d نفر حاضر\nقبلی: %2$s تومان · جدید: %3$s تومان</string>
+    <string name="redesign_share_diff">%1$s\nمبلغ قبلی: %2$s تومان\nمبلغ جدید: %3$s تومان</string>
     <string name="redesign_share_group_small">۱ تا ۵ نفر حاضر</string>
     <string name="redesign_share_group_medium">۶ تا ۱۰ نفر حاضر</string>
-    <string name="redesign_share_group_large">۱۱ تا ۱۵ نفر حاضر</string>
+    <string name="redesign_share_group_large">۱۱ نفر حاضر به بالا</string>
     <string name="redesign_audit_open_filters">نمایش فیلترهای گزارش</string>
     <string name="redesign_audit_close_filters">پنهان کردن فیلترها</string>
     <string name="redesign_audit_apply">اعمال فیلترها</string>
@@ -1876,7 +1876,7 @@
     <string name="redesign_report_error">گزارش دریافت نشد. دوباره «دریافت گزارش» را بزنید.</string>
     <string name="redesign_report_own">گزارش مالی خودم</string>
     <string name="redesign_report_institute">خلاصهٔ مالی آموزشگاه</string>
-    <string name="redesign_report_scope">دامنهٔ گزارش: %1$s · سال %2$d، ماه %3$d</string>
+    <string name="redesign_report_scope">دامنهٔ گزارش: %1$s\nدورهٔ جلالی: سال %2$d، ماه %3$d</string>
     <string name="redesign_report_retry_teachers">تلاش دوباره برای دریافت معلمان</string>
     <string name="redesign_report_student_loading">در حال جست‌وجوی دانش‌آموز…</string>
     <string name="redesign_report_statement_loading">در حال دریافت صورت‌حساب دانش‌آموز…</string>
@@ -1910,7 +1910,7 @@
     <string name="redesign_chart_students_scope">تعداد فعلی دانش‌آموزان؛ بدون فیلتر تاریخ</string>
     <string name="redesign_chart_students_empty">دانش‌آموزی برای این دامنه ثبت نشده است.</string>
     <string name="redesign_chart_attendance_units">محور عمودی: درصد حضور · محور افقی: تاریخ جلسه</string>
-    <string name="redesign_chart_share_amounts">وصولی معلم: %1$s تومان · وصولی آموزشگاه: %2$s تومان</string>
+    <string name="redesign_chart_share_amounts">وصولی معلم: %1$s تومان\nوصولی آموزشگاه: %2$s تومان</string>
     <string name="redesign_chart_show_values">خواندن اعداد نمودارها</string>
     <string name="redesign_chart_income_row">%1$s: %2$s تومان</string>
     <string name="redesign_chart_students_row">%1$s: %2$d نفر</string>
@@ -2320,4 +2320,9 @@
     <string name="rebuild_pending_single_confirm">کلاس «%1$s» با کد %2$s فعال شود؟</string>
     <string name="rebuild_pending_bulk_confirm">%1$d کلاس انتخاب شده‌اند. همهٔ این کلاس‌ها فعال شوند؟</string>
     <string name="rebuild_pending_unscheduled_bulk_warning">روز یا ساعت بعضی کلاس‌ها مشخص نیست و تداخل زمان‌بندی آن‌ها بررسی نشده است.</string>
+    <string name="rebuild_share_title">تعرفهٔ سهم آموزشگاه</string>
+    <string name="rebuild_share_band">%1$d نفر حاضر</string>
+    <string name="rebuild_share_band_capped">۱۵ نفر حاضر یا بیشتر</string>
+    <string name="rebuild_share_units">تعرفهٔ هر جلسه به تومان</string>
+    <string name="rebuild_dunning_amount">%1$s تومان</string>
 </resources>
