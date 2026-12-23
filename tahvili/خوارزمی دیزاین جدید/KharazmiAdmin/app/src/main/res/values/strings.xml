@@ -1789,7 +1789,7 @@
     <string name="redesign_debtors_error">دریافت گزارش بدهکاران ممکن نشد.</string>
     <string name="redesign_debtors_stale">تازه‌سازی ناموفق بود؛ آخرین گزارش همین جست‌وجو نمایش داده می‌شود.</string>
     <string name="redesign_debtors_empty">برای این جست‌وجو بدهکاری ثبت نشده است.</string>
-    <string name="redesign_debtors_summary">%1$d بدهکار · جمع بدهی: %2$s تومان\n%3$s · بیشترین بدهی ابتدا</string>
+    <string name="redesign_debtors_summary">%1$d بدهکار\nجمع بدهی: %2$s تومان\n%3$s\nمرتب‌شده از بیشترین بدهی</string>
     <string name="redesign_debtors_details">جزئیات گزارش و قدمت بدهی</string>
     <string name="redesign_debtors_wallet">کیف عمومی جدا از کلاس — معلم: %1$s، آموزشگاه: %2$s تومان</string>
     <string name="redesign_debtors_unassigned">بدون انتساب قطعی به کلاس: %1$s تومان</string>

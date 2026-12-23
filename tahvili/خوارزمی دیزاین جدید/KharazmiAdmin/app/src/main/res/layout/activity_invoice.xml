@@ -411,31 +411,28 @@
                                 android:id="@+id/rgTargetWallet"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal">
+                                android:orientation="vertical">
 
                                 <RadioButton
                                     android:id="@+id/rbWalletTeacher"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:text="@string/invoice_wallet_teacher"
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                                 <RadioButton
                                     android:id="@+id/rbWalletInstitute"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:text="@string/invoice_wallet_institute"
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                                 <RadioButton
                                     android:id="@+id/rbWalletBoth"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:text="@string/ds_inv_wallet_both"
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
@@ -516,13 +513,12 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="@dimen/spacing_normal"
-                                android:orientation="horizontal">
+                                android:orientation="vertical">
 
                                 <RadioButton
                                     android:id="@+id/rbTeacherCard"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:checked="true"
                                     android:text="@string/ds_inv_pay_card"
@@ -530,18 +526,16 @@
 
                                 <RadioButton
                                     android:id="@+id/rbTeacherCash"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:text="@string/ds_inv_pay_cash"
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                                 <RadioButton
                                     android:id="@+id/rbTeacherTransfer"
-                                    android:layout_width="0dp"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
                                     android:minHeight="@dimen/min_touch_target"
                                     android:text="@string/ds_inv_pay_transfer"
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
@@ -594,13 +588,12 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/spacing_normal"
-                            android:orientation="horizontal">
+                            android:orientation="vertical">
 
                             <RadioButton
                                 android:id="@+id/rbCard"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:minHeight="@dimen/min_touch_target"
                                 android:checked="true"
                                 android:text="@string/ds_inv_pay_card"
@@ -608,18 +601,16 @@
 
                             <RadioButton
                                 android:id="@+id/rbCash"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:minHeight="@dimen/min_touch_target"
                                 android:text="@string/ds_inv_pay_cash"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                             <RadioButton
                                 android:id="@+id/rbCheque"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:minHeight="@dimen/min_touch_target"
                                 android:text="@string/ds_inv_pay_transfer"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>

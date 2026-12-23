@@ -124,6 +124,45 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('btnCallStudent.isEnabled = item.studentMobile.isNotBlank()', screen)
         self.assertIn('btnCallParent.isEnabled = item.parentMobile.isNotBlank()', screen)
 
+    def test_invoice_review_has_separate_scope_total_and_payment_details(self):
+        review = ET.parse(RES / 'layout/dialog_invoice_review.xml')
+        fields = [v.get(ANDROID + 'id') for v in review.iter() if v.get(ANDROID + 'id')]
+        self.assertEqual(['@+id/tvInvoiceReviewScope', '@+id/tvInvoiceReviewTotal', '@+id/tvInvoiceReviewDetails'], fields)
+        invoice = next((MAIN / 'java').rglob('InvoiceActivity.kt')).read_text(encoding='utf-8')
+        message = invoice.split('val reviewScope =', 1)[1].split('val confirmationMessage', 1)[0]
+        self.assertIn('R.string.redesign_invoice_review_student', message)
+        self.assertIn('classLine', message)
+        self.assertIn('R.id.tvInvoiceReviewScope).text = reviewScope', invoice)
+        self.assertIn('generation != selectionGeneration || paymentInProgress', invoice)
+        form = ET.parse(RES / 'layout/activity_invoice.xml')
+        for group_id in ('rgTargetWallet', 'rgTeacherPaymentMethod', 'rgPaymentMethod'):
+            group = form.find(f".//RadioGroup[@{ANDROID}id='@+id/{group_id}']")
+            self.assertEqual('vertical', group.get(ANDROID + 'orientation'))
+            self.assertEqual(3, len(list(group)))
+            for button in group:
+                self.assertEqual('match_parent', button.get(ANDROID + 'layout_width'))
+                self.assertEqual('@dimen/min_touch_target', button.get(ANDROID + 'minHeight'))
+
+    def test_finance_and_transaction_amounts_have_room_to_wrap(self):
+        finance = ET.parse(RES / 'layout/activity_student_class_finance.xml')
+        cards = finance.findall('.//com.google.android.material.card.MaterialCardView')
+        self.assertEqual(3, len(cards))
+        for card, id_ in zip(cards, ('tvClassFinanceDebt', 'tvClassFinanceStats', 'classFinanceTransactionRows')):
+            self.assertIsNotNone(card.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        for file, id_ in (('item_transaction_admin', 'tvAmount'), ('activity_transaction_manage', 'tvTotalSum')):
+            node = ET.parse(RES / f'layout/{file}.xml').find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'))
+            self.assertEqual('wrap_content', node.get(ANDROID + 'layout_height'))
+
+    def test_debtors_tools_scroll_without_displacing_result_list_or_retry(self):
+        debtors = ET.parse(RES / 'layout/activity_debtors.xml').getroot()
+        controls = debtors.find(f"./ScrollView[@{ANDROID}id='@+id/debtorsControls']")
+        for id_ in ('etDebtorsSearch', 'tvDebtorsSummary', 'btnDebtorsExport'):
+            self.assertIsNotNone(controls.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        results = debtors.find(f"./*[@{ANDROID}id='@+id/rvDebtors']")
+        self.assertGreater(int(results.get(ANDROID + 'layout_weight')), int(controls.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(debtors.find("./include[@layout='@layout/layout_people_load_state']"))
+
     def test_native_modal_and_date_picker_use_shared_factories(self):
         for file in (MAIN / 'java').rglob('*.kt'):
             code = file.read_text(encoding='utf-8')

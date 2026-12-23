@@ -17,12 +17,16 @@
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
         <TextView
             android:id="@+id/tvDebtorAmount"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:background="@color/ds_bg_surface_2"
+            android:padding="@dimen/spacing_small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
         <TextView
             android:id="@+id/tvDebtorDetails"
+            android:lineSpacingExtra="@dimen/spacing_xs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
