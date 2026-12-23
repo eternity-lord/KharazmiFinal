@@ -1,8 +1,9 @@
 """Read-only daily register of completed attendance, grouped by teacher."""
 from datetime import date
 
-from sqlalchemy import exists, or_
-from sqlalchemy.orm import Query, Session
+from sqlalchemy import exists, or_, select
+from sqlalchemy.orm import Session
+from sqlalchemy.sql import Select
 
 from dependencies import display_name
 from models import Attendance, Course, SessionLog, Teacher
@@ -26,20 +27,26 @@ def _prefixes(day: date) -> set[str]:
 
 def list_today(db: Session, branch_id: int | None) -> dict:
     today = now_tehran().date()
-    query: Query[tuple[str, Course, Teacher | None]] = (db.query(SessionLog.date, Course, Teacher).select_from(SessionLog)
-             .join(Course, Course.id == SessionLog.course_id)
-             .outerjoin(Teacher, Teacher.id == Course.teacher_id)
-             .filter(SessionLog.is_deleted.is_(False), Course.is_deleted.is_not(True),
-                     or_(*(SessionLog.date.like(f'{prefix}%') for prefix in sorted(_prefixes(today)))),
-                     exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False))))
+    query: Select = (
+        select(SessionLog.date, Course, Teacher)
+        .select_from(SessionLog)
+        .join(Course, Course.id == SessionLog.course_id)
+        .outerjoin(Teacher, Teacher.id == Course.teacher_id)
+        .where(
+            SessionLog.is_deleted.is_(False),
+            Course.is_deleted.is_not(True),
+            or_(*(SessionLog.date.like(f'{prefix}%') for prefix in sorted(_prefixes(today)))),
+            exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False)),
+        )
+    )
     if branch_id is not None:
-        query = query.filter(Course.branch_id == branch_id)
+        query = query.where(Course.branch_id == branch_id)
 
     # Session IDs are assigned at first posting. An edit keeps its place, and a
     # scheduled time or a late submission cannot silently reorder the list.
     groups: dict = {}
     seen = set()
-    for stored_date, course, teacher in query.order_by(SessionLog.id.desc()):
+    for stored_date, course, teacher in db.execute(query.order_by(SessionLog.id.desc())):
         if course.id in seen or parse_project_date(stored_date) != today:
             continue
         seen.add(course.id)
