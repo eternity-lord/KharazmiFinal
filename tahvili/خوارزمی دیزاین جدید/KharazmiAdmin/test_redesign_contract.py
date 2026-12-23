@@ -820,6 +820,58 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('RetrofitClient', source)
         self.assertIn('previewState.failed', source)
 
+    def test_institute_review_and_logo_are_separate_and_fields_keep_their_contract(self):
+        root = ET.parse(RES / 'layout/activity_institute_settings.xml').getroot()
+        scroll = root.find('ScrollView')
+        self.assertIsNotNone(root.find("include[@layout='@layout/layout_people_load_state']"))
+        groups = [
+            ('rebuild_institute_contact', {'etName': 'text', 'etPhone': 'phone',
+                                           'etEmail': 'textEmailAddress', 'etAddress': 'textMultiLine'}),
+            ('rebuild_institute_statement', {'etStatementCard': 'text'}),
+            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number', 'etTeacherSettlementAlertDays': 'number'}),
+            ('rebuild_institute_logo', {}),
+        ]
+        cards = scroll.findall('LinearLayout/com.google.android.material.card.MaterialCardView')
+        self.assertEqual(len(cards), len(groups))
+        for card, (heading, input_types) in zip(cards, groups):
+            title = card.find(f"LinearLayout/TextView[@{ANDROID}text='@string/{heading}']")
+            self.assertEqual(title.get(ANDROID + 'accessibilityHeading'), 'true')
+            fields = card.iter('com.google.android.material.textfield.TextInputEditText')
+            self.assertEqual({e.get(ANDROID + 'id').split('/')[-1]: e.get(ANDROID + 'inputType')
+                              for e in fields}, input_types)
+        logo = cards[-1].find(f".//*[@{ANDROID}id='@+id/btnInstituteLogo']")
+        review = scroll.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnSave']")
+        self.assertEqual(review.get(ANDROID + 'text'), '@string/redesign_institute_review')
+        for action in (logo, review):
+            self.assertEqual(action.get(ANDROID + 'enabled'), 'false')
+        source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('etAddress, etStatementCard,', source)
+        self.assertIn('val controls = formFields() + listOf(btnSave, logoAction)', source)
+        self.assertIn('inputLayout(field).error = getString(message)', source)
+        self.assertIn('field.requestFocus()', source)
+        self.assertIn('requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 101)', source)
+
+    def test_catalog_links_every_section_and_keeps_preview_local(self):
+        root = ET.parse(RES / 'layout/activity_design_system.xml').getroot()
+        scroll = root.find('androidx.core.widget.NestedScrollView')
+        self.assertIsNotNone(root.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnCatalogSection']"))
+        source = next((MAIN / 'java').rglob('DesignSystemActivity.kt')).read_text(encoding='utf-8')
+        destinations = re.findall(r'R.string.(\w+) to R.id.(catalog\w+)', source)
+        self.assertEqual(len(destinations), 10)
+        self.assertEqual(len({id_ for _, id_ in destinations}), 10)
+        for title, id_ in destinations:
+            heading = scroll.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual(heading.get(ANDROID + 'text'), f'@string/{title}')
+            self.assertEqual(heading.get(ANDROID + 'accessibilityHeading'), 'true')
+        self.assertIn('scroll.offsetDescendantRectToMyCoords(heading, bounds)', source)
+        self.assertIn('sample.setText(R.string.rebuild_catalog_long_sample)', source)
+        self.assertIn('3 -> previewState.ready()', source)
+        swatches = [node for node in scroll.iter('TextView')
+                    if node.get(ANDROID + 'text', '').startswith('@string/ds_color_')
+                    and node.get(ANDROID + 'layout_width') == '0dp']
+        self.assertEqual(len(swatches), 12)
+        self.assertTrue(all(e.get(ANDROID + 'layout_weight') == '1' for e in swatches))
+
     def test_class_wave_preserves_visible_actions_and_input_contracts(self):
         def layout(name):
             return ET.parse(RES / f'layout/{name}.xml').getroot()
