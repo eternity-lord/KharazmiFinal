@@ -432,7 +432,9 @@ class LiveStudentAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_live_class_student, parent, false)
-        return VH(v)
+        return VH(v).also { holder ->
+            arrangeAttendanceChoices(holder.rg, holder.rgExcused)
+        }
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {

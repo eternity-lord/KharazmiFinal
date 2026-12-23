@@ -89,6 +89,41 @@ class TestRedesignContract(unittest.TestCase):
             self.assertIn(f'deletionDecisionMessage(id, R.string.{key})', screen)
         self.assertIn('R.string.rebuild_delete_unknown_debt', screen)
 
+    def test_archive_filter_scroll_and_results_have_separate_space(self):
+        archive = ET.parse(RES / 'layout/activity_archived_classes.xml').getroot()
+        filters = archive.find(f"./ScrollView[@{ANDROID}id='@+id/archiveFiltersPanel']")
+        self.assertEqual('2', filters.get(ANDROID + 'layout_weight'))
+        self.assertEqual('gone', filters.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(filters.find(f".//*[@{ANDROID}id='@+id/btnArchiveClear']"))
+        results = archive.find('FrameLayout')
+        self.assertEqual('1', results.get(ANDROID + 'layout_weight'))
+        self.assertIsNotNone(results.find(f"./*[@{ANDROID}id='@+id/rvArchivedClasses']"))
+        detail = ET.parse(RES / 'layout/activity_archived_class_detail.xml')
+        for id_ in ('rowFinance1', 'rowFinance2'):
+            self.assertEqual('vertical', detail.find(f".//*[@{ANDROID}id='@+id/{id_}']").get(ANDROID + 'orientation'))
+
+    def test_live_controls_start_hidden_and_reuse_accessible_attendance_choices(self):
+        live = ET.parse(RES / 'layout/activity_live_class.xml')
+        for id_ in ('btnStartLive', 'btnEndLive', 'btnCancelLive'):
+            self.assertEqual('gone', live.find(f".//*[@{ANDROID}id='@+id/{id_}']").get(ANDROID + 'visibility'))
+        for screen, groups in (('AttendanceActivity', 'holder.rg, holder.rgAbsenceType'),
+                               ('LiveClassActivity', 'holder.rg, holder.rgExcused')):
+            source = next((MAIN / 'java').rglob(f'{screen}.kt')).read_text(encoding='utf-8')
+            self.assertIn(f'arrangeAttendanceChoices({groups})', source)
+        helper = next((MAIN / 'java').rglob('AttendanceChoiceLayout.kt')).read_text(encoding='utf-8')
+        self.assertIn('group.orientation = LinearLayout.VERTICAL', helper)
+        self.assertIn('ViewGroup.LayoutParams.MATCH_PARENT', helper)
+
+    def test_roster_contact_actions_are_named_and_missing_numbers_disable_them(self):
+        roster = ET.parse(RES / 'layout/item_live_roster.xml')
+        for id_, name in (('btnCallStudent', 'student'), ('btnCallParent', 'parent')):
+            button = roster.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('com.google.android.material.button.MaterialButton', button.tag)
+            self.assertEqual(f'@string/rebuild_live_call_{name}', button.get(ANDROID + 'text'))
+        screen = next((MAIN / 'java').rglob('LiveRosterActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('btnCallStudent.isEnabled = item.studentMobile.isNotBlank()', screen)
+        self.assertIn('btnCallParent.isEnabled = item.parentMobile.isNotBlank()', screen)
+
     def test_native_modal_and_date_picker_use_shared_factories(self):
         for file in (MAIN / 'java').rglob('*.kt'):
             code = file.read_text(encoding='utf-8')

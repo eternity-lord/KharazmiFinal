@@ -36,8 +36,7 @@
             android:id="@+id/rgLiveStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:weightSum="3">
+            android:orientation="horizontal">
 
             <RadioButton
                 android:id="@+id/rbLivePresent"
@@ -82,8 +81,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="@dimen/spacing_small"
-            android:visibility="gone"
-            android:weightSum="2">
+            android:visibility="gone">
 
             <RadioButton
                 android:id="@+id/rbLiveUnexcused"

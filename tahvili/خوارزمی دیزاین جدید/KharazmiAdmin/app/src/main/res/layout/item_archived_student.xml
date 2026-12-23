@@ -17,19 +17,18 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvStuName"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
             <TextView
                 android:id="@+id/tvStuRate"
                 style="@style/Widget.Kharazmi.DS.Pill.Success"
-                android:layout_marginStart="@dimen/spacing_small" />
+                android:layout_marginTop="@dimen/spacing_small" />
         </LinearLayout>
 
         <TextView

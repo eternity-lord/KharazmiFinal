@@ -16,13 +16,17 @@
 
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
 
             <TextView
                 android:id="@+id/tvLiveTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="کلاس زنده"
+                android:paddingEnd="@dimen/spacing_normal"
+                android:paddingTop="@dimen/spacing_small"
+                android:paddingBottom="@dimen/spacing_small"
+                android:text="@string/rebuild_live_class"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
@@ -31,7 +35,7 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1" android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -93,7 +97,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
                 <TextView
-                    android:text="لیست لحظه‌ای حضور و غیاب"
+                    android:text="@string/rebuild_live_attendance"
                     android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
@@ -130,10 +134,11 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnStartLive"
+            android:visibility="gone"
             style="@style/Widget.Kharazmi.DS.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="شروع کلاس" />
+            android:text="@string/rebuild_live_start" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -142,15 +147,17 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnEndLive"
+                android:visibility="gone"
                 style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="پایان کلاس و محاسبه شهریه"
+                android:text="@string/rebuild_live_record_fee_and_end"
                 app:icon="@drawable/ic_save_24"
                 app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnCancelLive"
+                android:visibility="gone"
                 style="@style/Widget.Kharazmi.DS.Button.Secondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

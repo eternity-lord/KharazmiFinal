@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cardArchivedClass"
     style="@style/Widget.Kharazmi.DS.Card.Interactive"
     android:layout_width="match_parent"
@@ -32,21 +31,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/tvArchivedTitle"
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:maxLines="2"
-                    android:ellipsize="end"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
                 <TextView
                     android:id="@+id/tvArchivedCode"
                     style="@style/Widget.Kharazmi.DS.Pill.Info"
-                    android:layout_marginStart="@dimen/spacing_small" />
+                    android:layout_marginTop="@dimen/spacing_small" />
             </LinearLayout>
 
             <TextView
@@ -61,7 +57,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_small"
-                android:orientation="horizontal">
+                android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/tvArchivedStudents"
@@ -70,12 +66,12 @@
                 <TextView
                     android:id="@+id/tvArchivedSessions"
                     style="@style/Widget.Kharazmi.DS.Pill.Neutral"
-                    android:layout_marginStart="@dimen/spacing_small" />
+                    android:layout_marginTop="@dimen/spacing_small" />
 
                 <TextView
                     android:id="@+id/tvArchivedForgiven"
                     style="@style/Widget.Kharazmi.DS.Pill.Warning"
-                    android:layout_marginStart="@dimen/spacing_small"
+                    android:layout_marginTop="@dimen/spacing_small"
                     android:visibility="gone" />
             </LinearLayout>
 

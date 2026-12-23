@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -130,8 +130,8 @@ class LiveRosterAdapter : ListAdapter<LiveRosterStudent, LiveRosterAdapter.VH>(D
         val status: TextView = v.findViewById(R.id.tvRosterStatus)
         val studentPhone: TextView = v.findViewById(R.id.tvRosterStudentPhone)
         val parentPhone: TextView = v.findViewById(R.id.tvRosterParentPhone)
-        val btnCallStudent: ImageButton = v.findViewById(R.id.btnCallStudent)
-        val btnCallParent: ImageButton = v.findViewById(R.id.btnCallParent)
+        val btnCallStudent: MaterialButton = v.findViewById(R.id.btnCallStudent)
+        val btnCallParent: MaterialButton = v.findViewById(R.id.btnCallParent)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {

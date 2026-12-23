@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="6dp"
+    android:layout_margin="@dimen/spacing_xs"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
-    app:cardCornerRadius="18dp"
-    app:strokeColor="@color/status_danger"
-    app:strokeWidth="1dp">
+    android:foreground="?attr/selectableItemBackground">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -23,24 +19,24 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/tvLiveClassTitle"
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ریاضی (کد: 100001)"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/text_primary"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvLivePulse"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:text="@string/rebuild_live_active"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🔴 زنده"
                 android:textStyle="bold"
                 android:textColor="@color/status_danger" />
         </LinearLayout>
@@ -49,7 +45,6 @@
             android:id="@+id/tvLiveTeacher"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="👨‍🏫 معلم: علی مرادی"
             android:textAppearance="@style/TextAppearance.Kharazmi.Body"
             android:textColor="@color/text_primary"
             android:layout_marginTop="4dp" />
@@ -58,7 +53,6 @@
             android:id="@+id/tvLiveElapsed"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="⏱ ۱۲ دقیقه گذشته"
             android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
             android:textColor="@color/status_danger"
             android:fontFeatureSettings="tnum"
@@ -67,34 +61,29 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:layout_marginTop="@dimen/spacing_small">
 
             <TextView
                 android:id="@+id/tvLivePresent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🟢 حاضر: 3"
                 android:textStyle="bold"
                 android:textColor="@color/status_success" />
 
-            <Space android:layout_width="16dp" android:layout_height="wrap_content" />
 
             <TextView
                 android:id="@+id/tvLiveAbsent"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🔴 غایب: 1"
                 android:textStyle="bold"
                 android:textColor="@color/status_danger" />
 
-            <Space android:layout_width="16dp" android:layout_height="wrap_content" />
 
             <TextView
                 android:id="@+id/tvLiveUndetermined"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="⚪ مشخص نشده: 0"
                 android:textStyle="bold"
                 android:textColor="@color/status_warning" />
         </LinearLayout>
