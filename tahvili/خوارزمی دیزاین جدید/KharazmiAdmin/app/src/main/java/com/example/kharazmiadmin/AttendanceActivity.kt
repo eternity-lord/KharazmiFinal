@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -990,7 +991,26 @@ class AttendanceAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_attendance, parent, false)
-        return VH(v)
+        return VH(v).also { holder ->
+            val config = parent.resources.configuration
+            // Keep the compact rows for normal text. Allow the labels to use the full
+            // width on narrow screens or with enlarged system text.
+            if (config.screenWidthDp < 360 || config.fontScale >= 1.3f) {
+                stackOptions(holder.rg)
+                stackOptions(holder.rgAbsenceType)
+            }
+        }
+    }
+
+    private fun stackOptions(group: RadioGroup) {
+        group.orientation = LinearLayout.VERTICAL
+        for (index in 0 until group.childCount) {
+            val button = group.getChildAt(index)
+            val params = button.layoutParams as RadioGroup.LayoutParams
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT
+            params.weight = 0f
+            button.layoutParams = params
+        }
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {

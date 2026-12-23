@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rebuild_session_class_loading">در حال دریافت اطلاعات کلاس…</string>
+    <string name="rebuild_session_mark">ثبت حضور و غیاب</string>
+    <string name="rebuild_session_enrollment">ثبت‌نام و ویرایش دانش‌آموزان</string>
+    <string name="rebuild_session_edit_class">اصلاح پایه و عنوان کلاس</string>
+    <string name="rebuild_session_suspend_class">تعلیق کلاس</string>
+    <string name="rebuild_session_delete_class">حذف کلاس</string>
+    <string name="rebuild_session_capacity">ظرفیت کلاس</string>
+    <string name="rebuild_session_export_excel">خروجی اکسل</string>
+    <string name="rebuild_session_print_pdf">چاپ PDF</string>
+    <string name="rebuild_session_offline_queue">صف ارسال آفلاین</string>
+</resources>

@@ -25,6 +25,40 @@ class TestRedesignContract(unittest.TestCase):
         for name, keys in rows:
             self.assertTrue(set(keys.split(' · ')) <= valid, name)
 
+    def test_rebuild_and_inventory_include_every_registered_destination(self):
+        registered = {a.attrib[ANDROID + 'name'].split('.')[-1]
+                      for a in ET.parse(MAIN / 'AndroidManifest.xml').findall('./application/activity')}
+        checklist = (DOCS / 'rebuild-v2-checklist.md').read_text(encoding='utf-8')
+        inventory = (DOCS / 'android-screen-inventory.md').read_text(encoding='utf-8')
+        rebuild_rows = re.findall(r'^- \[([ x])\] \d+\..*?`(\w+Activity)`$', checklist, re.M)
+        inventory_rows = re.findall(r'^\| \d+ \| .*?\[`(\w+Activity)`\]', inventory, re.M)
+        self.assertCountEqual(registered, [name for _, name in rebuild_rows])
+        self.assertCountEqual(registered, inventory_rows)
+        completed = {name for state, name in rebuild_rows if state == 'x'}
+        self.assertTrue({'PastSessionsActivity', 'TodayAttendanceActivity'} <= completed)
+
+    def test_wave_seven_keeps_scrolling_content_separate_from_fixed_actions(self):
+        attendance = ET.parse(RES / 'layout/activity_attendance.xml').getroot()
+        scroll = attendance.find('ScrollView')
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/cardQueueStatus']"))
+        self.assertIsNone(scroll.find(f".//*[@{ANDROID}id='@+id/btnFinishSession']"))
+        past = ET.parse(RES / 'layout/activity_past_sessions.xml').getroot()
+        scroll = past.find('ScrollView')
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/psSearchPanel']"))
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/psContent']"))
+        self.assertIsNotNone(past.find(f"./*[@{ANDROID}id='@+id/psFooter']"))
+        admin = ET.parse(RES / 'layout/activity_admin_session_history.xml')
+        for field in admin.findall('.//ScrollView//com.google.android.material.textfield.TextInputLayout'):
+            self.assertEqual('match_parent', field.get(ANDROID + 'layout_width'))
+
+    def test_class_overview_distinguishes_attendance_and_destructive_actions(self):
+        overview = ET.parse(RES / 'layout/activity_class_detail.xml')
+        for id_, variant in (('btnGoToAttendance', 'Primary'), ('btnClassRegisterInvoice', 'Secondary'),
+                             ('btnDeleteAttendanceSession', 'Danger'), ('btnDeleteClassAction', 'Danger')):
+            button = overview.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('@style/Widget.Kharazmi.DS.Button.' + variant, button.get('style'))
+        self.assertEqual(3, len(overview.findall('.//com.google.android.material.tabs.TabItem')))
+
     def test_native_modal_and_date_picker_use_shared_factories(self):
         for file in (MAIN / 'java').rglob('*.kt'):
             code = file.read_text(encoding='utf-8')

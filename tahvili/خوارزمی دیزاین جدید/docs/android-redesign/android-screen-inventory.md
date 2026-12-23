@@ -2,7 +2,7 @@
 
 **دامنه:** فقط `tahvili/خوارزمی دیزاین جدید`؛ این سند موجودی رابط فعلی است، نه طرح جدید. مبنا: کد نسخهٔ ۱.۰.۶ و Manifest پس از فیکس جلسه. بررسی ایستا انجام شده؛ مسیرها با دستگاه اجرا نشده‌اند.
 
-**پوشش:** 54 مقصد مستقل (Activity)، 5 صفحهٔ دارای تب با مجموع 17 تب، و 121 فایل XML رابط (شامل فرم و پنجرهٔ اقدام اصلاح جلسه). دو حالت نمای فهرست افراد و حالت‌های درون‌صفحه‌ای یک Activity به‌شمار می‌آیند، نه صفحهٔ مستقل.
+**پوشش:** ۵۶ مقصد مستقل (Activity)، به‌همراه تب‌ها، فرم‌ها و پنجره‌های پوشش‌داده‌شده در ضمیمهٔ فنی. دو حالت نمای فهرست افراد و حالت‌های درون‌صفحه‌ای یک Activity به‌شمار می‌آیند، نه صفحهٔ مستقل.
 
 برای فهرست جداگانهٔ تب‌ها، دیالوگ‌ها، اجزای XML و رفرنس‌های ناوبری، [ضمیمهٔ فنی](android-ui-reference.md) را ببینید. [مشخصات هر صفحه و ارجاع به مهارت‌ها](screen-design-specs.md) و [چک‌لیست پیشرفت](redesign-checklist.md) نیز جداگانه ثبت شده‌اند.
 
@@ -42,7 +42,7 @@
 | 14 | دفترچهٔ تلفن اولیا | [`ParentContactsActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ParentContactsActivity.kt) | [`activity_parent_contacts.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_parent_contacts.xml) |
 | 15 | آرشیو افراد | [`PeopleArchiveActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PeopleArchiveActivity.kt) | [`activity_people_archive.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_people_archive.xml) |
 
-### کلاس، جلسه و حضور (16 مقصد)
+### کلاس، جلسه و حضور (18 مقصد)
 
 | ردیف | صفحه | کلاس | چیدمان |
 |---:|---|---|---|
@@ -62,6 +62,8 @@
 | 29 | کلاس‌های در حال برگزاری | [`LiveClassesActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LiveClassesActivity.kt) | [`activity_live_classes.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_live_classes.xml) |
 | 30 | کلاس زنده | [`LiveClassActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LiveClassActivity.kt) | [`activity_live_class.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_live_class.xml) |
 | 31 | جزئیات زندهٔ کلاس | [`LiveRosterActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/LiveRosterActivity.kt) | [`activity_live_roster.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_live_roster.xml) |
+| 55 | جست‌وجو و اصلاح جلسات گذشته و ثبت جلسهٔ جاافتاده | [`PastSessionsActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/PastSessionsActivity.kt) | [`activity_past_sessions.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_past_sessions.xml) |
+| 56 | حضور و غیاب امروز | [`TodayAttendanceActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TodayAttendanceActivity.kt) | [`activity_today_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_today_attendance.xml) |
 
 ### مالی، گزارش و نظارت (10 مقصد)
 

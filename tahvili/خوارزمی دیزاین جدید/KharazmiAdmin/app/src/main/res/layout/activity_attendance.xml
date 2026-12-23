@@ -17,12 +17,16 @@
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize"
         >
             <TextView
                 android:id="@+id/tvPageTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:paddingEnd="@dimen/spacing_normal"
+                android:paddingTop="@dimen/spacing_small"
+                android:paddingBottom="@dimen/spacing_small"
                 android:text="@string/redesign_attendance_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
@@ -38,52 +42,17 @@
         android:accessibilityLiveRegion="polite"
         android:textColor="@color/white"
         android:background="@color/gaj_green_dark"
-        android:padding="8dp"
+        android:padding="@dimen/spacing_small"
         android:gravity="center"
         android:fontFeatureSettings="tnum"
-        android:textSize="12sp"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
         android:textStyle="bold" />
-
-    <!-- C10-B3: offline queue status card (visible only when items are queued) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardQueueStatus"
-        style="@style/Widget.Kharazmi.DS.Card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="8dp"
-        android:visibility="gone"
-        app:cardCornerRadius="12dp"
-        app:strokeColor="@color/gold_primary"
-        app:strokeWidth="1dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="12dp">
-
-            <TextView
-                android:id="@+id/tvQueueTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📤 صف ارسال آفلاین"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/gold_primary" />
-
-            <LinearLayout
-                android:id="@+id/llQueueItems"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-    >
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -102,16 +71,45 @@
                 android:textColor="@color/text_primary"
                 android:visibility="gone" />
 
+            <!-- C10-B3: offline queue status card (visible only when items are queued) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardQueueStatus"
+                style="@style/Widget.Kharazmi.DS.Card.Status.Warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
+
+                    <TextView
+                        android:id="@+id/tvQueueTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/rebuild_session_offline_queue"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                        android:textColor="@color/ds_warning_on_container" />
+
+                    <LinearLayout
+                        android:id="@+id/llQueueItems"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Session Time Card wrapper -->
             <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
                 android:layout_marginBottom="@dimen/spacing_normal"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1dp"
             >
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -123,45 +121,35 @@
                     <TextView
                         android:text="@string/redesign_attendance_session_section"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/gold_primary"
+                        android:textColor="@color/ds_text_primary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                     />
 
-                    <LinearLayout
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/sessionDateContainer"
+                        style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:hint="@string/redesign_attendance_session_date"
                     >
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/sessionDateContainer"
-                            style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
-                            android:layout_weight="1.2"
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etSessionDate"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="@string/redesign_attendance_session_date"
-                        >
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etSessionDate"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:focusable="false"
-                                android:fontFeatureSettings="tnum"
-                                android:textColor="@color/text_primary"
-                            />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <!-- FIX (audit-v2/#13): etSessionTime حذف شد — ورودی مرده بود (هرگز خوانده نمی‌شد و دیتای کاربر را دور می‌ریخت) -->
-                    </LinearLayout>
+                            android:focusable="false"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="@color/text_primary"
+                        />
+                    </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
                 android:text="@string/redesign_attendance_students_section"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/gold_primary"
+                android:textColor="@color/ds_text_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"
                 android:layout_width="wrap_content"
@@ -191,13 +179,9 @@
             style="@style/Widget.Kharazmi.DS.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_on_gold"
             android:text="@string/redesign_attendance_submit"
-            app:backgroundTint="@color/gold_primary"
             app:icon="@drawable/ic_save_24"
-            app:iconTint="@color/text_on_gold"
             app:iconGravity="textStart"
-            app:elevation="@dimen/elevation_button"
         />
     </LinearLayout>
 
