@@ -1,0 +1,51 @@
+name: Restore original-only release metadata for 1.0.15
+on:
+  push:
+    branches: [arena/f0702bd5-kharazmifinal]
+    paths: [.github/workflows/repair-original-v1.0.15.yml]
+permissions:
+  contents: write
+jobs:
+  metadata:
+    if: github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Update metadata without rebuilding or replacing either installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api repos/{owner}/{repo}/releases/tags/v1.0.15 > before.json
+          mkdir update-metadata
+          python3 .github/scripts/write_update_manifest.py 1.0.15 update-metadata/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          import json
+
+          release = json.loads(Path('before.json').read_bytes())
+          assert release['id'] == 494460198 and not release['draft'] and not release['prerelease']
+          assets = {asset['name']: asset for asset in release['assets']}
+          expected = {
+              'Kharazmi-1.0.15.apk': (927570279, '09448bee1f9c8b3d6d1bd408a1e7bcdefed04a3b08103e5d3e50f00860bff871'),
+              'KharazmiServer-Update.exe': (927570269, '4b23f23548d9fb4606d84f402b59b57a68dddd774815c707dd88eae2bab1d318'),
+          }
+          assert set(expected) <= assets.keys() <= set(expected) | {'kharazmi-update.json', 'SHA256SUMS.txt'}
+          checksums = []
+          for name, (asset_id, digest) in expected.items():
+              assert assets[name]['id'] == asset_id and assets[name]['digest'] == 'sha256:' + digest
+              checksums.append(f'{digest}  {name}\n')
+          path = Path('update-metadata/kharazmi-update.json')
+          assert json.loads(path.read_bytes()) == {'schema': 1, 'version': '1.0.15', 'android': {'original': 14}}
+          checksums.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n')
+          path.with_name('SHA256SUMS.txt').write_text(''.join(checksums))
+          PY
+          gh release upload v1.0.15 update-metadata/kharazmi-update.json update-metadata/SHA256SUMS.txt --clobber
+          gh release download v1.0.15 -p kharazmi-update.json -p SHA256SUMS.txt -D verify
+          cmp update-metadata/kharazmi-update.json verify/kharazmi-update.json
+          cmp update-metadata/SHA256SUMS.txt verify/SHA256SUMS.txt
