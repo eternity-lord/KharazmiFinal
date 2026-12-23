@@ -2075,7 +2075,7 @@
     <string name="redesign_crm_filter_selected">وضعیت: %1$s</string>
     <string name="redesign_crm_filter_empty">سرنخی با این وضعیت وجود ندارد.</string>
     <string name="redesign_crm_review_follow">بازبینی پیگیری</string>
-    <string name="redesign_crm_follow_snapshot">متقاضی: %1$s\nپیگیری بعدی: %2$s\n\n%3$s</string>
+    <string name="redesign_crm_follow_snapshot">متقاضی: %1$s\nهمراه: %4$s\nپیگیری بعدی: %2$s\n\nیادداشت:\n%3$s</string>
     <string name="redesign_crm_convert_scope">نام: %1$s\nهمراه: %2$s\nدورهٔ مورد علاقه: %3$s\n\nاین اقدام پروندهٔ دانش‌آموز می‌سازد و به معنی ثبت‌نام در کلاس نیست.</string>
     <string name="redesign_crm_unknown">نتیجهٔ ثبت تأیید نشد. پیش از اقدام دوباره فهرست را بررسی کنید.</string>
     <string name="redesign_settings_title">تنظیمات</string>
@@ -2344,4 +2344,22 @@
     <string name="rebuild_homework_confirm">تأیید و ثبت تکلیف</string>
     <string name="rebuild_exam_list_title">فهرست آزمون‌های آنلاین</string>
     <string name="rebuild_calendar_rooms_title">مدیریت اتاق‌ها</string>
+    <string name="rebuild_notif_mark_all_account">خوانده‌شدن همهٔ اعلان‌های حساب</string>
+    <string name="rebuild_msg_broadcast_title">اطلاعیهٔ گروهی</string>
+    <string name="rebuild_msg_broadcast_open">نوشتن اطلاعیهٔ گروهی</string>
+    <string name="rebuild_msg_broadcast_close">بستن فرم اطلاعیه</string>
+    <string name="rebuild_msg_audience">گیرندگان این اطلاعیه: %1$s</string>
+    <string name="rebuild_msg_send">ارسال پیام</string>
+    <string name="rebuild_msg_back">بازگشت به گفتگوها</string>
+    <string name="rebuild_msg_from_you">ارسالی از شما</string>
+    <string name="rebuild_msg_received">پیام دریافتی</string>
+    <string name="rebuild_sms_new">ثبت پیامک</string>
+    <string name="rebuild_sms_history">تاریخچه</string>
+    <string name="rebuild_sms_refresh_history">به‌روزرسانی تاریخچه</string>
+    <string name="rebuild_crm_convert_title">ساخت پروندهٔ دانش‌آموز</string>
+    <string name="rebuild_crm_convert_note">برای این متقاضی پروندهٔ دانش‌آموز ساخته می‌شود؛ این کار ثبت‌نام در کلاس نیست.</string>
+    <string name="rebuild_crm_convert_review">بازبینی تبدیل به دانش‌آموز</string>
+    <string name="rebuild_crm_back">بازگشت به فهرست سرنخ‌ها</string>
+    <string name="rebuild_crm_list_count">نمایش %1$d از %2$d سرنخ دریافت‌شده</string>
+    <string name="rebuild_crm_note_effect">وضعیت پس از تأیید: %1$s</string>
 </resources>

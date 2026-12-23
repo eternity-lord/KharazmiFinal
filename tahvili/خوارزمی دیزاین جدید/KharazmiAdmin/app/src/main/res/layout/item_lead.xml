@@ -18,8 +18,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvLeadName"
@@ -27,14 +26,13 @@
                 android:textStyle="bold"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/text_primary"
-                android:layout_width="0dp"
-                android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"/>
 
             <TextView
                 android:id="@+id/tvLeadStatus"
                 android:text="NEW"
-                android:textSize="11sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textStyle="bold"
                 android:textColor="@color/gold_primary"
                 android:background="@drawable/chip_background"

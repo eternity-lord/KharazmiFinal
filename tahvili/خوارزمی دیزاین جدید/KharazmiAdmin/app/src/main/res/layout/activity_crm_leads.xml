@@ -58,6 +58,15 @@
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"/>
 
+            <TextView
+                android:id="@+id/tvCrmListCount"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:accessibilityLiveRegion="polite"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                android:visibility="gone" />
+
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
@@ -134,11 +143,12 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:id="@+id/tvLeadDetailStatus"
-                            android:text="وضعیت جاری: NEW"
+                            android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textStyle="bold"
-                            android:textColor="@color/status_success"
-                            android:layout_marginTop="4dp"/>
+                            android:background="@color/ds_bg_surface_2"
+                            android:padding="@dimen/spacing_xs"
+                            android:layout_marginTop="@dimen/spacing_xs"/>
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -160,7 +170,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="📝 یادداشت پیگیری و مشاوره"
+                            android:text="یادداشت پیگیری و مشاوره"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
@@ -173,8 +183,10 @@
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etLeadNotesInput"
                                 android:layout_width="match_parent"
-                                android:layout_height="100dp"
-                                android:gravity="top|right"
+                                android:layout_height="wrap_content"
+                                android:minLines="3"
+                                android:inputType="textMultiLine"
+                                android:gravity="top|start"
                                 android:textColor="@color/text_primary"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -198,13 +210,15 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
-                            android:text="ثبت و بروزرسانی پیگیری" />
+                            android:text="@string/redesign_crm_review_follow" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- Convert to Student Action Card -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/crmConversionCard"
+                    android:visibility="gone"
                     style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -222,7 +236,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🎓 تبدیل سرنخ به دانش‌آموز رسمی"
+                            android:text="@string/rebuild_crm_convert_title"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_small"/>
@@ -230,7 +244,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="با کلیک روی دکمه زیر، پرونده‌ی دانش‌آموز جدیدی با کد تحصیلی ترتیبی صادر شده و در وضعیت فعال قرار می‌گیرد."
+                            android:text="@string/rebuild_crm_convert_note"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
@@ -239,7 +253,7 @@
                             style="@style/Widget.Kharazmi.DS.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="تبدیل به شاگرد رسمی آموزشگاه" />
+                            android:text="@string/rebuild_crm_convert_review" />
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -249,7 +263,7 @@
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="بازگشت به خط لوله جذب" />
+                    android:text="@string/rebuild_crm_back" />
 
             </LinearLayout>
         </ScrollView>

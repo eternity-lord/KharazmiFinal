@@ -38,18 +38,18 @@
         android:background="@color/gold_bg_elevated"
         app:tabSelectedTextColor="@color/gold_primary"
         app:tabIndicatorColor="@color/gold_primary"
-        app:tabMode="fixed"
-        app:tabGravity="fill">
+        app:tabMode="scrollable"
+        app:tabGravity="start">
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="ارسال پیامک جدید"/>
+            android:text="@string/rebuild_sms_new"/>
 
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="تاریخچه پیامک‌ها"/>
+            android:text="@string/rebuild_sms_history"/>
     </com.google.android.material.tabs.TabLayout>
 
     <FrameLayout
@@ -85,13 +85,22 @@
                         android:padding="@dimen/spacing_normal">
 
                         <TextView
-                            android:text="ارسال پیام جدید"
+                            android:text="@string/redesign_sms_review"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/gold_primary"
                             android:layout_marginBottom="@dimen/spacing_normal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                         />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/spacing_small"
+                            android:background="@color/ds_bg_surface_2"
+                            android:padding="@dimen/spacing_small"
+                            android:text="@string/redesign_sms_simulation"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -131,8 +140,11 @@
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMessage"
                                 android:layout_width="match_parent"
-                                android:layout_height="140dp"
-                                android:gravity="top|right"
+                                android:layout_height="wrap_content"
+                                android:minLines="3"
+                                android:maxLines="8"
+                                android:inputType="textMultiLine"
+                                android:gravity="top|start"
                                 android:textColor="@color/text_primary"
                             />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -158,7 +170,8 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:accessibilityLiveRegion="polite"
-                            android:text="@string/redesign_sms_simulation"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:visibility="gone"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
                     </LinearLayout>
@@ -177,7 +190,7 @@
             <include layout="@layout/layout_people_load_state" />
 
             <TextView
-                android:text="تاریخچه ارسال‌ها"
+                android:text="سابقهٔ ثبت پیامک"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
@@ -185,6 +198,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
             />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSmsRefreshHistory"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/rebuild_sms_refresh_history" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"

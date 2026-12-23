@@ -712,6 +712,55 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_calendar_exact_note', source)
         self.assertNotIn('R.layout.activity_add_class', source)
 
+    def test_notification_status_and_date_wrap_separately_from_title(self):
+        row = ET.parse(RES / 'layout/item_notification.xml').getroot().find('LinearLayout')
+        for id_ in ('tvNotifReadStatus', 'tvNotifDate'):
+            field = row.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', field.get(ANDROID + 'layout_width'), id_)
+        screen = ET.parse(RES / 'layout/activity_notification_list.xml')
+        mark_all = screen.find(f".//*[@{ANDROID}id='@+id/btnMarkAllRead']")
+        self.assertEqual('@string/rebuild_notif_mark_all_account', mark_all.get(ANDROID + 'text'))
+        self.assertEqual('false', mark_all.get(ANDROID + 'enabled'))
+
+    def test_messenger_broadcast_editor_does_not_displace_conversations_or_change_audience(self):
+        page = ET.parse(RES / 'layout/activity_message_list.xml')
+        editor = page.find(f".//ScrollView[@{ANDROID}id='@+id/broadcastScroll']")
+        inbox = page.find(f".//*[@{ANDROID}id='@+id/rvConversations']/..")
+        self.assertGreater(int(inbox.get(ANDROID + 'layout_weight')), int(editor.get(ANDROID + 'layout_weight')))
+        self.assertEqual('gone', editor.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(editor.find(f".//*[@{ANDROID}id='@+id/tvBroadcastAudience']"))
+        compose = page.find(f".//*[@{ANDROID}id='@+id/etComposeMessage']")
+        self.assertEqual('match_parent', compose.get(ANDROID + 'layout_width'))
+        self.assertEqual('false', compose.get(ANDROID + 'saveEnabled'))
+        source = next((MAIN / 'java').rglob('MessageActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('broadcastTarget()?.let { (_, scope) ->', source)
+        self.assertIn('val target = broadcastTarget() ?: return', source)
+        self.assertIn('BroadcastMessageRequest(target.first, null, body)', source)
+
+    def test_sms_simulation_warning_survives_feedback_and_history_refresh_is_read_only(self):
+        page = ET.parse(RES / 'layout/activity_sms.xml')
+        send = page.find(f".//*[@{ANDROID}id='@+id/llSendSmsContainer']")
+        note = send.find(f".//TextView[@{ANDROID}text='@string/redesign_sms_simulation']")
+        self.assertIsNotNone(note)
+        self.assertIsNone(note.get(ANDROID + 'id'))
+        status = send.find(f".//*[@{ANDROID}id='@+id/tvSmsSendStatus']")
+        self.assertEqual('polite', status.get(ANDROID + 'accessibilityLiveRegion'))
+        self.assertEqual('gone', status.get(ANDROID + 'visibility'))
+        source = next((MAIN / 'java').rglob('SmsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }', source)
+        self.assertIn('showSendStatus(getString(R.string.redesign_sms_registered, result.count))', source)
+
+    def test_crm_review_shows_followup_effect_and_hides_duplicate_conversion_card(self):
+        page = ET.parse(RES / 'layout/activity_crm_leads.xml')
+        conversion = page.find(f".//*[@{ANDROID}id='@+id/crmConversionCard']")
+        self.assertEqual('gone', conversion.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(conversion.find(f".//*[@{ANDROID}id='@+id/btnConvertLead']"))
+        source = next((MAIN / 'java').rglob('CrmLeadsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (lead.status == "REGISTERED") View.GONE else View.VISIBLE', source)
+        review = source.split('private fun reviewFollowUp()', 1)[1].split('private fun reviewConversion()', 1)[0]
+        self.assertIn('R.string.rebuild_crm_note_effect', review)
+        self.assertIn('lead.name, actualNext, request.notes, lead.mobile', review)
+
     def test_notifications_require_explicit_read_action_and_keep_unknown_count_distinct(self):
         source = next((MAIN / 'java').rglob('NotificationCenterActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('item.is_read != true', source)

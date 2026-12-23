@@ -28,7 +28,8 @@
                 android:layout_height="10dp"
                 android:background="@drawable/shape_circle_primary"
                 android:backgroundTint="?attr/colorSecondary"
-                android:layout_marginLeft="10dp" />
+                android:layout_marginEnd="@dimen/spacing_small"
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:id="@+id/tvNotifTitle"
@@ -39,15 +40,22 @@
                 android:layout_width="0dp"
                 android:layout_weight="1"
                 android:layout_height="wrap_content"/>
-
-            <TextView
-                android:id="@+id/tvNotifDate"
-                android:text="۱۴۰۴/۰۹/۰۷"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:fontFeatureSettings="tnum"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvNotifReadStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+        <TextView
+            android:id="@+id/tvNotifDate"
+            android:text="۱۴۰۴/۰۹/۰۷"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+            android:fontFeatureSettings="tnum"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
 
         <TextView
             android:id="@+id/tvNotifBody"

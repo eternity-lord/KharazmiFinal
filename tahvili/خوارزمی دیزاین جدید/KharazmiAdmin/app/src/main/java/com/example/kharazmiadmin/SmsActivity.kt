@@ -61,7 +61,7 @@ class SmsActivity : BaseActivity() {
         val tabs = findViewById<TabLayout>(R.id.tabLayoutSms)
         target.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, smsTargets.values.map { getString(it) }))
         sendUncertain = savedInstanceState?.getBoolean("sms_unconfirmed") == true
-        if (sendUncertain) sendStatus.setText(R.string.redesign_sms_unknown)
+        if (sendUncertain) showSendStatus(R.string.redesign_sms_unknown)
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) { showTab(tab?.position ?: 0) }
             override fun onTabUnselected(tab: TabLayout.Tab?) = Unit
@@ -71,6 +71,7 @@ class SmsActivity : BaseActivity() {
         tabs.getTabAt(tab)?.select()
         showTab(tab)
         review.setOnClickListener { reviewSms() }
+        findViewById<View>(R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -87,7 +88,7 @@ class SmsActivity : BaseActivity() {
 
     private fun reviewSms() {
         if (sending) return
-        if (sendUncertain && !historyVerifiedAfterError) { sendStatus.setText(R.string.redesign_sms_unknown); return }
+        if (sendUncertain && !historyVerifiedAfterError) { showSendStatus(R.string.redesign_sms_unknown); return }
         val group = smsTargets.entries.firstOrNull { getString(it.value) == target.text.toString() }
         if (group == null) { target.error = getString(R.string.redesign_sms_choose_group); return }
         val text = message.text.toString().trim()
@@ -105,13 +106,13 @@ class SmsActivity : BaseActivity() {
         if (sending) return
         sending = true
         listOf(target, message, review).forEach { it.isEnabled = false }
-        sendStatus.setText(R.string.redesign_sms_sending)
+        showSendStatus(R.string.redesign_sms_sending)
         lifecycleScope.launch {
             try {
                 val result = api.sendSms(request)
                 sendUncertain = false
                 message.text?.clear()
-                sendStatus.text = getString(R.string.redesign_sms_registered, result.count)
+                showSendStatus(getString(R.string.redesign_sms_registered, result.count))
                 if (findViewById<TabLayout>(R.id.tabLayoutSms).selectedTabPosition == 1) fetchHistory(force = true)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -119,12 +120,19 @@ class SmsActivity : BaseActivity() {
                 val code = (error as? HttpException)?.code()
                 sendUncertain = code !in listOf(400, 401, 403, 422)
                 historyVerifiedAfterError = false
-                sendStatus.setText(if (sendUncertain) R.string.redesign_sms_unknown else R.string.redesign_sms_rejected)
+                showSendStatus(if (sendUncertain) R.string.redesign_sms_unknown else R.string.redesign_sms_rejected)
             } finally {
                 sending = false
                 listOf(target, message, review).forEach { it.isEnabled = true }
             }
         }
+    }
+
+    private fun showSendStatus(message: Int) = showSendStatus(getString(message))
+
+    private fun showSendStatus(message: CharSequence) {
+        sendStatus.text = message
+        sendStatus.visibility = View.VISIBLE
     }
 
     private fun fetchHistory(force: Boolean = false) {
@@ -167,7 +175,10 @@ class SmsAdapter(private val list: List<SmsLogItem>) : RecyclerView.Adapter<SmsA
         val targetFa = holder.itemView.context.getString(smsTargets[item.target_group] ?: R.string.redesign_sms_group_unknown)
         holder.target.text = holder.itemView.context.getString(R.string.sms_to_row, targetFa)
         holder.msg.text = item.message_text
-        holder.date.text = item.date
+        holder.date.text = item.date.takeIf { it.isNotBlank() }?.let {
+            holder.itemView.context.getString(R.string.redesign_portal_date, it)
+        }.orEmpty()
+        holder.date.visibility = if (item.date.isBlank()) View.GONE else View.VISIBLE
         holder.count.text = holder.itemView.context.getString(R.string.redesign_sms_history_count, item.sent_count)
     }
 

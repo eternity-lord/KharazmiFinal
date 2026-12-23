@@ -73,6 +73,7 @@ class MessageActivity : BaseActivity() {
     private lateinit var announcement: TextInputEditText
     private lateinit var send: Button
     private lateinit var broadcast: Button
+    private lateinit var broadcastToggle: Button
     private lateinit var create: Button
     private lateinit var state: PeopleLoadState
     private lateinit var api: MessageApi
@@ -102,7 +103,20 @@ class MessageActivity : BaseActivity() {
         broadcast = findViewById(R.id.btnSubmitBroadcast)
         create = findViewById(R.id.btnConversationCreate)
         create.visibility = if (staffDirectory) View.VISIBLE else View.GONE
-        findViewById<View>(R.id.cardBroadcastMessage).visibility = if (role in listOf("admin", "teacher")) View.VISIBLE else View.GONE
+        broadcastToggle = findViewById(R.id.btnBroadcastToggle)
+        broadcastTarget()?.let { (_, scope) ->
+            broadcastToggle.visibility = View.VISIBLE
+            findViewById<TextView>(R.id.tvBroadcastAudience).text = getString(R.string.rebuild_msg_audience, getString(scope))
+            val editor = findViewById<View>(R.id.broadcastScroll)
+            broadcastToggle.setOnClickListener {
+                if (!writing) {
+                    val open = editor.visibility != View.VISIBLE
+                    if (!open) announcement.clearFocus()
+                    editor.visibility = if (open) View.VISIBLE else View.GONE
+                    broadcastToggle.setText(if (open) R.string.rebuild_msg_broadcast_close else R.string.rebuild_msg_broadcast_open)
+                }
+            }
+        }
         api = RetrofitClient.getInstance(this).create(MessageApi::class.java)
         state = PeopleLoadState(this) { reload() }
         findViewById<View>(R.id.btnBackToInbox).setOnClickListener { closeChat() }
@@ -193,12 +207,14 @@ class MessageActivity : BaseActivity() {
         }
     }
 
+    private fun broadcastTarget(): Pair<String, Int>? = when (role) {
+        "admin" -> "everyone" to R.string.redesign_msg_everyone
+        "teacher" -> "class" to R.string.redesign_msg_my_classes
+        else -> null
+    }
+
     private fun reviewBroadcast() {
-        val target = when (role) {
-            "admin" -> "everyone" to R.string.redesign_msg_everyone
-            "teacher" -> "class" to R.string.redesign_msg_my_classes
-            else -> return
-        }
+        val target = broadcastTarget() ?: return
         val body = announcement.text.toString().trim()
         if (body.isBlank()) { announcement.error = getString(R.string.msg_empty); return }
         val request = BroadcastMessageRequest(target.first, null, body)
@@ -276,6 +292,7 @@ class MessageActivity : BaseActivity() {
     private fun updateControls() {
         send.isEnabled = !writing && active?.id != null && active?.id == loadedChat && readJob?.isActive != true
         broadcast.isEnabled = !writing
+        broadcastToggle.isEnabled = !writing
         create.isEnabled = !writing
         compose.isEnabled = !writing
         announcement.isEnabled = !writing
@@ -305,9 +322,12 @@ class ConversationAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = items[position]
-        holder.title.text = item.title
+        val ctx = holder.itemView.context
+        holder.title.text = item.title.ifBlank { ctx.getString(R.string.redesign_msg_untitled) }
         holder.msg.text = item.last_message
+        holder.msg.visibility = if (item.last_message.isBlank()) View.GONE else View.VISIBLE
         holder.time.text = item.last_time
+        holder.time.visibility = if (item.last_time.isBlank()) View.GONE else View.VISIBLE
 
         if (item.is_pinned) {
             holder.pin.visibility = View.VISIBLE
@@ -333,7 +353,7 @@ class ChatAdapter(
         val bubble: MaterialCardView = v.findViewById(R.id.cardMessageBubble)
         val text: TextView = v.findViewById(R.id.tvMessageText)
         val time: TextView = v.findViewById(R.id.tvMessageTime)
-        val container: View = bubble.parent as View // FIX: Reuse the typed bubble binding; avoid an uninferable generic view lookup.
+        val sender: TextView = v.findViewById(R.id.tvSenderName)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -345,17 +365,19 @@ class ChatAdapter(
         val item = list[position]
         holder.text.text = item.body
         holder.time.text = item.created_at
+        holder.time.visibility = if (item.created_at.isBlank()) View.GONE else View.VISIBLE
 
         // Align bubble layout based on sender identity
-        val isSelf = item.sender_id == currentUserId && item.sender_role.lowercase() == currentRole.lowercase()
+        val isSelf = currentUserId > 0 && item.sender_id == currentUserId && item.sender_role.equals(currentRole, ignoreCase = true)
+        holder.sender.setText(if (isSelf) R.string.rebuild_msg_from_you else R.string.rebuild_msg_received)
         val params = holder.bubble.layoutParams as LinearLayout.LayoutParams
         
         if (isSelf) {
-            params.gravity = Gravity.LEFT // Incoming-style for Persian layout
+            params.gravity = Gravity.END
             // FIX: Opaque muted gold with readable light text, matching bg_chat_sent.
             holder.bubble.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(holder.bubble.context, R.color.gold_chat_sent_bg))
         } else {
-            params.gravity = Gravity.RIGHT
+            params.gravity = Gravity.START
             // FIX: Keep incoming bubbles on a dark Gold surface too; the existing text is light.
             holder.bubble.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(holder.bubble.context, R.color.gold_bg_elevated))
         }

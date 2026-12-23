@@ -38,20 +38,23 @@
                 android:layout_height="18dp"
                 android:src="@android:drawable/btn_star_big_on"
                 app:tint="?attr/colorSecondary"
-                android:layout_marginLeft="6dp"
+                android:layout_marginStart="@dimen/spacing_xs"
+                android:importantForAccessibility="no"
                 android:visibility="gone"/>
-
-            <TextView
-                android:id="@+id/tvConvTime"
-                android:text="۱۶:۳۰"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:fontFeatureSettings="tnum"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"/>
         </LinearLayout>
 
         <TextView
+            android:id="@+id/tvConvTime"
+            android:text="۱۶:۳۰"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+            android:fontFeatureSettings="tnum"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"/>
+
+        <TextView
             android:id="@+id/tvConvLastMessage"
+            android:maxLines="3"
+            android:ellipsize="end"
             android:text="پیام پیش‌نمایش در صندوق ورودی..."
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
             android:textColor="@color/text_secondary"
