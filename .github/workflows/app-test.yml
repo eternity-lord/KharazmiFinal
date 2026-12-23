@@ -78,3 +78,31 @@ jobs:
           name: screenshots
           path: shots/
           retention-days: 7
+
+      # This flow only opens a fresh, signed-out app. Keep a small preview accessible
+      # through the GitHub API when the artifact's storage host is unreachable.
+      - name: Expose launch thumbnail in check annotations
+        if: success()
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/smoke-preview"
+          "$RUNNER_TEMP/smoke-preview/bin/python" -m pip --quiet install 'Pillow==12.2.0'
+          "$RUNNER_TEMP/smoke-preview/bin/python" - <<'PY'
+          import base64
+          from io import BytesIO
+          from PIL import Image
+
+          with Image.open('shots/smoke.png') as screenshot:
+              image = screenshot.convert('RGB')
+          image.thumbnail((540, 1080))
+          preview = BytesIO()
+          image.save(preview, 'JPEG', quality=70, optimize=True)
+          while preview.tell() > 36000:
+              image.thumbnail((image.width * 3 // 4, image.height * 3 // 4))
+              preview = BytesIO()
+              image.save(preview, 'JPEG', quality=70, optimize=True)
+          data = base64.b64encode(preview.getvalue()).decode('ascii')
+          chunks = [data[i:i + 6000] for i in range(0, len(data), 6000)]
+          for i, chunk in enumerate(chunks, 1):
+              print(f'::notice title=Maestro smoke preview::SMOKE_PREVIEW {i}/{len(chunks)} {chunk}')
+          PY
