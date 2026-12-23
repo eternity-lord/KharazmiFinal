@@ -59,7 +59,9 @@ if ($Install) {
 function Show-UpdatePrompt([string]$ReleaseVersion) {
     $form = New-Object Windows.Forms.Form
     $form.Text = 'به‌روزرسانی سرور خوارزمی'
-    $form.ClientSize = New-Object Drawing.Size(490, 178)
+    $form.ClientSize = New-Object Drawing.Size(540, 222)
+    $form.AutoScaleMode = [Windows.Forms.AutoScaleMode]::Dpi
+    $form.ShowInTaskbar = $true
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
     $form.RightToLeft = 'Yes'
@@ -75,12 +77,20 @@ function Show-UpdatePrompt([string]$ReleaseVersion) {
     $button.Text = 'دانلود و نصب'
     $button.Dock = 'Bottom'
     $button.Height = 48
+    $progress = New-Object Windows.Forms.ProgressBar
+    $progress.Dock = 'Bottom'
+    $progress.Height = 12
+    $progress.Style = 'Marquee'
+    $progress.MarqueeAnimationSpeed = 25
+    $progress.Visible = $false
     $form.Controls.Add($label)
+    $form.Controls.Add($progress)
     $form.Controls.Add($button)
     $form.AcceptButton = $button
     $form.Add_FormClosing({ param($sender, $eventArgs)
         if ($eventArgs.CloseReason -eq 'UserClosing' -and $sender.DialogResult -ne 'OK') { $eventArgs.Cancel = $true }
     })
+    $form.Add_Shown({ param($sender, $eventArgs) $sender.Activate() })
     $scriptFile = $notifierPath
     $engine = $psExe
     $timer = [Windows.Forms.Timer]::new()
@@ -92,6 +102,7 @@ function Show-UpdatePrompt([string]$ReleaseVersion) {
             $code = $state.Process.ExitCode
             $state.Process.Dispose()
             $state.Process = $null
+            $progress.Visible = $false
             if ($code -eq 0) { $form.DialogResult = 'OK' }
             else {
                 $label.Text = 'به‌روزرسانی انجام نشد. اتصال اینترنت را بررسی کنید یا دوباره تلاش کنید.'
@@ -101,46 +112,55 @@ function Show-UpdatePrompt([string]$ReleaseVersion) {
     }.GetNewClosure())
     $button.Add_Click({
         $button.Enabled = $false
-        $label.Text = 'در حال دانلود یا نصب؛ پنجرهٔ تأیید ویندوز را بررسی کنید.'
+        $progress.Visible = $true
+        $label.Text = 'پس از تأیید ویندوز، بسته دانلود و بررسی می‌شود و سپس نصب انجام می‌گیرد. این پنجره را باز بگذارید.'
         $label.Refresh()
         try {
             $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Install -Version {1}' -f $scriptFile, $ReleaseVersion
-            $state.Process = Start-Process -FilePath $engine -ArgumentList $arguments -Verb RunAs -PassThru
+            $state.Process = Start-Process -FilePath $engine -ArgumentList $arguments -Verb RunAs -WindowStyle Hidden -PassThru
             $timer.Start()
         } catch {
-            $label.Text = 'به‌روزرسانی انجام نشد. اتصال اینترنت را بررسی کنید یا دوباره تلاش کنید.'
+            $progress.Visible = $false
+            $label.Text = 'دانلود و نصب آغاز نشد. تأیید ویندوز را بررسی کنید و دوباره تلاش کنید.'
             $button.Enabled = $true
         }
     }.GetNewClosure())
-    try { [void]$form.ShowDialog() } finally { $timer.Dispose(); $form.Dispose() }
+    try { return ($form.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) } finally { $timer.Dispose(); $form.Dispose() }
 }
 
-# This runs in the interactive desktop, not in the Windows service session.
+# The Start Menu shortcut can wake the already-running notifier in this desktop.
+$wake = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::AutoReset, 'Local\KharazmiServerUpdateCheckNow')
 $notifier = [Threading.Mutex]::new($false, 'Local\KharazmiServerUpdateNotifier')
 $active = $false
 try {
     try { $active = $notifier.WaitOne(0) } catch [Threading.AbandonedMutexException] { $active = $true }
-    if (-not $active) { exit 0 }
+    if (-not $active) {
+        if ($Once) { [void]$wake.Set() }
+        exit 0
+    }
+    $interactiveCheck = [bool]$Once
     do {
         if (-not (Test-Path -LiteralPath $server -PathType Leaf)) { break }
         try {
-            $payload = & $server --data-dir $data check-update
-            if ($LASTEXITCODE -eq 0 -and $payload) {
-                $remote = $payload | ConvertFrom-Json
-                if ($remote -and $remote.version -match '^[0-9]{1,6}(\.[0-9]{1,6}){2}$') {
-                    Show-UpdatePrompt $remote.version
-                } elseif ($Once) {
-                    [void][Windows.Forms.MessageBox]::Show('سرور به‌روز است.', 'خوارزمی')
+            $payload = & $server --data-dir $data check-update 2>$null
+            if ($LASTEXITCODE -ne 0 -or -not $payload) { throw 'Update check failed.' }
+            $remote = $payload | ConvertFrom-Json
+            if ($remote -and $remote.version -match '^[0-9]{1,6}(\.[0-9]{1,6}){2}$') {
+                if (Show-UpdatePrompt $remote.version) {
+                    [void][Windows.Forms.MessageBox]::Show('نسخهٔ جدید سرور نصب شد.', 'خوارزمی')
                 }
-            } elseif ($Once) {
-                [void][Windows.Forms.MessageBox]::Show('بررسی نسخه انجام نشد. اتصال اینترنت را بررسی کنید.', 'خوارزمی')
+            } elseif ($interactiveCheck) {
+                [void][Windows.Forms.MessageBox]::Show('آپدیت جدیدی برای این سرور یافت نشد.', 'خوارزمی')
             }
         } catch {
-            if ($Once) { [void][Windows.Forms.MessageBox]::Show('بررسی نسخه انجام نشد.', 'خوارزمی') }
+            if ($interactiveCheck) {
+                [void][Windows.Forms.MessageBox]::Show('بررسی نسخه انجام نشد. اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.', 'خوارزمی')
+            }
         }
-        if (-not $Once) { Start-Sleep -Seconds 900 }
+        if (-not $Once) { $interactiveCheck = $wake.WaitOne([TimeSpan]::FromMinutes(15)) }
     } while (-not $Once)
 } finally {
     if ($active) { $notifier.ReleaseMutex() }
     $notifier.Dispose()
+    $wake.Dispose()
 }

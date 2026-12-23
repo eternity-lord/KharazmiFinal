@@ -159,3 +159,23 @@ def test_installed_version_and_update_gate_contracts():
     assert 'Intent.FLAG_GRANT_READ_URI_PERMISSION' in gate and 'Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES' in gate
     assert 'checkAppUpdate()' in (app_sources / 'BaseActivity.kt').read_text()
     assert f'buildConfigString("{CHANNEL}")' in (main.parents[1] / 'build.gradle.kts').read_text()
+
+
+def test_combined_release_advertises_only_the_matching_edition():
+    version = '1.0.15'
+    manifest_data = b'{"schema":1,"version":"1.0.15","android":{"original":14,"redesign":14}}'
+    manifest = asset(version, 'kharazmi-update.json', manifest_data)
+    installers = {channel: asset(version, filename, channel.encode()) for channel, filename in {
+        'original': 'KharazmiServer-Update.exe', 'redesign': 'KharazmiServer-Redesign-Update.exe',
+    }.items()}
+    apks = {channel: asset(version, name, channel.encode()) for channel, name in {
+        'original': f'Kharazmi-{version}.apk', 'redesign': f'Kharazmi-Redesign-{version}.apk',
+    }.items()}
+    response = release(version, manifest, *installers.values(), *apks.values())
+    http = GitHub([response], {manifest['browser_download_url']: Response(manifest_data)})
+    android = updates.android_releases(http)
+    for channel, old_version in [('original', '1.0.14'), ('redesign', '1.0.7')]:
+        installer = updates.windows_release(http, old_version, channel)
+        assert installer.version == version and installer.url == installers[channel]['browser_download_url']
+        assert android[channel].url == apks[channel]['browser_download_url'] and android[channel].versionCode == 14
+        assert updates.windows_release(http, version, channel) is None

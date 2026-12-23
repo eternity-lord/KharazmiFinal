@@ -17,6 +17,10 @@ on:
         required: false
   workflow_call:
     inputs:
+      edition:
+        description: Product edition to build (original or redesign)
+        type: string
+        default: original
       previous_windows_run:
         description: 'Run ID of the initial production Setup.exe used to seed the upgrade fixture'
         type: string
@@ -47,7 +51,7 @@ jobs:
       PYTHONUNBUFFERED: '1'
     defaults:
       run:
-        working-directory: tahvili/خوارزمی اصلی
+        working-directory: ${{ inputs.edition == 'redesign' && 'tahvili/خوارزمی دیزاین جدید' || 'tahvili/خوارزمی اصلی' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -71,7 +75,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: tahvili/خوارزمی اصلی
+        working-directory: ${{ inputs.edition == 'redesign' && 'tahvili/خوارزمی دیزاین جدید' || 'tahvili/خوارزمی اصلی' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -180,7 +184,7 @@ jobs:
       - name: Upload Windows updater
         uses: actions/upload-artifact@v4
         with:
-          name: KharazmiServer-Update.exe
-          path: tahvili/خوارزمی اصلی/dist/installer/KharazmiServer-Update.exe
+          name: ${{ inputs.edition == 'redesign' && 'KharazmiServer-Redesign-Update.exe' || 'KharazmiServer-Update.exe' }}
+          path: ${{ inputs.edition == 'redesign' && 'tahvili/خوارزمی دیزاین جدید' || 'tahvili/خوارزمی اصلی' }}/dist/installer/KharazmiServer-Update.exe
           if-no-files-found: error
           retention-days: 14

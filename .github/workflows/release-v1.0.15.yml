@@ -1,0 +1,75 @@
+name: Publish both Kharazmi editions 1.0.15
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-1.0.15
+  cancel-in-progress: false
+
+jobs:
+  android:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [original, redesign]
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      edition: ${{ matrix.edition }}
+      # The first separately labeled redesign release shares the established package and signer.
+      previous_android_run: '51032928485'
+
+  windows_original:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      edition: original
+      previous_windows_run: '49128276623'
+      intermediate_windows_update_run: '51038909113'
+      previous_windows_update_run: '51078792397'
+
+  windows_redesign:
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      edition: redesign
+      # There is no separately published old redesign installer. Test against
+      # the delivered shared installer identity and an existing synthetic DB.
+      previous_windows_run: '49128276623'
+      previous_windows_update_run: '51032928485'
+
+  publish:
+    needs: [android, windows_original, windows_redesign]
+    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish both verified editions and the channel manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp artifacts/kharazmi-release-apk/app-release.apk release/Kharazmi-1.0.15.apk
+          cp artifacts/kharazmi-redesign-release-apk/app-release.apk release/Kharazmi-Redesign-1.0.15.apk
+          cp artifacts/KharazmiServer-Update.exe/KharazmiServer-Update.exe release/KharazmiServer-Update.exe
+          cp artifacts/KharazmiServer-Redesign-Update.exe/KharazmiServer-Update.exe release/KharazmiServer-Redesign-Update.exe
+          python3 .github/scripts/write_update_manifest.py 1.0.15 release/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts' \
+            --redesign 'tahvili/خوارزمی دیزاین جدید/KharazmiAdmin/app/build.gradle.kts'
+          (cd release && sha256sum *.apk *.exe kharazmi-update.json > SHA256SUMS.txt)
+          gh release create v1.0.15 --target "$GITHUB_SHA" --title 'Kharazmi 1.0.15' \
+            --notes-file .github/releases/v1.0.15.md release/*

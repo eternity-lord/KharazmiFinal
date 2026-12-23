@@ -1,0 +1,35 @@
+"""Keep the shared dashboard grouping and the read-only attendance entry wired together."""
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+ANDROID = '{http://schemas.android.com/apk/res/android}'
+APP = Path(__file__).resolve().parents[2] / 'KharazmiAdmin/app/src/main'
+
+
+def test_dashboard_wraps_each_section_in_one_gold_frame():
+    layout = ET.parse(APP / 'res/layout/activity_main.xml')
+    dashboard = next(node for node in layout.iter() if node.get(ANDROID + 'id') == '@+id/dashboardGrid')
+    sizes = {'ops': 6, 'tools': 6, 'finance': 3, 'academic': 2, 'admin': 4}
+    for group, (section, size) in zip(dashboard, sizes.items(), strict=True):
+        assert group.get('style') == '@style/Widget.Kharazmi.Dashboard.Group'
+        heading, grid = group[0]
+        assert heading.get(ANDROID + 'text') == '@string/ds_main_section_' + section
+        assert heading.get(ANDROID + 'textAppearance') == '@style/TextAppearance.Kharazmi.DS.SectionTitle'
+        assert len(grid) == size
+        assert all(tile.get('style') == '@style/Widget.Kharazmi.Dashboard.Tile' for tile in grid)
+        assert any(tile.get(ANDROID + 'id') == '@+id/menu_today_attendance' for tile in grid) == (section == 'tools')
+    styles = ET.parse(APP / 'res/values/dashboard_groups.xml')
+    assert styles.find('.//style[@name="Widget.Kharazmi.Dashboard.Group"]/item[@name="strokeColor"]').text == '@color/ds_accent'
+    assert styles.find('.//style[@name="Widget.Kharazmi.Dashboard.Tile"]/item[@name="strokeWidth"]').text == '0dp'
+
+
+def test_today_attendance_opens_class_details_without_exposing_the_activity():
+    manifest = ET.parse(APP / 'AndroidManifest.xml')
+    screen = next(node for node in manifest.iter('activity') if node.get(ANDROID + 'name') == '.TodayAttendanceActivity')
+    assert screen.get(ANDROID + 'exported') == 'false'
+    source = APP / 'java/com/example/kharazmiadmin'
+    dashboard = (source / 'MainActivity.kt').read_text()
+    feature = (source / 'TodayAttendanceActivity.kt').read_text()
+    assert 'R.id.menu_today_attendance' in dashboard and 'TodayAttendanceActivity::class.java' in dashboard
+    assert '@GET("admin/attendance/today")' in feature
+    assert 'ClassDetailActivity::class.java' in feature and 'putExtra("CLASS_ID", course.course_id)' in feature

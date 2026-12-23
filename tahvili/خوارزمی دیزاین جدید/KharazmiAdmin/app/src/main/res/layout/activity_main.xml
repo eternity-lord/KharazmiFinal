@@ -368,706 +368,830 @@
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-                <androidx.gridlayout.widget.GridLayout
+                <LinearLayout
                     android:id="@+id/dashboardGrid"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:alignmentMode="alignMargins"
-                    app:columnCount="1"
-                    app:columnOrderPreserved="true"
-                    tools:ignore="MissingClass">
-                    <TextView
-                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_xs">
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.Kharazmi.Dashboard.Group"
                         android:layout_width="match_parent"
-                        android:text="@string/ds_main_section_ops"
                         android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        app:layout_columnSpan="1" />
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_2_register"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
+                        android:layout_marginBottom="@dimen/spacing_snug">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_add_24"
-                                app:tint="@color/ds_group_ops"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
+                            android:orientation="vertical"
+                            android:padding="@dimen/spacing_small">
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_register"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_3_students"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_search_24"
-                                app:tint="@color/ds_group_ops"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
+                                android:accessibilityHeading="true"
+                                android:padding="@dimen/spacing_xs"
+                                android:text="@string/ds_main_section_ops"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                            <androidx.gridlayout.widget.GridLayout
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_students"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_4_teachers"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_group"
-                                app:tint="@color/ds_group_ops"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_teachers"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_class_registration"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="@dimen/spacing_xs"
-                            android:gravity="start|center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:padding="@dimen/spacing_normal"
-                            android:text="@string/ds_main_menu_class_registration"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_ds_edit_24"
-                            app:drawableTint="@color/ds_group_ops" />
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_class_attendance"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="@dimen/spacing_xs"
-                            android:gravity="start|center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:padding="@dimen/spacing_normal"
-                            android:text="@string/ds_main_menu_class_attendance"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_ds_event_24"
-                            app:drawableTint="@color/ds_group_ops" />
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_class_management"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="@dimen/spacing_xs"
-                            android:gravity="start|center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:padding="@dimen/spacing_normal"
-                            android:text="@string/ds_main_menu_class_management"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_ds_dashboard_24"
-                            app:drawableTint="@color/ds_group_ops" />
-                    </com.google.android.material.card.MaterialCardView>
-                    <TextView
-                        style="@style/Widget.Kharazmi.DS.SectionHeader"
-                        android:layout_width="match_parent"
-                        android:text="@string/ds_main_section_tools"
-                        android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        app:layout_columnSpan="1" />
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_5_management"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@android:drawable/ic_menu_manage"
-                                app:tint="@color/ds_group_tools"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_management"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_6_reports"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_history_24"
-                                app:tint="@color/ds_group_tools"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_reports"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_7_sms"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@android:drawable/ic_menu_send"
-                                app:tint="@color/ds_group_tools"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_sms"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_8_settings"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_ds_settings_24"
-                                app:tint="@color/ds_group_tools"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_settings"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
+                                app:alignmentMode="alignMargins"
+                                app:columnCount="1">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_2_register"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_add_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_register"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_3_students"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_search_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_students"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_4_teachers"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_group"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_teachers"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_class_registration"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="gone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:padding="@dimen/spacing_normal"
+                                        android:text="@string/ds_main_menu_class_registration"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_ds_edit_24"
+                                        app:drawableTint="@color/ds_accent" />
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_class_attendance"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="gone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:padding="@dimen/spacing_normal"
+                                        android:text="@string/ds_main_menu_class_attendance"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_ds_event_24"
+                                        app:drawableTint="@color/ds_accent" />
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_class_management"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="gone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:padding="@dimen/spacing_normal"
+                                        android:text="@string/ds_main_menu_class_management"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_ds_dashboard_24"
+                                        app:drawableTint="@color/ds_accent" />
+                                </com.google.android.material.card.MaterialCardView>
+                            </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_people_archive"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:visibility="gone"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:drawablePadding="@dimen/spacing_xs"
-                            android:gravity="start|center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:padding="@dimen/spacing_normal"
-                            android:text="@string/people_archive_title"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_history_24"
-                            app:drawableTint="@color/ds_group_tools" />
-                    </com.google.android.material.card.MaterialCardView>
-                    <TextView
-                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        style="@style/Widget.Kharazmi.Dashboard.Group"
                         android:layout_width="match_parent"
-                        android:text="@string/ds_main_section_finance"
                         android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        app:layout_columnSpan="1" />
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_9_quick_invoice"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
+                        android:layout_marginBottom="@dimen/spacing_snug">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_arrow_forward_24"
-                                app:tint="@color/ds_group_finance"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
+                            android:orientation="vertical"
+                            android:padding="@dimen/spacing_small">
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_quick_invoice"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
+                                android:accessibilityHeading="true"
+                                android:padding="@dimen/spacing_xs"
+                                android:text="@string/ds_main_section_tools"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                            <androidx.gridlayout.widget.GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:alignmentMode="alignMargins"
+                                app:columnCount="1">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_5_management"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@android:drawable/ic_menu_manage"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_management"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_6_reports"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_history_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_reports"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_7_sms"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@android:drawable/ic_menu_send"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_sms"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_8_settings"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_ds_settings_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_settings"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_people_archive"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="gone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:padding="@dimen/spacing_normal"
+                                        android:text="@string/people_archive_title"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_history_24"
+                                        app:drawableTint="@color/ds_accent" />
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_today_attendance"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:visibility="gone"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:padding="@dimen/spacing_normal"
+                                        android:text="@string/today_attendance_title"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_today_attendance_24"
+                                        app:drawableTint="@color/ds_accent" />
+                                </com.google.android.material.card.MaterialCardView>
+                            </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
+
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_10_statement"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_print"
-                                app:tint="@color/ds_group_finance"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_statement"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_remittance_management"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        app:layout_columnWeight="1">
-                        <androidx.appcompat.widget.AppCompatTextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="@dimen/spacing_xs"
-                            android:drawablePadding="@dimen/spacing_xs"
-                            android:gravity="start|center_vertical"
-                            android:text="@string/txn_dashboard_shortcut"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            app:drawableTopCompat="@drawable/ic_ds_delete_24"
-                            app:drawableTint="@color/ds_group_finance"
-                            android:padding="@dimen/spacing_normal" />
-                    </com.google.android.material.card.MaterialCardView>
-                    <TextView
-                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        style="@style/Widget.Kharazmi.Dashboard.Group"
                         android:layout_width="match_parent"
-                        android:text="@string/ds_main_section_academic"
                         android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        app:layout_columnSpan="1" />
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_11_grades"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
+                        android:layout_marginBottom="@dimen/spacing_snug">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_calendar_24"
-                                app:tint="@color/ds_group_academic"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
+                            android:orientation="vertical"
+                            android:padding="@dimen/spacing_small">
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_grades"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
+                                android:accessibilityHeading="true"
+                                android:padding="@dimen/spacing_xs"
+                                android:text="@string/ds_main_section_finance"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                            <androidx.gridlayout.widget.GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:alignmentMode="alignMargins"
+                                app:columnCount="1">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_9_quick_invoice"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_arrow_forward_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_quick_invoice"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_10_statement"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_print"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_statement"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_remittance_management"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    app:layout_columnWeight="1">
+                                    <androidx.appcompat.widget.AppCompatTextView
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_margin="@dimen/spacing_xs"
+                                        android:drawablePadding="@dimen/spacing_xs"
+                                        android:gravity="start|center_vertical"
+                                        android:text="@string/txn_dashboard_shortcut"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                        android:textStyle="bold"
+                                        app:drawableTopCompat="@drawable/ic_ds_delete_24"
+                                        app:drawableTint="@color/ds_accent"
+                                        android:padding="@dimen/spacing_normal" />
+                                </com.google.android.material.card.MaterialCardView>
+                            </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
+
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_12_sessions"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_history_24"
-                                app:tint="@color/ds_group_academic"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_sessions"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <TextView
-                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        style="@style/Widget.Kharazmi.Dashboard.Group"
                         android:layout_width="match_parent"
-                        android:text="@string/ds_main_section_admin"
                         android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        app:layout_columnSpan="1" />
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_13_live"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
+                        android:layout_marginBottom="@dimen/spacing_snug">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:id="@+id/imgLivePulse"
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_group"
-                                app:tint="@color/ds_group_critical"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
+                            android:orientation="vertical"
+                            android:padding="@dimen/spacing_small">
                             <TextView
-                                android:id="@+id/txtLiveCount"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/ds_main_menu_live"
-                                android:textAlignment="center"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
+                                android:accessibilityHeading="true"
+                                android:padding="@dimen/spacing_xs"
+                                android:text="@string/ds_main_section_academic"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                            <androidx.gridlayout.widget.GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:alignmentMode="alignMargins"
+                                app:columnCount="1">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_11_grades"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_calendar_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_grades"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_12_sessions"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_history_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_sessions"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                            </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
+
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_14_audit"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
+                        style="@style/Widget.Kharazmi.Dashboard.Group"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
+                        android:layout_marginBottom="@dimen/spacing_snug">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@android:drawable/ic_menu_search"
-                                app:tint="@color/ds_group_admin"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
+                            android:orientation="vertical"
+                            android:padding="@dimen/spacing_small">
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/nav_audit_radar"
-                                android:textAlignment="center"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
+                                android:accessibilityHeading="true"
+                                android:padding="@dimen/spacing_xs"
+                                android:text="@string/ds_main_section_admin"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                            <androidx.gridlayout.widget.GridLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                app:alignmentMode="alignMargins"
+                                app:columnCount="1">
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_13_live"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:id="@+id/imgLivePulse"
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_group"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:id="@+id/txtLiveCount"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/ds_main_menu_live"
+                                            android:textAlignment="center"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_14_audit"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@android:drawable/ic_menu_search"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/nav_audit_radar"
+                                            android:textAlignment="center"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_15_dunning"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_ds_danger_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/dunning_nav"
+                                            android:textAlignment="center"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_16_dashboard"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="fill_horizontal"
+                                    android:layout_marginBottom="@dimen/spacing_small"
+                                    android:minHeight="@dimen/min_touch_target"
+                                    app:layout_columnWeight="1">
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="horizontal"
+                                        android:padding="@dimen/spacing_normal">
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@drawable/ic_ds_dashboard_24"
+                                            app:tint="@color/ds_accent"
+                                            android:layout_marginEnd="@dimen/spacing_normal" />
+                                        <TextView
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:gravity="start"
+                                            android:text="@string/dashboard_nav"
+                                            android:textAlignment="center"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                                            android:textStyle="bold"
+                                            android:layout_weight="1" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
+                            </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_15_dunning"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_ds_danger_24"
-                                app:tint="@color/ds_group_critical"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/dunning_nav"
-                                android:textAlignment="center"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/menu_16_dashboard"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="fill_horizontal"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target"
-                        app:layout_columnWeight="1">
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:minHeight="@dimen/dash_card_min_height"
-                            android:orientation="horizontal"
-                            android:padding="@dimen/spacing_normal">
-                            <ImageView
-                                android:layout_width="@dimen/icon_large"
-                                android:layout_height="@dimen/icon_large"
-                                android:importantForAccessibility="no"
-                                android:src="@drawable/ic_ds_dashboard_24"
-                                app:tint="@color/ds_group_academic"
-                                android:layout_marginEnd="@dimen/spacing_normal" />
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:gravity="start"
-                                android:text="@string/dashboard_nav"
-                                android:textAlignment="center"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                                android:textStyle="bold"
-                                android:layout_weight="1" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                </androidx.gridlayout.widget.GridLayout>
+                </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.constraintlayout.widget.ConstraintLayout>

@@ -1800,4 +1800,16 @@
     <string name="legacy_finance_confirm">%1$s\n\nهزینه‌های تاریخی: %2$s تومان\nکیف معلم: از %3$s به %4$s تومان\nکیف آموزشگاه: از %5$s به %6$s تومان\n\nسرور پیش از اصلاح بکاپ می‌گیرد. تعرفه‌ها، حواله‌ها و تسویهٔ معلم تغییر نمی‌کنند.</string>
     <string name="legacy_finance_apply">تأیید و اصلاح همین پرونده</string>
     <string name="legacy_finance_applying">در حال تهیهٔ بکاپ و اصلاح پرونده…</string>
+
+    <!-- Daily attendance register -->
+    <string name="today_attendance_title">حضور و غیاب امروز</string>
+    <string name="today_attendance_date">تاریخ جلسه‌ها: %1$s</string>
+    <string name="today_attendance_order">کلاس‌های هر معلم، از آخرین ثبت حضور و غیاب</string>
+    <string name="today_attendance_teacher">معلم: %1$s</string>
+    <string name="today_attendance_code">کد کلاس: %1$s</string>
+    <string name="today_attendance_untitled">کلاس بدون عنوان</string>
+    <string name="today_attendance_empty">برای امروز هنوز حضور و غیابی ثبت نشده است.</string>
+    <string name="today_attendance_error">فهرست دریافت نشد. اتصال به سرور را بررسی کنید.</string>
+    <string name="today_attendance_old_server">این گزینه به سرورِ دارای قابلیت حضور و غیاب امروز نیاز دارد.</string>
+    <string name="today_attendance_refresh">تازه‌سازی</string>
 </resources>

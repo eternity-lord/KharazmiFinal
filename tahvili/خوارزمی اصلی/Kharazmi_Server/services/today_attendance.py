@@ -1,0 +1,53 @@
+"""Read-only daily register of completed attendance, grouped by teacher."""
+from datetime import date
+
+from sqlalchemy import exists, or_
+from sqlalchemy.orm import Session
+
+from dependencies import display_name
+from models import Attendance, Course, SessionLog, Teacher
+from services.jalali_time import now_tehran
+from today_summary import jalali_date_string, parse_project_date
+
+
+def _prefixes(day: date) -> set[str]:
+    gregorian = (day.year, day.month, day.day)
+    jalali = tuple(map(int, jalali_date_string(day).split('/')))
+    scripts = ('0123456789', '۰۱۲۳۴۵۶۷۸۹', '٠١٢٣٤٥٦٧٨٩')
+    return {
+        sep.join((str(year), m, n)).translate(str.maketrans('0123456789', digits))
+        for year, month, number in (gregorian, jalali)
+        for m in {str(month), f'{month:02d}'}
+        for n in {str(number), f'{number:02d}'}
+        for sep in ('/', '-')
+        for digits in scripts
+    }
+
+
+def list_today(db: Session, branch_id: int | None) -> dict:
+    today = now_tehran().date()
+    query = (db.query(SessionLog.date, Course, Teacher).select_from(SessionLog)
+             .join(Course, Course.id == SessionLog.course_id)
+             .outerjoin(Teacher, Teacher.id == Course.teacher_id)
+             .filter(SessionLog.is_deleted.is_(False), Course.is_deleted.is_not(True),
+                     or_(*(SessionLog.date.like(f'{prefix}%') for prefix in sorted(_prefixes(today)))),
+                     exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False))))
+    if branch_id is not None:
+        query = query.filter(Course.branch_id == branch_id)
+
+    # Session IDs are assigned at first posting. An edit keeps its place, and a
+    # scheduled time or a late submission cannot silently reorder the list.
+    groups: dict = {}
+    seen = set()
+    for stored_date, course, teacher in query.order_by(SessionLog.id.desc()):
+        if course.id in seen or parse_project_date(stored_date) != today:
+            continue
+        seen.add(course.id)
+        group = groups.setdefault(course.teacher_id, {
+            'teacher_id': course.teacher_id,
+            'teacher_name': display_name(teacher, 'نامشخص'),
+            'classes': [],
+        })
+        group['classes'].append({'course_id': course.id, 'course_title': (course.title or '').strip(),
+                                 'course_code': (course.code or '').strip()})
+    return {'date': jalali_date_string(today), 'teachers': list(groups.values())}
