@@ -5,119 +5,43 @@
     style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="6dp"
-    app:cardCornerRadius="18dp">
+    android:layout_margin="@dimen/spacing_xs">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="@dimen/spacing_normal"
-        android:gravity="center_vertical"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal"
         android:layoutDirection="rtl">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
-
-                <TextView
-                    android:id="@+id/tvRosterName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="نام دانش‌آموز"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                    android:textColor="@color/text_primary"
-                    android:textStyle="bold" />
-
-                <Space android:layout_width="8dp" android:layout_height="wrap_content" />
-
-                <TextView
-                    android:id="@+id/tvRosterStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🟢 حاضر"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:background="@drawable/chip_background"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="3dp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvRosterStudentPhone"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📱 دانش‌آموز: 09121111111"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                android:fontFeatureSettings="tnum"
-                android:layout_marginTop="4dp" />
-
-            <TextView
-                android:id="@+id/tvRosterParentPhone"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📱 ولی: 09122222222"
-                android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                android:textColor="@color/gold_primary"
-                android:fontFeatureSettings="tnum"
-                android:textStyle="bold"
-                android:layout_marginTop="2dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="2dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/gold_primary"
-                app:cardBackgroundColor="@color/gold_bg_elevated">
-                <ImageButton
-                    android:id="@+id/btnCallStudent"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_call_24"
-                    app:tint="@color/gold_primary"
-                    android:contentDescription="تماس با دانش‌آموز"
-                    android:padding="12dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <android.widget.Space
-                android:layout_width="8dp"
-                android:layout_height="wrap_content" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="2dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="@color/gold_primary"
-                app:cardBackgroundColor="@color/gold_bg_elevated">
-                <ImageButton
-                    android:id="@+id/btnCallParent"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_call_24"
-                    app:tint="@color/gold_primary"
-                    android:contentDescription="تماس با ولی"
-                    android:padding="12dp" />
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+        <TextView
+            android:id="@+id/tvRosterName"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvRosterStatus"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvRosterStudentPhone"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <TextView
+            android:id="@+id/tvRosterParentPhone"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCallStudent"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs" android:text="@string/rebuild_live_call_student"
+            app:icon="@drawable/ic_call_24" app:iconGravity="textStart" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCallParent"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs" android:text="@string/rebuild_live_call_parent"
+            app:icon="@drawable/ic_call_24" app:iconGravity="textStart" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

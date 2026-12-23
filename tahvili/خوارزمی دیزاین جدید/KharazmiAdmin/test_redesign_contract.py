@@ -25,6 +25,144 @@ class TestRedesignContract(unittest.TestCase):
         for name, keys in rows:
             self.assertTrue(set(keys.split(' · ')) <= valid, name)
 
+    def test_rebuild_and_inventory_include_every_registered_destination(self):
+        registered = {a.attrib[ANDROID + 'name'].split('.')[-1]
+                      for a in ET.parse(MAIN / 'AndroidManifest.xml').findall('./application/activity')}
+        checklist = (DOCS / 'rebuild-v2-checklist.md').read_text(encoding='utf-8')
+        inventory = (DOCS / 'android-screen-inventory.md').read_text(encoding='utf-8')
+        rebuild_rows = re.findall(r'^- \[([ x])\] \d+\..*?`(\w+Activity)`$', checklist, re.M)
+        inventory_rows = re.findall(r'^\| \d+ \| .*?\[`(\w+Activity)`\]', inventory, re.M)
+        self.assertCountEqual(registered, [name for _, name in rebuild_rows])
+        self.assertCountEqual(registered, inventory_rows)
+        completed = {name for state, name in rebuild_rows if state == 'x'}
+        self.assertTrue({'PastSessionsActivity', 'TodayAttendanceActivity'} <= completed)
+
+    def test_wave_seven_keeps_scrolling_content_separate_from_fixed_actions(self):
+        attendance = ET.parse(RES / 'layout/activity_attendance.xml').getroot()
+        scroll = attendance.find('ScrollView')
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/cardQueueStatus']"))
+        self.assertIsNone(scroll.find(f".//*[@{ANDROID}id='@+id/btnFinishSession']"))
+        past = ET.parse(RES / 'layout/activity_past_sessions.xml').getroot()
+        scroll = past.find('ScrollView')
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/psSearchPanel']"))
+        self.assertIsNotNone(scroll.find(f".//*[@{ANDROID}id='@+id/psContent']"))
+        self.assertIsNotNone(past.find(f"./*[@{ANDROID}id='@+id/psFooter']"))
+        admin = ET.parse(RES / 'layout/activity_admin_session_history.xml')
+        for field in admin.findall('.//ScrollView//com.google.android.material.textfield.TextInputLayout'):
+            self.assertEqual('match_parent', field.get(ANDROID + 'layout_width'))
+
+    def test_class_overview_distinguishes_attendance_and_destructive_actions(self):
+        overview = ET.parse(RES / 'layout/activity_class_detail.xml')
+        for id_, variant in (('btnGoToAttendance', 'Primary'), ('btnClassRegisterInvoice', 'Secondary'),
+                             ('btnDeleteAttendanceSession', 'Danger'), ('btnDeleteClassAction', 'Danger')):
+            button = overview.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('@style/Widget.Kharazmi.DS.Button.' + variant, button.get('style'))
+        self.assertEqual(3, len(overview.findall('.//com.google.android.material.tabs.TabItem')))
+
+    def test_pending_approval_confirms_the_visible_scope_and_keeps_schedule_warning(self):
+        screen = next((MAIN / 'java').rglob('PendingClassesActivity.kt')).read_text(encoding='utf-8')
+        single = screen.split('private fun requestClassApproval', 1)[1].split('private fun approveClass', 1)[0]
+        bulk = screen.split('private fun requestBulkApproval', 1)[1].split('private fun bulkApprove', 1)[0]
+        self.assertIn('R.string.rebuild_pending_single_confirm', single)
+        self.assertIn('getString(R.string.pcls_confirm_unscheduled)', single)
+        self.assertIn('val ids = selectedIds.toList()', bulk)
+        self.assertIn('R.string.rebuild_pending_bulk_confirm, ids.size', bulk)
+        self.assertIn('confirmApproval(summary, warning) { bulkApprove(ids, allow_unscheduled = hasUnscheduled) }', bulk)
+        dialog = screen.split('private fun confirmApproval', 1)[1].split('private fun requestClassApproval', 1)[0]
+        self.assertIn('.setNegativeButton(R.string.action_cancel, null)', dialog)
+
+    def test_pending_class_review_does_not_show_a_fake_zero_member_count(self):
+        layout = ET.parse(RES / 'layout/activity_pending_class_detail.xml')
+        count = layout.find(f".//*[@{ANDROID}id='@+id/tvStudentCount']")
+        self.assertEqual('gone', count.get(ANDROID + 'visibility'))
+        self.assertIsNone(count.get(ANDROID + 'text'))
+        screen = next((MAIN / 'java').rglob('PendingClassDetailActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('R.string.rebuild_pending_roster_count, response.students.size', screen)
+        self.assertIn('R.id.btnRetryPendingStudents).setOnClickListener { loadStudents() }', screen)
+
+    def test_deletion_request_page_has_explicit_details_and_named_confirmation(self):
+        layout = ET.parse(RES / 'layout/item_deletion_request.xml')
+        self.assertIsNotNone(layout.find(f".//*[@{ANDROID}id='@+id/btnDeletionDetails']"))
+        screen = next((MAIN / 'java').rglob('DeletionRequestsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('holder.btnDetails.setOnClickListener { onDetail(item) }', screen)
+        for key in ('delreq_ok_msg', 'delreq_no_msg'):
+            self.assertIn(f'deletionDecisionMessage(id, R.string.{key})', screen)
+        self.assertIn('R.string.rebuild_delete_unknown_debt', screen)
+
+    def test_archive_filter_scroll_and_results_have_separate_space(self):
+        archive = ET.parse(RES / 'layout/activity_archived_classes.xml').getroot()
+        filters = archive.find(f"./ScrollView[@{ANDROID}id='@+id/archiveFiltersPanel']")
+        self.assertEqual('2', filters.get(ANDROID + 'layout_weight'))
+        self.assertEqual('gone', filters.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(filters.find(f".//*[@{ANDROID}id='@+id/btnArchiveClear']"))
+        results = archive.find('FrameLayout')
+        self.assertEqual('1', results.get(ANDROID + 'layout_weight'))
+        self.assertIsNotNone(results.find(f"./*[@{ANDROID}id='@+id/rvArchivedClasses']"))
+        detail = ET.parse(RES / 'layout/activity_archived_class_detail.xml')
+        for id_ in ('rowFinance1', 'rowFinance2'):
+            self.assertEqual('vertical', detail.find(f".//*[@{ANDROID}id='@+id/{id_}']").get(ANDROID + 'orientation'))
+
+    def test_live_controls_start_hidden_and_reuse_accessible_attendance_choices(self):
+        live = ET.parse(RES / 'layout/activity_live_class.xml')
+        for id_ in ('btnStartLive', 'btnEndLive', 'btnCancelLive'):
+            self.assertEqual('gone', live.find(f".//*[@{ANDROID}id='@+id/{id_}']").get(ANDROID + 'visibility'))
+        for screen, groups in (('AttendanceActivity', 'holder.rg, holder.rgAbsenceType'),
+                               ('LiveClassActivity', 'holder.rg, holder.rgExcused')):
+            source = next((MAIN / 'java').rglob(f'{screen}.kt')).read_text(encoding='utf-8')
+            self.assertIn(f'arrangeAttendanceChoices({groups})', source)
+        helper = next((MAIN / 'java').rglob('AttendanceChoiceLayout.kt')).read_text(encoding='utf-8')
+        self.assertIn('group.orientation = LinearLayout.VERTICAL', helper)
+        self.assertIn('ViewGroup.LayoutParams.MATCH_PARENT', helper)
+
+    def test_roster_contact_actions_are_named_and_missing_numbers_disable_them(self):
+        roster = ET.parse(RES / 'layout/item_live_roster.xml')
+        for id_, name in (('btnCallStudent', 'student'), ('btnCallParent', 'parent')):
+            button = roster.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('com.google.android.material.button.MaterialButton', button.tag)
+            self.assertEqual(f'@string/rebuild_live_call_{name}', button.get(ANDROID + 'text'))
+        screen = next((MAIN / 'java').rglob('LiveRosterActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('btnCallStudent.isEnabled = item.studentMobile.isNotBlank()', screen)
+        self.assertIn('btnCallParent.isEnabled = item.parentMobile.isNotBlank()', screen)
+
+    def test_invoice_review_has_separate_scope_total_and_payment_details(self):
+        review = ET.parse(RES / 'layout/dialog_invoice_review.xml')
+        fields = [v.get(ANDROID + 'id') for v in review.iter() if v.get(ANDROID + 'id')]
+        self.assertEqual(['@+id/tvInvoiceReviewScope', '@+id/tvInvoiceReviewTotal', '@+id/tvInvoiceReviewDetails'], fields)
+        invoice = next((MAIN / 'java').rglob('InvoiceActivity.kt')).read_text(encoding='utf-8')
+        message = invoice.split('val reviewScope =', 1)[1].split('val confirmationMessage', 1)[0]
+        self.assertIn('R.string.redesign_invoice_review_student', message)
+        self.assertIn('classLine', message)
+        self.assertIn('R.id.tvInvoiceReviewScope).text = reviewScope', invoice)
+        self.assertIn('generation != selectionGeneration || paymentInProgress', invoice)
+        form = ET.parse(RES / 'layout/activity_invoice.xml')
+        for group_id in ('rgTargetWallet', 'rgTeacherPaymentMethod', 'rgPaymentMethod'):
+            group = form.find(f".//RadioGroup[@{ANDROID}id='@+id/{group_id}']")
+            self.assertEqual('vertical', group.get(ANDROID + 'orientation'))
+            self.assertEqual(3, len(list(group)))
+            for button in group:
+                self.assertEqual('match_parent', button.get(ANDROID + 'layout_width'))
+                self.assertEqual('@dimen/min_touch_target', button.get(ANDROID + 'minHeight'))
+
+    def test_finance_and_transaction_amounts_have_room_to_wrap(self):
+        finance = ET.parse(RES / 'layout/activity_student_class_finance.xml')
+        cards = finance.findall('.//com.google.android.material.card.MaterialCardView')
+        self.assertEqual(3, len(cards))
+        for card, id_ in zip(cards, ('tvClassFinanceDebt', 'tvClassFinanceStats', 'classFinanceTransactionRows')):
+            self.assertIsNotNone(card.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        for file, id_ in (('item_transaction_admin', 'tvAmount'), ('activity_transaction_manage', 'tvTotalSum')):
+            node = ET.parse(RES / f'layout/{file}.xml').find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'))
+            self.assertEqual('wrap_content', node.get(ANDROID + 'layout_height'))
+
+    def test_debtors_tools_scroll_without_displacing_result_list_or_retry(self):
+        debtors = ET.parse(RES / 'layout/activity_debtors.xml').getroot()
+        controls = debtors.find(f"./ScrollView[@{ANDROID}id='@+id/debtorsControls']")
+        for id_ in ('etDebtorsSearch', 'tvDebtorsSummary', 'btnDebtorsExport'):
+            self.assertIsNotNone(controls.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        results = debtors.find(f"./*[@{ANDROID}id='@+id/rvDebtors']")
+        self.assertGreater(int(results.get(ANDROID + 'layout_weight')), int(controls.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(debtors.find("./include[@layout='@layout/layout_people_load_state']"))
+
     def test_native_modal_and_date_picker_use_shared_factories(self):
         for file in (MAIN / 'java').rglob('*.kt'):
             code = file.read_text(encoding='utf-8')
@@ -267,6 +405,62 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('submitPayment', receipt)
         self.assertIn('outState.putString("invoice_review_receipt", it)', screen)
 
+    def test_dunning_separates_actions_drafts_and_recipient_details(self):
+        page = ET.parse(RES / 'layout/activity_dunning.xml').getroot().find('./LinearLayout')
+        tools = page.find(f"./ScrollView[@{ANDROID}id='@+id/dunningControls']")
+        for id_ in ('btnSelectAll', 'btnDeselectAll', 'btnDunningRefresh', 'tvDunningResult', 'tvDunningEmpty'):
+            self.assertIsNotNone(tools.find(f".//*[@{ANDROID}id='@+id/{id_}']"))
+        draft_card = page.find('./com.google.android.material.card.MaterialCardView')
+        self.assertGreater(int(draft_card.get(ANDROID + 'layout_weight')), int(tools.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(page.find(f"./*[@{ANDROID}id='@+id/fabSend']"))
+        draft = ET.parse(RES / 'layout/item_dunning_draft.xml')
+        for id_ in ('tvAmount', 'tvDueDate', 'tvParentMobile', 'tvSmsPreview'):
+            node = draft.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'), id_)
+        source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('draft.suggestedMessage, formatAmount(draft.amount)', source)
+
+    def test_last_share_band_is_explicit_in_form_and_review(self):
+        screen = ET.parse(RES / 'layout/activity_share_config.xml').getroot()
+        band = screen.find(f".//*[@{ANDROID}id='@+id/et15']/..")
+        self.assertIn('۱۵ نفر یا بیشتر', band.get(ANDROID + 'hint'))
+        strings = ET.parse(RES / 'values/strings.xml')
+        diff_format = strings.find("./string[@name='redesign_share_diff']").text
+        self.assertEqual(3, len(diff_format.split(r'\n')))
+        source = next((MAIN / 'java').rglob('ShareConfigActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('idx == fields.lastIndex', source)
+        self.assertIn('R.string.rebuild_share_band_capped', source)
+
+    def test_report_filters_and_money_use_full_rows_and_export_follows_preview(self):
+        report = ET.parse(RES / 'layout/activity_report.xml')
+        scope = report.find(f".//RadioGroup[@{ANDROID}id='@+id/rgReportScope']")
+        self.assertEqual('vertical', scope.get(ANDROID + 'orientation'))
+        for option in scope:
+            self.assertEqual('match_parent', option.get(ANDROID + 'layout_width'))
+            self.assertEqual('@dimen/min_touch_target', option.get(ANDROID + 'minHeight'))
+        monthly = report.find(f".//*[@{ANDROID}id='@+id/cardMonthlySummary']")
+        export = monthly.find(f".//*[@{ANDROID}id='@+id/btnExportFinancial']")
+        self.assertEqual('false', export.get(ANDROID + 'enabled'))
+        for id_ in ('tvMonthlyTotal', 'tvMonthlyCollected', 'tvMonthlyUncollected', 'tvYearlyTotal', 'tvStatementDebt'):
+            row = report.find(f".//*[@{ANDROID}id='@+id/{id_}']/..")
+            number = row.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('vertical', row.get(ANDROID + 'orientation'), id_)
+            self.assertEqual('match_parent', number.get(ANDROID + 'layout_width'), id_)
+
+    def test_chart_text_values_precede_graphs_and_branch_metrics_stand_apart(self):
+        page = ET.parse(RES / 'layout/activity_chart.xml').getroot()
+        order = [node.get(ANDROID + 'id') for node in page.iter()]
+        text = order.index('@+id/btnChartTextDetails')
+        self.assertLess(text, order.index('@+id/barChart'))
+        self.assertLess(text, order.index('@+id/cardEnrollmentFunnel'))
+        for id_ in ('btnFilterWeek', 'btnFilterMonth', 'btnFilterQuarter'):
+            node = page.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'), id_)
+            self.assertEqual('@dimen/min_touch_target', node.get(ANDROID + 'minHeight'), id_)
+        for id_ in ('tvFunnelTotal', 'tvFunnelConverted', 'tvFunnelRate'):
+            node = page.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('@string/ds_value_placeholder', node.get(ANDROID + 'text'), id_)
+
     def test_dunning_only_submits_the_reviewed_draft_ids_after_confirmation(self):
         source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
         review = source.split('private fun reviewSelected()', 1)[1].split('\n    private fun ', 1)[0]
@@ -327,6 +521,54 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_chart_students_scope', source)
         self.assertIn('redesign_chart_undated_note', source)
 
+    def test_audit_filter_editor_scrolls_and_csv_confirms_the_applied_scope(self):
+        trail = ET.parse(RES / 'layout/activity_audit_trail.xml')
+        editor = trail.find(f".//ScrollView[@{ANDROID}id='@+id/auditFilterPanel']")
+        for id_ in ('spAuditEntityType', 'spAuditAction', 'btnAuditFromDate', 'btnAuditToDate', 'btnAuditTrailRefresh'):
+            control = editor.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', control.get(ANDROID + 'layout_width'), id_)
+        trail_list = trail.find(f".//*[@{ANDROID}id='@+id/rvAuditTrail']")
+        self.assertGreater(int(trail_list.get(ANDROID + 'layout_weight')), int(editor.get(ANDROID + 'layout_weight')))
+        export = trail.find(f".//*[@{ANDROID}id='@+id/btnAuditTrailExport']")
+        self.assertEqual('gone', export.get(ANDROID + 'visibility'))
+        self.assertEqual('false', export.get(ANDROID + 'enabled'))
+        source = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        review = source.split('private fun reviewExport()', 1)[1].split('private fun exportFilteredLogs()', 1)[0]
+        self.assertIn('val filter = appliedFilter ?: return', review)
+        self.assertIn('appliedFilterLabel(filter)', review)
+        self.assertIn('if (appliedFilter == filter) exportFilteredLogs()', review)
+        self.assertNotIn('currentFilter()', review)
+
+    def test_audit_detail_keeps_both_historical_values_unabbreviated(self):
+        diff = ET.parse(RES / 'layout/item_audit_diff.xml')
+        for id_ in ('tvAuditDiffBefore', 'tvAuditDiffAfter'):
+            node = diff.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('true', node.get(ANDROID + 'textIsSelectable'))
+        labels = next((MAIN / 'java').rglob('AuditTrailLabels.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (abbreviate && text.length > 60)', labels)
+        source = next((MAIN / 'java').rglob('AuditTrailActivity.kt')).read_text(encoding='utf-8')
+        dialog = source.split('private fun showDiffDialog(', 1)[1].split('private fun openEntity(', 1)[0]
+        for value in ('oldValues', 'newValues'):
+            self.assertIn(f'AuditTrailLabels.formatValue(item.{value}?.get(field), abbreviate = false)', dialog)
+        self.assertNotIn('formatReferenceValue', dialog)
+
+    def test_portal_details_show_the_loaded_identity_above_read_only_content(self):
+        modal = ET.parse(RES / 'layout/dialog_portal_details.xml').getroot()
+        self.assertEqual('ScrollView', modal.tag)
+        ids = [v.get(ANDROID + 'id') for v in modal.find('LinearLayout')]
+        self.assertEqual(['@+id/tvPortalDetailIdentity', '@+id/tvPortalDetailContent'], ids)
+        shared = next((MAIN / 'java').rglob('PortalDetails.kt')).read_text(encoding='utf-8')
+        self.assertIn('missing(profile.info.name)', shared)
+        self.assertIn('R.id.tvPortalDetailIdentity).text = identity', shared)
+        for role in ('Parent', 'Student'):
+            page = ET.parse(RES / f'layout/activity_{role.lower()}_portal.xml')
+            for key in ('WalletBalance', 'TotalDebt'):
+                amount = page.find(f".//*[@{ANDROID}id='@+id/tv{role}{key}']")
+                self.assertEqual('match_parent', amount.get(ANDROID + 'layout_width'))
+        parent = ET.parse(RES / 'layout/activity_parent_portal.xml')
+        hint = parent.find(f".//*[@{ANDROID}id='@+id/tvPortalSwitchChildHint']")
+        self.assertEqual('gone', hint.get(ANDROID + 'visibility'))
+
     def test_audit_alert_drilldowns_do_not_mix_entity_types(self):
         dashboard = next((MAIN / 'java').rglob('AuditDashboardActivity.kt')).read_text(encoding='utf-8')
         modal = dashboard.split('private fun showAlert(', 1)[1].split('\n    inner class ', 1)[0]
@@ -375,6 +617,56 @@ class TestRedesignContract(unittest.TestCase):
         self.assertLess(dashboard.index('flipper.visibility = View.GONE'), dashboard.index('api.getChildProfile()'))
         self.assertLess(dashboard.index('activeChildProfile = profile'), dashboard.index('flipper.displayedChild = 2'))
 
+    def test_grade_context_and_draft_description_are_visible_before_the_write(self):
+        page = ET.parse(RES / 'layout/activity_submit_grade.xml')
+        context = page.find(f".//*[@{ANDROID}id='@+id/tvSubmitGradeHeader']")
+        button = page.find(f".//*[@{ANDROID}id='@+id/btnSubmitGradeFinal']")
+        self.assertEqual('match_parent', context.get(ANDROID + 'layout_width'))
+        self.assertEqual('@string/redesign_grade_review', button.get(ANDROID + 'text'))
+        source = next((MAIN / 'java').rglob('SubmitGradeActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('data.description.takeIf { it.isNotBlank() }', source)
+        self.assertIn('setMessage(summary.joinToString', source)
+
+    def test_homework_creation_reviews_the_same_request_and_reserves_list_space(self):
+        page = ET.parse(RES / 'layout/activity_homework_list.xml')
+        form = page.find(f".//ScrollView[@{ANDROID}id='@+id/homeworkCreateScroll']")
+        rows = page.find(f".//*[@{ANDROID}id='@+id/rvHomeworks']/..")
+        self.assertEqual('gone', form.get(ANDROID + 'visibility'))
+        self.assertGreater(int(rows.get(ANDROID + 'layout_weight')), int(form.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(form.find(f".//*[@{ANDROID}id='@+id/tvHomeworkCreateScope']"))
+        source = next((MAIN / 'java').rglob('HomeworkActivity.kt')).read_text(encoding='utf-8')
+        review = source.split('private fun createHomework()', 1)[1].split('private fun publishHomework(', 1)[0]
+        self.assertIn('request.title, request.due_date', review)
+        self.assertIn('setPositiveButton(R.string.rebuild_homework_confirm) { _, _ -> publishHomework(request) }', review)
+        self.assertNotIn('api.createHomework', review)
+        self.assertIn('request.course_id != courseId || writing', source)
+
+    def test_exam_entry_and_report_have_distinct_identity_and_status_rows(self):
+        entry = ET.parse(RES / 'layout/item_exam_entry.xml').getroot()
+        self.assertEqual('true', entry.get(ANDROID + 'focusable'))
+        ids = [v.get(ANDROID + 'id') for v in entry.find('LinearLayout')]
+        self.assertEqual(['@+id/tvExamEntryTitle', '@+id/tvExamEntryContext', '@+id/tvExamEntryStatus'], ids)
+        modal = ET.parse(RES / 'layout/dialog_exam_report.xml').getroot()
+        self.assertEqual('ScrollView', modal.tag)
+        ids = [v.get(ANDROID + 'id') for v in modal.find('LinearLayout')]
+        self.assertEqual(['@+id/tvExamReportIdentity', '@+id/tvExamReportContent'], ids)
+        source = next((MAIN / 'java').rglob('ExamActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('scroller.post { scroller.scrollTo(0, 0) }', source)
+        self.assertIn('downloadReportCardPdf(studentId)', source)
+
+    def test_calendar_room_form_is_separate_and_weekly_rows_use_distinct_labels(self):
+        page = ET.parse(RES / 'layout/activity_calendar.xml')
+        form = page.find(f".//ScrollView[@{ANDROID}id='@+id/calendarRoomForm']")
+        rooms = page.find(f".//*[@{ANDROID}id='@+id/rvRooms']/..")
+        self.assertEqual('gone', form.get(ANDROID + 'visibility'))
+        self.assertGreater(int(rooms.get(ANDROID + 'layout_weight')), int(form.get(ANDROID + 'layout_weight')))
+        source = next((MAIN / 'java').rglob('CalendarActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('staffActions.visibility = if (staff) View.VISIBLE else View.GONE', source)
+        self.assertIn('R.id.calendarRoomForm).visibility = staffActions.visibility', source)
+        card = source.split('val scheduleLabel =', 1)[1].split('holder.itemView.setOnClickListener', 1)[0]
+        self.assertIn('R.string.redesign_calendar_weekly', card)
+        self.assertIn('R.string.redesign_calendar_event_date', card)
+
     def test_grade_review_binds_student_course_and_validated_values(self):
         source = next((MAIN / 'java').rglob('SubmitGradeActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('if (studentId <= 0 || courseId <= 0)', source)
@@ -419,6 +711,55 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('ConflictCheckRequest(teacher.id, room?.id, day, time)', source)
         self.assertIn('redesign_calendar_exact_note', source)
         self.assertNotIn('R.layout.activity_add_class', source)
+
+    def test_notification_status_and_date_wrap_separately_from_title(self):
+        row = ET.parse(RES / 'layout/item_notification.xml').getroot().find('LinearLayout')
+        for id_ in ('tvNotifReadStatus', 'tvNotifDate'):
+            field = row.find(f"./*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual('match_parent', field.get(ANDROID + 'layout_width'), id_)
+        screen = ET.parse(RES / 'layout/activity_notification_list.xml')
+        mark_all = screen.find(f".//*[@{ANDROID}id='@+id/btnMarkAllRead']")
+        self.assertEqual('@string/rebuild_notif_mark_all_account', mark_all.get(ANDROID + 'text'))
+        self.assertEqual('false', mark_all.get(ANDROID + 'enabled'))
+
+    def test_messenger_broadcast_editor_does_not_displace_conversations_or_change_audience(self):
+        page = ET.parse(RES / 'layout/activity_message_list.xml')
+        editor = page.find(f".//ScrollView[@{ANDROID}id='@+id/broadcastScroll']")
+        inbox = page.find(f".//*[@{ANDROID}id='@+id/rvConversations']/..")
+        self.assertGreater(int(inbox.get(ANDROID + 'layout_weight')), int(editor.get(ANDROID + 'layout_weight')))
+        self.assertEqual('gone', editor.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(editor.find(f".//*[@{ANDROID}id='@+id/tvBroadcastAudience']"))
+        compose = page.find(f".//*[@{ANDROID}id='@+id/etComposeMessage']")
+        self.assertEqual('match_parent', compose.get(ANDROID + 'layout_width'))
+        self.assertEqual('false', compose.get(ANDROID + 'saveEnabled'))
+        source = next((MAIN / 'java').rglob('MessageActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('broadcastTarget()?.let { (_, scope) ->', source)
+        self.assertIn('val target = broadcastTarget() ?: return', source)
+        self.assertIn('BroadcastMessageRequest(target.first, null, body)', source)
+
+    def test_sms_simulation_warning_survives_feedback_and_history_refresh_is_read_only(self):
+        page = ET.parse(RES / 'layout/activity_sms.xml')
+        send = page.find(f".//*[@{ANDROID}id='@+id/llSendSmsContainer']")
+        note = send.find(f".//TextView[@{ANDROID}text='@string/redesign_sms_simulation']")
+        self.assertIsNotNone(note)
+        self.assertIsNone(note.get(ANDROID + 'id'))
+        status = send.find(f".//*[@{ANDROID}id='@+id/tvSmsSendStatus']")
+        self.assertEqual('polite', status.get(ANDROID + 'accessibilityLiveRegion'))
+        self.assertEqual('gone', status.get(ANDROID + 'visibility'))
+        source = next((MAIN / 'java').rglob('SmsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }', source)
+        self.assertIn('showSendStatus(getString(R.string.redesign_sms_registered, result.count))', source)
+
+    def test_crm_review_shows_followup_effect_and_hides_duplicate_conversion_card(self):
+        page = ET.parse(RES / 'layout/activity_crm_leads.xml')
+        conversion = page.find(f".//*[@{ANDROID}id='@+id/crmConversionCard']")
+        self.assertEqual('gone', conversion.get(ANDROID + 'visibility'))
+        self.assertIsNotNone(conversion.find(f".//*[@{ANDROID}id='@+id/btnConvertLead']"))
+        source = next((MAIN / 'java').rglob('CrmLeadsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('if (lead.status == "REGISTERED") View.GONE else View.VISIBLE', source)
+        review = source.split('private fun reviewFollowUp()', 1)[1].split('private fun reviewConversion()', 1)[0]
+        self.assertIn('R.string.rebuild_crm_note_effect', review)
+        self.assertIn('lead.name, actualNext, request.notes, lead.mobile', review)
 
     def test_notifications_require_explicit_read_action_and_keep_unknown_count_distinct(self):
         source = next((MAIN / 'java').rglob('NotificationCenterActivity.kt')).read_text(encoding='utf-8')
@@ -478,6 +819,58 @@ class TestRedesignContract(unittest.TestCase):
         self.assertNotIn('setDefaultNightMode', source)
         self.assertNotIn('RetrofitClient', source)
         self.assertIn('previewState.failed', source)
+
+    def test_institute_review_and_logo_are_separate_and_fields_keep_their_contract(self):
+        root = ET.parse(RES / 'layout/activity_institute_settings.xml').getroot()
+        scroll = root.find('ScrollView')
+        self.assertIsNotNone(root.find("include[@layout='@layout/layout_people_load_state']"))
+        groups = [
+            ('rebuild_institute_contact', {'etName': 'text', 'etPhone': 'phone',
+                                           'etEmail': 'textEmailAddress', 'etAddress': 'textMultiLine'}),
+            ('rebuild_institute_statement', {'etStatementCard': 'text'}),
+            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number', 'etTeacherSettlementAlertDays': 'number'}),
+            ('rebuild_institute_logo', {}),
+        ]
+        cards = scroll.findall('LinearLayout/com.google.android.material.card.MaterialCardView')
+        self.assertEqual(len(cards), len(groups))
+        for card, (heading, input_types) in zip(cards, groups):
+            title = card.find(f"LinearLayout/TextView[@{ANDROID}text='@string/{heading}']")
+            self.assertEqual(title.get(ANDROID + 'accessibilityHeading'), 'true')
+            fields = card.iter('com.google.android.material.textfield.TextInputEditText')
+            self.assertEqual({e.get(ANDROID + 'id').split('/')[-1]: e.get(ANDROID + 'inputType')
+                              for e in fields}, input_types)
+        logo = cards[-1].find(f".//*[@{ANDROID}id='@+id/btnInstituteLogo']")
+        review = scroll.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnSave']")
+        self.assertEqual(review.get(ANDROID + 'text'), '@string/redesign_institute_review')
+        for action in (logo, review):
+            self.assertEqual(action.get(ANDROID + 'enabled'), 'false')
+        source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('etAddress, etStatementCard,', source)
+        self.assertIn('val controls = formFields() + listOf(btnSave, logoAction)', source)
+        self.assertIn('inputLayout(field).error = getString(message)', source)
+        self.assertIn('field.requestFocus()', source)
+        self.assertIn('requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 101)', source)
+
+    def test_catalog_links_every_section_and_keeps_preview_local(self):
+        root = ET.parse(RES / 'layout/activity_design_system.xml').getroot()
+        scroll = root.find('androidx.core.widget.NestedScrollView')
+        self.assertIsNotNone(root.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnCatalogSection']"))
+        source = next((MAIN / 'java').rglob('DesignSystemActivity.kt')).read_text(encoding='utf-8')
+        destinations = re.findall(r'R.string.(\w+) to R.id.(catalog\w+)', source)
+        self.assertEqual(len(destinations), 10)
+        self.assertEqual(len({id_ for _, id_ in destinations}), 10)
+        for title, id_ in destinations:
+            heading = scroll.find(f".//*[@{ANDROID}id='@+id/{id_}']")
+            self.assertEqual(heading.get(ANDROID + 'text'), f'@string/{title}')
+            self.assertEqual(heading.get(ANDROID + 'accessibilityHeading'), 'true')
+        self.assertIn('scroll.offsetDescendantRectToMyCoords(heading, bounds)', source)
+        self.assertIn('sample.setText(R.string.rebuild_catalog_long_sample)', source)
+        self.assertIn('3 -> previewState.ready()', source)
+        swatches = [node for node in scroll.iter('TextView')
+                    if node.get(ANDROID + 'text', '').startswith('@string/ds_color_')
+                    and node.get(ANDROID + 'layout_width') == '0dp']
+        self.assertEqual(len(swatches), 12)
+        self.assertTrue(all(e.get(ANDROID + 'layout_weight') == '1' for e in swatches))
 
     def test_class_wave_preserves_visible_actions_and_input_contracts(self):
         def layout(name):

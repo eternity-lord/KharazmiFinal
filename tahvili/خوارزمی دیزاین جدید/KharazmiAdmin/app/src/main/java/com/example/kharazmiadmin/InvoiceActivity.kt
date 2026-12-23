@@ -848,9 +848,11 @@ class InvoiceActivity : BaseActivity() {
             if (teacherPayMethod != null) add(getString(R.string.invoice_confirm_teacher_method, teacherPayMethod))
             if ((amountInstitute ?: 0) > 0) add(getString(R.string.invoice_confirm_institute_method, payMethod))
         } else listOf(getString(R.string.invoice_confirm_paymethod, payMethod))
-        val confirmationMessage = (listOf(
+        val reviewScope = listOf(
             getString(R.string.redesign_invoice_review_student, tvStName.text),
-            classLine,
+            classLine
+        ).joinToString("\n")
+        val confirmationMessage = (listOf(
             getString(R.string.invoice_date, currentPersianDate),
             getString(R.string.invoice_confirm_wallet, walletDisplay),
             sessionsLine
@@ -861,6 +863,7 @@ class InvoiceActivity : BaseActivity() {
         val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_invoice_review, null)
         view.findViewById<TextView>(R.id.tvInvoiceReviewTotal).text =
             getString(R.string.redesign_invoice_review_total, String.format(Locale.getDefault(), "%,d", totalForDisplay))
+        view.findViewById<TextView>(R.id.tvInvoiceReviewScope).text = reviewScope
         view.findViewById<TextView>(R.id.tvInvoiceReviewDetails).text = confirmationMessage
         confirmationOpen = true
         val dialog = builder.setTitle(R.string.invoice_confirm_title)

@@ -15,12 +15,16 @@
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:id="@+id/tvHeaderTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="بررسی کلاس جهت تایید"
+                android:paddingEnd="@dimen/spacing_normal"
+                android:paddingTop="@dimen/spacing_small"
+                android:paddingBottom="@dimen/spacing_small"
+                android:text="@string/rebuild_pending_detail_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
@@ -37,62 +41,52 @@
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
 
-            <!-- Financial Analysis Card (High Contrast Accounting / Modern Balance) -->
-                        <com.google.android.material.card.MaterialCardView
+            <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:cardCornerRadius="20dp"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1.5dp">
-                
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="@dimen/spacing_normal">
+                    <TextView
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/redesign_pending_price_title"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
                     <TextView
-                        android:text="@string/redesign_pending_price_title"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/gold_primary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"/>
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small" android:text="@string/rebuild_pending_teacher_fee"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <TextView
+                        android:id="@+id/tvTeacherAsk"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
-                    <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_small"/>
+                    <TextView
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small" android:text="@string/rebuild_pending_institute_fee"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <TextView
+                        android:id="@+id/tvInstShare"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
-                    <!-- Student count row -->
-                    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="4dp">
-                        <TextView android:text="تعداد دانش‌آموز:" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textColor="@color/text_primary"/>
-                        <TextView android:id="@+id/tvStudentCount" android:text="0 نفر" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:fontFeatureSettings="tnum"/>
-                    </LinearLayout>
-
-                    <!-- Teacher ask price row -->
-                    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="4dp">
-                        <TextView android:text="درخواستی معلم (هر جلسه):" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textColor="@color/text_primary"/>
-                        <TextView android:id="@+id/tvTeacherAsk" android:text="0" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:fontFeatureSettings="tnum"/>
-                    </LinearLayout>
-
-                    <!-- Institute share row -->
-                    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="4dp">
-                        <TextView android:text="سهم آموزشگاه (طبق تعرفه):" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textColor="@color/text_primary"/>
-                        <TextView android:id="@+id/tvInstShare" android:text="0" android:textAppearance="@style/TextAppearance.Kharazmi.Body" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/text_primary" android:fontFeatureSettings="tnum"/>
-                    </LinearLayout>
-
-                    <View android:layout_width="match_parent" android:layout_height="0.5dp" android:background="@color/gold_border_subtle" android:layout_marginTop="@dimen/spacing_small" android:layout_marginBottom="@dimen/spacing_small"/>
-
-                    <!-- Final cost row -->
-                    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="4dp">
-                        <TextView android:text="شهریه هر شاگرد (هر جلسه):" android:layout_weight="1" android:layout_width="0dp" android:layout_height="wrap_content" android:textStyle="bold" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:textColor="@color/gold_primary"/>
-                        <TextView android:id="@+id/tvFinalCost" android:text="0 تومان" android:textStyle="bold" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/gold_primary" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:textSize="16sp" android:fontFeatureSettings="tnum"/>
-                    </LinearLayout>
-
+                    <TextView
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small" android:text="@string/rebuild_pending_final_fee"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+                    <TextView
+                        android:id="@+id/tvFinalCost"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <TextView
-                android:text="لیست دانش‌آموزان ثبت‌شده توسط معلم"
+                android:text="@string/rebuild_pending_roster_title"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
@@ -100,8 +94,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
 
-            <!-- List wrapped inside beautiful clean Card -->
-                        <TextView
+            <TextView
+                android:id="@+id/tvStudentCount"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_xs"
+                android:fontFeatureSettings="tnum" android:visibility="gone"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+            <TextView
                 android:id="@+id/pendingStudentsStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -110,6 +110,13 @@
                 android:padding="@dimen/spacing_small"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRetryPendingStudents"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/spacing_normal" android:layout_marginEnd="@dimen/spacing_normal"
+                android:text="@string/redesign_history_retry" android:visibility="gone" />
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
@@ -142,7 +149,7 @@
             style="@style/Widget.Kharazmi.DS.Button.Primary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="تایید نهایی و فعال‌سازی کلاس"
+            android:text="@string/redesign_pending_approve_detail"
             app:icon="@android:drawable/checkbox_on_background"
             app:iconGravity="textStart"
             android:layout_marginHorizontal="@dimen/spacing_small"

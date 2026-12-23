@@ -156,6 +156,10 @@ class CrmLeadsActivity : BaseActivity() {
         filter.text = getString(R.string.redesign_crm_filter_selected, getString(leadLabel(code)))
         val source = leads ?: return
         val visible = source.filter { code == null || code == it.status }
+        findViewById<TextView>(R.id.tvCrmListCount).apply {
+            text = getString(R.string.rebuild_crm_list_count, visible.size, source.size)
+            visibility = View.VISIBLE
+        }
         rows.adapter = LeadsAdapter(visible) { if (!busy) showLeadDetails(it) }
         if (visible.isEmpty()) state.show(if (source.isEmpty()) R.string.crm_lead_empty else R.string.redesign_crm_filter_empty, canRetry = false)
         else state.ready()
@@ -171,7 +175,7 @@ class CrmLeadsActivity : BaseActivity() {
         findViewById<TextView>(R.id.tvLeadDetailStatus).text = getString(R.string.crm_det_status, getString(leadLabel(lead.status)))
         notes.setText(lead.notes.orEmpty())
         follow.setText(lead.next_follow_up.orEmpty())
-        convert.visibility = if (lead.status == "REGISTERED") View.GONE else View.VISIBLE
+        findViewById<View>(R.id.crmConversionCard).visibility = if (lead.status == "REGISTERED") View.GONE else View.VISIBLE
     }
 
     private fun closeDetails() {
@@ -191,8 +195,9 @@ class CrmLeadsActivity : BaseActivity() {
         val status = if (lead.status == "NEW") "CONTACTED" else null
         val request = LeadNoteRequest(details, date.ifBlank { null }, status)
         val actualNext = request.next_follow_up ?: lead.next_follow_up ?: getString(R.string.crm_unset)
+        val effect = status?.let { "\n\n" + getString(R.string.rebuild_crm_note_effect, getString(leadLabel(it))) }.orEmpty()
         redesignAlertDialog(this).setTitle(R.string.redesign_crm_review_follow)
-            .setMessage(getString(R.string.redesign_crm_follow_snapshot, lead.name, actualNext, request.notes))
+            .setMessage(getString(R.string.redesign_crm_follow_snapshot, lead.name, actualNext, request.notes, lead.mobile) + effect)
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(R.string.action_save) { _, _ ->
                 if (selection?.id == lead.id) runWork(R.string.crm_note_error) {

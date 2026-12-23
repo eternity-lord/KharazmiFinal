@@ -12,7 +12,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.radiobutton.MaterialRadioButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.*
@@ -255,6 +254,8 @@ class ExamActivity : BaseActivity() {
         previous.visibility = if (draft.index > 0) View.VISIBLE else View.GONE
         next.setText(if (draft.index == draft.questions.lastIndex) R.string.redesign_exam_review else R.string.exam_next_btn)
         enableAnswerInput(!busy)
+        val scroller = findViewById<ScrollView>(R.id.examQuestionScroll)
+        scroller.post { scroller.scrollTo(0, 0) }
     }
 
     private fun snapshotAnswer() {
@@ -341,21 +342,27 @@ class ExamActivity : BaseActivity() {
     }
 
     private fun showReportCard(card: ReportCardResponse, studentId: Int) {
+        val missing = getString(R.string.ds_value_placeholder)
+        val identity = listOf(getString(R.string.portal_person_name, card.student_name.ifBlank { missing }),
+            getString(R.string.exam_card_row, card.national_code.ifBlank { missing }, card.overall_average)).joinToString("\n")
         val text = buildString {
-            appendLine(getString(R.string.portal_person_name, card.student_name))
-            appendLine(getString(R.string.exam_card_row, card.national_code, card.overall_average))
             if (card.courses.isEmpty()) appendLine(getString(R.string.redesign_exam_report_empty))
             card.courses.forEach { course ->
-                append(getString(R.string.exam_rep_course, course.course_title, course.teacher_name))
+                if (isNotEmpty()) appendLine()
+                appendLine(getString(R.string.exam_rep_course, course.course_title.ifBlank { missing }, course.teacher_name.ifBlank { missing }))
                 append(getString(R.string.exam_rep_avg, course.average_score, course.attendance_percentage))
                 course.grades.forEach { appendLine(getString(R.string.redesign_grade_values, it.title, it.score, it.max_score)) }
             }
-            append(getString(R.string.exam_rep_feedback, card.comments))
-            append(getString(R.string.exam_rep_final, card.final_status))
+            if (isNotEmpty()) appendLine()
+            if (card.comments.isNotBlank()) appendLine(getString(R.string.exam_rep_feedback, card.comments))
+            append(getString(R.string.exam_rep_final, card.final_status.ifBlank { missing }))
         }
-        redesignAlertDialog(this)
-            .setTitle(R.string.redesign_exam_report_title)
-            .setMessage(text)
+        val builder = redesignAlertDialog(this)
+        val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_exam_report, null)
+        view.findViewById<TextView>(R.id.tvExamReportIdentity).text = identity
+        view.findViewById<TextView>(R.id.tvExamReportContent).text = text
+        builder.setTitle(R.string.redesign_exam_report_title)
+            .setView(view)
             .setPositiveButton(R.string.btn_dismiss, null)
             .setNeutralButton(R.string.redesign_exam_pdf) { _, _ -> downloadReportCardPdf(studentId) }
             .show()
@@ -394,15 +401,22 @@ private fun examStatus(status: String): Int = when (status) {
 
 private class ExamRows(private val items: List<ExamListItem>, private val onClick: (ExamListItem) -> Unit) :
     RecyclerView.Adapter<ExamRows.Holder>() {
-    class Holder(val button: MaterialButton) : RecyclerView.ViewHolder(button)
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.tvExamEntryTitle)
+        val scope: TextView = view.findViewById(R.id.tvExamEntryContext)
+        val status: TextView = view.findViewById(R.id.tvExamEntryStatus)
+    }
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder = Holder(
-        LayoutInflater.from(parent.context).inflate(R.layout.item_exam_entry, parent, false) as MaterialButton)
+        LayoutInflater.from(parent.context).inflate(R.layout.item_exam_entry, parent, false))
     override fun getItemCount(): Int = items.size
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
-        val context = holder.button.context
-        holder.button.text = listOf(item.title, item.course_title, item.date, context.getString(examStatus(item.status)))
-            .filter { it.isNotBlank() }.joinToString("\n")
-        holder.button.setOnClickListener { onClick(item) }
+        val context = holder.itemView.context
+        val missing = context.getString(R.string.ds_value_placeholder)
+        holder.title.text = item.title.ifBlank { missing }
+        holder.scope.text = listOf(context.getString(R.string.rebuild_learning_course, item.course_title.ifBlank { missing }),
+            context.getString(R.string.redesign_portal_date, item.date.ifBlank { missing })).joinToString("\n")
+        holder.status.setText(examStatus(item.status))
+        holder.itemView.setOnClickListener { onClick(item) }
     }
 }

@@ -15,11 +15,12 @@
     >
         <androidx.appcompat.widget.Toolbar
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize">
+            android:layout_height="wrap_content"
+            android:minHeight="?attr/actionBarSize">
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="تنظیم سهم آموزشگاه"
+                android:text="@string/rebuild_share_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
@@ -43,10 +44,7 @@
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1dp"
-            >
+                android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -54,9 +52,8 @@
                     android:padding="@dimen/spacing_normal">
 
                     <TextView
-                        android:text="تعرفه سهم آموزشگاه (تومان)"
+                        android:text="@string/rebuild_share_units"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/gold_primary"
                         android:layout_marginBottom="@dimen/spacing_tiny"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"/>
@@ -92,7 +89,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱ دانش‌آموز (تومان)">
+                        android:hint="۱ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et1"
                             android:layout_width="match_parent"
@@ -108,7 +105,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۲ دانش‌آموز (تومان)">
+                        android:hint="۲ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et2"
                             android:layout_width="match_parent"
@@ -124,7 +121,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۳ دانش‌آموز (تومان)">
+                        android:hint="۳ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et3"
                             android:layout_width="match_parent"
@@ -140,7 +137,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۴ دانش‌آموز (تومان)">
+                        android:hint="۴ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et4"
                             android:layout_width="match_parent"
@@ -156,7 +153,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۵ دانش‌آموز (تومان)">
+                        android:hint="۵ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et5"
                             android:layout_width="match_parent"
@@ -169,6 +166,7 @@
 
                     <TextView
                         style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:text="@string/redesign_share_group_medium" />
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -176,7 +174,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۶ دانش‌آموز (تومان)">
+                        android:hint="۶ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et6"
                             android:layout_width="match_parent"
@@ -192,7 +190,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۷ دانش‌آموز (تومان)">
+                        android:hint="۷ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et7"
                             android:layout_width="match_parent"
@@ -208,7 +206,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۸ دانش‌آموز (تومان)">
+                        android:hint="۸ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et8"
                             android:layout_width="match_parent"
@@ -224,7 +222,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۹ دانش‌آموز (تومان)">
+                        android:hint="۹ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et9"
                             android:layout_width="match_parent"
@@ -240,7 +238,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱۰ دانش‌آموز (تومان)">
+                        android:hint="۱۰ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et10"
                             android:layout_width="match_parent"
@@ -253,6 +251,7 @@
 
                     <TextView
                         style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:layout_marginTop="@dimen/spacing_small"
                         android:text="@string/redesign_share_group_large" />
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -260,7 +259,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱۱ دانش‌آموز (تومان)">
+                        android:hint="۱۱ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et11"
                             android:layout_width="match_parent"
@@ -276,7 +275,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱۲ دانش‌آموز (تومان)">
+                        android:hint="۱۲ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et12"
                             android:layout_width="match_parent"
@@ -292,7 +291,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱۳ دانش‌آموز (تومان)">
+                        android:hint="۱۳ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et13"
                             android:layout_width="match_parent"
@@ -308,7 +307,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:hint="حضور ۱۴ دانش‌آموز (تومان)">
+                        android:hint="۱۴ نفر حاضر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et14"
                             android:layout_width="match_parent"
@@ -323,7 +322,7 @@
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="حضور ۱۵ دانش‌آموز (و بیشتر) (تومان)">
+                        android:hint="۱۵ نفر یا بیشتر؛ تومان">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et15"
                             android:layout_width="match_parent"
@@ -349,7 +348,6 @@
         android:textColor="@color/text_on_gold"
         android:text="@string/redesign_share_review"
         android:enabled="false"
-        android:textSize="15sp"
         android:layout_margin="@dimen/spacing_normal"
         app:backgroundTint="@color/gold_primary"
         app:elevation="@dimen/elevation_button"

@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
-    app:cardCornerRadius="16dp">
+    android:layoutDirection="rtl">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -20,6 +19,8 @@
             android:id="@+id/tvStName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:gravity="center_vertical"
             android:textStyle="bold"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
             android:textColor="@color/text_primary"/>
@@ -36,8 +37,7 @@
             android:id="@+id/rgStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:weightSum="3">
+            android:orientation="horizontal">
 
             <RadioButton
                 android:id="@+id/rbPresent"
@@ -46,7 +46,7 @@
                 android:text="@string/redesign_attendance_present"
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_success"
                 android:paddingEnd="@dimen/spacing_xs"/>
@@ -58,7 +58,7 @@
                 android:text="@string/redesign_attendance_absent"
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_danger"
                 android:paddingEnd="@dimen/spacing_xs"/>
@@ -70,7 +70,7 @@
                 android:text="@string/redesign_attendance_late"
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
-                android:textSize="14sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_warning"
                 android:paddingEnd="@dimen/spacing_xs"/>
@@ -83,8 +83,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="@dimen/spacing_small"
-            android:visibility="gone"
-            android:weightSum="2">
+            android:visibility="gone">
 
             <RadioButton
                 android:id="@+id/rbUnexcused"
@@ -92,7 +91,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/redesign_attendance_unexcused"
                 android:minHeight="@dimen/min_touch_target"
-                android:textSize="13sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:checked="true"
                 android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_danger"
@@ -104,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/redesign_attendance_excused"
                 android:minHeight="@dimen/min_touch_target"
-                android:textSize="13sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:textColor="@color/ds_text_primary"
                 android:buttonTint="@color/status_info"
                 android:paddingEnd="@dimen/spacing_xs"/>

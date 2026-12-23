@@ -1,6 +1,8 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
+import android.view.LayoutInflater
+import android.widget.TextView
 import java.text.DecimalFormat
 
 internal enum class PortalSection(val title: Int, val empty: Int) {
@@ -63,9 +65,12 @@ internal fun showPortalDetails(context: Context, profile: ParentProfileResponse,
     }
     val identity = context.getString(R.string.portal_person_name, missing(profile.info.name))
     val text = details.joinToString("\n\n").ifBlank { context.getString(section.empty) }
-    redesignAlertDialog(context)
-        .setTitle(section.title)
-        .setMessage("$identity\n\n$text")
+    val builder = redesignAlertDialog(context)
+    val view = LayoutInflater.from(builder.context).inflate(R.layout.dialog_portal_details, null)
+    view.findViewById<TextView>(R.id.tvPortalDetailIdentity).text = identity
+    view.findViewById<TextView>(R.id.tvPortalDetailContent).text = text
+    builder.setTitle(section.title)
+        .setView(view)
         .setPositiveButton(R.string.btn_dismiss, null)
         .show()
 }

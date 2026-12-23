@@ -9,18 +9,34 @@
         android:orientation="vertical"
         android:padding="@dimen/spacing_normal">
         <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:text="@string/rebuild_invoice_scope_title" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvInvoiceReviewScope"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:lineSpacingExtra="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+
+        <TextView
             android:id="@+id/tvInvoiceReviewTotal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@color/ds_bg_surface_2"
+            android:layout_marginTop="@dimen/spacing_normal"
             android:fontFeatureSettings="tnum"
             android:padding="@dimen/spacing_snug"
-            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_normal"
+            android:text="@string/rebuild_invoice_payment_title" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
         <TextView
             android:id="@+id/tvInvoiceReviewDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_normal"
+            android:layout_marginTop="@dimen/spacing_xs"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
     </LinearLayout>
 </ScrollView>

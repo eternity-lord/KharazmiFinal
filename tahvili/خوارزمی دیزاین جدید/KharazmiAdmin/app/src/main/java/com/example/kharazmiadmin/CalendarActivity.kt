@@ -92,6 +92,7 @@ class CalendarActivity : BaseActivity() {
         rvRooms.layoutManager = LinearLayoutManager(this)
         val staffActions = findViewById<View>(R.id.calendarStaffActions)
         staffActions.visibility = if (staff) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.calendarRoomForm).visibility = staffActions.visibility
         api = RetrofitClient.getInstance(this).create(CalendarApi::class.java)
         state = PeopleLoadState(this) { if (flipper.displayedChild == 0) loadEvents() else loadRooms() }
         selectedDate = savedInstanceState?.getString("calendar_selected_date")
@@ -321,7 +322,10 @@ class CalendarAdapter(
         val item = list[position]
         holder.title.text = item.title
         holder.detail.text = item.detail
-        holder.schedule.text = holder.itemView.context.getString(R.string.cal_time_row, schedule(item))
+        holder.detail.visibility = if (item.detail.isBlank()) View.GONE else View.VISIBLE
+        val scheduleLabel = if (item.type.equals("class", ignoreCase = true)) R.string.redesign_calendar_weekly
+            else R.string.redesign_calendar_event_date
+        holder.schedule.text = holder.itemView.context.getString(scheduleLabel, schedule(item))
         holder.itemView.setOnClickListener { onClick(item) }
 
         val typeVal = item.type.lowercase()

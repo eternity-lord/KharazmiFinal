@@ -2,7 +2,9 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:layoutDirection="rtl">
+    android:layoutDirection="rtl"
+    android:fillViewport="true"
+    android:background="@color/ds_bg_base">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -40,6 +42,8 @@
                         android:text="@string/redesign_class_finance_scope" />
                     <TextView
                         android:id="@+id/tvClassFinanceDebt"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:lineSpacingExtra="@dimen/spacing_xs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
@@ -47,17 +51,31 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnClassCreditActions"
-                        style="?attr/materialButtonOutlinedStyle"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp"
+                        android:minHeight="@dimen/min_touch_target"
                         android:text="@string/class_credit_action"
                         android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_normal">
+                <LinearLayout
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="@dimen/spacing_normal">
+                    <TextView
+                        style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:text="@string/rebuild_finance_sessions" />
                     <TextView
                         android:id="@+id/tvClassFinanceStats"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:lineSpacingExtra="@dimen/spacing_xs"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
                     <TextView
                         android:layout_width="match_parent"

@@ -85,7 +85,9 @@ class ShareConfigActivity : BaseActivity() {
             return
         }
         val summary = changes.joinToString("\n\n") { idx ->
-            getString(R.string.redesign_share_diff, idx + 1, money(before[idx]), money(proposed[idx]))
+            val attendanceBand = if (idx == fields.lastIndex) getString(R.string.rebuild_share_band_capped)
+                else getString(R.string.rebuild_share_band, idx + 1)
+            getString(R.string.redesign_share_diff, attendanceBand, money(before[idx]), money(proposed[idx]))
         }
         redesignAlertDialog(this)
             .setTitle(R.string.redesign_share_review_title)

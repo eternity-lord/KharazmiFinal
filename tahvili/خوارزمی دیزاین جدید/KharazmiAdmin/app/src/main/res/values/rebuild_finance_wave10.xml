@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rebuild_finance_sessions">وضعیت جلسات همین کلاس</string>
+    <string name="rebuild_invoice_scope_title">دانش‌آموز و دامنهٔ پرداخت</string>
+    <string name="rebuild_invoice_payment_title">جزئیات پرداخت</string>
+    <string name="rebuild_debtors_title">داشبورد بدهکاران</string>
+    <string name="rebuild_debtors_search">جست‌وجو</string>
+</resources>

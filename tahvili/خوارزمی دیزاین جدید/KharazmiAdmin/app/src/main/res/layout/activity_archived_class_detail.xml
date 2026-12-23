@@ -67,7 +67,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/tvDetailCode"
@@ -85,7 +85,7 @@
                             android:id="@+id/tvDetailDeleted"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_marginTop="@dimen/spacing_small"
                             android:background="@drawable/bg_archive_hero_pill"
                             android:paddingStart="@dimen/spacing_normal"
                             android:paddingEnd="@dimen/spacing_normal"
@@ -191,13 +191,13 @@
                         android:id="@+id/rowFinance1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
+                        android:orientation="vertical" />
 
                     <LinearLayout
                         android:id="@+id/rowFinance2"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
+                        android:orientation="vertical" />
 
                     <TextView
                         android:id="@+id/tvFinanceNote"
@@ -269,27 +269,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_redesign_action_footer"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         android:padding="@dimen/spacing_small">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnArchivedShare"
             style="@style/Widget.Kharazmi.DS.Button.Secondary"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/spacing_tiny"
-            android:layout_weight="1"
-            android:text="@string/arch_btn_share"
-            android:textSize="12sp" />
+            android:layout_marginBottom="@dimen/spacing_xs"
+            android:text="@string/arch_btn_share" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnArchivedRestore"
             style="@style/Widget.Kharazmi.DS.Button.Primary"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/spacing_tiny"
-            android:layout_weight="1"
-            android:text="@string/main_trash_restore"
-            android:textSize="12sp" />
+            android:layout_marginTop="@dimen/spacing_tiny"
+            android:text="@string/main_trash_restore" />
     </LinearLayout>
 </LinearLayout>

@@ -10,6 +10,9 @@
         android:padding="@dimen/spacing_normal">
         <TextView
             android:id="@+id/tvAuditDiffMetadata"
+            android:background="@color/ds_bg_surface_2"
+            android:padding="@dimen/spacing_small"
+            android:lineSpacingExtra="@dimen/spacing_xs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />

@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
@@ -87,7 +88,7 @@ class InstituteSettingsActivity : BaseActivity() {
             com.bumptech.glide.load.model.LazyHeaders.Builder()
                 .addHeader("Authorization", "Bearer ${SecureLoginStore.getToken(this)}").build())
         Glide.with(this).load(thumb).placeholder(android.R.drawable.sym_def_app_icon)
-            .error(android.R.drawable.sym_def_app_icon).centerCrop().into(imgLogo)
+            .error(android.R.drawable.sym_def_app_icon).fitCenter().into(imgLogo)
     }
 
     private fun reviewSettings() {
@@ -98,25 +99,21 @@ class InstituteSettingsActivity : BaseActivity() {
         val email = etEmail.text.toString().trim()
         val address = etAddress.text.toString().trim()
         val card = InputValidation.normalizeStatementCard(etStatementCard.text.toString())
-        if (!InputValidation.isStatementCardValid(card)) {
-            etStatementCard.error = getString(R.string.iset_statement_card_invalid)
-            etStatementCard.requestFocus()
-            return
-        }
-        etStatementCard.error = null
+        formFields().forEach { inputLayout(it).error = null }
         val liveText = InputValidation.normalizeDigits(etLiveMaxMinutes.text.toString())
         val settlementText = InputValidation.normalizeDigits(etTeacherSettlementAlertDays.text.toString())
         val live = liveText.toIntOrNull()
         val settlement = settlementText.toIntOrNull()
         when {
-            name.isEmpty() -> { etName.error = getString(R.string.redesign_institute_required); return }
-            phone.isEmpty() -> { etPhone.error = getString(R.string.redesign_institute_required); return }
-            address.isEmpty() -> { etAddress.error = getString(R.string.redesign_institute_required); return }
+            name.isEmpty() -> { showFieldError(etName, R.string.redesign_institute_required); return }
+            phone.isEmpty() -> { showFieldError(etPhone, R.string.redesign_institute_required); return }
+            address.isEmpty() -> { showFieldError(etAddress, R.string.redesign_institute_required); return }
             email.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
-                etEmail.error = getString(R.string.redesign_institute_email); return
+                showFieldError(etEmail, R.string.redesign_institute_email); return
             }
-            (liveText.isNotBlank() || original.liveSessionMaxMinutes != null) && (live == null || live <= 0) -> { etLiveMaxMinutes.error = getString(R.string.redesign_institute_live_invalid); return }
-            (settlementText.isNotBlank() || original.teacherSettlementAlertDays != null) && (settlement == null || settlement !in 1..3650) -> { etTeacherSettlementAlertDays.error = getString(R.string.iset_warn_range); return }
+            !InputValidation.isStatementCardValid(card) -> { showFieldError(etStatementCard, R.string.iset_statement_card_invalid); return }
+            (liveText.isNotBlank() || original.liveSessionMaxMinutes != null) && (live == null || live <= 0) -> { showFieldError(etLiveMaxMinutes, R.string.redesign_institute_live_invalid); return }
+            (settlementText.isNotBlank() || original.teacherSettlementAlertDays != null) && (settlement == null || settlement !in 1..3650) -> { showFieldError(etTeacherSettlementAlertDays, R.string.iset_warn_range); return }
         }
         val next = original.copy(name = name, phone = phone, address = address, official_email = email,
             card_number = card, liveSessionMaxMinutes = live, teacherSettlementAlertDays = settlement)
@@ -141,6 +138,17 @@ class InstituteSettingsActivity : BaseActivity() {
             .setMessage(rows.joinToString("\n\n"))
             .setNegativeButton(R.string.common_cancel, null)
             .setPositiveButton(R.string.action_save) { _, _ -> if (baseline == original) saveSettings(next) }.show()
+    }
+
+    private fun formFields() = listOf(etName, etPhone, etEmail, etAddress, etStatementCard,
+        etLiveMaxMinutes, etTeacherSettlementAlertDays)
+
+    private fun inputLayout(field: TextInputEditText): TextInputLayout =
+        generateSequence(field.parent) { it.parent }.filterIsInstance<TextInputLayout>().first()
+
+    private fun showFieldError(field: TextInputEditText, message: Int) {
+        inputLayout(field).error = getString(message)
+        field.requestFocus()
     }
 
     private fun saveSettings(data: InstituteSettings) = runWork(R.string.iset_save_error) {
@@ -291,7 +299,7 @@ class InstituteSettingsActivity : BaseActivity() {
     private fun runWork(error: Int, canRetry: Boolean = false, action: suspend () -> Unit) {
         if (busy) return
         busy = true
-        val controls = listOf(etName, etPhone, etEmail, etAddress, etLiveMaxMinutes, etTeacherSettlementAlertDays, btnSave, logoAction)
+        val controls = formFields() + listOf(btnSave, logoAction)
         controls.forEach { it.isEnabled = false }
         state.loading()
         lifecycleScope.launch {

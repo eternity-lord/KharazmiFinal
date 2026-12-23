@@ -15,11 +15,11 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvTarget"
-                android:layout_width="0dp" android:layout_weight="1"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="به: همه دانش‌آموزان"
                 android:textStyle="bold"
@@ -27,11 +27,11 @@
 
             <TextView
                 android:fontFeatureSettings="tnum"
-        android:id="@+id/tvDate"
-                android:layout_width="wrap_content"
+                android:id="@+id/tvDate"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="1404/09/06"
-                android:textSize="12sp"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textColor="@color/text_secondary"/>
         </LinearLayout>
 
@@ -45,14 +45,13 @@
 
         <TextView
             android:fontFeatureSettings="tnum"
-        android:id="@+id/tvCount"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvCount"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="ارسال شده به: 320 نفر"
-            android:textSize="12sp"
+            android:text="@string/ds_value_placeholder"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
             android:textColor="@color/text_secondary"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:layout_gravity="left"/>
+            android:layout_marginTop="@dimen/spacing_small"/>
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -990,7 +990,9 @@ class AttendanceAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_attendance, parent, false)
-        return VH(v)
+        return VH(v).also { holder ->
+            arrangeAttendanceChoices(holder.rg, holder.rgAbsenceType)
+        }
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {

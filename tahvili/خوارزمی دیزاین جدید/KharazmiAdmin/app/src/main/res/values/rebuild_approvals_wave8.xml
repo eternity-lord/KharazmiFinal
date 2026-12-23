@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rebuild_pending_queue_help">هر کلاس را جدا بررسی کنید یا برای تصمیم گروهی، کلاس‌های موردنظر را انتخاب کنید.</string>
+    <string name="rebuild_pending_select">انتخاب برای اقدام گروهی</string>
+    <string name="rebuild_pending_approve_one">تأیید کلاس</string>
+    <string name="rebuild_pending_reject_one">رد کلاس</string>
+    <string name="rebuild_pending_detail_title">بررسی نهایی کلاس</string>
+    <string name="rebuild_pending_teacher_fee">مبلغ درخواستی معلم برای هر جلسه</string>
+    <string name="rebuild_pending_institute_fee">سهم آموزشگاه طبق تعرفه</string>
+    <string name="rebuild_pending_final_fee">شهریهٔ هر دانش‌آموز برای هر جلسه</string>
+    <string name="rebuild_pending_roster_title">دانش‌آموزان ثبت‌شده توسط معلم</string>
+    <string name="rebuild_delete_queue_help">درخواست‌های حذف جلسه را جدا از درخواست‌های حذف کلاس بررسی کنید.</string>
+    <string name="rebuild_delete_details">مشاهدهٔ جزئیات درخواست</string>
+</resources>

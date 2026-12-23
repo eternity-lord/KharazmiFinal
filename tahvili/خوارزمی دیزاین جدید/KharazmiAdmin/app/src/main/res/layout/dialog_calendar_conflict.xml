@@ -11,6 +11,9 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@color/ds_bg_surface_2"
+            android:padding="@dimen/spacing_small"
+            android:layout_marginBottom="@dimen/spacing_small"
             android:text="@string/redesign_calendar_exact_note"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
         <TextView
@@ -35,6 +38,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
             android:labelFor="@id/spCalendarRoom"
             android:text="@string/redesign_calendar_choose_room" />
         <Spinner

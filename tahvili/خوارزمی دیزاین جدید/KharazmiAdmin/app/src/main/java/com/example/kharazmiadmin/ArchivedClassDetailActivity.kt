@@ -256,7 +256,17 @@ class ArchivedClassDetailActivity : BaseActivity() {
     }
 
     private fun addTile(row: LinearLayout, value: String, label: String, @ColorRes tone: Int) {
+        val config = resources.configuration
+        if (config.screenWidthDp < 360 || config.fontScale >= 1.3f) {
+            row.orientation = LinearLayout.VERTICAL
+        }
         val tile = LayoutInflater.from(this).inflate(R.layout.item_archive_tile, row, false)
+        if (row.orientation == LinearLayout.VERTICAL) {
+            val params = tile.layoutParams as LinearLayout.LayoutParams
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT
+            params.weight = 0f
+            tile.layoutParams = params
+        }
         val tv = tile.findViewById<TextView>(R.id.tvTileValue)
         tv.text = value
         tv.setTextColor(UiColors.resolve(this, tone))

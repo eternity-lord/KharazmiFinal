@@ -69,7 +69,8 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <!-- Tab 1 content: Overview and Grouped operations (Non-flat & Categorized) -->
         <ScrollView
@@ -107,9 +108,9 @@
                         android:id="@+id/tvClassContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="در حال دریافت اطلاعات..."
+                        android:text="@string/rebuild_session_class_loading"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                        android:lineSpacingExtra="8dp"
+                        android:lineSpacingExtra="@dimen/spacing_xs"
                         android:padding="@dimen/spacing_normal"/>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -139,71 +140,54 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnGoToAttendance"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_on_gold"
-                            android:text="۱) ثبت حضور و غیاب"
-                            app:backgroundTint="@color/gold_primary"
+                            android:text="@string/rebuild_session_mark"
                             app:icon="@drawable/ic_calendar_24"
-                            app:iconTint="@color/text_on_gold"
                             app:iconGravity="textStart"
-                            app:elevation="@dimen/elevation_button"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnEditAttendanceSession"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/spacing_normal"
                             android:text="@string/cdetail_edit_attendance"
-                            android:textColor="@color/text_on_gold"
-                            app:backgroundTint="@color/gold_primary"
                             app:icon="@drawable/ic_ds_edit_24"
-                            app:iconTint="@color/text_on_gold"
                             app:iconGravity="textStart" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDeleteAttendanceSession"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Danger"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/spacing_normal"
                             android:text="@string/session_delete_action"
-                            android:textColor="@color/text_on_gold"
                             android:visibility="gone"
-                            app:backgroundTint="@color/gold_primary"
                             app:icon="@drawable/ic_ds_delete_24"
-                            app:iconTint="@color/text_on_gold"
                             app:iconGravity="textStart" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnClassRegisterInvoice"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/spacing_normal"
                             android:text="@string/ds_inv_page_title"
-                            android:textColor="@color/text_on_gold"
                             android:visibility="gone"
-                            app:backgroundTint="@color/gold_primary"
                             app:icon="@drawable/ic_ds_receipt_24"
-                            app:iconTint="@color/text_on_gold"
                             app:iconGravity="textStart" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnClassSetupAction"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_on_gold"
-                            android:text="۲) ثبت‌نام و ویرایش دانش‌آموزان"
-                            app:backgroundTint="@color/gold_primary"
+                            android:text="@string/rebuild_session_enrollment"
                             app:icon="@android:drawable/ic_input_add"
-                            app:iconTint="@color/text_on_gold"
-                            app:iconGravity="textStart"
-                            app:elevation="@dimen/elevation_button"/>
+                            app:iconGravity="textStart"/>
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -236,26 +220,23 @@
                             android:id="@+id/tvClassCapacity"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="ظرفیت کلاس"
-                            android:contentDescription="capacity" />
+                            android:text="@string/rebuild_session_capacity"
+                            android:layout_marginBottom="@dimen/spacing_small"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnEditClassInfoAction"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="۳) اصلاح اطلاعات کلاس (پایه / عنوان)"
-                            app:backgroundTint="@color/gold_primary"
-                            android:textColor="@color/text_on_gold"
-                            app:iconTint="@color/text_on_gold"
+                            android:text="@string/rebuild_session_edit_class"
                             app:icon="@android:drawable/ic_menu_edit"
                             app:iconGravity="textStart"
-                            app:elevation="@dimen/elevation_button"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnChangeTeacherRate"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/spacing_normal"
@@ -264,30 +245,22 @@
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSuspendAction"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="۴) تعلیق کلاس"
-                            app:backgroundTint="@color/gold_primary"
-                            android:textColor="@color/text_on_gold"
-                            app:iconTint="@color/text_on_gold"
+                            android:text="@string/rebuild_session_suspend_class"
                             app:icon="@android:drawable/ic_lock_lock"
                             app:iconGravity="textStart"
-                            app:elevation="@dimen/elevation_button"
                             android:layout_marginBottom="@dimen/spacing_normal"/>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnDeleteClassAction"
-                            style="@style/Widget.Kharazmi.Button.Gold"
+                            style="@style/Widget.Kharazmi.DS.Button.Danger"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="۵) حذف کلاس"
-                            app:backgroundTint="?attr/colorError"
-                            android:textColor="?attr/colorOnError"
-                            app:iconTint="?attr/colorOnError"
+                            android:text="@string/rebuild_session_delete_class"
                             app:icon="@android:drawable/ic_menu_delete"
-                            app:iconGravity="textStart"
-                            app:elevation="@dimen/elevation_button"/>
+                            app:iconGravity="textStart"/>
 
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -313,34 +286,24 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClassExportExcel"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="خروجی Excel"
-                    android:textColor="@color/gold_primary"
-                    app:strokeColor="@color/gold_primary"
-                    android:layout_marginEnd="6dp"
-                    app:cornerRadius="24dp"
-                    android:paddingVertical="10dp"
+                    android:text="@string/rebuild_session_export_excel"
+                    android:layout_marginEnd="@dimen/spacing_xs"
                     app:icon="@drawable/ic_save_24"
-                    app:iconTint="@color/gold_primary"
                     app:iconGravity="textStart"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClassExportPdf"
-                    style="@style/Widget.Kharazmi.Button.Gold.Outline"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
-                    android:text="چاپ PDF"
-                    android:textColor="@color/gold_primary"
-                    app:strokeColor="@color/gold_primary"
-                    android:layout_marginStart="6dp"
-                    app:cornerRadius="24dp"
-                    android:paddingVertical="10dp"
+                    android:text="@string/rebuild_session_print_pdf"
+                    android:layout_marginStart="@dimen/spacing_xs"
                     app:icon="@drawable/ic_print"
-                    app:iconTint="@color/gold_primary"
                     app:iconGravity="textStart"/>
             </LinearLayout>
 
@@ -348,15 +311,15 @@
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                app:cardCornerRadius="20dp">
+                android:layout_height="0dp"
+                android:layout_weight="1">
 
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvStudents"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:padding="@dimen/spacing_small"
-                    android:layoutAnimation="@anim/layout_animation_fall_down"/>
+                    android:clipToPadding="false" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 

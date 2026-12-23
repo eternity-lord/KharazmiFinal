@@ -7,6 +7,7 @@
         <TextView android:id="@+id/tvAttendanceDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_marginTop="@dimen/spacing_xs" />
         <TextView android:id="@+id/tvProblemFlags" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" android:layout_marginTop="@dimen/spacing_small" />
         <com.google.android.material.button.MaterialButton android:id="@+id/btnReopenSession"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/redesign_admin_history_reopen" />
+            android:layout_marginTop="@dimen/spacing_small"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/redesign_admin_history_reopen" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -171,7 +171,7 @@ class NotificationCenterActivity : BaseActivity() {
             return
         }
         val dialog = redesignAlertDialog(this)
-            .setTitle(item.title ?: getString(R.string.notif_untitled))
+            .setTitle(item.title?.takeIf { it.isNotBlank() } ?: getString(R.string.notif_untitled))
             .setMessage(listOf(getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty(), item.body.orEmpty())
                 .filter { it.isNotBlank() }.joinToString("\n\n"))
             .setPositiveButton(R.string.btn_dismiss, null)
@@ -201,6 +201,7 @@ class NotificationAdapter(
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvNotifTitle)
         val date: TextView = v.findViewById(R.id.tvNotifDate)
+        val status: TextView = v.findViewById(R.id.tvNotifReadStatus)
         val body: TextView = v.findViewById(R.id.tvNotifBody)
         val unread: View = v.findViewById(R.id.vUnreadIndicator)
     }
@@ -214,10 +215,12 @@ class NotificationAdapter(
         val item = list[position]
         // FIX(admin-notifications): فیلدهای nullable با fallback امن (بدون NPE/متن null خالی)
         val ctx = holder.itemView.context
-        holder.title.text = item.title ?: ctx.getString(R.string.notif_untitled)
-        holder.date.text = listOf(ctx.getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty())
-            .filter { it.isNotBlank() }.joinToString(" · ")
-        holder.body.text = item.body ?: ""
+        holder.title.text = item.title?.takeIf { it.isNotBlank() } ?: ctx.getString(R.string.notif_untitled)
+        holder.status.setText(notificationReadLabel(item.is_read))
+        holder.date.text = item.created_at.orEmpty()
+        holder.date.visibility = if (item.created_at.isNullOrBlank()) View.GONE else View.VISIBLE
+        holder.body.text = item.body.orEmpty()
+        holder.body.visibility = if (item.body.isNullOrBlank()) View.GONE else View.VISIBLE
 
         // کنترل دیداری نشانگر اعلان‌های خوانده نشده (is_read=NULL ⇒ خوانده‌نشده)
         if (item.is_read == true) {

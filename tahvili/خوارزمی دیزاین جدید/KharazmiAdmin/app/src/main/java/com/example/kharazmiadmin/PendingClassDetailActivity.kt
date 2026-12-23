@@ -5,7 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog // FIX (audit-v2/blind-approve-2c): دیالوگ هشدار مبلغ
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -34,8 +33,8 @@ class PendingClassDetailActivity : BaseActivity() {
 
         findViewById<TextView>(R.id.tvHeaderTitle).text = getString(R.string.pclsdet_header, title)
         // FIX (audit-v2/blind-approve-2b): نمایش مبلغ واقعی قبل از تأیید — قبلاً هاردکد «۰» بود.
-        findViewById<TextView>(R.id.tvTeacherAsk).text = String.format("%,d", teacherPrice)
-        findViewById<TextView>(R.id.tvInstShare).text = String.format("%,d", instituteShare)
+        findViewById<TextView>(R.id.tvTeacherAsk).text = getString(R.string.common_toman_format, teacherPrice)
+        findViewById<TextView>(R.id.tvInstShare).text = getString(R.string.common_toman_format, instituteShare)
         findViewById<TextView>(R.id.tvFinalCost).text = getString(R.string.common_toman_format, teacherPrice + instituteShare)
         rv = findViewById(R.id.rvStudentsPreview)
         rv.layoutManager = LinearLayoutManager(this)
@@ -44,6 +43,7 @@ class PendingClassDetailActivity : BaseActivity() {
         invoiceApi = retrofit.create(InvoiceApi::class.java) // ✅ Fix: استفاده از فایل ApiInterfaces
         adminApi = retrofit.create(AdminClassApi::class.java)
 
+        findViewById<View>(R.id.btnRetryPendingStudents).setOnClickListener { loadStudents() }
         loadStudents()
 
         findViewById<View>(R.id.btnConfirmClass).setOnClickListener {
@@ -60,6 +60,10 @@ class PendingClassDetailActivity : BaseActivity() {
 
     private fun loadStudents() {
         val status = findViewById<TextView>(R.id.pendingStudentsStatus)
+        val count = findViewById<TextView>(R.id.tvStudentCount)
+        val retry = findViewById<View>(R.id.btnRetryPendingStudents)
+        retry.visibility = View.GONE
+        count.visibility = View.GONE
         status.visibility = View.VISIBLE
         status.setText(R.string.redesign_roster_loading)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
@@ -70,12 +74,17 @@ class PendingClassDetailActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     status.setText(R.string.pclsdet_no_student)
                     status.visibility = if (response.students.isEmpty()) View.VISIBLE else View.GONE
+                    count.text = getString(R.string.rebuild_pending_roster_count, response.students.size)
+                    count.visibility = View.VISIBLE
                     rv.adapter = PendingStudentAdapter(response.students)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) { status.setText(R.string.redesign_roster_error) }
+                withContext(Dispatchers.Main) {
+                    status.setText(R.string.redesign_roster_error)
+                    retry.visibility = View.VISIBLE
+                }
             }
         }
     }
@@ -114,7 +123,7 @@ class PendingClassDetailActivity : BaseActivity() {
             val tvName: TextView = v.findViewById(android.R.id.text1)
         }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-            val v = android.view.LayoutInflater.from(parent.context).inflate(android.R.layout.simple_list_item_1, parent, false)
+            val v = android.view.LayoutInflater.from(parent.context).inflate(R.layout.item_pending_student_preview, parent, false)
             return VH(v)
         }
         override fun onBindViewHolder(holder: VH, position: Int) {

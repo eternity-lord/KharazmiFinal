@@ -72,6 +72,7 @@ class DeletionRequestsActivity : BaseActivity() {
 
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(DeletionRequestApi::class.java)
+        findViewById<View>(R.id.btnRetryDeletionQueue).setOnClickListener { fetchPending() }
         findViewById<MaterialButton>(R.id.btnSessionDeletionRequests).setOnClickListener { button ->
             SessionDeletionDialogs(this).pickPendingRequest(button)
         }
@@ -84,6 +85,8 @@ class DeletionRequestsActivity : BaseActivity() {
 
     private fun fetchPending() {
         val status = findViewById<TextView>(R.id.deletionQueueStatus)
+        val retry = findViewById<View>(R.id.btnRetryDeletionQueue)
+        retry.visibility = View.GONE
         status.visibility = View.VISIBLE
         status.setText(R.string.redesign_queue_loading)
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
@@ -106,15 +109,24 @@ class DeletionRequestsActivity : BaseActivity() {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 withContext(Dispatchers.Main) {
                     status.setText(R.string.common_list_error)
+                    retry.visibility = View.VISIBLE
                 }
             }
         }
     }
 
+    private fun deletionDecisionMessage(id: Int, message: Int): String {
+        val item = currentList.firstOrNull { it.request_id == id }
+        val title = item?.course_title?.takeIf { it.isNotBlank() }
+            ?: item?.let { getString(R.string.delreq_row_title, it.course_id) }
+            ?: getString(R.string.redesign_pending_detail_unknown)
+        return getString(R.string.rebuild_delete_context, title, id) + "\n\n" + getString(message)
+    }
+
     private fun showApproveDialog(id: Int) {
         redesignAlertDialog(this)
             .setTitle(getString(R.string.delreq_ok_title))
-            .setMessage(getString(R.string.delreq_ok_msg))
+            .setMessage(deletionDecisionMessage(id, R.string.delreq_ok_msg))
             .setPositiveButton(getString(R.string.delreq_ok_yes)) { _, _ -> decide(id, true) }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
@@ -123,7 +135,7 @@ class DeletionRequestsActivity : BaseActivity() {
     private fun showRejectDialog(id: Int) {
         redesignAlertDialog(this)
             .setTitle(getString(R.string.delreq_no_title))
-            .setMessage(getString(R.string.delreq_no_msg))
+            .setMessage(deletionDecisionMessage(id, R.string.delreq_no_msg))
             .setPositiveButton(getString(R.string.delreq_no_yes)) { _, _ -> decide(id, false) }
             .setNegativeButton(getString(R.string.action_cancel), null)
             .show()
@@ -194,8 +206,9 @@ class DeletionRequestAdapter(
         val teacher: TextView = v.findViewById(R.id.tvTeacher)
         val price: TextView = v.findViewById(R.id.tvPrice)
         val schedule: TextView = v.findViewById(R.id.tvSchedule)
-        val btnApprove: MaterialButton = v.findViewById(R.id.btnApproveClass) // دکمه سبز
-        val btnReject: MaterialButton = v.findViewById(R.id.btnRejectClass)   // دکمه قرمز
+        val btnDetails: MaterialButton = v.findViewById(R.id.btnDeletionDetails)
+        val btnApprove: MaterialButton = v.findViewById(R.id.btnApproveClass)
+        val btnReject: MaterialButton = v.findViewById(R.id.btnRejectClass)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -214,8 +227,19 @@ class DeletionRequestAdapter(
             else -> item.requested_by_role ?: "-"
         }
         holder.teacher.text = holder.itemView.context.getString(R.string.delreq_row_requester, item.requester_name ?: "-", roleFa)
-        holder.price.text = holder.itemView.context.getString(R.string.delreq_row_debt, String.format("%,d", t?.total_debt ?: 0))
-        holder.schedule.text = holder.itemView.context.getString(R.string.delreq_row_stats, t?.students ?: 0, item.snapshot?.sessions_total ?: 0, if (item.forgive_session_charges) holder.itemView.context.getString(R.string.common_yes) else holder.itemView.context.getString(R.string.common_no))
+        val context = holder.itemView.context
+        holder.price.text = if (t == null) context.getString(R.string.rebuild_delete_unknown_debt)
+            else context.getString(R.string.delreq_row_debt, String.format(java.util.Locale.getDefault(), "%,d", t.total_debt))
+        holder.schedule.text = if (t == null || item.snapshot == null) {
+            context.getString(R.string.rebuild_delete_unknown_summary) + "\n" + context.getString(
+                R.string.delreq_det_forgive,
+                context.getString(if (item.forgive_session_charges) R.string.common_yes else R.string.common_no)
+            ).trim()
+        } else {
+            val forgive = context.getString(if (item.forgive_session_charges) R.string.common_yes else R.string.common_no)
+            context.getString(R.string.delreq_row_stats, t.students, item.snapshot.sessions_total, forgive)
+        }
+        holder.btnDetails.setOnClickListener { onDetail(item) }
         holder.btnApprove.setOnClickListener { onApprove(item.request_id) }
         holder.btnReject.setOnClickListener { onReject(item.request_id) }
         holder.itemView.setOnClickListener { onDetail(item) }

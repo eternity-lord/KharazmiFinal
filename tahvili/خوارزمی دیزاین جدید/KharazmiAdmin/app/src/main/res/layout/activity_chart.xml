@@ -41,57 +41,52 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center"
+                android:orientation="vertical"
                 android:layout_marginBottom="@dimen/spacing_normal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterWeek"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="هفته اخیر"
                     android:textColor="@color/ds_chip_text"
                     app:strokeColor="@color/ds_chip_stroke"
                     app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
-                    android:paddingVertical="10dp"
-                    android:layout_marginEnd="4dp"/>
+                    android:minHeight="@dimen/min_touch_target"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterMonth"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="ماه اخیر"
                     android:textColor="@color/ds_chip_text"
                     app:strokeColor="@color/ds_chip_stroke"
                     app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
-                    android:paddingVertical="10dp"
-                    android:layout_marginHorizontal="4dp"/>
+                    android:minHeight="@dimen/min_touch_target"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnFilterQuarter"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="۳ ماه اخیر"
                     android:textColor="@color/ds_chip_text"
                     app:strokeColor="@color/ds_chip_stroke"
                     app:backgroundTint="@color/ds_chip_bg"
                     app:cornerRadius="24dp"
-                    android:paddingVertical="10dp"
-                    android:layout_marginStart="4dp"/>
+                    android:minHeight="@dimen/min_touch_target"/>
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvChartRange"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@color/ds_bg_surface_2"
+                android:padding="@dimen/spacing_small"
                 android:accessibilityLiveRegion="polite"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
@@ -110,132 +105,6 @@
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
 
             <include layout="@layout/layout_people_load_state" />
-
-            <!-- قیف ثبت‌نام CRM؛ فقط برای admin از کد قابل‌نمایش است -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardEnrollmentFunnel"
-                style="@style/Widget.Kharazmi.DS.Card"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="قیف ثبت‌نام CRM"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/ds_accent" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/redesign_chart_funnel_scope"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                        android:textColor="@color/text_secondary" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:gravity="center"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <TextView
-                                android:id="@+id/tvFunnelTotal"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                                android:textColor="@color/status_info" />
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="کل سرنخ‌ها"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <TextView
-                                android:id="@+id/tvFunnelConverted"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                                android:textColor="@color/ds_accent" />
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="تبدیل‌شده"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:gravity="center"
-                            android:orientation="vertical">
-                            <TextView
-                                android:id="@+id/tvFunnelRate"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:text="0%"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                                android:textColor="@color/status_success" />
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="نرخ تبدیل"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <com.github.mikephil.charting.charts.BarChart
-                        android:id="@+id/enrollmentFunnelChart"
-                        android:layout_width="match_parent"
-                        android:layout_height="220dp"
-                        android:layout_marginTop="@dimen/spacing_small" />
-
-                    <TextView
-                        android:id="@+id/tvFunnelAverage"
-                        android:accessibilityLiveRegion="polite"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:text="میانگین زمان تبدیل: ---"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                        android:textColor="@color/text_primary"
-                        android:textStyle="bold" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnChartFunnelRetry"
-                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/redesign_history_retry"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout
                 android:id="@+id/analyticsChartResults"
@@ -390,6 +259,125 @@
                 </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
+            <!-- قیف ثبت‌نام CRM؛ فقط برای admin از کد قابل‌نمایش است -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardEnrollmentFunnel"
+                style="@style/Widget.Kharazmi.DS.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_normal">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_normal">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="قیف ثبت‌نام CRM"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                        android:textColor="@color/ds_accent" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/redesign_chart_funnel_scope"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
+                        android:textColor="@color/text_secondary" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="کل سرنخ‌ها"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
+                            <TextView
+                                android:id="@+id/tvFunnelTotal"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:text="@string/ds_value_placeholder"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/status_info" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="تبدیل‌شده"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
+                            <TextView
+                                android:id="@+id/tvFunnelConverted"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:text="@string/ds_value_placeholder"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/ds_accent" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="نرخ تبدیل"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.Caption" />
+                            <TextView
+                                android:id="@+id/tvFunnelRate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:text="@string/ds_value_placeholder"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                                android:textColor="@color/status_success" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/enrollmentFunnelChart"
+                        android:importantForAccessibility="no"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="@dimen/spacing_small" />
+
+                    <TextView
+                        android:id="@+id/tvFunnelAverage"
+                        android:accessibilityLiveRegion="polite"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="میانگین زمان تبدیل: ---"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                        android:textColor="@color/text_primary"
+                        android:textStyle="bold" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChartFunnelRetry"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/redesign_history_retry"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

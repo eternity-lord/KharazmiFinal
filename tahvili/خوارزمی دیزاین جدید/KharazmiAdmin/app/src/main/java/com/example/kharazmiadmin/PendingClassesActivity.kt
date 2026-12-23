@@ -89,20 +89,25 @@ class PendingClassesActivity : BaseActivity() {
         }
     }
 
-    private fun confirmUnscheduled(onConfirm: () -> Unit) {
+    private fun confirmApproval(summary: String, warning: String? = null, onConfirm: () -> Unit) {
         redesignAlertDialog(this)
-            .setTitle(R.string.pcls_unscheduled_title)
-            .setMessage(getString(R.string.pcls_confirm_unscheduled))
-            .setPositiveButton(R.string.common_yes) { _, _ -> onConfirm() }
+            .setTitle(if (warning == null) R.string.redesign_pending_approve_detail else R.string.pcls_unscheduled_title)
+            .setMessage(listOfNotNull(summary, warning).joinToString("\n\n"))
+            .setPositiveButton(R.string.redesign_pending_approve_detail) { _, _ -> onConfirm() }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
 
     private fun requestClassApproval(id: Int) {
-        if (pendingItems.find { it.id == id }?.schedule_check_available == false) {
-            confirmUnscheduled { approveClass(id, allow_unscheduled = true) }
+        val item = pendingItems.firstOrNull { it.id == id } ?: return
+        val title = item.title?.takeIf { it.isNotBlank() } ?: getString(R.string.redesign_pending_detail_unknown)
+        val summary = getString(R.string.rebuild_pending_single_confirm, title, item.code ?: id.toString())
+        if (item.schedule_check_available == false) {
+            confirmApproval(summary, getString(R.string.pcls_confirm_unscheduled)) {
+                approveClass(id, allow_unscheduled = true)
+            }
         } else {
-            approveClass(id)
+            confirmApproval(summary) { approveClass(id) }
         }
     }
 
@@ -168,13 +173,14 @@ class PendingClassesActivity : BaseActivity() {
     }
 
     private fun requestBulkApproval() {
-        val hasUnscheduled = pendingItems.any { it.id in selectedIds && it.schedule_check_available == false }
-        if (hasUnscheduled) confirmUnscheduled { bulkApprove(allow_unscheduled = true) }
-        else bulkApprove()
+        val ids = selectedIds.toList()
+        val hasUnscheduled = pendingItems.any { it.id in ids && it.schedule_check_available == false }
+        val summary = getString(R.string.rebuild_pending_bulk_confirm, ids.size)
+        val warning = if (hasUnscheduled) getString(R.string.rebuild_pending_unscheduled_bulk_warning) else null
+        confirmApproval(summary, warning) { bulkApprove(ids, allow_unscheduled = hasUnscheduled) }
     }
 
-    private fun bulkApprove(allow_unscheduled: Boolean = false) {
-        val ids = selectedIds.toList()
+    private fun bulkApprove(ids: List<Int>, allow_unscheduled: Boolean) {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 RetrofitClient.getInstance(this@PendingClassesActivity).create(ClassApi::class.java)

@@ -74,16 +74,16 @@
                     android:layout_marginTop="@dimen/spacing_2xs"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                     android:visibility="gone"/>
+                <TextView
+                    android:id="@+id/tvDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:text="@string/ds_value_placeholder"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    android:fontFeatureSettings="tnum"/>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvDate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_small"
-                android:text="@string/ds_value_placeholder"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:fontFeatureSettings="tnum"/>
         </LinearLayout>
 
         <!-- مبلغ تراکنش (برجسته، رقم‌های هم‌عرض) -->
@@ -91,19 +91,19 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_snug"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:orientation="vertical"
+            android:gravity="start">
 
             <TextView
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:text="@string/ds_txn_amount_label"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Overline"/>
 
             <TextView
                 android:id="@+id/tvAmount"
-                android:layout_width="wrap_content"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ds_value_placeholder"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"

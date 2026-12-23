@@ -21,7 +21,7 @@
                 android:id="@+id/tvPortalTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="پورتال هوشمند اولیا خوارزمی"
+                android:text="@string/rebuild_parent_portal_title"
                 android:textColor="@color/ds_text_primary"
                 android:accessibilityHeading="true"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
@@ -32,6 +32,7 @@
 
     <TextView
         android:id="@+id/tvPortalAccountContext"
+        android:accessibilityLiveRegion="polite"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="@dimen/spacing_normal"
@@ -78,7 +79,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ورود سریع والدین با رمز یک‌بار مصرف"
+                    android:text="@string/rebuild_portal_sms_signin"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginBottom="@dimen/spacing_large"/>
@@ -121,8 +122,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/spacing_normal"
 
-                            android:text="@string/redesign_portal_send_code"
- />
+                            android:text="@string/redesign_portal_send_code" />
 
                         <View
                             android:layout_width="match_parent"
@@ -163,9 +163,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_normal"
-                                android:text="@string/redesign_portal_verify"
-
- />
+                                android:text="@string/redesign_portal_verify" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -189,7 +187,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="انتخاب فرزند مورد نظر:"
+                    android:text="@string/rebuild_portal_choose_child"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                     android:textColor="@color/gold_primary"
                     android:layout_marginHorizontal="@dimen/spacing_small"
@@ -221,7 +219,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:padding="@dimen/spacing_small"
-                        android:minHeight="200dp" />
+                        android:nestedScrollingEnabled="false" />
                 </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
@@ -252,38 +250,19 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:padding="@dimen/spacing_normal"
-                        android:gravity="center_vertical">
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="50dp"
-                            android:layout_height="50dp"
-                            app:cardCornerRadius="25dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="1dp"
-                            app:strokeColor="@color/gold_border_subtle">
-                            <ImageView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:src="@android:drawable/sym_def_app_icon"
-                                android:scaleType="centerInside"
-                                android:padding="8dp"
-                                app:tint="@color/gold_primary" />
-                        </com.google.android.material.card.MaterialCardView>
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
 
                         <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_marginRight="12dp">
+                            android:orientation="vertical">
 
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:id="@+id/tvChildName"
-                                android:text="دانش‌آموز: -"
+                                android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                                 android:textColor="@color/text_primary"
                                 android:textStyle="bold" />
@@ -292,7 +271,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:id="@+id/tvChildCode"
-                                android:text="کد تحصیلی: -"
+                                android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                                 android:fontFeatureSettings="tnum"
                                 android:layout_marginTop="2dp"/>
@@ -302,9 +281,18 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSwitchChild"
                             style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_small"
                             android:text="@string/redesign_portal_switch_child"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvPortalSwitchChildHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/rebuild_portal_switch_hint"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                             android:visibility="gone" />
 
                     </LinearLayout>
@@ -334,21 +322,21 @@
                             android:layout_marginBottom="@dimen/spacing_small" />
 
                         <LinearLayout
-                            android:orientation="horizontal"
+                            android:orientation="vertical"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingVertical="4dp">
-                            <TextView android:text="مانده تراز مالی:" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
-                            <TextView android:id="@+id/tvParentWalletBalance" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" android:textColor="@color/status_success" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            android:paddingVertical="@dimen/spacing_xs">
+                            <TextView android:text="@string/rebuild_portal_wallet" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/tvParentWalletBalance" android:text="@string/ds_value_placeholder" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money" android:textStyle="bold" android:fontFeatureSettings="tnum" android:layout_width="match_parent" android:layout_height="wrap_content"/>
                         </LinearLayout>
 
                         <LinearLayout
-                            android:orientation="horizontal"
+                            android:orientation="vertical"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:paddingVertical="4dp">
-                            <TextView android:text="کل مانده بدهی شهریه:" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
-                            <TextView android:id="@+id/tvParentTotalDebt" android:text="---" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" android:textColor="?attr/colorError" android:fontFeatureSettings="tnum" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+                            android:paddingVertical="@dimen/spacing_xs">
+                            <TextView android:text="@string/rebuild_portal_debt" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                            <TextView android:id="@+id/tvParentTotalDebt" android:text="@string/ds_value_placeholder" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money" android:textStyle="bold" android:textColor="?attr/colorError" android:fontFeatureSettings="tnum" android:layout_width="match_parent" android:layout_height="wrap_content"/>
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

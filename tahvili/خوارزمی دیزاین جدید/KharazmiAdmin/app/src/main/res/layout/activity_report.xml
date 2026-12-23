@@ -90,13 +90,12 @@
                         android:id="@+id/rgReportScope"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <RadioButton
                             android:id="@+id/rbScopeInstitute"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:minHeight="@dimen/min_touch_target"
                             android:text="@string/ds_rpt_scope_institute"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
@@ -104,9 +103,8 @@
 
                         <RadioButton
                             android:id="@+id/rbScopeTeacher"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:minHeight="@dimen/min_touch_target"
                             android:text="@string/ds_rpt_scope_teacher"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
@@ -157,14 +155,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_snug"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="@dimen/spacing_xs"
+                            android:layout_marginBottom="@dimen/spacing_small"
                             android:hint="@string/ds_rpt_month_hint"
                             app:endIconMode="dropdown_menu">
 
@@ -181,9 +178,8 @@
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:hint="@string/ds_rpt_year_hint"
                             app:endIconMode="dropdown_menu">
 
@@ -220,15 +216,6 @@
                         app:iconSize="@dimen/icon_medium"
                         app:iconGravity="textStart"/>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnExportFinancial"
-                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_small"
-                        android:enabled="false"
-                        android:text="@string/redesign_report_export" />
-
                     <TextView
                         android:id="@+id/tvReportStatus"
                         android:accessibilityLiveRegion="polite"
@@ -248,7 +235,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite"
-                android:paddingBottom="@dimen/spacing_small"
+                android:padding="@dimen/spacing_small"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:background="@color/ds_bg_surface_2"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:visibility="gone" />
 
@@ -279,29 +268,17 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_payments_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_accent"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_row_total"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                         <TextView
                             android:id="@+id/tvMonthlyTotal"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -319,30 +296,18 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_success_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_success"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_row_collected"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textColor="@color/ds_success"/>
 
                         <TextView
                             android:id="@+id/tvMonthlyCollected"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -361,36 +326,33 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_danger_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_danger"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_row_uncollected"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textColor="@color/ds_danger"/>
 
                         <TextView
                             android:id="@+id/tvMonthlyUncollected"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
                             android:textColor="@color/ds_danger"
                             android:fontFeatureSettings="tnum"/>
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExportFinancial"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_small"
+                        android:enabled="false"
+                        android:text="@string/redesign_report_export" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -440,29 +402,17 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_payments_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_accent"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_yearly_row_total"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                         <TextView
                             android:id="@+id/tvYearlyTotal"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -479,30 +429,18 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_success_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_success"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_yearly_row_collected"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textColor="@color/ds_success"/>
 
                         <TextView
                             android:id="@+id/tvYearlyCollected"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -520,30 +458,18 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <ImageView
-                            android:layout_width="@dimen/icon_medium"
-                            android:layout_height="@dimen/icon_medium"
-                            android:src="@drawable/ic_ds_danger_24"
-                            android:importantForAccessibility="no"
-                            app:tint="@color/ds_danger"/>
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/spacing_snug"
-                            android:layout_marginEnd="@dimen/spacing_small"
                             android:text="@string/ds_rpt_yearly_row_uncollected"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textColor="@color/ds_danger"/>
 
                         <TextView
                             android:id="@+id/tvYearlyUncollected"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -581,14 +507,12 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:orientation="vertical">
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:hint="@string/ds_rpt_statement_search_hint"
                             app:startIconDrawable="@drawable/ic_search_24"
                             app:startIconContentDescription="@string/ds_rpt_statement_search_hint">
@@ -604,9 +528,9 @@
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSearchStudentStatement"
                             style="@style/Widget.Kharazmi.DS.Button.Primary"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_small"
+                            android:layout_marginTop="@dimen/spacing_small"
                             android:minHeight="@dimen/min_touch_target"
                             android:text="@string/ds_rpt_search_btn"/>
                     </LinearLayout>
@@ -656,29 +580,17 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <ImageView
-                                android:layout_width="@dimen/icon_medium"
-                                android:layout_height="@dimen/icon_medium"
-                                android:src="@drawable/ic_ds_success_24"
-                                android:importantForAccessibility="no"
-                                app:tint="@color/ds_success"/>
+                            android:orientation="vertical">
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="@dimen/spacing_snug"
-                                android:layout_marginEnd="@dimen/spacing_small"
                                 android:text="@string/ds_rpt_stmt_paid"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                             <TextView
                                 android:id="@+id/tvStatementPaid"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"
@@ -697,29 +609,17 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical">
-
-                            <ImageView
-                                android:layout_width="@dimen/icon_medium"
-                                android:layout_height="@dimen/icon_medium"
-                                android:src="@drawable/ic_ds_danger_24"
-                                android:importantForAccessibility="no"
-                                app:tint="@color/ds_danger"/>
+                            android:orientation="vertical">
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:layout_marginStart="@dimen/spacing_snug"
-                                android:layout_marginEnd="@dimen/spacing_small"
                                 android:text="@string/ds_rpt_stmt_debt"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"/>
 
                             <TextView
                                 android:id="@+id/tvStatementDebt"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:text="@string/ds_value_placeholder"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Money"

@@ -71,9 +71,11 @@ class SubmitGradeActivity : BaseActivity() {
             val data = GradeSubmitData(student_id = studentId, course_id = courseId, exam_title = examTitle,
                 score = value, max_score = max, date = SimpleDateFormat("yyyy/MM/dd", Locale.US).format(Date()),
                 description = description.text.toString().trim())
+            val summary = listOfNotNull(contextLabel, getString(R.string.redesign_grade_values, examTitle, value, max),
+                data.description.takeIf { it.isNotBlank() }?.let { getString(R.string.rebuild_learning_description, it) })
             redesignAlertDialog(this)
                 .setTitle(R.string.redesign_grade_review)
-                .setMessage(contextLabel + "\n\n" + getString(R.string.redesign_grade_values, examTitle, value, max))
+                .setMessage(summary.joinToString("\n\n"))
                 .setNegativeButton(R.string.common_cancel, null)
                 .setPositiveButton(R.string.redesign_grade_confirm) { _, _ -> sendGrade(data, submit, fields) }
                 .show()

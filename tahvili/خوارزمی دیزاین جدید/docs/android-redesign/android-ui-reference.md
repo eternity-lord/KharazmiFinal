@@ -46,6 +46,7 @@
 | `ClassSetupActivity` | AddClassActivity, ClassDashboardActivity, ClassDetailActivity, TeacherDashboardActivity |
 | `ClassDetailActivity` | AuditDashboardActivity, ClassManagementActivity, MainActivity, TeacherDashboardActivity, TeacherProfileActivity |
 | `PastSessionsActivity` | MainActivity, TeacherDashboardActivity |
+| `TodayAttendanceActivity` | MainActivity (مدیر)، سپس ClassDetailActivity با شناسهٔ کلاس |
 | `AttendanceActivity` | ClassDashboardActivity, ClassDetailActivity, PastSessionsActivity |
 | `SessionHistoryActivity` | ClassDashboardActivity |
 | `AdminSessionHistoryActivity` | — |
@@ -107,6 +108,7 @@
 | [`item_archived_class.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_class.xml) | ArchivedClassesActivity.kt |
 | [`item_archived_student.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_archived_student.xml) | ArchivedClassDetailActivity.kt |
 | [`activity_past_sessions.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_past_sessions.xml) | PastSessionsActivity.kt |
+| [`activity_today_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_today_attendance.xml) | TodayAttendanceActivity.kt |
 | [`item_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_attendance.xml) | AttendanceActivity.kt |
 | [`item_audit_alert.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_audit_alert.xml) | AuditDashboardActivity.kt |
 | [`item_portal_child.xml`](../../KharazmiAdmin/app/src/main/res/layout/item_portal_child.xml) | ParentPortalActivity.kt |
