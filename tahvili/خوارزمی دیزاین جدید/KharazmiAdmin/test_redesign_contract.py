@@ -617,6 +617,56 @@ class TestRedesignContract(unittest.TestCase):
         self.assertLess(dashboard.index('flipper.visibility = View.GONE'), dashboard.index('api.getChildProfile()'))
         self.assertLess(dashboard.index('activeChildProfile = profile'), dashboard.index('flipper.displayedChild = 2'))
 
+    def test_grade_context_and_draft_description_are_visible_before_the_write(self):
+        page = ET.parse(RES / 'layout/activity_submit_grade.xml')
+        context = page.find(f".//*[@{ANDROID}id='@+id/tvSubmitGradeHeader']")
+        button = page.find(f".//*[@{ANDROID}id='@+id/btnSubmitGradeFinal']")
+        self.assertEqual('match_parent', context.get(ANDROID + 'layout_width'))
+        self.assertEqual('@string/redesign_grade_review', button.get(ANDROID + 'text'))
+        source = next((MAIN / 'java').rglob('SubmitGradeActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('data.description.takeIf { it.isNotBlank() }', source)
+        self.assertIn('setMessage(summary.joinToString', source)
+
+    def test_homework_creation_reviews_the_same_request_and_reserves_list_space(self):
+        page = ET.parse(RES / 'layout/activity_homework_list.xml')
+        form = page.find(f".//ScrollView[@{ANDROID}id='@+id/homeworkCreateScroll']")
+        rows = page.find(f".//*[@{ANDROID}id='@+id/rvHomeworks']/..")
+        self.assertEqual('gone', form.get(ANDROID + 'visibility'))
+        self.assertGreater(int(rows.get(ANDROID + 'layout_weight')), int(form.get(ANDROID + 'layout_weight')))
+        self.assertIsNotNone(form.find(f".//*[@{ANDROID}id='@+id/tvHomeworkCreateScope']"))
+        source = next((MAIN / 'java').rglob('HomeworkActivity.kt')).read_text(encoding='utf-8')
+        review = source.split('private fun createHomework()', 1)[1].split('private fun publishHomework(', 1)[0]
+        self.assertIn('request.title, request.due_date', review)
+        self.assertIn('setPositiveButton(R.string.rebuild_homework_confirm) { _, _ -> publishHomework(request) }', review)
+        self.assertNotIn('api.createHomework', review)
+        self.assertIn('request.course_id != courseId || writing', source)
+
+    def test_exam_entry_and_report_have_distinct_identity_and_status_rows(self):
+        entry = ET.parse(RES / 'layout/item_exam_entry.xml').getroot()
+        self.assertEqual('true', entry.get(ANDROID + 'focusable'))
+        ids = [v.get(ANDROID + 'id') for v in entry.find('LinearLayout')]
+        self.assertEqual(['@+id/tvExamEntryTitle', '@+id/tvExamEntryContext', '@+id/tvExamEntryStatus'], ids)
+        modal = ET.parse(RES / 'layout/dialog_exam_report.xml').getroot()
+        self.assertEqual('ScrollView', modal.tag)
+        ids = [v.get(ANDROID + 'id') for v in modal.find('LinearLayout')]
+        self.assertEqual(['@+id/tvExamReportIdentity', '@+id/tvExamReportContent'], ids)
+        source = next((MAIN / 'java').rglob('ExamActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('scroller.post { scroller.scrollTo(0, 0) }', source)
+        self.assertIn('downloadReportCardPdf(studentId)', source)
+
+    def test_calendar_room_form_is_separate_and_weekly_rows_use_distinct_labels(self):
+        page = ET.parse(RES / 'layout/activity_calendar.xml')
+        form = page.find(f".//ScrollView[@{ANDROID}id='@+id/calendarRoomForm']")
+        rooms = page.find(f".//*[@{ANDROID}id='@+id/rvRooms']/..")
+        self.assertEqual('gone', form.get(ANDROID + 'visibility'))
+        self.assertGreater(int(rooms.get(ANDROID + 'layout_weight')), int(form.get(ANDROID + 'layout_weight')))
+        source = next((MAIN / 'java').rglob('CalendarActivity.kt')).read_text(encoding='utf-8')
+        self.assertIn('staffActions.visibility = if (staff) View.VISIBLE else View.GONE', source)
+        self.assertIn('R.id.calendarRoomForm).visibility = staffActions.visibility', source)
+        card = source.split('val scheduleLabel =', 1)[1].split('holder.itemView.setOnClickListener', 1)[0]
+        self.assertIn('R.string.redesign_calendar_weekly', card)
+        self.assertIn('R.string.redesign_calendar_event_date', card)
+
     def test_grade_review_binds_student_course_and_validated_values(self):
         source = next((MAIN / 'java').rglob('SubmitGradeActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('if (studentId <= 0 || courseId <= 0)', source)

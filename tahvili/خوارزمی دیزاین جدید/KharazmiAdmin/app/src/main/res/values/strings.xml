@@ -652,14 +652,14 @@
     <string name="exam_sid_bad">شناسه دانش‌آموز نامعتبر است</string>
     <string name="exam_report_loading">در حال لود و تولید کارنامه مستمر...</string>
     <string name="exam_report_error">خطا در لود کارنامه</string>
-    <string name="exam_card_row">کد ملی: %1$s | تراز معدل کل: %2$s</string>
+    <string name="exam_card_row">کد ملی: %1$s\nتراز معدل کل: %2$s</string>
     <string name="exam_rep_detail">"📊 ریز کارنامه و نمرات کلاسی:\n\n"</string>
-    <string name="exam_rep_course">"🎓 کلاس: %1$s (مربی: %2$s)\n"</string>
-    <string name="exam_rep_avg">"↳ میانگین کلاسی: %1$s | درصد حضور: %2$s%%\n"</string>
+    <string name="exam_rep_course">کلاس: %1$s\nمعلم: %2$s</string>
+    <string name="exam_rep_avg">"میانگین کلاسی: %1$s\nدرصد حضور: %2$s%%\n"</string>
     <string name="exam_rep_grade">%1$s: %2$s</string>
     <string name="exam_rep_grades">"↳ نمرات: %1$s\n"</string>
-    <string name="exam_rep_feedback">"💬 بازخورد مشاور: %1$s\n"</string>
-    <string name="exam_rep_final">🏆 وضعیت نهایی: %1$s</string>
+    <string name="exam_rep_feedback">بازخورد مشاور: %1$s</string>
+    <string name="exam_rep_final">وضعیت نهایی: %1$s</string>
     <string name="exam_pdf_hint">⬇️ برای دانلود کارنامه رسمی (PDF) کلیک کنید</string>
     <string name="exam_pdf_downloading">دانلود فایل رسمی کارنامه (PDF)...</string>
     <string name="hw_fill">لطفاً عنوان و تاریخ سررسید را وارد کنید</string>
@@ -667,7 +667,7 @@
     <string name="hw_created">✅ تکلیف کلاسی جدید با موفقیت ابلاغ شد</string>
     <string name="hw_create_error">خطا در ثبت تکلیف</string>
     <string name="hw_load_error">خطا در لود تکالیف</string>
-    <string name="hw_due_row">📅 سررسید تحویل: %1$s</string>
+    <string name="hw_due_row">سررسید تحویل: %1$s</string>
     <string name="hw_file_loading">در حال بارگذاری فایل پاسخ تکلیف...</string>
     <string name="hw_file_done">✅ فایل پاسخ تکلیف به صورت امن بارگذاری شد!</string>
     <string name="hw_grade_for">تصحیح تکلیف کلاسی برای: %1$s</string>
@@ -675,7 +675,7 @@
     <string name="hw_grade_btn">ثبت نمره</string>
     <string name="hw_grade_done">✅ نمره و بازخورد با موفقیت ثبت و ابلاغ شد</string>
     <string name="hw_grade_error">خطا در ثبت نمره</string>
-    <string name="hw_due_short">📅 سررسید: %1$s</string>
+    <string name="hw_due_short">سررسید: %1$s</string>
     <string name="hw_st_pending">در انتظار تحویل</string>
     <string name="hw_st_submitted">تحویل داده شده</string>
     <string name="hw_st_graded">تصحیح شده</string>
@@ -2334,4 +2334,14 @@
     <string name="rebuild_portal_switch_hint">برای تغییر پرونده باید دوباره با کد پیامکی وارد شوید.</string>
     <string name="rebuild_portal_wallet">ماندهٔ تراز مالی</string>
     <string name="rebuild_portal_debt">کل ماندهٔ بدهی شهریه</string>
+    <string name="rebuild_learning_description">توضیحات: %1$s</string>
+    <string name="rebuild_learning_course">کلاس: %1$s</string>
+    <string name="rebuild_homework_create_title">تعریف تکلیف کلاسی</string>
+    <string name="rebuild_homework_list_title">فهرست تکالیف</string>
+    <string name="rebuild_homework_review_title">بازبینی تکلیف</string>
+    <string name="rebuild_homework_course_id">شناسهٔ کلاس: %1$d</string>
+    <string name="rebuild_homework_target">عنوان: %1$s\nسررسید: %2$s</string>
+    <string name="rebuild_homework_confirm">تأیید و ثبت تکلیف</string>
+    <string name="rebuild_exam_list_title">فهرست آزمون‌های آنلاین</string>
+    <string name="rebuild_calendar_rooms_title">مدیریت اتاق‌ها</string>
 </resources>

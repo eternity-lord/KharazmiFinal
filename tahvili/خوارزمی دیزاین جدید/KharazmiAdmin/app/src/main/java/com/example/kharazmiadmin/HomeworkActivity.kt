@@ -117,7 +117,9 @@ class HomeworkActivity : BaseActivity() {
         submit = findViewById(R.id.btnSubmitHomework)
         upload = findViewById(R.id.btnUploadFile)
         back = findViewById(R.id.btnBackToList)
-        findViewById<View>(R.id.cardAddHomework).visibility = if (role == "teacher" && courseId > 0) View.VISIBLE else View.GONE
+        val canCreate = role == "teacher" && courseId > 0
+        findViewById<View>(R.id.homeworkCreateScroll).visibility = if (canCreate) View.VISIBLE else View.GONE
+        if (canCreate) findViewById<TextView>(R.id.tvHomeworkCreateScope).text = createScope()
         state = PeopleLoadState(this) { loadHomeworks() }
         api = RetrofitClient.getInstance(this).create(HomeworkNetworkApi::class.java)
         submit.setOnClickListener { createHomework() }
@@ -167,6 +169,10 @@ class HomeworkActivity : BaseActivity() {
         rvHomeworks.adapter = HomeworkAdapter(rows.toList()) { item -> if (!writing) showHomeworkDetails(item) }
     }
 
+    private fun createScope(): String = intent.getStringExtra("COURSE_NAME")?.takeIf { it.isNotBlank() }
+        ?.let { getString(R.string.rebuild_learning_course, it) }
+        ?: getString(R.string.rebuild_homework_course_id, courseId)
+
     private fun createHomework() {
         if (role != "teacher" || courseId <= 0 || writing) return
         val title = etTitle.text.toString().trim()
@@ -174,6 +180,18 @@ class HomeworkActivity : BaseActivity() {
         if (title.isEmpty()) { etTitle.error = getString(R.string.redesign_hw_title_required); return }
         if (JalaliUtils.parseProjectDate(due) == null) { etDue.error = getString(R.string.redesign_hw_date_invalid); return }
         val request = HomeworkCreateRequest(courseId, title, etDesc.text.toString().trim(), due)
+        val summary = listOfNotNull(createScope(), getString(R.string.rebuild_homework_target, request.title, request.due_date),
+            request.description.takeIf { it.isNotBlank() }?.let { getString(R.string.rebuild_learning_description, it) })
+        redesignAlertDialog(this)
+            .setTitle(R.string.rebuild_homework_review_title)
+            .setMessage(summary.joinToString("\n\n"))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.rebuild_homework_confirm) { _, _ -> publishHomework(request) }
+            .show()
+    }
+
+    private fun publishHomework(request: HomeworkCreateRequest) {
+        if (role != "teacher" || courseId <= 0 || request.course_id != courseId || writing) return
         setWriting(true, R.string.redesign_hw_creating)
         lifecycleScope.launch {
             try {
@@ -200,8 +218,13 @@ class HomeworkActivity : BaseActivity() {
         activeHomework = hw
         state.ready()
         findViewById<TextView>(R.id.tvHwDetailTitle).text = hw.title
-        findViewById<TextView>(R.id.tvHwDetailDesc).text = listOf(hw.course_title, hw.description).filter { it.isNotBlank() }.joinToString("\n\n")
-        findViewById<TextView>(R.id.tvHwDetailDueDate).text = getString(R.string.hw_due_row, hw.due_date)
+        val missing = getString(R.string.ds_value_placeholder)
+        findViewById<TextView>(R.id.tvHwDetailCourse).text = getString(R.string.rebuild_learning_course, hw.course_title.ifBlank { missing })
+        findViewById<TextView>(R.id.tvHwDetailDesc).apply {
+            text = hw.description
+            visibility = if (hw.description.isBlank()) View.GONE else View.VISIBLE
+        }
+        findViewById<TextView>(R.id.tvHwDetailDueDate).text = getString(R.string.hw_due_row, hw.due_date.ifBlank { missing })
         findViewById<TextView>(R.id.tvHomeworkDetailStatus).text = listOfNotNull(
             getString(homeworkStatus(hw.status)), hw.score?.let { getString(R.string.redesign_hw_score, it, hw.max_score) },
             hw.feedback?.takeIf { it.isNotBlank() }
@@ -324,7 +347,8 @@ class HomeworkAdapter(
         val item = list[position]
         holder.title.text = item.title
         holder.course.text = item.course_title
-        holder.date.text = holder.itemView.context.getString(R.string.hw_due_short, item.due_date)
+        val context = holder.itemView.context
+        holder.date.text = context.getString(R.string.hw_due_short, item.due_date.ifBlank { context.getString(R.string.ds_value_placeholder) })
 
         val statusVal = item.status.lowercase()
         holder.status.text = when (statusVal) {
@@ -332,7 +356,7 @@ class HomeworkAdapter(
             "submitted" -> holder.itemView.context.getString(R.string.hw_st_submitted)
             "graded" -> holder.itemView.context.getString(R.string.hw_st_graded)
             "late" -> holder.itemView.context.getString(R.string.hw_st_late)
-            else -> item.status
+            else -> context.getString(R.string.redesign_hw_status_unknown)
         }
 
         if (item.score != null) {

@@ -59,47 +59,45 @@
                 android:id="@+id/tvCalendarScope"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:background="@color/ds_bg_surface_2"
+                android:padding="@dimen/spacing_small"
                 android:accessibilityLiveRegion="polite"
-                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
             <!-- Check Conflicts and Room management fast actions -->
             <LinearLayout
                 android:id="@+id/calendarStaffActions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:orientation="vertical"
                 android:visibility="gone"
                 android:layout_marginBottom="@dimen/spacing_normal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCheckConflicts"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="بررسی تداخل زمانی"
                     app:icon="@android:drawable/ic_dialog_alert"
                     app:iconTint="@color/gold_primary"
-                    app:iconGravity="textStart"
-                    android:layout_marginEnd="6dp" />
+                    app:iconGravity="textStart" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnManageRooms"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="مدیریت کلاس فیزیکی"
+                    android:text="@string/rebuild_calendar_rooms_title"
                     app:icon="@drawable/ic_group"
                     app:iconTint="@color/gold_primary"
-                    app:iconGravity="textStart"
-                    android:layout_marginStart="6dp" />
+                    app:iconGravity="textStart" />
             </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="رویدادها و برنامه‌های کلاسی من"
+                android:text="رویدادها و برنامهٔ کلاس‌ها"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"
@@ -131,80 +129,87 @@
             android:padding="@dimen/spacing_normal">
 
             <!-- Create Room Section (Visible for Admin/Secretary) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardAddRoom"
-                style="@style/Widget.Kharazmi.DS.Card"
+            <ScrollView
+                android:id="@+id/calendarRoomForm"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/spacing_normal"
-                android:visibility="gone"
-                app:cardCornerRadius="18dp"
-                app:strokeColor="@color/gold_primary"
-                app:strokeWidth="1.5dp">
-
-                <LinearLayout
+                android:layout_height="0dp"
+                android:layout_weight="2"
+                android:clipToPadding="false"
+                android:visibility="gone">
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAddRoom"
+                    style="@style/Widget.Kharazmi.DS.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/spacing_normal">
+                    android:layout_marginBottom="@dimen/spacing_normal"
+                    app:cardCornerRadius="18dp"
+                    app:strokeColor="@color/gold_primary"
+                    app:strokeWidth="1.5dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="➕ تعریف اتاق / کلاس فیزیکی جدید"
-                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/gold_primary"
-                        android:layout_marginBottom="@dimen/spacing_normal"/>
+                        android:orientation="vertical"
+                        android:padding="@dimen/spacing_normal">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.DS.Input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="نام کلاس (مثال: اتاق ۲۰۴)">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etRoomName"
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_primary"/>
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:text="تعریف اتاق جدید"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+                            android:textColor="@color/gold_primary"
+                            android:layout_marginBottom="@dimen/spacing_normal"/>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.DS.Input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="ظرفیت (تعداد صندلی)">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etRoomCapacity"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:textColor="@color/text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:hint="نام اتاق (مثلاً اتاق ۲۰۴)">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRoomName"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_primary"/>
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Kharazmi.DS.Input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:hint="موقعیت فیزیکی (مثال: طبقه دوم، واحد شرقی)">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etRoomLocation"
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_primary" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_marginTop="@dimen/spacing_normal"
+                            android:hint="ظرفیت (تعداد صندلی)">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRoomCapacity"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSubmitRoom"
-                        style="@style/Widget.Kharazmi.DS.Button.Primary"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_normal"
-                        android:text="ثبت و پیکربندی اتاق" />
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_normal"
+                            android:hint="موقعیت فیزیکی (مثال: طبقه دوم، واحد شرقی)">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRoomLocation"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_primary" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSubmitRoom"
+                            style="@style/Widget.Kharazmi.DS.Button.Primary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_normal"
+                            android:text="ثبت اتاق" />
+
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </ScrollView>
 
             <TextView
                 android:layout_width="match_parent"
@@ -219,7 +224,7 @@
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_weight="3"
                 app:cardCornerRadius="20dp"
                 android:layout_marginBottom="@dimen/spacing_normal">
 

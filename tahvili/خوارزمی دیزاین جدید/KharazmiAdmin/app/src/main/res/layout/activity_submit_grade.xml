@@ -42,15 +42,15 @@
             <!-- Student / Course details subtitle -->
             <TextView
                 android:id="@+id/tvSubmitGradeHeader"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="ثبت نمره کلاسی دانش‌آموز"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/gold_primary"
+                android:background="@color/ds_bg_surface_2"
+                android:padding="@dimen/spacing_small"
+                android:lineSpacingExtra="@dimen/spacing_xs"
                 android:layout_marginTop="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_normal"/>
-
-            <include layout="@layout/layout_people_load_state" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnGradeChooseContext"
@@ -81,7 +81,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_normal"
-                        android:hint="عنوان آزمون (مثال: میان ترم)">
+                        android:hint="عنوان آزمون (مثلاً میان‌ترم)">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etExamTitle"
                             android:layout_width="match_parent"
@@ -89,7 +89,7 @@
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Score and Max Score Side-by-Side Row -->
+                    <!-- Full-width score fields -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -116,7 +116,7 @@
                             style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="نمره کل (پیش‌فرض 20)">
+                            android:hint="نمرهٔ کل آزمون">
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMaxScore"
                                 android:layout_width="match_parent"
@@ -147,13 +147,15 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Submit Button styled with central pill style -->
+            <include layout="@layout/layout_people_load_state" />
+
+            <!-- Review precedes submission -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitGradeFinal"
                 style="@style/Widget.Kharazmi.DS.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="ثبت نمره"
+                android:text="@string/redesign_grade_review"
                 app:icon="@drawable/ic_save_24"
                 app:iconGravity="textStart"
                 app:elevation="@dimen/elevation_button"

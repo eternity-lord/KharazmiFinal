@@ -1,8 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/spacing_small"
-    android:gravity="start|center_vertical"
-    android:paddingHorizontal="@dimen/spacing_normal" />
+    android:clickable="true"
+    android:focusable="true">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_small">
+        <TextView
+            android:id="@+id/tvExamEntryTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView
+            android:id="@+id/tvExamEntryContext"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <TextView
+            android:id="@+id/tvExamEntryStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:background="@color/ds_bg_surface_2"
+            android:padding="@dimen/spacing_xs"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
