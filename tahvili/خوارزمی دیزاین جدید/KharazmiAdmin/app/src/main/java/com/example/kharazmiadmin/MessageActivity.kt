@@ -187,7 +187,14 @@ class MessageActivity : BaseActivity() {
             broadcastToggle.setOnClickListener {
                 if (!writing) {
                     val open = editor.visibility != View.VISIBLE
-                    if (!open) announcement.clearFocus()
+                    // Search and broadcast are separate inputs. Finish the current IME session
+                    // before revealing the other editor so its keyboard cannot keep the old focus.
+                    val previousInput = if (open) query else announcement
+                    if (previousInput.hasFocus()) {
+                        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                            ?.hideSoftInputFromWindow(previousInput.windowToken, 0)
+                        previousInput.clearFocus()
+                    }
                     editor.visibility = if (open) View.VISIBLE else View.GONE
                     broadcastToggle.setText(if (open) R.string.rebuild_msg_broadcast_close else R.string.rebuild_msg_broadcast_open)
                 }
