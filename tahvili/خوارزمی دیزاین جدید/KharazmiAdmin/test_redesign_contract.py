@@ -817,6 +817,19 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('if (row == null) false else null', activity)
         self.assertIn('@Query("rule_id") id: Int', (root / 'AutomationApi.kt').read_text())
 
+    def test_analytics_uses_applied_scope_revision_and_explicit_document_picker(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        page = (root / 'AnalyticalReportsActivity.kt').read_text()
+        self.assertIn('"revision" to page.revision', page)
+        self.assertIn('applied ?: return@work', page)
+        self.assertIn('ActivityResultContracts.CreateDocument(XLSX)', page)
+        self.assertIn('ActivityResultContracts.CreateDocument("application/pdf")', page)
+        self.assertIn('api.getPdfData(page.tab, filters)', page)
+        self.assertIn('api.downloadWorkbook(page.tab, filters)', page)
+        pdf = (root / 'AnalyticalPdf.kt').read_text()
+        self.assertIn('TextDirectionHeuristics.RTL', pdf)
+        self.assertIn('R.font.vazirmatn_regular', pdf)
+
     def test_teacher_self_photo_has_real_confirmation_and_one_shared_photo_loader(self):
         root = MAIN / 'java/com/example/kharazmiadmin'
         manifest = ET.parse(MAIN / 'AndroidManifest.xml')

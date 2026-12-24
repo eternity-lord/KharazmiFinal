@@ -68,6 +68,10 @@
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
 
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenAnalyticalReports"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target" android:visibility="gone" android:text="@string/analytics_title" />
+
             <!-- ============ ۱) محدوده گزارش (آموزشگاه / معلم) ============ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardReportTypeSelector"

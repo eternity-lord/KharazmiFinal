@@ -99,6 +99,9 @@
             android:icon="@android:drawable/ic_menu_search"
             android:title="@string/nav_audit_radar" />
 
+        <item android:id="@+id/nav_analytical_reports" android:visible="false"
+            android:icon="@android:drawable/ic_menu_sort_by_size" android:title="@string/analytics_title" />
+
         <item android:id="@+id/nav_rate_advice" android:visible="false"
             android:icon="@android:drawable/ic_menu_agenda" android:title="@string/rate_advice_title" />
 

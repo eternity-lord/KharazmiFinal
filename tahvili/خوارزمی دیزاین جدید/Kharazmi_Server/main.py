@@ -31,6 +31,7 @@ from routers import (
     admin,
     ai,
     analytics,
+    analytical_reports,
     attendance,
     audit,
     audit_trail,
@@ -639,6 +640,7 @@ def auto_patch_database(*, strict=False, routine_only=False, seed_defaults=True,
 # routine-job separation are still in progress (see docs/SAFE_DB_UPGRADE_STATUS.md).
 def run_startup_migrations(connection):
     from services.legacy_startup_migrations import run_legacy_migrations
+    from services.analytics_history import install_analytics_history
 
     # Inspect the actual pre-create_all schema; legacy columns are then checked
     # individually by the numbered migrations rather than assumed current.
@@ -655,6 +657,7 @@ def run_startup_migrations(connection):
         print("Startup migrations applied=0")
     auto_patch_database(strict=True, routine_only=True, run_routines=False,
                         seed_defaults=not connection.info['startup_database_existed'])
+    install_analytics_history(connection)
 
 
 from services.startup_guard import run_guarded_startup
@@ -812,6 +815,7 @@ app.include_router(crm.router)
 app.include_router(branches.router)
 app.include_router(automation.router)
 app.include_router(analytics.router)
+app.include_router(analytical_reports.router)
 app.include_router(ai.router)
 app.include_router(audit.router, prefix="/audit")
 app.include_router(timeline.router)

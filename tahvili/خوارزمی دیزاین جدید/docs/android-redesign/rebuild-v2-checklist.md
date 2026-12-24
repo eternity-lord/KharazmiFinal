@@ -219,3 +219,4 @@ flowchart LR
 - [x] 57. قوانین و یادآورها — `AutomationRulesActivity`
 - [x] 58. نرخ پیشنهادی مدیر — `RateAdviceActivity`
 - [x] 59. پروفایل شخصی معلم — `TeacherSelfProfileActivity`
+- [x] 60. گزارش‌های تحلیلی — `AnalyticalReportsActivity`
