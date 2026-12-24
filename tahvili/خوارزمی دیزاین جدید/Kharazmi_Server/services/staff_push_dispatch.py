@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import BoundedSemaphore
 
 from sqlalchemy import event
+from sqlalchemy.orm import sessionmaker
 
 from types import SimpleNamespace
 
@@ -73,6 +74,10 @@ def _enqueue(factory, notification_id):
 
 def install_staff_push(factory, enqueue=_enqueue):
     """Hook only the app's session factory. Unit tests can inject an isolated factory."""
+    if not isinstance(factory, sessionmaker):
+        logger.info('FCM post-commit hook unavailable on a wrapped session factory')
+        return
+
     @event.listens_for(factory, 'after_flush')
     def capture(db, _context):
         if fcm_provider() != 'fcm_v1':
