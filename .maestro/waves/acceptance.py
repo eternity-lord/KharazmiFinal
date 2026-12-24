@@ -421,10 +421,16 @@ def wave9():
         tap('Downloads', attempts=2)
     except AssertionError:
         pass
-    try:
-        tap('SAVE', attempts=2)
-    except AssertionError:
-        tap('Save')
+    # The native button can use all-caps styling or appear late after selecting a root.
+    for _ in range(12):
+        save = next((node for node in dom() if node.get('enabled') == 'true' and
+                     (node.get('text', '').casefold() == 'save' or
+                      node.get('resource-id', '').endswith(':id/action_menu_save'))), None)
+        if save is not None:
+            press(save)
+            break
+    else:
+        raise AssertionError('Enabled save action did not appear in Android DocumentsUI')
     for _ in range(12):
         paths = shell('find', '/sdcard/Download', '-name', '*.xlsx').strip().splitlines()
         if paths:
