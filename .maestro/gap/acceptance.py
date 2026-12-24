@@ -80,6 +80,19 @@ def search(term):
     hide_keyboard()
 
 
+def scroll_to(container, target):
+    for _ in range(5):
+        try:
+            return find(target, attempts=1)
+        except AssertionError:
+            view = find(container, attempts=1)
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", view.get("bounds")))
+            x = str((x1 + x2) // 2)
+            pad = max(2, (y2 - y1) // 8)
+            shell("input", "swipe", x, str(y2 - pad), x, str(y1 + pad), "340")
+    return find(target)
+
+
 def back():
     shell("input", "keyevent", "4")
 
@@ -239,9 +252,11 @@ def pin_mute_search():
 def admin_broadcast():
     clear_search()
     tap("#btnBroadcastToggle")
+    scroll_to("#broadcastScroll", "#etBroadcastBody")
     tap("#etBroadcastBody")
     text("GapSyntheticBroadcast")
     hide_keyboard()
+    scroll_to("#broadcastScroll", "#btnSubmitBroadcast")
     tap("#btnSubmitBroadcast")
     find("بازبینی اطلاعیهٔ گروهی")
     shot("09-admin-broadcast-review")
@@ -288,12 +303,14 @@ def teacher_attachment():
     tap("#btnGapOpenFile")
     # Android's approved viewer/chooser is outside the app and device-image dependent.
     for _ in range(5):
-        if any(n.get("package") in ("android", "com.android.intentresolver") for n in dom()):
+        screen = dom()
+        if any(n.get("package") in ("android", "com.android.intentresolver", "com.google.android.apps.photos") for n in screen):
             break
     else:
-        raise AssertionError("Android attachment chooser did not open")
-    shot("17b-teacher-attachment-chooser")
+        raise AssertionError("Neither the Android chooser nor the installed Photos viewer opened")
+    shot("17b-teacher-attachment-viewer-or-chooser")
     back()
+    find("#btnBackToInbox")
 
 
 def teacher_notifications():
@@ -376,7 +393,7 @@ if __name__ == "__main__":
     run("Administrator reviews a broadcast and opens its separate history", admin_broadcast)
     run("Teacher signs in and opens Gap from the dashboard", lambda: login("09129999901", "teacher"))
     run("Teacher sees unread, contacts administration, replies and opens group", teacher_chat)
-    run("Teacher downloads the private attachment and opens Android chooser", teacher_attachment)
+    run("Teacher downloads the attachment and opens an Android viewer or chooser", teacher_attachment)
     run("Teacher checks phone notification status and enables permission", teacher_notifications)
     run("Server confirms user separation, state and notification ownership", check_state)
     run("Server deduplicates a simulated same-client retry", check_retry)
