@@ -147,12 +147,13 @@ def test_auth_teacher_login_returns_teacher_contract_and_records_shadow_session(
         payload = response.json()
         created_token = payload["token"]
         assert set(payload) == {
-            "status", "role", "sub_role", "token", "user_id", "name", "branch_id", "message",
+            "status", "role", "sub_role", "token", "user_id", "account_user_id", "name", "branch_id", "message",
         }
         assert payload["status"] == "success"
         assert payload["role"] == "teacher"
         assert payload["sub_role"] == "teacher"
         assert payload["user_id"] == teacher.id
+        assert payload["account_user_id"] == user.id
         assert payload["name"] == "رضا فعال"
         assert payload["branch_id"] == 1
         assert payload["message"] == "ورود معلم موفقیت آمیز بود"

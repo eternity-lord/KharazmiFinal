@@ -149,6 +149,7 @@ class MessageActivity : BaseActivity() {
         send = findViewById(R.id.btnSendMessage)
         broadcast = findViewById(R.id.btnSubmitBroadcast)
         create = findViewById(R.id.btnConversationCreate)
+        create.visibility = View.VISIBLE
         create.setText(if (role == "teacher") R.string.gap_contact_admin else R.string.redesign_msg_new)
         broadcastToggle = findViewById(R.id.btnBroadcastToggle)
         broadcastTarget()?.let { (_, scope) ->

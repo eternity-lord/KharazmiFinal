@@ -23,6 +23,7 @@ adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debu
 adb shell wm size 1080x1920
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
+adb shell settings put secure show_ime_with_hard_keyboard 1
 python - "$RUNNER_TEMP/GapFixture.png" <<'PYPNG'
 import struct
 import sys

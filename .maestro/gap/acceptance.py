@@ -25,8 +25,15 @@ def shell(*args):
 
 
 def dom():
-    shell("uiautomator", "dump", "/sdcard/gap-screen.xml")
-    return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/gap-screen.xml")).iter("node"))
+    for _ in range(4):
+        shell("rm", "-f", "/sdcard/gap-screen.xml")
+        shell("uiautomator", "dump", "/sdcard/gap-screen.xml")
+        content = adb("exec-out", "cat", "/sdcard/gap-screen.xml")
+        try:
+            return list(ET.fromstring(content).iter("node"))
+        except ET.ParseError:
+            time.sleep(0.4)
+    raise AssertionError("The emulator did not return a fresh UI hierarchy")
 
 
 def predicate(value):
@@ -61,6 +68,12 @@ def back():
     shell("input", "keyevent", "4")
 
 
+def hide_keyboard():
+    service = shell("dumpsys", "input_method")
+    if any(flag in service for flag in ("mInputShown=true", "mIsInputViewShown=true")):
+        back()
+
+
 def text(value):
     shell("input", "text", value.replace(" ", "%s"))
 
@@ -81,6 +94,10 @@ def run(label, action):
         REPORT.append(("FAIL", f"{label}: {exc}"))
         shot(f"failed-{len(REPORT):02}")
         (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
+        errors = shell("logcat", "-d", "-s", "AndroidRuntime:E")
+        (OUT / "android-errors.txt").write_text(errors)
+        for line in errors.splitlines()[-8:]:
+            print(f"::warning title=Android runtime::{line}", flush=True)
     finally:
         (OUT / "results.txt").write_text("\n".join(f"{status}: {label}" for status, label in REPORT)+"\n")
         print(REPORT[-1], flush=True)
@@ -95,7 +112,7 @@ def login(number, role):
     text(number)
     tap("#etPassword")
     text("GapDemo1405")
-    back()
+    hide_keyboard()
     tap("#btnLogin")
     if role == "admin":
         find("#imgHeaderDashboardIcon")
@@ -143,7 +160,7 @@ def admin_chat():
 def send(message):
     tap("#etComposeMessage")
     text(message)
-    back()
+    hide_keyboard()
     tap("#btnSendMessage")
 
 
@@ -163,7 +180,7 @@ def group():
     coords = list(map(int, re.findall(r"\d+", field.get("bounds"))))
     shell("input", "tap", str((coords[0]+coords[2])//2), str((coords[1]+coords[3])//2))
     text("GapDemoGroup")
-    back()
+    hide_keyboard()
     tap("مرحله بعد")
     shot("06-admin-group-members-review")
     tap("ایجاد گفتگو")
@@ -191,7 +208,7 @@ def pin_mute_search():
     # Search hits a unique last message, so both actions target the reviewed row.
     tap("#etGapSearch")
     text("GapAdminHello")
-    back()
+    hide_keyboard()
     find("GapAdminHello")
     tap("#btnConversationPin")
     find("برداشتن سنجاق")
