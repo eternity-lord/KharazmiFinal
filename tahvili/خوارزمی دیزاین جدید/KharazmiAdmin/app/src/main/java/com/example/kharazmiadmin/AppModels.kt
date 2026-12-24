@@ -835,8 +835,13 @@ data class StudentInstallmentItem(
     @SerializedName("enrollment_id") val enrollmentId: Int? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("paid_amount") val paidAmount: Long? = null,
-    @SerializedName("remaining") val remaining: Long? = null
+    @SerializedName("remaining") val remaining: Long? = null,
+    val can_edit_due: Boolean? = null,
+    val can_edit_amount: Boolean? = null,
+    val can_delete: Boolean? = null
 )
+
+data class EditInstallmentRequest(val amount: Long?, val due_date: String?)
 
 data class CreateInstallmentRequest(
     @SerializedName("enrollment_id") val enrollmentId: Int,

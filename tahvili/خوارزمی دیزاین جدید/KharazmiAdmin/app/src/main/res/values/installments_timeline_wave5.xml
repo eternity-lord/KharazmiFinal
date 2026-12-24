@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wave5_installment_manage">مدیریت قسط</string>
+    <string name="wave5_installment_edit">ویرایش مبلغ و سررسید</string>
+    <string name="wave5_installment_edit_due">ویرایش سررسید</string>
+    <string name="wave5_installment_archive">حذف از فهرست فعال</string>
+    <string name="wave5_installment_review_title">بازبینی تغییر قسط</string>
+    <string name="wave5_installment_review">کلاس: %1$s\nمبلغ قبلی: %2$s\nمبلغ جدید: %3$s\nسررسید قبلی: %4$s\nسررسید جدید: %5$s\nسابقهٔ پرداخت تغییر نمی‌کند.</string>
+    <string name="wave5_installment_archive_review">کلاس: %1$s\nمبلغ قسط: %2$s\nسررسید: %3$s\nقسط فقط از فهرست فعال کنار گذاشته می‌شود. هیچ پرداخت یا رسیدی حذف نمی‌شود.</string>
+    <string name="wave5_installment_conflict">قسط تغییر کرده یا دارای سابقهٔ پرداخت است. فهرست تازه می‌شود؛ پیش از تلاش دوباره آن را بررسی کنید.</string>
+    <string name="wave5_installment_error">ثبت تغییر قسط تأیید نشد. فهرست را بررسی کنید.</string>
+    <string name="wave5_timeline_filter">نوع رویداد</string>
+    <string name="wave5_timeline_filter_all">نوع رویداد: همه</string>
+    <string name="wave5_timeline_filter_selected">نوع رویداد: %1$s</string>
+    <string name="wave5_timeline_all">همه</string>
+    <string name="wave5_timeline_payment">پرداخت‌ها</string>
+    <string name="wave5_timeline_absence">غیبت‌ها</string>
+    <string name="wave5_timeline_grade">نمره‌ها</string>
+    <string name="wave5_timeline_installment">اقساط</string>
+    <string name="wave5_timeline_empty">رویدادی از این نوع ثبت نشده است.</string>
+    <string name="wave5_timeline_failed">رویدادها بارگذاری نشدند.</string>
+    <string name="wave5_timeline_unknown_date">تاریخ نامشخص</string>
+</resources>

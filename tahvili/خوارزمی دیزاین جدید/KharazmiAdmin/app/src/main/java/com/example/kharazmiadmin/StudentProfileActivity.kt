@@ -57,6 +57,12 @@ class StudentProfileActivity : BaseActivity() {
     private lateinit var llTimelineContainer: View
     private lateinit var rvTimeline: RecyclerView
     private lateinit var tvTimelineEmpty: TextView
+    private lateinit var timelineFilter: MaterialButton
+    private var timelineFilterIndex = 0
+    private var timelineJob: kotlinx.coroutines.Job? = null
+    private val timelineTypes = listOf(null, "payment", "absence", "grade", "installment")
+    private val timelineLabels = listOf(R.string.wave5_timeline_all, R.string.wave5_timeline_payment,
+        R.string.wave5_timeline_absence, R.string.wave5_timeline_grade, R.string.wave5_timeline_installment)
     private var timelineAdapter: TimelineAdapter? = null
 
     private lateinit var tvTotalDebt: TextView
@@ -70,6 +76,9 @@ class StudentProfileActivity : BaseActivity() {
     private lateinit var tvInstallmentsEmpty: TextView
     private lateinit var btnAddInstallment: MaterialButton
     private var installmentAdapter: InstallmentAdapter? = null
+    private var canManageInstallments = false
+    private var installmentsOnline = false
+    private var installmentMutationRunning = false
     private var currentInstallments: List<StudentInstallmentItem> = emptyList()
 
     private var cachedProfile: FullStudentProfile? = null
@@ -177,6 +186,16 @@ class StudentProfileActivity : BaseActivity() {
         llTimelineContainer = findViewById(R.id.llStudentTimelineContainer)
         rvTimeline = findViewById(R.id.rvStudentTimeline)
         tvTimelineEmpty = findViewById(R.id.tvStudentTimelineEmpty)
+        timelineFilter = findViewById(R.id.btnTimelineFilter)
+        timelineFilter.setOnClickListener {
+            redesignAlertDialog(this).setTitle(R.string.wave5_timeline_filter)
+                .setSingleChoiceItems(timelineLabels.map { getString(it) }.toTypedArray(), timelineFilterIndex) { dialog, index ->
+                    timelineFilterIndex = index
+                    timelineFilter.text = getString(R.string.wave5_timeline_filter_selected, getString(timelineLabels[index]))
+                    dialog.dismiss()
+                    fetchTimeline()
+                }.setNegativeButton(R.string.common_cancel, null).show()
+        }
         rvTimeline.layoutManager = LinearLayoutManager(this)
         rvTimeline.isNestedScrollingEnabled = false
         timelineAdapter = TimelineAdapter(emptyList())
@@ -211,6 +230,7 @@ class StudentProfileActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         isTeacherUser = subRole == "teacher"
+        canManageInstallments = credsPrefs.getString("USER_SUB_ROLE", null) in setOf("admin", "secretary")
         if (isTeacherUser) {
             btnInvoice.visibility = View.GONE
             btnAddInstallment.visibility = View.GONE
@@ -619,41 +639,25 @@ class StudentProfileActivity : BaseActivity() {
     }
 
     private fun fetchTimeline() {
+        timelineJob?.cancel()
+        val selectedType = timelineTypes[timelineFilterIndex]
         tvTimelineEmpty.visibility = View.VISIBLE
         tvTimelineEmpty.text = getString(R.string.timeline_loading)
         rvTimeline.visibility = View.GONE
-
         val api = RetrofitClient.getInstance(this).create(TimelineApi::class.java)
-        lifecycleScope.launch(Dispatchers.IO) {
+        timelineJob = lifecycleScope.launch {
             try {
-                val list = api.getTimeline(studentId)
-                withContext(Dispatchers.Main) {
-                    if (list.isEmpty()) {
-                        tvTimelineEmpty.visibility = View.VISIBLE
-                        tvTimelineEmpty.text = getString(R.string.timeline_empty)
-                        rvTimeline.visibility = View.GONE
-                    } else {
-                        tvTimelineEmpty.visibility = View.GONE
-                        rvTimeline.visibility = View.VISIBLE
-                        timelineAdapter?.update(list)
-                    }
+                val list = api.getTimeline(studentId, selectedType)
+                timelineAdapter?.update(list)
+                if (list.isEmpty()) {
+                    tvTimelineEmpty.text = getString(if (selectedType == null) R.string.timeline_empty else R.string.wave5_timeline_empty)
+                } else {
+                    tvTimelineEmpty.visibility = View.GONE
+                    rvTimeline.visibility = View.VISIBLE
                 }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    rvTimeline.visibility = View.GONE
-                    tvTimelineEmpty.visibility = View.VISIBLE
-                    val detail = try {
-                        if (e is retrofit2.HttpException) {
-                            val body = e.response()?.errorBody()?.string()
-                            if (!body.isNullOrBlank()) {
-                                val obj = org.json.JSONObject(body)
-                                obj.optString("detail", e.message ?: getString(R.string.common_unknown_error))
-                            } else e.message ?: getString(R.string.common_unknown_error)
-                        } else e.message ?: getString(R.string.common_unknown_error)
-                    } catch (_: Exception) { e.message ?: getString(R.string.common_unknown_error) }
-                    tvTimelineEmpty.text = getString(R.string.timeline_error, detail)
-                }
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                tvTimelineEmpty.text = getString(R.string.wave5_timeline_failed)
             }
         }
     }
@@ -872,6 +876,7 @@ class StudentProfileActivity : BaseActivity() {
 
     // A1: واکشی لیست اقساط با RecyclerView + دکمه‌های پرداخت/یادآوری/افزودن
     private fun fetchInstallments() {
+        installmentsOnline = false
         // نمایش حالت لودینگ در کانتینر اقساط
         if (::cardInstallments.isInitialized) {
             cardInstallments.visibility = View.VISIBLE
@@ -893,8 +898,9 @@ class StudentProfileActivity : BaseActivity() {
                 context = this@StudentProfileActivity,
                 cacheKey = cacheKey,
                 type = type,
-                networkCall = { api.getStudentInstallments(studentId) },
+                networkCall = { api.getStudentInstallments(studentId, canManageInstallments) },
                 onSuccess = { list, isOffline, timestamp ->
+                    installmentsOnline = !isOffline
                     currentInstallments = list
                     if (list.isEmpty()) {
                         tvInstallmentsEmpty.visibility = View.VISIBLE
@@ -1083,6 +1089,97 @@ class StudentProfileActivity : BaseActivity() {
         }
     }
 
+    private fun manageInstallment(item: StudentInstallmentItem) {
+        if (!installmentEditable(item)) return
+        val edits = if (item.can_edit_amount == true) R.string.wave5_installment_edit else R.string.wave5_installment_edit_due
+        val options = if (item.can_delete == true) listOf(edits, R.string.wave5_installment_archive) else listOf(edits)
+        redesignAlertDialog(this).setTitle(item.course_title)
+            .setItems(options.map { getString(it) }.toTypedArray()) { _, selected ->
+                if (selected == 0) editInstallment(item, edits) else reviewArchive(item)
+            }.setNegativeButton(R.string.common_cancel, null).show()
+    }
+
+    private fun installmentEditable(item: StudentInstallmentItem): Boolean =
+        canManageInstallments && installmentsOnline && !installmentMutationRunning && !item.is_paid && item.can_edit_due == true
+
+    private fun editInstallment(item: StudentInstallmentItem, title: Int) {
+        if (!installmentEditable(item)) return
+        val builder = redesignAlertDialog(this)
+        val form = LayoutInflater.from(builder.context).inflate(R.layout.dialog_create_installment, null)
+        form.findViewById<TextInputLayout>(R.id.tilInstallmentCourse).visibility = View.GONE
+        val amountBox = form.findViewById<TextInputLayout>(R.id.tilInstallmentAmount)
+        val amountInput = form.findViewById<TextInputEditText>(R.id.etInstallmentAmount)
+        val dateBox = form.findViewById<TextInputLayout>(R.id.tilInstallmentDue)
+        val dateInput = form.findViewById<TextInputEditText>(R.id.etInstallmentDue)
+        val originalJalali = TimelineDates.jalaliDate(item.due_date) ?: item.due_date
+        amountInput.setText(item.amount.toString())
+        amountBox.isEnabled = item.can_edit_amount == true
+        dateInput.setText(originalJalali)
+        dateBox.setEndIconOnClickListener { dateInput.requestFocus() }
+        val dialog = builder.setTitle(title).setView(form).setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.action_save, null).create()
+        dialog.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val parsedAmount = StudentProfileFormat.normalizePersianDigits(amountInput.text?.toString().orEmpty())
+                .replace(",", "").replace("٬", "").replace(" ", "").toLongOrNull()
+            val amount = if (item.can_edit_amount == true) parsedAmount else item.amount
+            val due = StudentProfileFormat.normalizePersianDigits(dateInput.text?.toString().orEmpty().trim())
+            amountBox.error = null
+            dateBox.error = null
+            if (amount == null || (amount != item.amount && amount !in 1L..1_000_000_000L)) {
+                amountBox.error = getString(R.string.installment_error_amount)
+                return@setOnClickListener
+            }
+            if (!StudentProfileFormat.isValidJalaliDate(due)) {
+                dateBox.error = getString(R.string.installment_error_due)
+                return@setOnClickListener
+            }
+            val request = EditInstallmentRequest(amount.takeIf { it != item.amount }, due.takeIf { it != originalJalali })
+            dialog.dismiss()
+            if (request.amount == null && request.due_date == null) return@setOnClickListener
+            redesignAlertDialog(this).setTitle(R.string.wave5_installment_review_title)
+                .setMessage(getString(R.string.wave5_installment_review, item.course_title,
+                    getString(R.string.common_toman_format, item.amount), getString(R.string.common_toman_format, amount), originalJalali, due))
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.action_save) { _, _ ->
+                    mutateInstallment(item) { editInstallment(item.id, item.amount, item.due_date, request) }
+                }.show()
+        }
+    }
+
+    private fun reviewArchive(item: StudentInstallmentItem) {
+        if (!installmentEditable(item) || item.can_delete != true) return
+        redesignAlertDialog(this).setTitle(R.string.wave5_installment_archive)
+            .setMessage(getString(R.string.wave5_installment_archive_review, item.course_title,
+                getString(R.string.common_toman_format, item.amount), TimelineDates.jalaliDate(item.due_date) ?: item.due_date))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.wave5_installment_archive) { _, _ ->
+                mutateInstallment(item) { archiveInstallment(item.id, item.amount, item.due_date) }
+            }.show()
+    }
+
+    private fun mutateInstallment(item: StudentInstallmentItem, change: suspend InstallmentApi.() -> SimpleResponse) {
+        if (!installmentEditable(item)) return
+        installmentMutationRunning = true
+        lifecycleScope.launch {
+            try {
+                val api = RetrofitClient.getInstance(this@StudentProfileActivity).create(InstallmentApi::class.java)
+                Toast.makeText(this@StudentProfileActivity, api.change().message, Toast.LENGTH_LONG).show()
+            } catch (error: Exception) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                val text = if ((error as? retrofit2.HttpException)?.code() == 409)
+                    R.string.wave5_installment_conflict else R.string.wave5_installment_error
+                Toast.makeText(this@StudentProfileActivity, text, Toast.LENGTH_LONG).show()
+            } finally {
+                installmentMutationRunning = false
+            }
+            installmentsOnline = false
+            CacheManager.clear(this@StudentProfileActivity, "student_installments_" + studentId)
+            if (cardInstallments.visibility == View.VISIBLE) fetchInstallments()
+            if (llTimelineContainer.visibility == View.VISIBLE) fetchTimeline()
+        }
+    }
+
     // ———————————————— A1: Adapter ————————————————
     inner class InstallmentAdapter(
         private var items: List<StudentInstallmentItem>,
@@ -1097,6 +1194,7 @@ class StudentProfileActivity : BaseActivity() {
             val tvPaidAt: TextView = view.findViewById(R.id.tvInstallmentPaidAt)
             val tvCoverage: TextView = view.findViewById(R.id.tvInstallmentCoverage)
             val layoutActions: View = view.findViewById(R.id.layoutInstallmentActions)
+            val btnManage: MaterialButton = view.findViewById(R.id.btnInstallmentManage)
             val btnPay: MaterialButton = view.findViewById(R.id.btnInstallmentPay)
             val btnRemind: MaterialButton = view.findViewById(R.id.btnInstallmentRemind)
         }
@@ -1107,6 +1205,8 @@ class StudentProfileActivity : BaseActivity() {
         override fun getItemCount(): Int = items.size
         override fun onBindViewHolder(holder: VH, position: Int) {
             val item = items[position]
+            holder.btnManage.visibility = if (canManageInstallments && installmentsOnline && item.can_edit_due == true && !item.is_paid) View.VISIBLE else View.GONE
+            holder.btnManage.setOnClickListener { manageInstallment(item) }
             holder.tvCourse.text = item.course_title
             holder.tvAmount.text = holder.itemView.context.getString(R.string.common_toman_format, item.amount)
             holder.tvDue.text = holder.itemView.context.getString(R.string.installment_due, item.due_date)

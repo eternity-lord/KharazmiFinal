@@ -403,6 +403,10 @@
                     style="@style/Widget.Kharazmi.DS.SectionHeader"
                     android:text="@string/ds_profile_timeline_header"
                     android:accessibilityHeading="true" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnTimelineFilter"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target" android:text="@string/wave5_timeline_filter_all" />
                 <TextView
                     android:id="@+id/tvStudentTimelineEmpty"
                     android:layout_width="match_parent"

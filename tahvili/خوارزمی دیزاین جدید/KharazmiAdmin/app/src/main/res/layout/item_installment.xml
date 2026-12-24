@@ -151,5 +151,10 @@
                 app:iconSize="@dimen/icon_small"
                 app:iconGravity="textStart"/>
         </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnInstallmentManage" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:visibility="gone"
+            android:text="@string/wave5_installment_manage" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
