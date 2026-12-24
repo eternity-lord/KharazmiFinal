@@ -661,6 +661,10 @@ from services.startup_guard import run_guarded_startup
 _db_path = Path(models.engine.url.database or '')
 run_guarded_startup(models.engine, _db_path, run_startup_migrations)
 
+from services.staff_push_dispatch import install_staff_push
+
+install_staff_push(models.SessionLocal)
+
 # Routine jobs are intentionally outside the migration/restore boundary.
 try:
     auto_patch_database(routine_only=True, seed_defaults=False, run_routines=True)

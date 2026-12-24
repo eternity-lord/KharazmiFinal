@@ -14,6 +14,10 @@ from .route_registry import route_id, routes
 ROUTE_IDS = [
     "POST /messages/broadcast",
     "GET /messages/conversations",
+    "GET /messages/contacts",
+    "POST /messages/conversations/{id}/state",
+    "POST /messages/conversations/{id}/attachment",
+    "GET /messages/{id}/attachment",
     "POST /messages/conversations/create",
     "GET /messages/conversations/{id}/history",
     "POST /messages/conversations/{id}/pin",

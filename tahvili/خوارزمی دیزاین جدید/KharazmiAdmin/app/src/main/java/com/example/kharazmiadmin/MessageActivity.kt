@@ -9,9 +9,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType
 import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -40,8 +40,8 @@ data class ConversationItem(
     val last_message: String,
     val last_time: String,
     val is_pinned: Boolean,
-    val is_muted: Boolean = false,
-    val unread_count: Int = 0
+    val is_muted: Boolean? = null,
+    val unread_count: Int? = null
 )
 
 data class MessageHistoryItem(
@@ -376,8 +376,8 @@ class MessageActivity : BaseActivity() {
                             out.toByteArray()
                         } ?: throw java.io.IOException()
                     }
-                    api.sendAttachment(id, MultipartBody.Part.createFormData("file", name, bytes.toRequestBody(mime.toMediaType())),
-                        key.toRequestBody("text/plain".toMediaType()))
+                    api.sendAttachment(id, MultipartBody.Part.createFormData("file", name, RequestBody.create(MediaType.parse(mime), bytes)),
+                        RequestBody.create(MediaType.parse("text/plain"), key))
                 }
             }.show()
     }
@@ -386,7 +386,7 @@ class MessageActivity : BaseActivity() {
         val response = api.getAttachment(item.id)
         val (file, mime) = withContext(Dispatchers.IO) {
             response.use { body ->
-                val type = body.contentType()?.let { "${it.type}/${it.subtype}" }
+                val type = body.contentType()?.let { "${it.type()}/${it.subtype()}" }
                 val extension = when (type) { "application/pdf" -> "pdf"; "image/jpeg" -> "jpg"; "image/png" -> "png"; else -> throw java.io.IOException() }
                 val directory = java.io.File(cacheDir, "gap-files").apply { mkdirs() }
                 directory.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000L }?.forEach { it.delete() }
@@ -424,7 +424,7 @@ class MessageActivity : BaseActivity() {
     }
 
     private fun toggleMute(item: ConversationItem) = write(R.string.redesign_msg_unknown) {
-        api.updateState(item.id, GapStateRequest(muted = !item.is_muted))
+        api.updateState(item.id, GapStateRequest(muted = item.is_muted != true))
     }
 
     private fun renderReply() {
@@ -583,10 +583,11 @@ class ConversationAdapter(
         holder.itemView.setOnClickListener { onClick(item) }
         holder.pinAction.setText(if (item.is_pinned) R.string.redesign_msg_unpin else R.string.redesign_msg_pin)
         holder.pinAction.setOnClickListener { onLongClick(item) }
-        holder.mute.setText(if (item.is_muted) R.string.gap_unmute else R.string.gap_mute)
+        holder.mute.setText(if (item.is_muted == true) R.string.gap_unmute else R.string.gap_mute)
         holder.mute.setOnClickListener { onMuteClick(item) }
-        holder.status.visibility = if (item.unread_count > 0) View.VISIBLE else View.GONE
-        holder.status.text = ctx.getString(R.string.gap_unread, item.unread_count)
+        val unread = item.unread_count ?: 0
+        holder.status.visibility = if (unread > 0) View.VISIBLE else View.GONE
+        holder.status.text = ctx.getString(R.string.gap_unread, unread)
     }
 
     override fun getItemCount() = items.size

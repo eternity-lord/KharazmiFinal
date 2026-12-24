@@ -51,3 +51,33 @@ def test_unconfigured_v1_and_retired_legacy_default_do_not_send(monkeypatch):
     monkeypatch.setenv('FCM_SERVICE_ACCOUNT_FILE', '/missing/fixture.json')
     assert push.fcm_provider() == 'misconfigured'
     assert not push.fcm_configured()
+
+
+def test_staff_notification_dispatch_waits_for_commit_and_respects_mute(monkeypatch):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from models import Base, Notification
+    from services import staff_push_dispatch
+
+    monkeypatch.setattr(staff_push_dispatch, 'fcm_provider', lambda: 'fcm_v1')
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    sent = []
+    staff_push_dispatch.install_staff_push(factory, enqueue=lambda _, id_: sent.append(id_))
+    with factory() as db:
+        row = Notification(recipient_user_id=1, recipient_role='admin', type='missed_session_request')
+        muted = Notification(recipient_user_id=1, recipient_role='teacher', type='message')
+        muted._suppress_phone_push = True
+        student = Notification(recipient_user_id=1, recipient_role='student', type='message')
+        db.add_all([row, muted, student])
+        db.flush()
+        assert not sent
+        id_ = row.id
+        db.commit()
+        assert sent == [id_]
+        db.add(Notification(recipient_user_id=1, recipient_role='teacher', type='remittance'))
+        db.flush()
+        db.rollback()
+        assert sent == [id_]
+    engine.dispose()

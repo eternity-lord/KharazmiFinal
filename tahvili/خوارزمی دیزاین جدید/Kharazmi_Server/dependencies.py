@@ -1245,6 +1245,7 @@ class NotificationService:
             created_at=now,
             priority=priority
         )
+        new_notification._suppress_phone_push = not notify_push
         db.add(new_notification)
         db.flush()
         device_tokens = db.query(DeviceToken).filter(DeviceToken.user_id == recipient_user_id, DeviceToken.role == recipient_role).all()
@@ -1257,16 +1258,11 @@ class NotificationService:
             #    تا تراکنش مالی کالر (مثلاً ثبت جلسه) اتمیک بماند.
             try:
                 from push_service import deliver_push, fcm_provider  # lazy: جلوگیری از import چرخه‌ای
-                push_data = {"type": type, "notification_id": new_notification.id}
-                if fcm_provider() == 'fcm_v1':
-                    push_data.update(uid=recipient_user_id, role=recipient_role)
-                    if type == 'message' and data and isinstance(data.get('conversation_id'), int):
-                        push_data['conversation_id'] = data['conversation_id']
-                deliver_push(
-                    db, device_tokens, title=title, body=body,
-                    data=push_data,
-                    commit=False,
-                )
+                # Staff v1 delivery is queued from the committed notification, including writes that
+                # do not use this service. Legacy explicit proxy keeps its existing contract.
+                if fcm_provider() != 'fcm_v1':
+                    deliver_push(db, device_tokens, title=title, body=body,
+                                 data={"type": type, "notification_id": new_notification.id}, commit=False)
             except Exception:  # belt-and-braces؛ deliver_push خودش استثنا بیرون نمی‌دهد
                 pass
         if type in ["attendance", "installment", "payment"]:

@@ -91,7 +91,7 @@
 | 46 | آزمون آنلاین و کارنامه | [`ExamActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/ExamActivity.kt) | [`activity_exam_list.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_exam_list.xml) |
 | 47 | تقویم آموزشی و برنامهٔ هفتگی | [`CalendarActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/CalendarActivity.kt) | [`activity_calendar.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_calendar.xml) |
 | 48 | مرکز اعلان‌ها | [`NotificationCenterActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/NotificationCenterActivity.kt) | [`activity_notification_list.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_notification_list.xml) |
-| 49 | پیام‌رسان داخلی | [`MessageActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/MessageActivity.kt) | [`activity_message_list.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_message_list.xml) |
+| 49 | خوارزمی‌گپ | [`MessageActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/MessageActivity.kt) | [`activity_message_list.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_message_list.xml) |
 | 50 | ارسال و تاریخچهٔ پیامک | [`SmsActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/SmsActivity.kt) | [`activity_sms.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_sms.xml) |
 | 51 | مدیریت سرنخ‌ها (CRM) | [`CrmLeadsActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/CrmLeadsActivity.kt) | [`activity_crm_leads.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_crm_leads.xml) |
 
