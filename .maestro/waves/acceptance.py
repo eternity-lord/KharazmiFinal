@@ -1,5 +1,6 @@
 """End-to-end app journeys on the disposable server; one verified capture per wave."""
 import io
+import os
 from pathlib import Path
 import re
 import shlex
@@ -54,7 +55,7 @@ def run(wave, label, action):
         except Exception:
             pass
     RESULTS.append(line.replace('\n', ' ')[:700])
-    print(RESULTS[-1], flush=True)
+    print('::notice title=App Test progress::' + RESULTS[-1].replace('%', '%25'), flush=True)
     (OUT / 'waves-results.txt').write_text('\n'.join(RESULTS) + '\n')
 
 
@@ -69,8 +70,9 @@ def root(role='admin'):
 
 def login(role):
     shell('pm', 'clear', APP)
-    xml = '<map><string name="SERVER_IP">http://127.0.0.1:18765/</string></map>'
+    xml = '<map><string name="SERVER_IP">http://10.0.2.2:18765/</string></map>'
     adb('shell', 'run-as', APP, 'sh', '-c', shlex.quote('mkdir -p shared_prefs && cat > shared_prefs/AppConfig.xml'), data=xml.encode())
+    assert 'http://10.0.2.2:18765/' in shell('run-as', APP, 'cat', 'shared_prefs/AppConfig.xml')
     shell('am', 'start', '-n', f'{APP}/.LoginActivity')
     tap('#etMobile'); text(ADMIN if role == 'admin' else TEACHER)
     tap('#etPassword'); text(PASSWORD)
@@ -153,7 +155,7 @@ def class_detail():
 
 def wave1():
     drawer('تایید کلاس‌های جدید')
-    find('~کلاس', attempts=4)
+    find('#btnPendingRefresh')
     root()
     class_detail()
     tap('دانش‌آموزان')
@@ -221,11 +223,28 @@ def wave4():
     return pic
 
 
+def profile_tab(label):
+    for direction in (1, 1, -1, -1, -1):
+        nodes = dom()
+        if match := next((node for node in nodes if predicate(label)(node) and node.get('class') == 'android.widget.TextView'), None):
+            x1, _, x2, _ = bounds(match)
+            if x2-x1 > 35:
+                press(match)
+                return
+        view = find('#tabLayoutProfile', attempts=1)
+        x1, y1, x2, y2 = bounds(view)
+        left, right = x1 + (x2-x1)//6, x2 - (x2-x1)//6
+        y = str((y1+y2)//2)
+        shell('input', 'swipe', str(left if direction == 1 else right), y,
+              str(right if direction == 1 else left), y, '330')
+    tap(label)
+
+
 def wave5():
     class_detail()
     tap('دانش‌آموزان')
     tap('#tvStudentName')
-    scroll_tap('اقساط')
+    profile_tab('اقساط')
     scroll_tap('#btnInstallmentManage')
     tap('ویرایش مبلغ و سررسید')
     field('#etInstallmentAmount', '160000', replace=True)
@@ -239,8 +258,7 @@ def wave5():
         time.sleep(.3)
     else:
         raise AssertionError('Reviewed installment update was not persisted')
-    scroll_find('تایم‌لاین', up=False)
-    tap('تایم‌لاین')
+    profile_tab('تایم‌لاین')
     find('#btnTimelineFilter')
     find('~قسط معوق')
     return pic
@@ -300,12 +318,21 @@ def wave7():
 
 
 def choose_fixture():
-    try:
-        tap('GapFixture.png', attempts=2)
-    except AssertionError:
-        tap('@Show roots')
-        tap('Downloads')
-        tap('GapFixture.png')
+    # PickVisualMedia on API 33 uses the system Photo Picker, not always DocumentsUI.
+    for _ in range(5):
+        nodes = dom()
+        if photo := next((n for n in nodes if predicate('GapFixture.png')(n) or
+                         (n.get('package', '').startswith('com.android.providers.media') and
+                          (n.get('resource-id', '').endswith(':id/icon_thumbnail') or
+                           n.get('content-desc', '').startswith(('Photo taken', 'Image taken'))))), None):
+            press(photo)
+            return
+        if roots := next((n for n in nodes if predicate('@Show roots')(n)), None):
+            press(roots)
+            tap('Downloads')
+            tap('GapFixture.png')
+            return
+    raise AssertionError('The only seeded photo was not visible in the system picker')
 
 
 def wave8():
@@ -373,14 +400,18 @@ def wave10():
 
 
 if __name__ == '__main__':
-    run(1, 'Safe navigation from the administrator drawer to the real class and students', wave1)
-    run(2, 'SMS review and handoff to the device without sending', wave2)
-    run(3, 'Gap private message and recipient-side unread notification', wave3)
-    run(4, 'Automation preview and history without side effects', wave4)
-    run(5, 'Installment edit review and student timeline', wave5)
-    run(6, 'Institute print preview and section-only save', wave6)
-    run(9, 'Three analytics tabs and XLSX export', wave9)
-    run(7, 'Admin rate publication and teacher display without financial changes', wave7)
-    run(8, 'Teacher self profile and photo replacement', wave8)
-    run(10, 'Offline-style guide answers and explicit unsent support handoff', wave10)
+    scenarios = {
+        'desk': [(1, 'Safe navigation to the real class and students', wave1),
+                 (2, 'SMS review, handoff and debtor reminder without sending', wave2),
+                 (5, 'Installment edit and student timeline', wave5)],
+        'messages': [(3, 'Gap private message and recipient-side notification', wave3),
+                     (10, 'Guide answer and explicit unsent support handoff', wave10)],
+        'settings': [(4, 'Automation preview and history without side effects', wave4),
+                     (6, 'Institute print preview and section-only save', wave6)],
+        'teacher': [(7, 'Rate publication and display without financial changes', wave7),
+                    (8, 'Teacher self profile and photo replacement', wave8)],
+        'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
+    }
+    for number, name, test in scenarios[os.environ['APP_TEST_WAVES']]:
+        run(number, name, test)
     raise SystemExit(any(result.startswith('FAIL') for result in RESULTS))
