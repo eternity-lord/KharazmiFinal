@@ -19,6 +19,8 @@ import android.view.ViewGroup
 import android.widget.*
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.delay
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -108,7 +110,13 @@ class MessageActivity : BaseActivity() {
     private val attempted = mutableMapOf<Int, MessageSendRequest>()
     private var conversations = emptyList<ConversationItem>()
     private var requestedChat: Int? = null
-    private var guideDraft: Pair<GuideAccount, String>? = null
+    // It survives a configuration change but is never written to instance state or storage.
+    class GuideComposerState : ViewModel() {
+        internal var draft: GuideComposerDraft? = null
+    }
+    internal data class GuideComposerDraft(val account: GuideAccount, val chat: Int, var text: String)
+    private var guideComposer: GuideComposerState? = null
+    private var guideDraftAdded = false
     private lateinit var query: TextInputEditText
     private var selectingFileFor: Int? = null
     private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -149,8 +157,21 @@ class MessageActivity : BaseActivity() {
         intent.getStringExtra(GuideDraftTransfer.EXTRA_KEY)?.let { key ->
             // Do not let view-state restoration replay a transferred draft in another chat.
             compose.isSaveEnabled = false
-            val account = GuideAccount(currentUserId, role, SecureLoginStore.getToken(this))
-            GuideDraftTransfer.process.consume(key, account, requestedChat ?: 0)?.let { guideDraft = account to it }
+            val account = GuideAccount.current(this)
+            val chat = requestedChat
+            if (account != null && chat != null) {
+                val state = ViewModelProvider(this)[GuideComposerState::class.java]
+                guideComposer = state
+                GuideDraftTransfer.process.consume(key, account, chat)?.let { text ->
+                    state.draft = GuideComposerDraft(account, chat, text)
+                    guideDraftAdded = true
+                }
+                compose.doAfterTextChanged { value ->
+                    state.draft?.takeIf { it.chat == active?.id }?.text = value?.toString().orEmpty()
+                }
+            } else {
+                GuideDraftTransfer.process.discard(key)
+            }
         }
         announcement = findViewById(R.id.etBroadcastBody)
         send = findViewById(R.id.btnSendMessage)
@@ -202,6 +223,16 @@ class MessageActivity : BaseActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        guideComposer?.draft?.let { draft ->
+            if (draft.account != GuideAccount.current(this)) {
+                guideComposer?.draft = null
+                finish()
+            }
+        }
+    }
+
     private fun closeChat() {
         if (writing) return
         active?.let { drafts[it.id] = compose.text.toString() }
@@ -243,16 +274,18 @@ class MessageActivity : BaseActivity() {
                     val target = requestedChat
                     requestedChat = null
                     val chosen = rows.firstOrNull { it.id == target }
-                    val transfer = guideDraft
-                    guideDraft = null
+                    val transfer = guideComposer?.draft
                     if (chosen != null) {
-                        val draftAdded = transfer != null && chosen.type == "private" &&
-                            transfer.first == GuideAccount(currentUserId, role, SecureLoginStore.getToken(this)) &&
-                            drafts.putIfAbsent(chosen.id, transfer.second) == null
+                        val useTransfer = transfer != null && chosen.type == "private" && transfer.chat == chosen.id &&
+                            transfer.account == GuideAccount.current(this@MessageActivity) && drafts.putIfAbsent(chosen.id, transfer.text) == null
                         openChat(chosen)
-                        if (draftAdded) Toast.makeText(this@MessageActivity, R.string.guide_support_draft_ready, Toast.LENGTH_SHORT).show()
+                        if (useTransfer && guideDraftAdded) {
+                            Toast.makeText(this@MessageActivity, R.string.guide_support_draft_ready, Toast.LENGTH_SHORT).show()
+                        }
+                        guideDraftAdded = false
                         return@launch
                     }
+                    if (target != null) guideComposer?.draft = null
                     renderInbox()
                     if (target != null) state.show(R.string.gap_chat_unavailable, canRetry = false)
                 } else {
@@ -327,6 +360,11 @@ class MessageActivity : BaseActivity() {
 
     private fun submitChat() {
         val chat = active ?: return
+        if (guideComposer?.draft?.let { it.account != GuideAccount.current(this) } == true) {
+            guideComposer?.draft = null
+            finish()
+            return
+        }
         val id = chat.id
         if (id != loadedChat || chat.type == "broadcast") return
         val body = compose.text.toString().trim()

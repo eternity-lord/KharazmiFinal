@@ -1,8 +1,22 @@
 package com.example.kharazmiadmin
 
+import android.content.Context
 import java.util.UUID
 
-internal data class GuideAccount(val id: Int, val role: String, val token: String)
+internal data class GuideAccount(val id: Int, val role: String, private val token: String) {
+    override fun toString() = "GuideAccount(role=$role)"
+
+    companion object {
+        fun current(context: Context): GuideAccount? {
+            val prefs = context.getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+            val id = prefs.getInt("USER_ID", 0)
+            val role = prefs.getString("USER_SUB_ROLE", null) ?: prefs.getString("USER_ROLE", null)
+            val token = SecureLoginStore.getToken(context)
+            return if (id > 0 && (role == "admin" || role == "teacher") && token.isNotBlank())
+                GuideAccount(id, role, token) else null
+        }
+    }
+}
 
 internal object GuideSupport {
     const val MAX_DRAFT = 1000

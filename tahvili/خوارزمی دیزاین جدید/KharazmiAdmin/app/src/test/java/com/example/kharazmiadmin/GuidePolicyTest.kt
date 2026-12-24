@@ -42,7 +42,7 @@ class GuidePolicyTest {
         assertNull(transfer.consume(valid, teacher, 13))
         assertNull(transfer.consume(transfer.prepare(teacher, 13, "سؤال"), teacher, 14))
         assertNull(transfer.consume(transfer.prepare(teacher, 13, "سؤال"), admin, 13))
-        assertNull(transfer.consume(transfer.prepare(teacher, 13, "سؤال"), teacher.copy(token = "new"), 13))
+        assertNull(transfer.consume(transfer.prepare(teacher, 13, "سؤال"), GuideAccount(teacher.id, teacher.role, "new"), 13))
         val discarded = transfer.prepare(teacher, 13, "سؤال")
         transfer.discard(discarded)
         assertNull(transfer.consume(discarded, teacher, 13))

@@ -1,6 +1,5 @@
 package com.example.kharazmiadmin
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputFilter
@@ -36,17 +35,9 @@ class GuideActivity : BaseActivity() {
     private var busy = false
     private var retry: (() -> Unit)? = null
 
-    private fun currentAccount(): GuideAccount? {
-        val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        val id = prefs.getInt("USER_ID", 0)
-        val role = prefs.getString("USER_SUB_ROLE", null) ?: prefs.getString("USER_ROLE", null)
-        val token = SecureLoginStore.getToken(this)
-        return if (id > 0 && (role == "admin" || role == "teacher") && token.isNotBlank()) GuideAccount(id, role, token) else null
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        account = currentAccount() ?: run { finish(); return }
+        account = GuideAccount.current(this) ?: run { finish(); return }
         setContentView(R.layout.activity_guide)
         api = RetrofitClient.getInstance(this).create(MessageApi::class.java)
         scroll = findViewById(R.id.guideScroll)
@@ -165,7 +156,7 @@ class GuideActivity : BaseActivity() {
     private fun contactLabel(contact: GapContact) = getString(R.string.guide_support_contact, contact.name, contact.id)
 
     private fun review(contact: GapContact, question: String?, previous: String? = null) {
-        if (currentAccount() != account) { finish(); return }
+        if (GuideAccount.current(this) != account) { finish(); return }
         val content = layoutInflater.inflate(R.layout.dialog_guide_support, null)
         content.findViewById<TextView>(R.id.guideSupportTarget).text = getString(R.string.guide_support_target, contactLabel(contact))
         val transfer = content.findViewById<CheckBox>(R.id.guideTransfer)
@@ -207,7 +198,7 @@ class GuideActivity : BaseActivity() {
         }
 
     private fun ensureCurrent() {
-        if (isFinishing || currentAccount() != account) {
+        if (isFinishing || GuideAccount.current(this) != account) {
             finish()
             throw CancellationException()
         }
@@ -215,7 +206,7 @@ class GuideActivity : BaseActivity() {
 
     private fun perform(error: Int, onRetry: () -> Unit, action: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) {
         if (busy) return
-        if (currentAccount() != account) { finish(); return }
+        if (GuideAccount.current(this) != account) { finish(); return }
         retry = null
         busy = true
         supportButtons.forEach { it.isEnabled = false }
