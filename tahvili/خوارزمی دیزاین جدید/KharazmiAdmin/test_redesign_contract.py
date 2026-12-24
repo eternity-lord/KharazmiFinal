@@ -805,6 +805,18 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_notif_count_unknown', source)
         self.assertIn('outState.putInt("notification_filter", selectedFilter)', source)
 
+    def test_automation_requires_admin_and_previews_before_a_scoped_execution(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        target = next(a for a in manifest.findall('./application/activity')
+                      if a.get(ANDROID + 'name') == '.AutomationRulesActivity')
+        self.assertEqual('false', target.get(ANDROID + 'exported'))
+        activity = (root / 'AutomationRulesActivity.kt').read_text()
+        self.assertIn('getString("USER_SUB_ROLE", null) != "admin"', activity)
+        self.assertLess(activity.index('api.execute(row.id, true)'), activity.index('api.execute(row.id, false)'))
+        self.assertIn('if (row == null) false else null', activity)
+        self.assertIn('@Query("rule_id") id: Int', (root / 'AutomationApi.kt').read_text())
+
     def test_gap_routes_are_staff_only_and_phone_notifications_are_generic(self):
         root = MAIN / 'java/com/example/kharazmiadmin'
         manifest = ET.parse(MAIN / 'AndroidManifest.xml')

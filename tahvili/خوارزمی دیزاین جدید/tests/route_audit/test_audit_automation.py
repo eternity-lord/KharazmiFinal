@@ -410,23 +410,23 @@ def _prepare_engine_case(db, models, case):
         body = "ولی محترم، قسط شهریه فرزند شما دانش‌آموز به مبلغ 234,567 تومان معوقه شده است. لطفاً نسبت به تسویه حساب اقدام فرمایید."
         return rule, {
             "count": 1,
-            "logs": [f"Triggered for parent #1. Installment #{valid.id} is overdue."],
-            "notifications": [(5, "parent", "🚨 قسط شهریه معوقه شده", body, None)],
-            "sms": [(f"overdue_{valid.id}", body, 1, FIXED_NOW.strftime("%Y/%m/%d %H:%M"))],
+            "logs": [f"پیش‌نویس پیامک؛ ارسال نشده. Installment #{valid.id} is overdue.\n{body}"],
+            "notifications": [],
+            "sms": [],
         }
 
     if case == "homework_deadline":
         rule = _single_active_rule(db, models, condition=case, threshold=24, action="student_notification")
         homework = models.Homework(
             course_id=2, teacher_id=1, title="تمرین نزدیک", description="آزمون deadline",
-            due_date="2026/09/29", max_score=20, status="pending",
+            due_date="۱۴۰۵/۰۷/۰۷", max_score=20, status="pending",
         )
         db.add(homework)
         db.flush()
         return rule, {
             "count": 1,
             "logs": [f"Triggered for student #1. HW #{homework.id} Student #1 deadline approaching."],
-            "notifications": [(4, "student", "📝 یادآوری تمرین درسی", "دانش‌آموز گرامی، کمتر از ۲۴ ساعت به مهلت تحویل تمرین 'تمرین نزدیک' باقی مانده است. لطفاً پاسخ خود را بارگذاری کنید.", None)],
+            "notifications": [(4, "student", "📝 یادآوری تمرین درسی", "دانش‌آموز گرامی، کمتر از 24 ساعت به مهلت تحویل تمرین 'تمرین نزدیک' باقی مانده است. لطفاً پاسخ خود را بارگذاری کنید.", None)],
             "sms": [],
         }
 
@@ -448,11 +448,12 @@ def _prepare_engine_case(db, models, case):
 
     if case == "student_inactive":
         rule = _single_active_rule(db, models, condition=case, threshold=30, action="parent_notification")
-        # Keep the student's actual latest project-calendar date in Gregorian form;
-        # silence the other active seed student with an old Jalali date in this case.
-        for attendance in db.query(models.Attendance).filter(models.Attendance.student_id == 2).all():
+        # Arrange an older Gregorian attendance and a newer Jalali attendance for this student.
+        for attendance in db.query(models.Attendance).all():
             attendance.is_deleted = True
-        session = _add_session(db, models, course_id=2, date="2026/08/01")
+        old_session = _add_session(db, models, course_id=2, date="2026/07/20")
+        db.add(models.Attendance(session_id=old_session.id, student_id=1, status="Present", is_deleted=False))
+        session = _add_session(db, models, course_id=2, date="۱۴۰۵/۰۵/۱۰")
         db.add(models.Attendance(
             session_id=session.id, student_id=1, status="Present", excused=False, is_deleted=False,
         ))
@@ -548,3 +549,38 @@ def test_automation_engine_trigger_effects_and_retries_are_exact_and_network_fre
             "Grade", "Lead", "AutomationLog", "SmsLog", "Notification", "AutomationRule", "Student", "User",
             "FinancialAuditLog",
         )
+
+
+def test_scoped_preview_has_no_side_effects_and_disabled_run_is_blocked(client, auth_headers, db):
+    import models
+
+    before = _database_snapshot(db)
+    try:
+        rule, _ = _prepare_engine_case(db, models, "homework_deadline")
+        rule.active = False
+        db.commit()
+        current = _database_snapshot(db)
+        url = f"/automation/run_rules?rule_id={rule.id}"
+        assert client.post(url + "&dry_run=true", headers=auth_headers["teacher"]).status_code == 403
+        result = client.post(url + "&dry_run=true", headers=auth_headers["admin"])
+        assert result.json() == {"status": "preview", "triggered_actions_count": 1}
+        assert client.post(url, headers=auth_headers["admin"]).status_code == 409
+        db.expire_all()
+        assert _database_snapshot(db) == current
+        rule.active = True
+        db.commit()
+        _assert_engine_response(client.post(url, headers=auth_headers["admin"]), 1)
+        assert client.post(url + "&dry_run=true", headers=auth_headers["admin"]).json()["triggered_actions_count"] == 0
+        logs = client.get(f"/automation/logs?rule_id={rule.id}", headers=auth_headers["admin"]).json()
+        assert any(row["details"] == "اجرای دستی؛ تعداد اقدامات ثبت‌شده: 1" for row in logs)
+    finally:
+        _restore_tables(db, before, "HomeworkSubmission", "Homework", "AutomationLog", "Notification", "AutomationRule")
+
+
+@pytest.mark.parametrize("date,expected", [("۱۴۰۳/۱۲/۳۰", "2025-03-20"), ("۱۴۰۴/۰۱/۰۱", "2025-03-21"),
+                                         ("۱۴۰۴/۰۶/۳۱", "2025-09-22"), ("۱۴۰۴/۰۷/۰۱", "2025-09-23")])
+def test_automation_calendar_uses_shared_converter_at_month_and_year_boundaries(date, expected):
+    from routers.automation import parse_project_date
+
+    assert parse_project_date(date) == datetime.date.fromisoformat(expected)
+    assert parse_project_date("۱۴۰۴/۱۲/۳۰") is None

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_title">قوانین و یادآورها</string>
+    <string name="automation_intro">پیش از اجرا، اثر قانون را بررسی کنید. این صفحه اجرای زمان‌بندی‌شده یا ارسال پیامک ندارد.</string>
+    <string name="automation_create">قانون جدید</string>
+    <string name="automation_empty">هنوز قانونی ثبت نشده است.</string>
+    <string name="automation_load_error">قوانین بارگذاری نشدند.</string>
+    <string name="automation_error">عملیات تأیید نشد. وضعیت قانون و تاریخچه را تازه کنید.</string>
+    <string name="automation_rule_row">%1$s\n%2$s · %3$s</string>
+    <string name="automation_active">فعال</string><string name="automation_inactive">غیرفعال</string>
+    <string name="automation_edit">ویرایش قانون</string><string name="automation_activate">فعال کردن</string>
+    <string name="automation_deactivate">غیرفعال کردن</string><string name="automation_activate_confirm">قانون «%1$s» را فعال می‌کنید؟ این کار به‌تنهایی قانون را اجرا نمی‌کند.</string>
+    <string name="automation_deactivate_confirm">قانون «%1$s» را غیرفعال می‌کنید؟ سوابق آن حفظ می‌شوند.</string>
+    <string name="automation_preview">پیش‌نمایش اثر</string><string name="automation_history">۳۰ رخداد آخر قانون</string>
+    <string name="automation_history_empty">هنوز رخدادی برای این قانون ثبت نشده است.</string>
+    <string name="automation_rule_name">نام قانون</string><string name="automation_condition">شرط قانون</string>
+    <string name="automation_threshold">آستانه (%1$s)</string><string name="automation_action">اقدام: %1$s</string>
+    <string name="automation_save">ذخیره قانون</string><string name="automation_invalid_name">نامی بین ۱ تا ۱۰۰ نویسه وارد کنید.</string>
+    <string name="automation_invalid_threshold">عددی بزرگ‌تر از صفر و حداکثر %1$s وارد کنید.</string>
+    <string name="automation_preview_result">تعداد موارد فعلی: %1$d\n%2$s\nپیش‌نمایش هیچ اقدامی ثبت نکرد. تعداد هنگام اجرا ممکن است تغییر کند.</string>
+    <string name="automation_execute">اجرای همین قانون</string><string name="automation_done">تعداد اقدامات ثبت‌شده: %1$d\n%2$s</string>
+    <string name="automation_notification_only">ثبت اعلان داخلی؛ تحویل به گوشی تضمین نمی‌شود.</string>
+    <string name="automation_sms_only">فقط ثبت پیش‌نویس؛ هیچ پیامکی ارسال نمی‌شود.</string>
+    <string name="automation_unsupported">شرط یا اقدام قدیمیِ این قانون در این صفحه قابل اجرا نیست.</string>
+    <string name="automation_attendance">درصد حضور کمتر از آستانه</string><string name="automation_absence">تعداد غیبت غیرموجه</string>
+    <string name="automation_due">قسط با سررسید فردا</string><string name="automation_overdue">قسط معوق</string>
+    <string name="automation_homework">مهلت تحویل تمرین</string><string name="automation_grade">نمره کمتر از آستانه</string>
+    <string name="automation_idle">بی‌فعالیتی دانش‌آموز</string><string name="automation_lead">سرنخ پیگیری‌نشده</string>
+    <string name="automation_parent">اعلان ولی</string><string name="automation_student">اعلان دانش‌آموز</string>
+    <string name="automation_staff">اعلان کارکنان</string><string name="automation_sms">پیش‌نویس پیامک</string>
+    <string name="automation_percent">درصد</string><string name="automation_count">جلسه</string>
+    <string name="automation_hours">ساعت</string><string name="automation_days">روز</string><string name="automation_score">نمره</string>
+    <string name="automation_storage_error">خطای ثبت روی سرور؛ نتیجهٔ اجرا تأیید نشد. تاریخچه را بررسی کنید.</string>
+</resources>

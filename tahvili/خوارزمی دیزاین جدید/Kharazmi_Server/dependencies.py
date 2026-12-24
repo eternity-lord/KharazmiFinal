@@ -1306,7 +1306,7 @@ class NotificationService:
     @staticmethod
     def send_to_staff(db: Session, *, type: str, title: str, body: str,
                       data: dict | None = None, branch_id: int | None = None,
-                      priority: int = 1):
+                      priority: int = 1, commit: bool = True):
         """ارسال اعلان به کارکنانِ مجاز (ادمین/منشی) — شناسه‌ها از فضای User.id.
 
         جایگزین الگوی غلط `trigger_notification_action(..., 1, "admin", ...)` که اعلان را
@@ -1319,7 +1319,8 @@ class NotificationService:
                 type=type, title=title, body=body, data=data,
                 priority=priority, commit=False,  # یک commit واحد برای کل fan-out
             ))
-        db.commit()
+        if commit:
+            db.commit()
         return created
 
 

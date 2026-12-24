@@ -99,6 +99,9 @@
             android:icon="@android:drawable/ic_menu_search"
             android:title="@string/nav_audit_radar" />
 
+        <item android:id="@+id/nav_automation" android:visible="false"
+            android:icon="@android:drawable/ic_menu_agenda" android:title="@string/automation_title" />
+
         <item
             android:id="@+id/nav_dunning"
             android:icon="@android:drawable/ic_menu_send"
