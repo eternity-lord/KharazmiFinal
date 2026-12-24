@@ -180,7 +180,7 @@ class MainActivity : BaseActivity() {
                 R.id.nav_automation -> if (dashboardSubRole == "admin") startActivity(Intent(this, AutomationRulesActivity::class.java))
                 R.id.nav_gap -> if (dashboardSubRole == "admin") startActivity(Intent(this, MessageActivity::class.java))
                 R.id.nav_notifications -> startActivity(Intent(this, NotificationCenterActivity::class.java))
-                R.id.nav_institute_settings -> startActivity(Intent(this, InstituteSettingsActivity::class.java))
+                R.id.nav_institute_settings -> if (dashboardSubRole == "admin") startActivity(Intent(this, InstituteSettingsActivity::class.java))
                 R.id.nav_deleted_classes -> openArchivedClasses()
                 R.id.nav_audit_radar -> {
                     if (dashboardSubRole != "admin") {

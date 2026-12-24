@@ -44,7 +44,8 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 208
+    assert len(calls) == 209
+    assert any(c["path"] == "admin/institute_settings/sections/{section}" and c["method"] == "PUT" for c in calls)
     assert {(c["method"], c["path"]) for c in calls if c["interface"] == "InstallmentApi"} >= {
         ("PUT", "finance/installments/{id}"), ("DELETE", "finance/installments/{id}"),
     }

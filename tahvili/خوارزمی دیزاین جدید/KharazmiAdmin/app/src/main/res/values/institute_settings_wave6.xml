@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wave6_footer">متن پایین چاپ</string>
+    <string name="wave6_teacher_access">دسترسی معلمان به سامانه</string>
+    <string name="wave6_teacher_access_warning">با ذخیرهٔ این تغییر، دسترسی همهٔ معلمان به سامانه غیرفعال می‌شود.</string>
+    <string name="wave6_alerts">هشدار تسویه</string>
+    <string name="wave6_alert_only">این آستانه برای هشدار داشبورد است؛ پیامک یا اعلان گوشی ارسال نمی‌شود.</string>
+    <string name="wave6_print_preview">پیش‌نمایش متنی چاپ</string>
+    <string name="wave6_print_sample">نمونهٔ سربرگ و پایین چاپ؛ نه سند نهایی\n\n%1$s\n%2$s\n%3$s\n\n%4$s\n\n%5$s</string>
+    <string name="wave6_preview_card">کارت صورت‌حساب: %1$s</string>
+    <string name="wave6_preview_card_missing">کارت صورت‌حساب نمایش داده نمی‌شود.</string>
+    <string name="wave6_section_review">بازبینی: %1$s</string>
+    <string name="wave6_section_saved">فقط همین بخش ذخیره شد.</string>
+    <string name="wave6_conflict">این بخش روی سرور تغییر کرده است. بارگیری دوباره، ویرایش‌های ذخیره‌نشدهٔ همین بخش را کنار می‌گذارد.</string>
+    <string name="wave6_reload_section">بارگیری دوبارهٔ همین بخش</string>
+    <string name="wave6_on">فعال</string>
+    <string name="wave6_off">غیرفعال</string>
+    <string name="wave6_phone_invalid">شماره تماس باید ۷ تا ۲۰ رقم داشته باشد.</string>
+    <string name="wave6_live_range">مدت کلاس باید بین ۱ و ۱۴۴۰ دقیقه باشد.</string>
+    <string name="wave6_text_length">این فیلد الزامی است یا متن از حد مجاز طولانی‌تر است.</string>
+</resources>

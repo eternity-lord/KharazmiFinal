@@ -900,6 +900,7 @@ data class InstituteSettings(
     val official_email: String?,
     val footer_text: String? = null,
     val card_number: String? = null,
+    val teachers_active: Boolean? = null,
     @SerializedName("live_session_max_minutes") val liveSessionMaxMinutes: Int? = null,
     @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null
 )

@@ -8,10 +8,13 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.google.gson.JsonElement
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -23,58 +26,88 @@ import okhttp3.RequestBody
 import java.io.ByteArrayOutputStream
 
 class InstituteSettingsActivity : BaseActivity() {
-    private lateinit var etName: TextInputEditText
-    private lateinit var etPhone: TextInputEditText
-    private lateinit var etEmail: TextInputEditText
-    private lateinit var etAddress: TextInputEditText
-    private lateinit var etStatementCard: TextInputEditText
-    private lateinit var etLiveMaxMinutes: TextInputEditText
-    private lateinit var etTeacherSettlementAlertDays: TextInputEditText
+    private data class Field(val key: String, val view: Int, val label: Int)
+    private val identity = listOf(Field("name", R.id.etName, R.string.redesign_institute_name),
+        Field("phone", R.id.etPhone, R.string.redesign_institute_phone),
+        Field("official_email", R.id.etEmail, R.string.redesign_institute_email_label),
+        Field("address", R.id.etAddress, R.string.redesign_institute_address))
+    private val printing = listOf(Field("card_number", R.id.etStatementCard, R.string.iset_statement_card),
+        Field("footer_text", R.id.etInstituteFooter, R.string.wave6_footer))
+    private val classes = listOf(Field("live_session_max_minutes", R.id.etLiveMaxMinutes, R.string.redesign_institute_minutes))
+    private val alerts = listOf(Field("teacher_settlement_alert_days", R.id.etTeacherSettlementAlertDays, R.string.redesign_institute_days))
+    private data class Section(val key: String, val label: Int, val button: Int, val fields: List<Field>)
+    private val sections = listOf(
+        Section("identity", R.string.rebuild_institute_contact, R.id.btnSaveInstituteIdentity, identity),
+        Section("print", R.string.rebuild_institute_statement, R.id.btnSaveInstitutePrint, printing),
+        Section("classes", R.string.rebuild_institute_limits, R.id.btnSaveInstituteClasses, classes),
+        Section("alerts", R.string.wave6_alerts, R.id.btnSaveInstituteAlerts, alerts)
+    )
+    private lateinit var teacherAccess: MaterialSwitch
     private lateinit var imgLogo: ImageView
     private lateinit var logoAction: MaterialButton
-    private lateinit var btnSave: MaterialButton
+    private lateinit var printPreview: MaterialButton
     private lateinit var state: PeopleLoadState
     private lateinit var api: InstituteSettingsApi
-    private var baseline: InstituteSettings? = null
+    private var baseline: JsonObject? = null
     private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", null) != "admin" ||
+            SecureLoginStore.getToken(this).isBlank()) {
+            finish()
+            return
+        }
         setContentView(R.layout.activity_institute_settings)
-        etName = findViewById(R.id.etName)
-        etPhone = findViewById(R.id.etPhone)
-        etEmail = findViewById(R.id.etEmail)
-        etAddress = findViewById(R.id.etAddress)
-        etStatementCard = findViewById(R.id.etStatementCard)
-        // Numeric keyboard without filtering Persian digits pasted into the text field.
-        etStatementCard.setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER)
-        etLiveMaxMinutes = findViewById(R.id.etLiveMaxMinutes)
-        etTeacherSettlementAlertDays = findViewById(R.id.etTeacherSettlementAlertDays)
+        input(printing.first()).setRawInputType(android.text.InputType.TYPE_CLASS_NUMBER)
         imgLogo = findViewById(R.id.imgLogo)
         logoAction = findViewById(R.id.btnInstituteLogo)
-        btnSave = findViewById(R.id.btnSave)
+        printPreview = findViewById(R.id.btnInstitutePrintPreview)
+        teacherAccess = findViewById(R.id.switchInstituteTeachers)
         api = RetrofitClient.getInstance(this).create(InstituteSettingsApi::class.java)
-        state = PeopleLoadState(this) { fetchSettings(preserveEdits = baseline != null) }
+        state = PeopleLoadState(this) { fetchSettings() }
         logoAction.setOnClickListener { if (!busy && baseline != null) showImageSelectDialog() }
-        btnSave.setOnClickListener { reviewSettings() }
+        printPreview.setOnClickListener { previewPrint() }
+        sections.forEach { section -> findViewById<MaterialButton>(section.button).setOnClickListener { reviewSettings(section) } }
         fetchSettings()
     }
 
-    private fun fetchSettings(preserveEdits: Boolean = false) = runWork(R.string.iset_load_error, canRetry = true) {
+    private fun modelJson(model: InstituteSettings) = JsonObject().apply {
+        addProperty("name", model.name)
+        addProperty("phone", model.phone)
+        addProperty("address", model.address)
+        addProperty("official_email", model.official_email)
+        addProperty("card_number", model.card_number)
+        addProperty("footer_text", model.footer_text)
+        addProperty("live_session_max_minutes", model.liveSessionMaxMinutes)
+        addProperty("teachers_active", model.teachers_active)
+        addProperty("teacher_settlement_alert_days", model.teacherSettlementAlertDays)
+    }
+    private fun JsonObject.field(key: String): JsonElement = get(key) ?: JsonNull.INSTANCE
+    private fun JsonElement.text(): String = if (isJsonNull) "" else asString
+    private fun input(field: Field): TextInputEditText = findViewById(field.view)
+
+    private fun fetchSettings() = runWork(R.string.iset_load_error, canRetry = true) {
         val data = api.getSettings()
-        baseline = data
-        if (!preserveEdits) {
-            etName.setText(data.name)
-            etPhone.setText(data.phone)
-            etEmail.setText(data.official_email.orEmpty())
-            etAddress.setText(data.address)
-            etStatementCard.setText(InputValidation.normalizeStatementCard(data.card_number.orEmpty())
-                .takeIf(InputValidation::isStatementCardValid).orEmpty())
-            etLiveMaxMinutes.setText(data.liveSessionMaxMinutes?.toString().orEmpty())
-            etTeacherSettlementAlertDays.setText(data.teacherSettlementAlertDays?.toString().orEmpty())
+        if (baseline == null) {
+            val snapshot = modelJson(data)
+            baseline = snapshot
+            sections.forEach { bindSection(it, snapshot) }
         }
+        // A logo refresh must not replace any section's baseline or draft.
         bindLogo(data.logo_path)
         state.ready()
+    }
+
+    private fun bindSection(section: Section, snapshot: JsonObject) {
+        section.fields.forEach { field ->
+            inputLayout(input(field)).error = null
+            input(field).setText(snapshot.field(field.key).text())
+        }
+        if (section.key == "classes") {
+            val value = snapshot.field("teachers_active")
+            teacherAccess.isChecked = !value.isJsonNull && value.asBoolean
+        }
     }
 
     private fun bindLogo(path: String?) {
@@ -91,57 +124,90 @@ class InstituteSettingsActivity : BaseActivity() {
             .error(android.R.drawable.sym_def_app_icon).fitCenter().into(imgLogo)
     }
 
-    private fun reviewSettings() {
+    private fun reviewSettings(section: Section) {
         val original = baseline ?: return
         if (busy) return
-        val name = etName.text.toString().trim()
-        val phone = InputValidation.normalizeDigits(etPhone.text.toString())
-        val email = etEmail.text.toString().trim()
-        val address = etAddress.text.toString().trim()
-        val card = InputValidation.normalizeStatementCard(etStatementCard.text.toString())
-        formFields().forEach { inputLayout(it).error = null }
-        val liveText = InputValidation.normalizeDigits(etLiveMaxMinutes.text.toString())
-        val settlementText = InputValidation.normalizeDigits(etTeacherSettlementAlertDays.text.toString())
-        val live = liveText.toIntOrNull()
-        val settlement = settlementText.toIntOrNull()
-        when {
-            name.isEmpty() -> { showFieldError(etName, R.string.redesign_institute_required); return }
-            phone.isEmpty() -> { showFieldError(etPhone, R.string.redesign_institute_required); return }
-            address.isEmpty() -> { showFieldError(etAddress, R.string.redesign_institute_required); return }
-            email.isNotEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
-                showFieldError(etEmail, R.string.redesign_institute_email); return
-            }
-            !InputValidation.isStatementCardValid(card) -> { showFieldError(etStatementCard, R.string.iset_statement_card_invalid); return }
-            (liveText.isNotBlank() || original.liveSessionMaxMinutes != null) && (live == null || live <= 0) -> { showFieldError(etLiveMaxMinutes, R.string.redesign_institute_live_invalid); return }
-            (settlementText.isNotBlank() || original.teacherSettlementAlertDays != null) && (settlement == null || settlement !in 1..3650) -> { showFieldError(etTeacherSettlementAlertDays, R.string.iset_warn_range); return }
+        val changes = JsonObject()
+        val expected = JsonObject()
+        val rows = mutableListOf<String>()
+        fun addChange(key: String, value: JsonElement, label: Int) {
+            val before = original.field(key)
+            expected.add(key, before)
+            changes.add(key, value)
+            rows.add(getString(R.string.redesign_institute_diff, getString(label), describe(before, key), describe(value, key)))
         }
-        val next = original.copy(name = name, phone = phone, address = address, official_email = email,
-            card_number = card, liveSessionMaxMinutes = live, teacherSettlementAlertDays = settlement)
-        val missing = getString(R.string.ds_value_placeholder)
-        val rows = buildList {
-            fun diff(label: String, before: String?, after: String?) {
-                if (before.orEmpty() != after.orEmpty()) add(getString(R.string.redesign_institute_diff, label,
-                    before?.takeIf { it.isNotBlank() } ?: missing, after?.takeIf { it.isNotBlank() } ?: missing))
-            }
-            diff(getString(R.string.redesign_institute_name), original.name, next.name)
-            diff(getString(R.string.redesign_institute_phone), original.phone, next.phone)
-            diff(getString(R.string.redesign_institute_address), original.address, next.address)
-            fun cardForReview(value: String?) = InputValidation.normalizeStatementCard(value.orEmpty())
-                .takeIf { it.isNotBlank() && InputValidation.isStatementCardValid(it) }?.let { "\u2066$it\u2069" }
-            diff(getString(R.string.iset_statement_card), cardForReview(original.card_number), cardForReview(next.card_number))
-            diff(getString(R.string.redesign_institute_email_label), original.official_email, next.official_email)
-            diff(getString(R.string.redesign_institute_minutes), original.liveSessionMaxMinutes?.toString(), live?.toString())
-            diff(getString(R.string.redesign_institute_days), original.teacherSettlementAlertDays?.toString(), settlement?.toString())
+        section.fields.forEach { field ->
+            val view = input(field)
+            inputLayout(view).error = null
+            val raw = view.text?.toString().orEmpty()
+            val before = original.field(field.key)
+            if (raw == before.text()) return@forEach
+            val value = validateInput(field, raw) ?: return
+            if (value != before) addChange(field.key, value, field.label)
+        }
+        if (section.key == "classes") {
+            val before = original.field("teachers_active")
+            if (teacherAccess.isChecked != (!before.isJsonNull && before.asBoolean))
+                addChange("teachers_active", JsonPrimitive(teacherAccess.isChecked), R.string.wave6_teacher_access)
         }
         if (rows.isEmpty()) { state.show(R.string.redesign_institute_no_changes, canRetry = false); return }
-        redesignAlertDialog(this).setTitle(R.string.redesign_institute_review)
+        if (section.key == "classes" && changes.has("teachers_active") && !teacherAccess.isChecked)
+            rows.add(getString(R.string.wave6_teacher_access_warning))
+        if (section.key == "alerts") rows.add(getString(R.string.wave6_alert_only))
+        redesignAlertDialog(this).setTitle(getString(R.string.wave6_section_review, getString(section.label)))
             .setMessage(rows.joinToString("\n\n"))
             .setNegativeButton(R.string.common_cancel, null)
-            .setPositiveButton(R.string.action_save) { _, _ -> if (baseline == original) saveSettings(next) }.show()
+            .setPositiveButton(R.string.action_save) { _, _ -> saveSettings(section, changes, expected) }.show()
     }
 
-    private fun formFields() = listOf(etName, etPhone, etEmail, etAddress, etStatementCard,
-        etLiveMaxMinutes, etTeacherSettlementAlertDays)
+    private fun describe(value: JsonElement, key: String): String {
+        if (value.isJsonNull || value.text().isEmpty()) return getString(R.string.ds_value_placeholder)
+        if (key == "teachers_active") return getString(if (value.asBoolean) R.string.wave6_on else R.string.wave6_off)
+        return if (key == "card_number") "\u2066${value.asString}\u2069" else value.asString
+    }
+
+    private fun validateInput(field: Field, inputText: String): JsonElement? {
+        val value = inputText.trim()
+        fun invalid(message: Int): JsonElement? {
+            showFieldError(input(field), message)
+            return null
+        }
+        return when (field.key) {
+            "name" -> if (value.length in 1..120) JsonPrimitive(value) else invalid(R.string.wave6_text_length)
+            "address" -> if (value.length in 1..600) JsonPrimitive(value) else invalid(R.string.wave6_text_length)
+            "phone" -> {
+                val number = InputValidation.normalizeDigits(value)
+                if (number.length <= 40 && number.matches(Regex("[0-9+() -]+")) && number.count { it in '0'..'9' } in 7..20)
+                    JsonPrimitive(number) else invalid(R.string.wave6_phone_invalid)
+            }
+            "official_email" -> if (value.isBlank() || (value.length <= 254 && android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()))
+                JsonPrimitive(value) else invalid(R.string.redesign_institute_email)
+            "card_number" -> {
+                val card = InputValidation.normalizeStatementCard(value)
+                if (InputValidation.isStatementCardValid(card)) JsonPrimitive(card) else invalid(R.string.iset_statement_card_invalid)
+            }
+            "live_session_max_minutes", "teacher_settlement_alert_days" -> {
+                val live = field.key == "live_session_max_minutes"
+                val number = InputValidation.normalizeDigits(value).toIntOrNull()
+                val max = if (live) 1440 else 3650
+                if (number != null && number in 1..max) JsonPrimitive(number)
+                else invalid(if (live) R.string.wave6_live_range else R.string.iset_warn_range)
+            }
+            else -> JsonPrimitive(value)
+        }
+    }
+
+    private fun previewPrint() {
+        if (busy || baseline == null) return
+        val cardField = printing.first()
+        val card = validateInput(cardField, input(cardField).text?.toString().orEmpty()) ?: return
+        val cardLine = if (card.asString.isBlank()) getString(R.string.wave6_preview_card_missing)
+            else getString(R.string.wave6_preview_card, describe(card, cardField.key))
+        val sample = getString(R.string.wave6_print_sample, input(identity[0]).text, input(identity[1]).text,
+            input(identity[3]).text, cardLine, input(printing[1]).text)
+        redesignAlertDialog(this).setTitle(R.string.wave6_print_preview).setMessage(sample)
+            .setPositiveButton(R.string.btn_dismiss, null).show()
+    }
 
     private fun inputLayout(field: TextInputEditText): TextInputLayout =
         generateSequence(field.parent) { it.parent }.filterIsInstance<TextInputLayout>().first()
@@ -151,23 +217,32 @@ class InstituteSettingsActivity : BaseActivity() {
         field.requestFocus()
     }
 
-    private fun saveSettings(data: InstituteSettings) = runWork(R.string.iset_save_error) {
-        // The current server gives omitted fields defaults; explicitly leave unrelated settings unchanged.
-        val patch = JsonObject().apply {
-            addProperty("name", data.name)
-            addProperty("phone", data.phone)
-            addProperty("official_email", data.official_email.orEmpty())
-            addProperty("address", data.address)
-            addProperty("live_session_max_minutes", data.liveSessionMaxMinutes)
-            addProperty("teacher_settlement_alert_days", data.teacherSettlementAlertDays)
-            addProperty("card_number", data.card_number.orEmpty())
-            listOf("footer_text", "manager_mobile_1", "manager_mobile_2", "card_number_1",
-                "card_holder_1", "card_number_2", "card_holder_2", "teachers_active").forEach { add(it, JsonNull.INSTANCE) }
+    private fun saveSettings(section: Section, changes: JsonObject, expected: JsonObject) = runWork(R.string.iset_save_error) {
+        val patch = JsonObject().apply { add("changes", changes); add("expected", expected) }
+        val result = try {
+            api.updateSection(section.key, RequestBody.create(MediaType.parse("application/json"), patch.toString()))
+        } catch (error: retrofit2.HttpException) {
+            if (error.code() != 409) throw error
+            state.show(R.string.wave6_conflict, canRetry = false)
+            redesignAlertDialog(this).setTitle(section.label).setMessage(R.string.wave6_conflict)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.wave6_reload_section) { _, _ -> refreshSection(section) }.show()
+            return@runWork
         }
-        api.updateSettings(RequestBody.create(MediaType.parse("application/json"), patch.toString()))
-        baseline = data
+        val current = baseline ?: return@runWork
+        result.values.entrySet().forEach { (key, value) -> current.add(key, value) }
+        bindSection(section, current)
         invalidateSettings()
-        state.show(R.string.redesign_institute_saved, canRetry = false)
+        state.show(R.string.wave6_section_saved, canRetry = false)
+    }
+
+    private fun refreshSection(section: Section) = runWork(R.string.iset_load_error) {
+        val remote = modelJson(api.getSettings())
+        val current = baseline ?: return@runWork
+        section.fields.forEach { current.add(it.key, remote.field(it.key)) }
+        if (section.key == "classes") current.add("teachers_active", remote.field("teachers_active"))
+        bindSection(section, current)
+        state.ready()
     }
 
     // --- مدیریت بارگذاری لوگو ---
@@ -281,7 +356,6 @@ class InstituteSettingsActivity : BaseActivity() {
         try {
             // Update only the logo; do not overwrite unfinished text edits.
             val path = api.getSettings().logo_path
-            baseline = baseline?.copy(logo_path = path)
             bindLogo(path)
             state.show(R.string.redesign_institute_logo_saved, canRetry = false)
         } catch (cancelled: CancellationException) {
@@ -299,7 +373,8 @@ class InstituteSettingsActivity : BaseActivity() {
     private fun runWork(error: Int, canRetry: Boolean = false, action: suspend () -> Unit) {
         if (busy) return
         busy = true
-        val controls = formFields() + listOf(btnSave, logoAction)
+        val controls = sections.flatMap { section -> section.fields.map(::input) + findViewById<MaterialButton>(section.button) } +
+            listOf(teacherAccess, printPreview, logoAction)
         controls.forEach { it.isEnabled = false }
         state.loading()
         lifecycleScope.launch {

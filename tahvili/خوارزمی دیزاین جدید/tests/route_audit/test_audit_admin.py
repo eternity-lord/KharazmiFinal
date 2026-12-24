@@ -19,6 +19,8 @@ ROUTE_IDS = [
     'POST' + ' ' + '/admin/deleted_classes/{course_id}/restore',
     'GET' + ' ' + '/admin/institute_settings',
     'PUT' + ' ' + '/admin/institute_settings',
+    'PUT' + ' ' + '/admin/institute_settings/sections/{section}',
+    'GET' + ' ' + '/sms/phone_recipients',
     'POST' + ' ' + '/admin/institute_settings/upload_logo',
     'GET' + ' ' + '/admin/parent_contacts',
     'GET' + ' ' + '/admin/pending_classes',
@@ -396,3 +398,46 @@ def test_admin_student_and_teacher_toggles_restore_state(client, auth_headers, d
     db.get(models.Student, 1).is_suspended = old_student
     db.get(models.Teacher, 1).is_suspended = old_teacher
     db.commit()
+
+
+
+def test_institute_sections_reject_stale_or_cross_section_changes_and_keep_unrelated_values(client, auth_headers):
+    root = "/admin/institute_settings"
+    headers = auth_headers["admin"]
+    before = client.get(root, headers=headers).json()
+
+    def patch(section, changes, expected, actor="admin"):
+        return client.put(f"{root}/sections/{section}", headers=auth_headers[actor],
+                          json={"changes": changes, "expected": expected})
+    try:
+        assert patch("print", {"footer_text": "نمونه"}, {"footer_text": before["footer_text"]}, "teacher").status_code == 403
+        assert patch("identity", {"card_number": ""}, {"card_number": before["card_number"]}).status_code == 422
+        assert patch("classes", {"teachers_active": 0}, {"teachers_active": before["teachers_active"]}).status_code == 422
+        assert patch("print", {"footer_text": "نباید ذخیره شود", "card_number": "۱۲۳"},
+                     {"footer_text": before["footer_text"], "card_number": before["card_number"]}).status_code == 422
+        assert patch("alerts", {"teacher_settlement_alert_days": 3651}, {"teacher_settlement_alert_days": before["teacher_settlement_alert_days"]}).status_code == 422
+        assert patch("print", {"footer_text": "نمونه"}, {}).status_code == 422
+        assert client.get(root, headers=headers).json() == before
+
+        print_change = {"footer_text": "متن پایین چاپ ممیزی"}
+        identity_change = {"name": "آموزشگاه تازهٔ ممیزی"}
+        result = patch("print", print_change, {"footer_text": before["footer_text"]})
+        assert result.status_code == 200, result.text
+        assert result.json()["values"] == print_change
+        # The identity change was reviewed from the same earlier snapshot.
+        assert patch("identity", identity_change, {"name": before["name"]}).status_code == 200
+        assert patch("print", {"footer_text": "نسخهٔ قدیمی"}, {"footer_text": before["footer_text"]}).status_code == 409
+        assert client.get(root, headers=headers).json() == {**before, **print_change, **identity_change}
+
+        alert_value = 31 if before["teacher_settlement_alert_days"] != 31 else 32
+        assert patch("alerts", {"teacher_settlement_alert_days": alert_value},
+                     {"teacher_settlement_alert_days": before["teacher_settlement_alert_days"]}).status_code == 200
+        assert patch("classes", {"teachers_active": False}, {"teachers_active": before["teachers_active"]}).status_code == 200
+        assert client.get(root, headers=auth_headers["teacher"]).status_code == 403
+        # Legacy clients may send only their required identity fields, without resetting either section.
+        identity_payload = {key: before[key] for key in ("name", "phone", "address")}
+        assert client.put(root, headers=headers, json=identity_payload).status_code == 200
+        assert client.get(root, headers=headers).json() == {**before, **print_change, "teachers_active": False,
+                                                          "teacher_settlement_alert_days": alert_value}
+    finally:
+        assert client.put(root, headers=headers, json=before).status_code == 200

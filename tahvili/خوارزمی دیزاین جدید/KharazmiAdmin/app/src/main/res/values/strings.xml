@@ -2096,7 +2096,7 @@
     <string name="rebuild_institute_contact">هویت و راه‌های تماس</string>
     <string name="rebuild_institute_optional_email">ایمیل رسمی (اختیاری)</string>
     <string name="rebuild_institute_statement">اطلاعات چاپی صورت‌حساب</string>
-    <string name="rebuild_institute_limits">زمان کلاس و هشدار تسویه</string>
+    <string name="rebuild_institute_limits">کلاس زنده و دسترسی معلمان</string>
     <string name="rebuild_institute_logo">لوگوی آموزشگاه</string>
     <string name="rebuild_institute_logo_description">پیش‌نمایش لوگوی آموزشگاه</string>
     <string name="rebuild_institute_logo_help">انتخاب تصویر، تغییرات فرم بالا را ذخیره نمی‌کند. قالب تصویر: JPG، PNG یا WebP؛ حداکثر ۵ مگابایت.</string>

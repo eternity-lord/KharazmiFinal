@@ -896,10 +896,15 @@ class TestRedesignContract(unittest.TestCase):
     def test_institute_form_does_not_overwrite_unrelated_server_defaults(self):
         source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('val original = baseline ?: return', source)
-        self.assertIn('baseline == original', source)
-        self.assertIn('"teachers_active").forEach { add(it, JsonNull.INSTANCE) }', source)
-        self.assertIn('patch.toString()', source)
+        self.assertIn('expected.add(key, before)', source)
+        self.assertIn('changes.add(key, value)', source)
+        self.assertIn('add("changes", changes); add("expected", expected)', source)
+        self.assertIn('api.updateSection(section.key', source)
+        self.assertIn('result.values.entrySet().forEach', source)
+        self.assertNotIn('api.updateSettings(', source)
         self.assertIn('state.failed(R.string.redesign_institute_logo_refresh_error)', source)
+        preview = source.split('private fun previewPrint()', 1)[1].split('private fun inputLayout', 1)[0]
+        self.assertNotIn('api.', preview)
 
     def test_design_gallery_is_local_and_does_not_change_global_theme(self):
         source = next((MAIN / 'java').rglob('DesignSystemActivity.kt')).read_text(encoding='utf-8')
@@ -915,8 +920,9 @@ class TestRedesignContract(unittest.TestCase):
         groups = [
             ('rebuild_institute_contact', {'etName': 'text', 'etPhone': 'phone',
                                            'etEmail': 'textEmailAddress', 'etAddress': 'textMultiLine'}),
-            ('rebuild_institute_statement', {'etStatementCard': 'text'}),
-            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number', 'etTeacherSettlementAlertDays': 'number'}),
+            ('rebuild_institute_statement', {'etStatementCard': 'text', 'etInstituteFooter': 'textMultiLine'}),
+            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number'}),
+            ('wave6_alerts', {'etTeacherSettlementAlertDays': 'number'}),
             ('rebuild_institute_logo', {}),
         ]
         cards = scroll.findall('LinearLayout/com.google.android.material.card.MaterialCardView')
@@ -928,13 +934,14 @@ class TestRedesignContract(unittest.TestCase):
             self.assertEqual({e.get(ANDROID + 'id').split('/')[-1]: e.get(ANDROID + 'inputType')
                               for e in fields}, input_types)
         logo = cards[-1].find(f".//*[@{ANDROID}id='@+id/btnInstituteLogo']")
-        review = scroll.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnSave']")
-        self.assertEqual(review.get(ANDROID + 'text'), '@string/redesign_institute_review')
-        for action in (logo, review):
+        review_buttons = [scroll.find(f".//*[@{ANDROID}id='@+id/btnSaveInstitute{section}']")
+                          for section in ('Identity', 'Print', 'Classes', 'Alerts')]
+        self.assertTrue(all(button.get(ANDROID + 'text') == '@string/redesign_institute_review' for button in review_buttons))
+        for action in [logo, *review_buttons]:
             self.assertEqual(action.get(ANDROID + 'enabled'), 'false')
         source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
-        self.assertIn('etAddress, etStatementCard,', source)
-        self.assertIn('val controls = formFields() + listOf(btnSave, logoAction)', source)
+        self.assertIn('teacherAccess, printPreview, logoAction', source)
+        self.assertIn('R.string.wave6_teacher_access_warning', source)
         self.assertIn('inputLayout(field).error = getString(message)', source)
         self.assertIn('field.requestFocus()', source)
         self.assertIn('requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 101)', source)
