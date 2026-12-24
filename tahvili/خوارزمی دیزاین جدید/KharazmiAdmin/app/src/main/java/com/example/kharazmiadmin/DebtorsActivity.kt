@@ -90,6 +90,7 @@ class DebtorsActivity : BaseActivity() {
     private lateinit var tvSummary: TextView
     private lateinit var state: PeopleLoadState
     private lateinit var btnDetails: MaterialButton
+    private lateinit var btnSms: MaterialButton
     private var loadJob: Job? = null
     private var report: DebtorsGroupedResponse? = null
     private var appliedQuery: String? = null
@@ -106,6 +107,13 @@ class DebtorsActivity : BaseActivity() {
         btnRefresh = findViewById(R.id.btnDebtorsRefresh)
         tvSummary = findViewById(R.id.tvDebtorsSummary)
         btnDetails = findViewById(R.id.btnDebtorsDetails)
+        btnSms = findViewById(R.id.btnDebtorsSms)
+        btnSms.isVisible = getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", "") == "admin"
+        btnSms.setOnClickListener { chooseDebtorSms() }
+        findViewById<MaterialButton>(R.id.btnDebtorsSmsHistory).apply {
+            isVisible = btnSms.isVisible
+            setOnClickListener { PhoneSmsDrafts.showReminderHistory(this@DebtorsActivity) }
+        }
         state = PeopleLoadState(this) { load(appliedQuery) }
         rvRows = findViewById(R.id.rvDebtors)
         api = RetrofitClient.getInstance(this).create(DebtorsApi::class.java)
@@ -130,6 +138,7 @@ class DebtorsActivity : BaseActivity() {
         }
         appliedQuery = search
         btnDetails.isEnabled = false
+        btnSms.isEnabled = false
         if (report == null) tvSummary.isVisible = false
         state.show(R.string.redesign_debtors_loading, canRetry = false)
         loadJob = lifecycleScope.launch {
@@ -143,6 +152,7 @@ class DebtorsActivity : BaseActivity() {
                 tvSummary.text = getString(R.string.redesign_debtors_summary, result.debtors_count, formatMoney(result.total_debt), scope)
                 tvSummary.isVisible = true
                 btnDetails.isEnabled = true
+                btnSms.isEnabled = rows.isNotEmpty()
                 adapter.replace(rows)
                 if (rows.isEmpty()) state.show(R.string.redesign_debtors_empty, canRetry = false) else state.ready()
             } catch (cancelled: CancellationException) {
@@ -152,6 +162,17 @@ class DebtorsActivity : BaseActivity() {
                 state.failed(if (report == null) R.string.redesign_debtors_error else R.string.redesign_debtors_stale)
             }
         }
+    }
+
+    private fun chooseDebtorSms() {
+        if (!btnSms.isVisible || !btnSms.isEnabled) return
+        val drafts = report?.rows.orEmpty().filter { it.total_debt > 0 }.map { row ->
+            val body = getString(R.string.phone_sms_debt_body, row.student_name)
+            val phone = listOf(row.parent_mobile, row.contact_mobile, row.student_mobile)
+                .firstNotNullOfOrNull(PhoneSmsDrafts::normalize)
+            PhoneSmsDraft("debtor:${row.student_id}", row.student_name, phone, body)
+        }
+        PhoneSmsDrafts.select(this, drafts)
     }
 
     private fun showBreakdown(result: DebtorsGroupedResponse) {

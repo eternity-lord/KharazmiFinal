@@ -8,7 +8,6 @@ import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -17,19 +16,14 @@ import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import retrofit2.HttpException
 import kotlinx.coroutines.launch
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
 
 // مدل‌ها
-data class SmsRequest(val target_group: String, val message_text: String)
-data class SmsResponse(val message: String, val count: Int)
 data class SmsLogItem(val target_group: String, val message_text: String, val sent_count: Int, val date: String)
 
+
+private val phoneTargets = linkedMapOf("manual" to R.string.phone_sms_manual, "students" to R.string.redesign_sms_students,
+    "parents" to R.string.phone_sms_parents, "teachers" to R.string.redesign_sms_teachers, "absences" to R.string.phone_sms_absences)
 
 private val smsTargets = linkedMapOf("all_students" to R.string.redesign_sms_students,
     "all_teachers" to R.string.redesign_sms_teachers, "debtors" to R.string.redesign_sms_debtors)
@@ -42,9 +36,11 @@ class SmsActivity : BaseActivity() {
     private lateinit var target: AutoCompleteTextView
     private lateinit var message: TextInputEditText
     private lateinit var review: Button
-    private var sending = false
-    private var sendUncertain = false
-    private var historyVerifiedAfterError = false
+    private var loadingContacts = false
+    private lateinit var groups: Map<String, Int>
+    private lateinit var phone: TextInputEditText
+    private lateinit var search: TextInputEditText
+    private lateinit var date: TextInputEditText
     private var historyJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,25 +55,52 @@ class SmsActivity : BaseActivity() {
         message = findViewById(R.id.etMessage)
         review = findViewById(R.id.btnSendSms)
         val tabs = findViewById<TabLayout>(R.id.tabLayoutSms)
-        target.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, smsTargets.values.map { getString(it) }))
-        sendUncertain = savedInstanceState?.getBoolean("sms_unconfirmed") == true
-        if (sendUncertain) showSendStatus(R.string.redesign_sms_unknown)
+        phone = findViewById(R.id.etPhoneSmsNumber)
+        search = findViewById(R.id.etPhoneSmsSearch)
+        date = findViewById(R.id.etPhoneSmsDate)
+        val role = getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", "")
+        groups = when (role) {
+            "teacher" -> phoneTargets.filterKeys { it != "teachers" && it != "manual" }
+            "admin" -> phoneTargets
+            "secretary" -> emptyMap()
+            else -> { finish(); return }
+        }
+        if (role == "teacher") tabs.removeTabAt(1)
+        if (role == "secretary") tabs.removeTabAt(0)
+        target.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, groups.values.map { getString(it) }))
+        target.setOnItemClickListener { _, _, _, _ -> renderGroup() }
+        if (savedInstanceState == null) groups.values.firstOrNull()?.let { target.setText(getString(it), false) }
+        renderGroup()
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab?) { showTab(tab?.position ?: 0) }
+            override fun onTabSelected(tab: TabLayout.Tab?) { showTab(if (role == "secretary") 1 else tab?.position ?: 0) }
             override fun onTabUnselected(tab: TabLayout.Tab?) = Unit
-            override fun onTabReselected(tab: TabLayout.Tab?) { if (tab?.position == 1) fetchHistory() }
+            override fun onTabReselected(tab: TabLayout.Tab?) { if (role == "secretary" || tab?.position == 1) fetchHistory() }
         })
-        val tab = savedInstanceState?.getInt("sms_tab") ?: 0
+        val tab = (savedInstanceState?.getInt("sms_tab") ?: 0).coerceIn(0, tabs.tabCount - 1)
         tabs.getTabAt(tab)?.select()
-        showTab(tab)
+        showTab(if (role == "secretary") 1 else tab)
         review.setOnClickListener { reviewSms() }
         findViewById<View>(R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putBoolean("sms_unconfirmed", sending || sendUncertain)
         outState.putInt("sms_tab", findViewById<TabLayout>(R.id.tabLayoutSms).selectedTabPosition)
         super.onSaveInstanceState(outState)
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        renderGroup()
+    }
+
+    private fun selectedGroup() = groups.entries.firstOrNull { getString(it.value) == target.text.toString() }?.key
+
+    private fun renderGroup() {
+        val group = selectedGroup()
+        findViewById<View>(R.id.tilPhoneSmsNumber).visibility = if (group == "manual") View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tilPhoneSmsSearch).visibility = if (group != "manual") View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tilPhoneSmsDate).visibility = if (group == "absences") View.VISIBLE else View.GONE
+        findViewById<View>(R.id.tilPhoneSmsBody).visibility = if (group != "absences") View.VISIBLE else View.GONE
     }
 
     private fun showTab(tab: Int) {
@@ -87,56 +110,52 @@ class SmsActivity : BaseActivity() {
     }
 
     private fun reviewSms() {
-        if (sending) return
-        if (sendUncertain && !historyVerifiedAfterError) { showSendStatus(R.string.redesign_sms_unknown); return }
-        val group = smsTargets.entries.firstOrNull { getString(it.value) == target.text.toString() }
-        if (group == null) { target.error = getString(R.string.redesign_sms_choose_group); return }
+        if (loadingContacts) return
+        val group = selectedGroup() ?: run { target.error = getString(R.string.redesign_sms_choose_group); return }
         val text = message.text.toString().trim()
-        if (text.isEmpty()) { message.error = getString(R.string.sms_write_msg); message.requestFocus(); return }
-        val request = SmsRequest(group.key, text)
-        val scope = getString(R.string.redesign_sms_review_body, getString(group.value), request.message_text)
-        redesignAlertDialog(this)
-            .setTitle(R.string.redesign_sms_review)
-            .setMessage(scope + "\n\n" + getString(R.string.redesign_sms_simulation))
-            .setNegativeButton(R.string.common_cancel, null)
-            .setPositiveButton(R.string.redesign_sms_confirm) { _, _ -> sendSms(request) }.show()
-    }
-
-    private fun sendSms(request: SmsRequest) {
-        if (sending) return
-        sending = true
-        listOf(target, message, review).forEach { it.isEnabled = false }
-        showSendStatus(R.string.redesign_sms_sending)
+        if (group != "absences" && text.isEmpty()) { message.error = getString(R.string.sms_write_msg); return }
+        sendStatus.visibility = View.GONE
+        if (group == "manual") {
+            val number = PhoneSmsDrafts.normalize(phone.text?.toString())
+                ?: run { phone.error = getString(R.string.phone_sms_invalid); return }
+            PhoneSmsDrafts.review(this, listOf(PhoneSmsDraft("manual", getString(R.string.phone_sms_manual), number, text)))
+            return
+        }
+        val term = search.text.toString().trim().ifEmpty { null }
+        val day = date.text.toString().trim().takeIf { group == "absences" && it.isNotEmpty() }
+        if (day != null && JalaliUtils.parseProjectDate(day) == null) {
+            date.error = getString(R.string.redesign_hw_date_invalid); return
+        }
+        loadingContacts = true
+        val controls = listOf(target, message, review, phone, search, date)
+        controls.forEach { it.isEnabled = false }
+        sendStatus.visibility = View.VISIBLE
+        sendStatus.setText(R.string.phone_sms_loading)
         lifecycleScope.launch {
             try {
-                val result = api.sendSms(request)
-                sendUncertain = false
-                message.text?.clear()
-                showSendStatus(getString(R.string.redesign_sms_registered, result.count))
-                if (findViewById<TabLayout>(R.id.tabLayoutSms).selectedTabPosition == 1) fetchHistory(force = true)
+                val token = SecureLoginStore.getToken(this@SmsActivity)
+                val rows = api.phoneRecipients(group, term, day)
+                if (token.isBlank() || token != SecureLoginStore.getToken(this@SmsActivity)) return@launch
+                ensureActive()
+                sendStatus.visibility = View.GONE
+                if (findViewById<View>(R.id.llSendSmsContainer).visibility != View.VISIBLE) return@launch
+                PhoneSmsDrafts.select(this@SmsActivity, rows.map { row ->
+                    val body = if (group == "absences") getString(R.string.phone_sms_absence_body, row.name, row.detail.orEmpty()) else text
+                    PhoneSmsDraft(row.key, row.name, row.phone, body, row.detail)
+                })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val code = (error as? HttpException)?.code()
-                sendUncertain = code !in listOf(400, 401, 403, 422)
-                historyVerifiedAfterError = false
-                showSendStatus(if (sendUncertain) R.string.redesign_sms_unknown else R.string.redesign_sms_rejected)
+                sendStatus.text = StudentProfileErrors.extractServerDetail(error) ?: getString(R.string.phone_sms_contacts_error)
             } finally {
-                sending = false
-                listOf(target, message, review).forEach { it.isEnabled = true }
+                loadingContacts = false
+                controls.forEach { it.isEnabled = true }
             }
         }
     }
 
-    private fun showSendStatus(message: Int) = showSendStatus(getString(message))
-
-    private fun showSendStatus(message: CharSequence) {
-        sendStatus.text = message
-        sendStatus.visibility = View.VISIBLE
-    }
-
-    private fun fetchHistory(force: Boolean = false) {
-        if (!force && historyJob?.isActive == true) return
+    private fun fetchHistory() {
+        if (historyJob?.isActive == true) return
         historyJob?.cancel()
         state.loading()
         historyJob = lifecycleScope.launch {
@@ -144,7 +163,6 @@ class SmsActivity : BaseActivity() {
                 val list = api.getHistory()
                 ensureActive()
                 history.adapter = SmsAdapter(list)
-                if (sendUncertain) historyVerifiedAfterError = true
                 if (list.isEmpty()) state.show(R.string.redesign_sms_empty, canRetry = false) else state.ready()
             } catch (cancelled: CancellationException) {
                 throw cancelled

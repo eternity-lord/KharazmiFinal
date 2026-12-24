@@ -2035,7 +2035,7 @@
     <string name="redesign_sms_debtors">بدهکاران</string>
     <string name="redesign_sms_group_unknown">گروه نامشخص</string>
     <string name="redesign_sms_choose_group">گروه گیرندگان را از فهرست انتخاب کنید.</string>
-    <string name="redesign_sms_review">بازبینی پیامک گروهی</string>
+    <string name="redesign_sms_review">بازبینی پیامک</string>
     <string name="redesign_sms_review_body">گیرنده: %1$s\n\nمتن پیام:\n%2$s</string>
     <string name="redesign_sms_confirm">تأیید و ثبت</string>
     <string name="redesign_sms_simulation">این نسخه ثبت پیامک را شبیه‌سازی می‌کند؛ تحویل واقعی پیامک تأیید نمی‌شود.</string>

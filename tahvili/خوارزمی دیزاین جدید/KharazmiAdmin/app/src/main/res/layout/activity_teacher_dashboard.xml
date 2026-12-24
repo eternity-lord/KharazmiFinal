@@ -96,7 +96,15 @@
                         android:text="وضعیت امروز"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:accessibilityHeading="true" />
-                    <com.google.android.material.card.MaterialCardView
+                    <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTeacherPhoneSms"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:text="@string/phone_sms_teacher_button" />
+
+                <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardTeacherTodayStatus"
                         style="@style/Widget.Kharazmi.DS.Card.Status.Info"
                         android:layout_width="match_parent"

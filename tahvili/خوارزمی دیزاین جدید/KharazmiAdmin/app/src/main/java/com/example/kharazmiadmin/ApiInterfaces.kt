@@ -132,8 +132,6 @@ interface InstallmentApi {
         @Query("branch_id") branchId: Int? = null
     ): PayInstallmentResponse
 
-    @POST("finance/installments/{id}/remind")
-    suspend fun remindInstallment(@Path("id") id: Int): RemindInstallmentResponse
 }
 
 interface FinanceDashboardApi {
@@ -162,10 +160,7 @@ interface TimelineApi {
 // ==========================================
 interface DunningApi {
     @GET("dunning/drafts")
-    suspend fun getDrafts(): List<DunningDraft>
-
-    @POST("dunning/send_batch")
-    suspend fun sendBatch(@Body req: DunningSendRequest): DunningSendResponse
+    suspend fun getDrafts(@Query("phone") phone: Boolean = true): List<DunningDraft>
 }
 
 // ==========================================

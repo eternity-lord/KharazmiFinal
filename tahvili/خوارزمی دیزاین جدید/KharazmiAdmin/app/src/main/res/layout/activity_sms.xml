@@ -99,7 +99,7 @@
                             android:layout_marginBottom="@dimen/spacing_small"
                             android:background="@color/ds_bg_surface_2"
                             android:padding="@dimen/spacing_small"
-                            android:text="@string/redesign_sms_simulation"
+                            android:text="@string/phone_sms_help"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -132,6 +132,54 @@
                         />
 
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPhoneSmsNumber"
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:hint="@string/phone_sms_number">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etPhoneSmsNumber"
+                                android:saveEnabled="false"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="phone"
+                                android:maxLength="100" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPhoneSmsSearch"
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:hint="@string/phone_sms_search">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etPhoneSmsSearch"
+                                android:saveEnabled="false"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:maxLength="100" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPhoneSmsDate"
+                            style="@style/Widget.Kharazmi.DS.Input"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/spacing_small"
+                            android:hint="@string/phone_sms_date">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etPhoneSmsDate"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="text"
+                                android:maxLength="100" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilPhoneSmsBody"
                             style="@style/Widget.Kharazmi.DS.Input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -139,6 +187,7 @@
                         >
                             <com.google.android.material.textfield.TextInputEditText
                                 android:id="@+id/etMessage"
+                                android:saveEnabled="false"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:minLines="3"
@@ -190,7 +239,7 @@
             <include layout="@layout/layout_people_load_state" />
 
             <TextView
-                android:text="سابقهٔ ثبت پیامک"
+                android:text="@string/phone_sms_legacy_history"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:textColor="@color/gold_primary"
                 android:layout_marginHorizontal="@dimen/spacing_small"

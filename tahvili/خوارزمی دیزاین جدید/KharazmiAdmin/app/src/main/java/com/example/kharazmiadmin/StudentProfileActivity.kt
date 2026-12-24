@@ -958,35 +958,12 @@ class StudentProfileActivity : BaseActivity() {
 
     // ———————————————— A1: یادآوری ————————————————
     private fun confirmAndRemindInstallment(item: StudentInstallmentItem) {
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.installment_remind_title))
-            .setMessage(getString(R.string.installment_remind_msg))
-            .setPositiveButton(getString(R.string.installment_remind)) { _, _ -> performRemindInstallment(item.id) }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
-    }
-
-    private fun performRemindInstallment(installmentId: Int) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StudentProfileActivity, getString(R.string.installment_remind_sending), Toast.LENGTH_SHORT).show()
-                }
-                val api = RetrofitClient.getInstance(this@StudentProfileActivity).create(InstallmentApi::class.java)
-                val res = api.remindInstallment(installmentId)
-                withContext(Dispatchers.Main) {
-                    val msg = res.message.takeIf { it.isNotBlank() } ?: getString(R.string.installment_remind_success)
-                    Toast.makeText(this@StudentProfileActivity, msg, Toast.LENGTH_LONG).show()
-                }
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                withContext(Dispatchers.Main) {
-                    // حتی 400 (موبایل ولی ثبت نشده) باید پیام سرور نمایش داده شود — الزام تسک
-                    val detail = StudentProfileErrors.extractServerDetail(e) ?: e.message ?: getString(R.string.common_unknown_error)
-                    Toast.makeText(this@StudentProfileActivity, getString(R.string.common_err_with_detail, detail), Toast.LENGTH_LONG).show()
-                }
-            }
-        }
+        if (isTeacherUser || item.is_paid) return
+        val info = cachedProfile?.info ?: return
+        val remaining = item.remaining ?: (item.amount - (item.paidAmount ?: 0L)).coerceAtLeast(0L)
+        if (remaining <= 0) return
+        val text = getString(R.string.phone_sms_installment_body, info.name)
+        PhoneSmsDrafts.review(this, listOf(PhoneSmsDraft("installment:${item.id}", info.name, info.parent_mobile, text)))
     }
 
     // ———————————————— A1: افزودن قسط جدید ————————————————

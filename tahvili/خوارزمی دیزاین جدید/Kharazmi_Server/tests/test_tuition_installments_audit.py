@@ -856,7 +856,7 @@ def test_fix_t1_invalid_installment_writes_nothing_at_all(world):
     assert after == counts_before
     assert student_debt(db) == debt_before, "بدهی دانش‌آموز نباید تغییر کند"
     assert (wallets(db)[0], wallets(db)[1]) == (0, 0), "کیف هم نباید شارژ شود"
-    assert dunning.get_dunning_drafts(authorization=f"Bearer {TOKEN}", db=db, _="admin") == [], \
+    assert dunning.get_dunning_drafts(db=db, _="admin", actor=db.get(models.User, 1)) == [], \
         "برای قسط نامعتبر نباید هیچ پیش‌نویس یادآوری ساخته شود"
 
 
@@ -985,7 +985,7 @@ def test_fix_t2_calendar_invalid_dates_rejected_in_every_path(world, due_date):
     assert world.db.query(models.Installment).filter(models.Installment.due_date == due_date).count() == 0
     assert world.db.query(func.count(models.Installment.id)).scalar() == 0
     assert student_debt(world.db) == 800
-    assert dunning.get_dunning_drafts(authorization=f"Bearer {TOKEN}", db=world.db, _="admin") == []
+    assert dunning.get_dunning_drafts(db=world.db, _="admin", actor=world.db.get(models.User, 1)) == []
 
 
 @pytest.mark.parametrize("due_date,accepted", [

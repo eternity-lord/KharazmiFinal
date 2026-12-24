@@ -188,6 +188,21 @@ def test_debt_calculation(db: Session = Depends(get_db), _: str = Depends(check_
 # ==========================================
 
 
+@router.get("/sms/phone_recipients")
+def get_phone_sms_recipients(
+    group: Literal["students", "parents", "teachers", "absences"],
+    search: str | None = Query(default=None, max_length=100),
+    date: str | None = Query(default=None, max_length=20),
+    authorization: str | None = Header(None),
+    db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+    actor: models.User = Depends(get_current_user),
+):
+    from services.phone_sms import phone_sms_recipients
+
+    return phone_sms_recipients(db, role, actor, authorization, group, search, date)
+
+
 @router.post("/sms/send")
 def send_sms(req: SmsSendRequest, db: Session = Depends(get_db), _: str = Depends(check_admin_or_secretary_access)):  # FIX (audit-v2/#10): ارسال گروهی فقط ادمین/منشی
     count = 0
