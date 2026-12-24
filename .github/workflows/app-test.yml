@@ -318,6 +318,10 @@ jobs:
   waves-evidence-packet:
     if: inputs.evidence_runs != '' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: write
     timeout-minutes: 8
     env:
       GH_TOKEN: ${{ github.token }}
@@ -335,3 +339,6 @@ jobs:
           path: ${{ runner.temp }}/ten-waves-verified/*.png
           if-no-files-found: error
           retention-days: 30
+      - name: Mirror synthetic PNGs for restricted artifact networks
+        continue-on-error: true
+        run: python3 "$GITHUB_WORKSPACE/.maestro/waves/export_evidence.py"
