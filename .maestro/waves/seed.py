@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import jdatetime
+from today_summary import jalali_date_string
 from models import AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
@@ -22,9 +22,11 @@ with SessionLocal() as db:
     db.flush()
     yesterday = datetime.now(ZoneInfo('Asia/Tehran')).date() - timedelta(days=2)
     db.add(Installment(id=641, enrollment_id=631, amount=150_000,
-                       due_date=jdatetime.date.fromgregorian(date=yesterday).strftime('%Y/%m/%d')))
+                       due_date=jalali_date_string(yesterday)))
     db.add(AutomationRule(id=651, name='یادآوری آزمایشی قسط', condition_type='installment_overdue', threshold=1,
                           action_type='sms', active=True))
     db.get(Teacher, 901).birth_date = '1375/08/12'
-    db.query(InstituteSettings).first().footer_text = 'نمونهٔ آزمایشی چاپ'
+    settings = db.query(InstituteSettings).first() or InstituteSettings(id=1)
+    settings.footer_text = 'نمونهٔ آزمایشی چاپ'
+    db.add(settings)
     db.commit()

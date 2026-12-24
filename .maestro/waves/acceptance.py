@@ -1,19 +1,15 @@
 """End-to-end app journeys on the disposable server; one verified capture per wave."""
 import io
-import json
-import os
 from pathlib import Path
 import re
 import shlex
 import sqlite3
-import subprocess
 import time
 import traceback
 import urllib.request
-import xml.etree.ElementTree as ET
 import zipfile
 
-from acceptance_helpers import *
+from acceptance_helpers import APP, BASE, OUT, adb, api, back, dom, find, hide_keyboard, predicate, send, shell, tap, text
 
 VERIFIED = OUT / 'verified'
 DIAG = OUT / 'diagnostics'
@@ -80,7 +76,15 @@ def login(role):
     tap('#etPassword'); text(PASSWORD)
     close_ime()
     tap('#btnLogin')
-    find('#imgHeaderDashboardIcon' if role == 'admin' else '#btnTeacherSelfProfile', 9)
+    if role == 'admin':
+        find('#imgHeaderDashboardIcon', 9)
+    else:
+        # The advisory prompt may cover the dashboard immediately after authentication.
+        for _ in range(9):
+            if any(predicate('#btnTeacherSelfProfile')(n) or predicate('دیگر نشان نده')(n) for n in dom()):
+                break
+        else:
+            find('#btnTeacherSelfProfile')
 
 
 def token(mobile):
@@ -174,6 +178,14 @@ def wave2():
             break
     else:
         raise AssertionError('No SMS composer or Android chooser opened')
+    drawer('داشبورد مدیریت')
+    scroll_tap('#btnDashboardDebtors')
+    scroll_tap('#btnDebtorsSms')
+    tap('~' + STUDENT)
+    press(next(n for n in dom() if n.get('resource-id', '').endswith(':id/button1')))
+    find('~برای پیگیری وضعیت شهریه')
+    tap('لغو')
+    assert sql('SELECT COUNT(*) FROM sms_logs') == [(0,)]
     return pic
 
 
@@ -216,13 +228,21 @@ def wave5():
     scroll_tap('اقساط')
     scroll_tap('#btnInstallmentManage')
     tap('ویرایش مبلغ و سررسید')
-    find('#etInstallmentAmount')
+    field('#etInstallmentAmount', '160000', replace=True)
+    tap('ذخیره')
+    find('بازبینی تغییر قسط')
     pic = record(5)
-    tap('لغو')
+    tap('ذخیره')
+    for _ in range(14):
+        if sql('SELECT amount, paid_amount, is_deleted FROM installments WHERE id=641') == [(160000, 0, 0)]:
+            break
+        time.sleep(.3)
+    else:
+        raise AssertionError('Reviewed installment update was not persisted')
+    scroll_find('تایم‌لاین', up=False)
     tap('تایم‌لاین')
     find('#btnTimelineFilter')
-    find('~قسط')
-    assert sql('SELECT amount, paid_amount, is_deleted FROM installments WHERE id=641') == [(150000, 0, 0)]
+    find('~قسط معوق')
     return pic
 
 
@@ -298,6 +318,7 @@ def wave8():
     pic = record(8)
     tap('ذخیرهٔ این عکس')
     teacher = token(TEACHER)
+    find('عکس پروفایل ذخیره شد.')
     with urllib.request.urlopen(urllib.request.Request(BASE + '/teachers/901/photo', headers={'Authorization': f'Bearer {teacher}'}), timeout=12) as response:
         assert response.headers.get_content_type() == 'image/jpeg'
         assert response.read(3) == b'\xff\xd8\xff'
@@ -314,6 +335,11 @@ def wave9():
     pic = record(9)
     scroll_tap('#analyticsExcel')
     # Android DocumentsUI chooses a test-only export destination; validate the resulting archive.
+    try:
+        tap('@Show roots', attempts=1)
+        tap('Downloads', attempts=2)
+    except AssertionError:
+        pass
     tap('Save')
     for _ in range(12):
         paths = shell('find', '/sdcard/Download', '-name', '*.xlsx').strip().splitlines()
