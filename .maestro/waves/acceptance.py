@@ -49,6 +49,17 @@ def run(wave, label, action):
         line = f'FAIL {wave:02} {label}: {failure}'
         (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
         try:
+            crash = shell('logcat', '-d', '-s', 'AndroidRuntime:E').splitlines()
+            if crash:
+                (DIAG / f'{wave:02}-runtime.txt').write_text('\n'.join(crash[-22:]))
+                stack = [line.split('AndroidRuntime: ', 1)[-1].strip() for line in crash if
+                         'Caused by:' in line or 'FATAL EXCEPTION:' in line or 'com.example.kharazmiadmin.' in line]
+                if stack:
+                    info = ' | '.join(stack[-6:]).replace('%', '%25')[:2100]
+                    print(f'::warning title=App Test runtime {wave:02}::{info}', flush=True)
+        except Exception:
+            pass
+        try:
             (DIAG / f'{wave:02}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
             dom()
             (DIAG / f'{wave:02}.xml').write_bytes(adb('exec-out', 'cat', '/sdcard/gap-screen.xml'))
@@ -182,7 +193,7 @@ def wave2():
         raise AssertionError('No SMS composer or Android chooser opened')
     drawer('داشبورد مدیریت')
     scroll_tap('#btnDashboardDebtors')
-    scroll_tap('#btnDebtorsSms')
+    scroll_tap('#btnDebtorsSms', '#debtorsControls')
     tap('~' + STUDENT)
     press(next(n for n in dom() if n.get('resource-id', '').endswith(':id/button1')))
     find('~برای پیگیری وضعیت شهریه')
@@ -241,9 +252,9 @@ def profile_tab(label):
 
 
 def wave5():
-    class_detail()
-    tap('دانش‌آموزان')
-    tap('#tvStudentName')
+    drawer('داشبورد مدیریت')
+    scroll_tap('#btnDashboardDebtors')
+    scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
     profile_tab('اقساط')
     scroll_tap('#btnInstallmentManage')
     tap('ویرایش مبلغ و سررسید')
@@ -266,6 +277,7 @@ def wave5():
 
 def wave6():
     drawer('تنظیمات آموزشگاه')
+    find('#etName', attempts=3)
     scroll_tap('#btnInstitutePrintPreview')
     find('~نمونهٔ آزمایشی چاپ')
     back()
@@ -310,7 +322,7 @@ def wave7():
     find('~فقط برای اطلاع‌رسانی')
     pic = record(7)
     tap('دیگر نشان نده')
-    scroll_tap('#btnTeacherRateAdvice')
+    scroll_tap('#btnTeacherRateAdvice', up=False)
     find('~KharazmiRateAdvice')
     back()
     assert sql('SELECT teacher_session_price FROM courses WHERE id=611') == [(100000,)]
@@ -367,7 +379,10 @@ def wave9():
         tap('Downloads', attempts=2)
     except AssertionError:
         pass
-    tap('Save')
+    try:
+        tap('SAVE', attempts=2)
+    except AssertionError:
+        tap('Save')
     for _ in range(12):
         paths = shell('find', '/sdcard/Download', '-name', '*.xlsx').strip().splitlines()
         if paths:
@@ -382,7 +397,7 @@ def wave9():
 
 def wave10():
     root('teacher')
-    scroll_tap('#btnTeacherGuide')
+    scroll_tap('#btnTeacherGuide', up=False)
     question = 'چطور کلاس زنده را شروع کنم؟'
     scroll_tap(question, '#guideScroll')
     find('~پس از شروع')
