@@ -53,7 +53,7 @@ class RateAdviceActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    private fun load() = work(R.string.rate_advice_load_error, retry = true) {
+    private fun load(): Unit = work(R.string.rate_advice_load_error, retry = true) {
         val result = api.getRateAdvice(selectedBranch)
         state.ready()
         if (result.branch_id == null) {
