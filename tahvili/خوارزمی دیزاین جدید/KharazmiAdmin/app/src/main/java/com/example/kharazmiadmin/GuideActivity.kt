@@ -146,7 +146,7 @@ class GuideActivity : BaseActivity() {
             feedback.show(R.string.guide_support_no_recipient, canRetry = false)
         } else {
             feedback.ready()
-            val dialog = redesignAlertDialog(this).setTitle(R.string.guide_support_recipient)
+            val dialog = redesignAlertDialog(this@GuideActivity).setTitle(R.string.guide_support_recipient)
                 .setItems(contacts.map(::contactLabel).toTypedArray()) { _, index -> review(contacts[index], question) }
                 .setNegativeButton(R.string.common_cancel, null).show()
             dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -187,7 +187,7 @@ class GuideActivity : BaseActivity() {
             require(chat > 0)
             ensureCurrent()
             feedback.ready()
-            val target = Intent(this, MessageActivity::class.java).putExtra(MessageActivity.EXTRA_CHAT_ID, chat)
+            val target = Intent(this@GuideActivity, MessageActivity::class.java).putExtra(MessageActivity.EXTRA_CHAT_ID, chat)
             if (draft != null) target.putExtra(GuideDraftTransfer.EXTRA_KEY, GuideDraftTransfer.process.prepare(account, chat, draft))
             try {
                 startActivity(target)
