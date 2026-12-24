@@ -95,6 +95,9 @@ class TeacherDashboardActivity : BaseActivity() {
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
         }
 
+        findViewById<View>(R.id.btnTeacherGuide).setOnClickListener {
+            startActivity(Intent(this, GuideActivity::class.java))
+        }
         findViewById<View>(R.id.btnTeacherGap).setOnClickListener {
             startActivity(Intent(this, MessageActivity::class.java))
         }

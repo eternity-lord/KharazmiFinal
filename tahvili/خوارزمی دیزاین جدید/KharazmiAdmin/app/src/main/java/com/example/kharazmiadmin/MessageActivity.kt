@@ -108,6 +108,7 @@ class MessageActivity : BaseActivity() {
     private val attempted = mutableMapOf<Int, MessageSendRequest>()
     private var conversations = emptyList<ConversationItem>()
     private var requestedChat: Int? = null
+    private var guideDraft: Pair<GuideAccount, String>? = null
     private lateinit var query: TextInputEditText
     private var selectingFileFor: Int? = null
     private val filePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -145,6 +146,12 @@ class MessageActivity : BaseActivity() {
         inbox.layoutManager = LinearLayoutManager(this)
         history.layoutManager = LinearLayoutManager(this).apply { stackFromEnd = true }
         compose = findViewById(R.id.etComposeMessage)
+        intent.getStringExtra(GuideDraftTransfer.EXTRA_KEY)?.let { key ->
+            // Do not let view-state restoration replay a transferred draft in another chat.
+            compose.isSaveEnabled = false
+            val account = GuideAccount(currentUserId, role, SecureLoginStore.getToken(this))
+            GuideDraftTransfer.process.consume(key, account, requestedChat ?: 0)?.let { guideDraft = account to it }
+        }
         announcement = findViewById(R.id.etBroadcastBody)
         send = findViewById(R.id.btnSendMessage)
         broadcast = findViewById(R.id.btnSubmitBroadcast)
@@ -236,7 +243,16 @@ class MessageActivity : BaseActivity() {
                     val target = requestedChat
                     requestedChat = null
                     val chosen = rows.firstOrNull { it.id == target }
-                    if (chosen != null) { openChat(chosen); return@launch }
+                    val transfer = guideDraft
+                    guideDraft = null
+                    if (chosen != null) {
+                        val draftAdded = transfer != null && chosen.type == "private" &&
+                            transfer.first == GuideAccount(currentUserId, role, SecureLoginStore.getToken(this)) &&
+                            drafts.putIfAbsent(chosen.id, transfer.second) == null
+                        openChat(chosen)
+                        if (draftAdded) Toast.makeText(this@MessageActivity, R.string.guide_support_draft_ready, Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
                     renderInbox()
                     if (target != null) state.show(R.string.gap_chat_unavailable, canRetry = false)
                 } else {

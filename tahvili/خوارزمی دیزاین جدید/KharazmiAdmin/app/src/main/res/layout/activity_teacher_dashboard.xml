@@ -110,6 +110,11 @@
                     android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTeacherGuide" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target" android:text="@string/guide_title" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTeacherPhoneSms"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent"
