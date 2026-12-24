@@ -39,7 +39,8 @@ def dom():
 
 def predicate(value):
     if value.startswith("#"):
-        return lambda n: n.get("resource-id", "").endswith(":id/" + value[1:])
+        resource_id, _, label = value[1:].partition("=")
+        return lambda n: n.get("resource-id", "").endswith(":id/" + resource_id) and (not label or n.get("text") == label)
     if value.startswith("@"):
         return lambda n: value[1:] in n.get("content-desc", "")
     if value.startswith("~"):
@@ -84,8 +85,10 @@ def back():
 
 
 def hide_keyboard():
-    service = shell("dumpsys", "input_method")
-    if any(flag in service for flag in ("mInputShown=true", "mIsInputViewShown=true")):
+    # Only send Back with a visible IME inset; the input service can retain stale focus
+    # flags after a clear action and a blind Back would leave the current activity.
+    insets = shell("dumpsys", "window", "displays")
+    if any("type=ime " in line.lower() and "visible=true" in line.lower() for line in insets.splitlines()):
         back()
 
 
@@ -109,12 +112,15 @@ def run(label, action):
         detail = traceback.format_exc().strip().splitlines()
         source = next((line.strip() for line in reversed(detail[:-1]) if line.strip().startswith("assert ")), "")
         REPORT.append(("FAIL", f"{label}: {exc or source or type(exc).__name__}"))
-        shot(f"failed-{len(REPORT):02}")
-        (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
-        errors = shell("logcat", "-d", "-s", "AndroidRuntime:E")
-        (OUT / "android-errors.txt").write_text(errors)
-        for line in errors.splitlines()[-8:]:
-            print(f"::warning title=Android runtime::{line}", flush=True)
+        try:
+            shot(f"failed-{len(REPORT):02}")
+            (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
+            errors = shell("logcat", "-d", "-s", "AndroidRuntime:E")
+            (OUT / "android-errors.txt").write_text(errors)
+            for line in errors.splitlines()[-8:]:
+                print(f"::warning title=Android runtime::{line}", flush=True)
+        except (AssertionError, subprocess.SubprocessError, OSError) as capture_error:
+            print(f"Unable to capture failure diagnostics: {capture_error}", flush=True)
     finally:
         (OUT / "results.txt").write_text("\n".join(f"{status}: {label}" for status, label in REPORT)+"\n")
         print(REPORT[-1], flush=True)
@@ -223,7 +229,7 @@ def attach_png():
 def pin_mute_search():
     # Search hits a unique last message, so both actions target the reviewed row.
     search("GapAdminHello")
-    find("GapAdminHello")
+    find("#tvConvLastMessage=GapAdminHello")
     tap("#btnConversationPin")
     find("برداشتن سنجاق")
     tap("#btnGapMute")
@@ -233,7 +239,6 @@ def pin_mute_search():
 
 def admin_broadcast():
     clear_search()
-    hide_keyboard()
     tap("#btnBroadcastToggle")
     tap("#etBroadcastBody")
     text("GapSyntheticBroadcast")
@@ -244,8 +249,8 @@ def admin_broadcast():
     tap("تأیید و ارسال")
     tap("بستن فرم اطلاعیه")
     search("GapSyntheticBroadcast")
-    find("GapSyntheticBroadcast")
-    tap("GapSyntheticBroadcast")
+    tap("#tvConvLastMessage=GapSyntheticBroadcast")
+    find("#btnBackToInbox")
     find("GapSyntheticBroadcast")
     assert not any(predicate("#btnSendMessage")(n) and n.get("enabled") == "true" for n in dom())
     shot("10-admin-broadcast-history")
@@ -268,7 +273,8 @@ def teacher_chat():
     inbox()
     # The inbox is a RecyclerView; scroll position/viewport can show just the direct thread.
     search("GapDemoGroup")
-    tap("GapDemoGroup")
+    tap("#tvConvTitle=GapDemoGroup")
+    find("#btnBackToInbox")
     find("GapGroupHello")
     shot("17-teacher-group-received")
 
