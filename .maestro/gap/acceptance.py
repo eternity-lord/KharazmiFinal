@@ -46,11 +46,11 @@ def predicate(value):
     return lambda n: n.get("text") == value
 
 
-def find(value, attempts=5, index=0):
+def find(value, attempts=5, index=0, enabled=False):
     visible = []
     for _ in range(attempts):
         visible = dom()
-        rows = [n for n in visible if predicate(value)(n)]
+        rows = [n for n in visible if predicate(value)(n) and (not enabled or n.get("enabled") == "true")]
         if len(rows) > index:
             return rows[index]
     labels = [n.get("text") or n.get("content-desc") for n in visible if n.get("password") != "true"]
@@ -58,7 +58,7 @@ def find(value, attempts=5, index=0):
 
 
 def tap(value, index=0, attempts=5):
-    node = find(value, attempts, index)
+    node = find(value, attempts, index, enabled=True)
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
     assert x1 < x2 and y1 < y2
     shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
@@ -90,7 +90,7 @@ def run(label, action):
     try:
         action()
         REPORT.append(("PASS", label))
-    except (AssertionError, subprocess.SubprocessError, ET.ParseError) as exc:
+    except (AssertionError, subprocess.SubprocessError, ET.ParseError, OSError, ValueError, StopIteration) as exc:
         REPORT.append(("FAIL", f"{label}: {exc}"))
         shot(f"failed-{len(REPORT):02}")
         (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
@@ -146,7 +146,6 @@ def shot_when_visible():
 
 
 def admin_chat():
-    login("09129999801", "admin")
     tap("#btnConversationCreate")
     tap("گفت‌وگوی خصوصی")
     tap("~آزمایشی یک")
@@ -217,8 +216,27 @@ def pin_mute_search():
     shot("08-admin-search-pin-mute")
 
 
+def admin_broadcast():
+    tap("#etGapSearch")
+    shell("input", "keyevent", "--longpress", "KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * len("GapAdminHello")))
+    hide_keyboard()
+    tap("#btnBroadcastToggle")
+    tap("#etBroadcastBody")
+    text("GapSyntheticBroadcast")
+    hide_keyboard()
+    tap("#btnSubmitBroadcast")
+    find("بازبینی اطلاعیهٔ گروهی")
+    shot("09-admin-broadcast-review")
+    tap("تأیید و ارسال")
+    tap("بستن فرم اطلاعیه")
+    find("GapSyntheticBroadcast")
+    tap("GapSyntheticBroadcast")
+    find("GapSyntheticBroadcast")
+    assert not any(predicate("#btnSendMessage")(n) and n.get("enabled") == "true" for n in dom())
+    shot("10-admin-broadcast-history")
+
+
 def teacher_chat():
-    login("09129999901", "teacher")
     find("~خوانده‌نشده:")
     shot("13-teacher-unread")
     tap("#btnConversationCreate")
@@ -236,6 +254,9 @@ def teacher_chat():
     tap("GapDemoGroup")
     find("GapGroupHello")
     shot("17-teacher-group-received")
+
+
+def teacher_attachment():
     try:
         find("#btnGapOpenFile", 1)
     except AssertionError:
@@ -244,10 +265,14 @@ def teacher_chat():
     shot("17a-teacher-private-attachment")
     tap("#btnGapOpenFile")
     # Android's approved viewer/chooser is outside the app and device-image dependent.
-    time.sleep(1)
-    shot("17b-teacher-attachment-viewer")
+    find("بازکردن پیوست")
+    shot("17b-teacher-attachment-chooser")
     back()
-    inbox()
+
+
+def teacher_notifications():
+    if any(predicate("#btnBackToInbox")(n) for n in dom()):
+        inbox()
     tap("#btnGapNotifications")
     find("#btnGapPush")
     tap("#btnGapPush")
@@ -281,6 +306,8 @@ def check_state():
     grp, = [x for x in rows if x["type"] == "group"]
     assert direct["is_muted"] and direct["is_pinned"]
     assert grp["title"] == "GapDemoGroup"
+    after_read = api("/messages/conversations?gap=true", teacher)
+    assert all(x["unread_count"] == 0 for x in after_read if x["id"] in {grp["id"], direct["id"]})
     group_history = api(f"/messages/conversations/{grp['id']}/history?gap=true", teacher)
     attachment, = [x for x in group_history if x["attachment"]]
     with urllib.request.urlopen(urllib.request.Request(BASE + f"/messages/{attachment['id']}/attachment",
@@ -294,15 +321,36 @@ def check_state():
     assert teacher_dir and all(x["role"] == "admin" for x in teacher_dir)
     notif = api("/notifications?gap=true", teacher)
     assert direct["id"] in {n.get("conversation_id") for n in notif}
+    broadcast, = [x for x in rows if x["type"] == "broadcast"]
+    assert broadcast["last_message"] == "GapSyntheticBroadcast"
+    assert any(n["type"] == "announcement" and n["body"] == "GapSyntheticBroadcast" for n in notif)
+
+
+def check_retry():
+    admin = api("/auth/login", body={"mobile": "09129999801", "password": "GapDemo1405"})["token"]
+    rows = api("/messages/conversations?gap=true", admin)
+    group_row, = [x for x in rows if x["type"] == "group"]
+    chat = f"/messages/conversations/{group_row['id']}"
+    request = {"body": "GapSimulatedRetry", "client_id": "gap-ui-retry-fixture"}
+    api(chat + "/send", admin, request)
+    api(chat + "/send", admin, request)
+    history = api(chat + "/history?gap=true", admin)
+    assert sum(x["body"] == request["body"] for x in history) == 1
 
 
 if __name__ == "__main__":
-    run("Administrator login, private chat and send", admin_chat)
+    run("Administrator signs in and opens Gap from the menu", lambda: login("09129999801", "admin"))
+    run("Administrator selects a private recipient and sends a message", admin_chat)
     run("Administrator returns to inbox", inbox)
     run("Administrator selects and creates a staff group", group)
     run("Administrator sends a private PNG attachment", attach_png)
     run("Administrator returns from group", inbox)
     run("Inbox search, private pin and mute", pin_mute_search)
-    run("Teacher login, unread, contacts, group and reply", teacher_chat)
+    run("Administrator reviews a broadcast and opens its separate history", admin_broadcast)
+    run("Teacher signs in and opens Gap from the dashboard", lambda: login("09129999901", "teacher"))
+    run("Teacher sees unread, contacts administration, replies and opens group", teacher_chat)
+    run("Teacher downloads the private attachment and opens Android chooser", teacher_attachment)
+    run("Teacher checks phone notification status and enables permission", teacher_notifications)
     run("Server confirms user separation, state and notification ownership", check_state)
+    run("Server deduplicates a simulated same-client retry", check_retry)
     raise SystemExit(int(any(status != "PASS" for status, _ in REPORT)))
