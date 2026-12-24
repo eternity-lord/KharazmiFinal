@@ -37,6 +37,41 @@ class TestRedesignContract(unittest.TestCase):
         completed = {name for state, name in rebuild_rows if state == 'x'}
         self.assertTrue({'PastSessionsActivity', 'TodayAttendanceActivity'} <= completed)
 
+    def test_navigation_wave_one_defers_unready_and_legacy_activity_entry_points(self):
+        deferred = {
+            'HomeworkActivity', 'ExamActivity', 'CalendarActivity', 'MessageActivity',
+            'ClassDashboardActivity', 'AdminSessionHistoryActivity', 'PendingClassDetailActivity',
+        }
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        activities = {a.attrib[ANDROID + 'name'].split('.')[-1]: a
+                      for a in manifest.findall('./application/activity')}
+        aliases = {a.get(ANDROID + 'targetActivity', '').split('.')[-1]
+                   for a in manifest.findall('./application/activity-alias')}
+        sources = {p.stem: re.sub(r'/\*[\s\S]*?\*/|(?m:^\s*//[^\n]*)', '',
+                                  p.read_text(encoding='utf-8'))
+                   for p in (MAIN / 'java').rglob('*.kt')}
+        for destination in deferred:
+            with self.subTest(destination=destination):
+                activity = activities[destination]
+                self.assertEqual(activity.get(ANDROID + 'exported'), 'false')
+                self.assertIsNone(activity.find('intent-filter'))
+                self.assertNotIn(destination, aliases)
+                references = [name for name, code in sources.items() if name != destination
+                              and re.search(rf'\b{destination}\b', code)]
+                self.assertEqual(references, [], 'Explicitly review before enabling a deferred destination')
+
+    def test_navigation_wave_one_preserves_active_class_and_session_routes(self):
+        sources = {p.stem: p.read_text(encoding='utf-8') for p in (MAIN / 'java').rglob('*.kt')}
+        for source, destination in (
+            ('MainActivity', 'PendingClassesActivity'),
+            ('MainActivity', 'PastSessionsActivity'),
+            ('TeacherDashboardActivity', 'PastSessionsActivity'),
+            ('TeacherDashboardActivity', 'ClassDetailActivity'),
+            ('ClassManagementActivity', 'ClassDetailActivity'),
+        ):
+            with self.subTest(source=source, destination=destination):
+                self.assertRegex(sources[source], rf'Intent\([^\n]*,\s*{destination}::class\.java\)')
+
     def test_wave_seven_keeps_scrolling_content_separate_from_fixed_actions(self):
         attendance = ET.parse(RES / 'layout/activity_attendance.xml').getroot()
         scroll = attendance.find('ScrollView')
