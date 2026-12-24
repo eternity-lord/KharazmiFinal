@@ -45,7 +45,8 @@ def run(wave, label, action):
         (VERIFIED / f'{wave:02}.png').write_bytes(png)
         line = f'PASS {wave:02} {label}'
     except Exception as exc:
-        failure = str(exc) or type(exc).__name__
+        stack = traceback.extract_tb(exc.__traceback__)
+        failure = str(exc) or (stack[-1].line if stack else type(exc).__name__)
         line = f'FAIL {wave:02} {label}: {failure}'
         (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
         try:
@@ -156,9 +157,12 @@ def drawer(target):
 def field(target, value, replace=False):
     tap(target)
     if replace:
-        shell('input', 'keyevent', 'KEYCODE_MOVE_END')
-        shell('input', 'keyevent', *(['KEYCODE_DEL'] * 64))
+        find(target)
+        shell('input', 'keycombination', 'KEYCODE_CTRL_LEFT', 'KEYCODE_A')
+        shell('input', 'keyevent', 'KEYCODE_DEL')
     text(value)
+    if target.startswith('#'):
+        find(f'{target}={value}', attempts=3)
     close_ime()
 
 
@@ -179,6 +183,7 @@ def wave1():
 
 
 def wave2():
+    old_logs = sql('SELECT COUNT(*) FROM sms_logs')
     drawer('پیامک')
     tap('#acTarget')
     tap('شمارهٔ دلخواه')
@@ -202,7 +207,8 @@ def wave2():
     press(next(n for n in dom() if n.get('resource-id', '').endswith(':id/button1')))
     find('~برای پیگیری وضعیت شهریه')
     tap('لغو')
-    assert sql('SELECT COUNT(*) FROM sms_logs') == [(0,)]
+    recorded = sql('SELECT COUNT(*) FROM sms_logs')
+    assert recorded == old_logs, f'Opening SMS unexpectedly changed server SMS logs: {old_logs} → {recorded}'
     return pic
 
 

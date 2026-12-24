@@ -2,6 +2,10 @@ name: app-test
 on:
   workflow_dispatch:
     inputs:
+      diagnostics_run:
+        description: 'Optional App Test run ID to summarize existing isolated Android crash logs'
+        type: string
+        default: ''
       waves_acceptance:
         description: 'Run all ten redesign waves against an isolated emulator API'
         type: boolean
@@ -25,10 +29,11 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
-    if: inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
+    if: inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -279,3 +284,29 @@ jobs:
           path: verified/*.png
           retention-days: 30
           if-no-files-found: warn
+
+  waves-crash-summary:
+    if: inputs.diagnostics_run != '' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.diagnostics_run }}
+          github-token: ${{ github.token }}
+          pattern: ten-waves-test-diagnostics-*
+          path: prior
+      - name: Summarize existing synthetic Android crash stacks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in sorted(Path('prior').rglob('*-runtime.txt')):
+              text = path.read_text(errors='replace')
+              if 'Process: com.example.kharazmiadmin,' not in text:
+                  continue
+              # Preserve framework frames as well as app frames for lifecycle crashes.
+              end = text.rsplit('FATAL EXCEPTION:', 1)[-1].splitlines()[:45]
+              content = '\n'.join(end)[:3200]
+              print('::notice title=Android crash ' + path.stem + '::' +
+                    content.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
