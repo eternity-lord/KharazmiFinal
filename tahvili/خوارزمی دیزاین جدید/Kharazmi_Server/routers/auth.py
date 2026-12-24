@@ -207,6 +207,7 @@ def login_user(request: Request, req: LoginRequest, db: Session = Depends(get_db
             "sub_role": "teacher",
             "token": token,
             "user_id": teacher.id,  # برای سازگاری با اندروید که Teacher.id انتظار دارد
+            "account_user_id": u.id,  # Push addresses User.id, not Teacher.id.
             "name": _teacher_name,
             "branch_id": teacher.branch_id,
             "message": "ورود معلم موفقیت آمیز بود",

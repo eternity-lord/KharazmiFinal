@@ -1,0 +1,248 @@
+"""Drive the actual Android UI via UIAutomator/ADB, using only synthetic accounts."""
+import json
+import os
+import re
+import shlex
+import subprocess
+import time
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+APP = "com.example.kharazmiadmin"
+OUT = Path(os.environ["RUNNER_TEMP"]) / "gap-evidence"
+OUT.mkdir(exist_ok=True)
+BASE = "http://127.0.0.1:18765"
+REPORT = []
+
+
+def adb(*args, data=None):
+    return subprocess.run(["adb", *args], input=data, check=True, stdout=subprocess.PIPE, timeout=26).stdout
+
+
+def shell(*args):
+    return adb("shell", *args).decode(errors="replace")
+
+
+def dom():
+    shell("uiautomator", "dump", "/sdcard/gap-screen.xml")
+    return list(ET.fromstring(adb("exec-out", "cat", "/sdcard/gap-screen.xml")).iter("node"))
+
+
+def predicate(value):
+    if value.startswith("#"):
+        return lambda n: n.get("resource-id", "").endswith(":id/" + value[1:])
+    if value.startswith("~"):
+        return lambda n: value[1:] in n.get("text", "")
+    return lambda n: n.get("text") == value
+
+
+def find(value, attempts=5, index=0):
+    for _ in range(attempts):
+        rows = [n for n in dom() if predicate(value)(n)]
+        if len(rows) > index:
+            return rows[index]
+    raise AssertionError(f"UI target not found: {value}")
+
+
+def tap(value, index=0, attempts=5):
+    node = find(value, attempts, index)
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+    assert x1 < x2 and y1 < y2
+    shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+
+
+def back():
+    shell("input", "keyevent", "4")
+
+
+def text(value):
+    shell("input", "text", value.replace(" ", "%s"))
+
+
+def shot(label):
+    time.sleep(0.45)
+    png = adb("exec-out", "screencap", "-p")
+    assert png.startswith(b"\x89PNG") and len(png) > 5000
+    (OUT / f"{label}.png").write_bytes(png)
+    print(f"SCREENSHOT {label}", flush=True)
+
+
+def run(label, action):
+    try:
+        action()
+        REPORT.append(("PASS", label))
+    except (AssertionError, subprocess.SubprocessError, ET.ParseError) as exc:
+        REPORT.append(("FAIL", f"{label}: {exc}"))
+        shot(f"failed-{len(REPORT):02}")
+        (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
+    finally:
+        (OUT / "results.txt").write_text("\n".join(f"{status}: {label}" for status, label in REPORT)+"\n")
+        print(REPORT[-1], flush=True)
+
+
+def login(number, role):
+    shell("pm", "clear", APP)
+    xml = '<map><string name="SERVER_IP">http://10.0.2.2:18765/</string></map>'
+    adb("shell", "run-as", APP, "sh", "-c", shlex.quote("mkdir -p shared_prefs && cat > shared_prefs/AppConfig.xml"), data=xml.encode())
+    shell("am", "start", "-n", f"{APP}/.LoginActivity")
+    tap("#etMobile")
+    text(number)
+    tap("#etPassword")
+    text("GapDemo1405")
+    back()
+    tap("#btnLogin")
+    if role == "admin":
+        find("#imgHeaderDashboardIcon")
+        shot("01-admin-dashboard")
+        tap("#imgHeaderDashboardIcon")
+        for _ in range(6):
+            try:
+                find("خوارزمی‌گپ", 1)
+                break
+            except AssertionError:
+                shell("input", "swipe", "930", "1560", "930", "670", "360")
+        find("خوارزمی‌گپ")
+        shot("02-admin-gap-entry")
+        tap("خوارزمی‌گپ")
+    else:
+        shot_when_visible()
+        tap("#btnTeacherGap")
+    find("#btnConversationCreate")
+    shot("03-admin-inbox" if role == "admin" else "12-teacher-inbox")
+
+
+def shot_when_visible():
+    for _ in range(9):
+        try:
+            find("#btnTeacherGap", 1)
+            break
+        except AssertionError:
+            shell("input", "swipe", "515", "1520", "515", "650", "360")
+    find("#btnTeacherGap")
+    shot("11-teacher-gap-entry")
+
+
+def admin_chat():
+    login("09129999801", "admin")
+    tap("#btnConversationCreate")
+    tap("گفت‌وگوی خصوصی")
+    tap("~آزمایشی یک")
+    shot("04-admin-private-recipient-review")
+    tap("ایجاد گفتگو")
+    send("GapAdminHello")
+    find("GapAdminHello")
+    shot("05-admin-private-sent")
+
+
+def send(message):
+    tap("#etComposeMessage")
+    text(message)
+    back()
+    tap("#btnSendMessage")
+
+
+def inbox():
+    tap("#btnBackToInbox")
+    find("#btnConversationCreate")
+
+
+def group():
+    tap("#btnConversationCreate")
+    tap("گروه جدید")
+    tap("~آزمایشی یک")
+    tap("~آزمایشی دو")
+    tap("مرحله بعد")
+    # The native EditText is auto-focused on dialog open on API 33.
+    field = next(n for n in dom() if n.get("class") == "android.widget.EditText" and n.get("enabled") == "true")
+    coords = list(map(int, re.findall(r"\d+", field.get("bounds"))))
+    shell("input", "tap", str((coords[0]+coords[2])//2), str((coords[1]+coords[3])//2))
+    text("GapDemoGroup")
+    back()
+    tap("مرحله بعد")
+    shot("06-admin-group-members-review")
+    tap("ایجاد گفتگو")
+    send("GapGroupHello")
+    find("GapGroupHello")
+    shot("07-admin-group-sent")
+
+
+def pin_mute_search():
+    # Search hits a unique last message, so both actions target the reviewed row.
+    tap("#etGapSearch")
+    text("GapAdminHello")
+    back()
+    find("GapAdminHello")
+    tap("#btnConversationPin")
+    find("برداشتن سنجاق")
+    tap("#btnGapMute")
+    find("فعال‌کردن اعلان گفتگو")
+    shot("08-admin-search-pin-mute")
+
+
+def teacher_chat():
+    login("09129999901", "teacher")
+    find("~خوانده‌نشده:")
+    shot("13-teacher-unread")
+    tap("#btnConversationCreate")
+    tap("~مدیر آزمایشی")
+    shot("14-teacher-contact-admin")
+    tap("ایجاد گفتگو")
+    find("GapAdminHello")
+    tap("#btnGapReply")
+    find("~پاسخ به:")
+    shot("15-teacher-reply-preview")
+    send("GapTeacherReply")
+    find("GapTeacherReply")
+    shot("16-teacher-reply-sent")
+    inbox()
+    tap("GapDemoGroup")
+    find("GapGroupHello")
+    shot("17-teacher-group-received")
+    inbox()
+    tap("#btnGapNotifications")
+    find("#btnGapPush")
+    tap("#btnGapPush")
+    find("~تحویل اعلان به گوشی را تأیید نمی‌کند")
+    shot("18-teacher-push-diagnostics")
+    back()
+    back()
+
+
+def api(path, token=None, body=None):
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(BASE + path, data=json.dumps(body).encode() if body is not None else None, headers=headers)
+    with urllib.request.urlopen(req, timeout=12) as response:
+        return json.load(response)
+
+
+def check_state():
+    admin = api("/auth/login", body={"mobile": "09129999801", "password": "GapDemo1405"})["token"]
+    login_teacher = api("/auth/login", body={"mobile": "09129999901", "password": "GapDemo1405"})
+    assert login_teacher["user_id"] == 901 and login_teacher["account_user_id"] != 901
+    teacher = login_teacher["token"]
+    rows = api("/messages/conversations?gap=true", admin)
+    direct, = [x for x in rows if x["type"] == "private"]
+    grp, = [x for x in rows if x["type"] == "group"]
+    assert direct["is_muted"] and direct["is_pinned"]
+    assert grp["title"] == "GapDemoGroup"
+    history = api(f"/messages/conversations/{direct['id']}/history?gap=true", admin)
+    assert [m["body"] for m in history] == ["GapAdminHello", "GapTeacherReply"]
+    assert history[-1]["reply_preview"] == "GapAdminHello"
+    teacher_dir = api("/messages/contacts", teacher)
+    assert teacher_dir and all(x["role"] == "admin" for x in teacher_dir)
+    notif = api("/notifications?gap=true", teacher)
+    assert direct["id"] in {n.get("conversation_id") for n in notif}
+
+
+if __name__ == "__main__":
+    run("Administrator login, private chat and send", admin_chat)
+    run("Administrator returns to inbox", inbox)
+    run("Administrator selects and creates a staff group", group)
+    run("Administrator returns from group", inbox)
+    run("Inbox search, private pin and mute", pin_mute_search)
+    run("Teacher login, unread, contacts, group and reply", teacher_chat)
+    run("Server confirms user separation, state and notification ownership", check_state)
+    raise SystemExit(int(any(status != "PASS" for status, _ in REPORT)))

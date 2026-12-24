@@ -22,7 +22,8 @@ data class LoginResponse(
     val message: String,
     val sub_role: String? = null,
     val token: String? = null,
-    val branch_id: Int? = null
+    val branch_id: Int? = null,
+    val account_user_id: Int? = null
 )
 
 data class DeviceTokenRequest(

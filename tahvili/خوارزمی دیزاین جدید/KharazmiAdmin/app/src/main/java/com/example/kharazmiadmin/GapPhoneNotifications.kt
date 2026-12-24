@@ -22,7 +22,8 @@ internal object GapPhoneNotifications {
     fun ownerMatches(context: Context, user: Int, role: String?): Boolean {
         val prefs = context.getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         return user > 0 && role in listOf("admin", "teacher") && !SecureLoginStore.getToken(context).isBlank() &&
-            prefs.getInt("USER_ID", 0) == user && prefs.getString("USER_SUB_ROLE", null) == role
+            prefs.getInt("PUSH_ACCOUNT_USER_ID", if (role == "admin") prefs.getInt("USER_ID", 0) else 0) == user &&
+            prefs.getString("USER_SUB_ROLE", null) == role
     }
 
     fun ensureChannels(context: Context) {
