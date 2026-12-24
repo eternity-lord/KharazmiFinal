@@ -286,19 +286,34 @@ def wave5():
 
 
 def print_control(target, *, up=True):
-    # The settings form spans several screens. A large fling can skip the entire print section.
-    region = None
-    for _ in range(12):
+    # Read section landmarks and reverse if the target slipped past the viewport.
+    section_labels = ('هشدار تسویه', 'لوگوی آموزشگاه', 'نمونهٔ سربرگ', 'پیش‌نمایش متنی چاپ')
+    report = []
+    for attempt in range(16):
         nodes = dom()
-        if match := next((node for node in nodes if predicate(target)(node) and bounds(node)[3] - bounds(node)[1] >= 28), None):
+        def target_node(node):
+            return predicate(target)(node) or (target == '#btnInstitutePrintPreview' and
+                                               node.get('text') == 'پیش‌نمایش متنی چاپ')
+        if match := next((node for node in nodes if target_node(node) and bounds(node)[3] - bounds(node)[1] >= 20), None):
             return match
+        visible = [n.get('text', '') for n in nodes if n.get('text')]
+        report.append(' '.join(visible[:6])[:170])
+        beyond = any(label in visible for label in section_labels[:2])
+        before = any(predicate('#etName')(n) for n in nodes)
+        if beyond:
+            up = False
+        elif before:
+            up = True
         region = next((node for node in nodes if node.get('class') == 'android.widget.ScrollView'
-                       and node.get('scrollable') == 'true'), region)
-        x1, y1, x2, y2 = bounds(region) if region is not None else (25, 200, 1055, 1740)
-        x = str((x1+x2)//2)
-        high, low = str(y1 + (y2-y1)*4//10), str(y1 + (y2-y1)*7//10)
-        shell('input', 'swipe', x, low if up else high, x, high if up else low, '670')
-    return find(target)
+                       and node.get('scrollable') == 'true'), None)
+        x1, y1, x2, y2 = bounds(region) if region is not None else (10, 220, 1070, 1740)
+        if y2-y1 < 350:
+            x1, y1, x2, y2 = (10, 220, 1070, 1740)
+        # Swipe in the card margin rather than over inputs that can consume gestures.
+        x = str(x1 + max(15, (x2-x1)//35))
+        high, low = str(y1 + (y2-y1)*46//100), str(y1 + (y2-y1)*66//100)
+        shell('input', 'swipe', x, low if up else high, x, high if up else low, '620')
+    raise AssertionError(f'{target} not reached; ordered viewports: ' + ' / '.join(report[-7:]))
 
 
 def wave6():
