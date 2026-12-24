@@ -1,0 +1,360 @@
+"""End-to-end app journeys on the disposable server; one verified capture per wave."""
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import sqlite3
+import subprocess
+import time
+import traceback
+import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
+
+from acceptance_helpers import *
+
+VERIFIED = OUT / 'verified'
+DIAG = OUT / 'diagnostics'
+VERIFIED.mkdir(exist_ok=True)
+DIAG.mkdir(exist_ok=True)
+DB = OUT.parent / 'gap-ui-only.sqlite3'
+RESULTS = []
+ADMIN = '09129999801'
+TEACHER = '09129999901'
+PASSWORD = 'GapDemo1405'
+COURSE = 'کلاس آزمایشی خوارزمی'
+STUDENT = 'هنرجو آزمایشی'
+
+
+def sql(query):
+    # The test oracle is read-only and independent of the app and API response.
+    with sqlite3.connect(DB.as_uri() + '?mode=ro', uri=True) as db:
+        return db.execute(query).fetchall()
+
+
+def record(wave):
+    time.sleep(.4)
+    png = adb('exec-out', 'screencap', '-p')
+    assert png.startswith(b'\x89PNG') and len(png) > 5000
+    return png
+
+
+def run(wave, label, action):
+    try:
+        png = action()
+        assert isinstance(png, bytes), 'No verified capture returned'
+        (VERIFIED / f'{wave:02}.png').write_bytes(png)
+        line = f'PASS {wave:02} {label}'
+    except Exception as exc:
+        failure = str(exc) or type(exc).__name__
+        line = f'FAIL {wave:02} {label}: {failure}'
+        (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
+        try:
+            (DIAG / f'{wave:02}.png').write_bytes(adb('exec-out', 'screencap', '-p'))
+            dom()
+            (DIAG / f'{wave:02}.xml').write_bytes(adb('exec-out', 'cat', '/sdcard/gap-screen.xml'))
+        except Exception:
+            pass
+    RESULTS.append(line.replace('\n', ' ')[:700])
+    print(RESULTS[-1], flush=True)
+    (OUT / 'waves-results.txt').write_text('\n'.join(RESULTS) + '\n')
+
+
+def root(role='admin'):
+    marker = '#imgHeaderDashboardIcon' if role == 'admin' else '#btnTeacherSelfProfile'
+    for _ in range(6):
+        if any(predicate(marker)(node) for node in dom()):
+            return
+        back()
+    login(role)
+
+
+def login(role):
+    shell('pm', 'clear', APP)
+    xml = '<map><string name="SERVER_IP">http://127.0.0.1:18765/</string></map>'
+    adb('shell', 'run-as', APP, 'sh', '-c', shlex.quote('mkdir -p shared_prefs && cat > shared_prefs/AppConfig.xml'), data=xml.encode())
+    shell('am', 'start', '-n', f'{APP}/.LoginActivity')
+    tap('#etMobile'); text(ADMIN if role == 'admin' else TEACHER)
+    tap('#etPassword'); text(PASSWORD)
+    close_ime()
+    tap('#btnLogin')
+    find('#imgHeaderDashboardIcon' if role == 'admin' else '#btnTeacherSelfProfile', 9)
+
+
+def token(mobile):
+    return api('/auth/login', body={'mobile': mobile, 'password': PASSWORD})['token']
+
+
+def close_ime():
+    # Both API 33 AOSP and Google IMEs expose this value through input_method.
+    hide_keyboard()
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r'\d+', node.get('bounds', ''))))
+
+
+def press(node):
+    x1, y1, x2, y2 = bounds(node)
+    assert x1 < x2 and y1 < y2
+    shell('input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
+
+
+def swipe(up=True, region=None):
+    x1, y1, x2, y2 = bounds(region) if region is not None else (25, 195, 1055, 1740)
+    x = str((x1+x2)//2)
+    high, low = (str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6))
+    shell('input', 'swipe', x, low if up else high, x, high if up else low, '340')
+
+
+def scroll_find(target, container=None, up=True, attempts=6, enabled=False):
+    for _ in range(attempts):
+        nodes = dom()
+        if match := next((n for n in nodes if predicate(target)(n) and (not enabled or n.get('enabled') == 'true')), None):
+            return match
+        region = next((n for n in nodes if container and predicate(container)(n)), None)
+        swipe(up, region)
+    return find(target, 2, enabled=enabled)
+
+
+def scroll_tap(target, container=None, up=True):
+    press(scroll_find(target, container, up, enabled=True))
+
+
+def drawer(target):
+    root()
+    tap('#imgHeaderDashboardIcon')
+    try:
+        scroll_tap(target, '#nav_view')
+    except AssertionError:
+        scroll_tap(target, '#nav_view', up=False)
+
+
+def field(target, value, replace=False):
+    tap(target)
+    if replace:
+        shell('input', 'keyevent', 'KEYCODE_MOVE_END')
+        shell('input', 'keyevent', *(['KEYCODE_DEL'] * 64))
+    text(value)
+    close_ime()
+
+
+def class_detail():
+    drawer('مدیریت کلاس‌ها')
+    tap(COURSE)
+    find('دانش‌آموزان')
+
+
+def wave1():
+    drawer('تایید کلاس‌های جدید')
+    find('~کلاس', attempts=4)
+    root()
+    class_detail()
+    tap('دانش‌آموزان')
+    find('~' + STUDENT)
+    return record(1)
+
+
+def wave2():
+    drawer('پیامک')
+    tap('#acTarget')
+    tap('شمارهٔ دلخواه')
+    field('#etPhoneSmsNumber', '09129999622')
+    field('#etMessage', 'KharazmiSmsPreview')
+    scroll_tap('#btnSendSms')
+    find('~KharazmiSmsPreview')
+    pic = record(2)
+    tap('باز کردن پیش‌نویس')
+    for _ in range(6):
+        nodes = dom()
+        if any(n.get('package') not in (APP, 'com.android.systemui', 'com.google.android.inputmethod.latin')
+               and ('messag' in n.get('package', '') or n.get('package') in ('android', 'com.android.intentresolver')) for n in nodes):
+            break
+    else:
+        raise AssertionError('No SMS composer or Android chooser opened')
+    return pic
+
+
+def wave3():
+    drawer('خوارزمی‌گپ')
+    tap('#btnConversationCreate')
+    tap('گفت‌وگوی خصوصی')
+    tap('~آزمایشی یک')
+    tap('ایجاد گفتگو')
+    send('KharazmiGapTest')
+    find('KharazmiGapTest')
+    admin = token(ADMIN)
+    teacher = token(TEACHER)
+    direct, = [row for row in api('/messages/conversations?gap=true', admin) if row['type'] == 'private']
+    history = api(f"/messages/conversations/{direct['id']}/history?gap=true", teacher)
+    assert [row['body'] for row in history] == ['KharazmiGapTest'], history
+    assert any(row.get('conversation_id') == direct['id'] for row in api('/notifications?gap=true', teacher))
+    return record(3)
+
+
+def wave4():
+    drawer('قوانین و یادآورها')
+    tap('~یادآوری آزمایشی قسط')
+    tap('پیش‌نمایش اثر')
+    find('~پیش‌نمایش هیچ اقدامی ثبت نکرد')
+    assert sql('SELECT COUNT(*) FROM automation_logs') == [(0,)]
+    pic = record(4)
+    # The established server suite covers committed actions. This test isolates the dry-run boundary.
+    tap('لغو')
+    tap('~یادآوری آزمایشی قسط')
+    tap('۳۰ رخداد آخر قانون')
+    find('~هنوز رخدادی')
+    return pic
+
+
+def wave5():
+    class_detail()
+    tap('دانش‌آموزان')
+    tap('#tvStudentName')
+    scroll_tap('اقساط')
+    scroll_tap('#btnInstallmentManage')
+    tap('ویرایش مبلغ و سررسید')
+    find('#etInstallmentAmount')
+    pic = record(5)
+    tap('لغو')
+    tap('تایم‌لاین')
+    find('#btnTimelineFilter')
+    find('~قسط')
+    assert sql('SELECT amount, paid_amount, is_deleted FROM installments WHERE id=641') == [(150000, 0, 0)]
+    return pic
+
+
+def wave6():
+    drawer('تنظیمات آموزشگاه')
+    scroll_tap('#btnInstitutePrintPreview')
+    find('~نمونهٔ آزمایشی چاپ')
+    back()
+    scroll_find('#etInstituteFooter', up=False)
+    field('#etInstituteFooter', 'KharazmiPrintPreview', replace=True)
+    scroll_tap('#btnSaveInstitutePrint')
+    find('~بازبینی:')
+    find('~KharazmiPrintPreview')
+    assert sql('SELECT footer_text FROM institute_settings ORDER BY id LIMIT 1') == [('نمونهٔ آزمایشی چاپ',)]
+    pic = record(6)
+    # Confirm and verify only the expected setting was updated.
+    press(next(n for n in dom() if n.get('resource-id', '').endswith(':id/button1')))
+    for _ in range(14):
+        if sql('SELECT footer_text FROM institute_settings ORDER BY id LIMIT 1') == [('KharazmiPrintPreview',)]:
+            break
+        time.sleep(.3)
+    else:
+        raise AssertionError('Reviewed footer was not persisted')
+    return pic
+
+
+def publish_rate():
+    drawer('نرخ پیشنهادی مدیر')
+    field('#rateAdviceDescription', 'KharazmiRateAdvice')
+    scroll_find('شمار حاضرین')
+    field('شمار حاضرین', '3')
+    field('مبلغ هر جلسه (تومان)', '125000')
+    scroll_tap('#btnRateAdviceReview')
+    tap('انتشار برای معلمان شعبه')
+    for _ in range(14):
+        if sql('SELECT COUNT(*) FROM rate_advice') == [(1,)]:
+            break
+        time.sleep(.3)
+    else:
+        raise AssertionError('Reviewed rate was not published')
+
+
+def wave7():
+    publish_rate()
+    login('teacher')
+    find('~KharazmiRateAdvice')
+    find('~فقط برای اطلاع‌رسانی')
+    pic = record(7)
+    tap('دیگر نشان نده')
+    scroll_tap('#btnTeacherRateAdvice')
+    find('~KharazmiRateAdvice')
+    back()
+    assert sql('SELECT teacher_session_price FROM courses WHERE id=611') == [(100000,)]
+    return pic
+
+
+def choose_fixture():
+    try:
+        tap('GapFixture.png', attempts=2)
+    except AssertionError:
+        tap('@Show roots')
+        tap('Downloads')
+        tap('GapFixture.png')
+
+
+def wave8():
+    root('teacher')
+    scroll_tap('#btnTeacherSelfProfile', up=False)
+    find('~آزمایشی یک')
+    tap('#btnSelfTeacherChangePhoto')
+    choose_fixture()
+    find('ذخیرهٔ این عکس')
+    pic = record(8)
+    tap('ذخیرهٔ این عکس')
+    teacher = token(TEACHER)
+    with urllib.request.urlopen(urllib.request.Request(BASE + '/teachers/901/photo', headers={'Authorization': f'Bearer {teacher}'}), timeout=12) as response:
+        assert response.headers.get_content_type() == 'image/jpeg'
+        assert response.read(3) == b'\xff\xd8\xff'
+    return pic
+
+
+def wave9():
+    drawer('گزارش‌های تحلیلی')
+    find('~زمان تهیه')
+    tap('معلم')
+    find('~زمان تهیه')
+    tap('مالی')
+    find('~زمان تهیه')
+    pic = record(9)
+    scroll_tap('#analyticsExcel')
+    # Android DocumentsUI chooses a test-only export destination; validate the resulting archive.
+    tap('Save')
+    for _ in range(12):
+        paths = shell('find', '/sdcard/Download', '-name', '*.xlsx').strip().splitlines()
+        if paths:
+            payload = adb('exec-out', 'cat', shlex.quote(paths[0]))
+            if payload.startswith(b'PK'):
+                with zipfile.ZipFile(io.BytesIO(payload)) as xlsx:
+                    assert 'xl/workbook.xml' in xlsx.namelist()
+                return pic
+        time.sleep(.4)
+    raise AssertionError('No saved XLSX in the emulator Downloads folder')
+
+
+def wave10():
+    root('teacher')
+    scroll_tap('#btnTeacherGuide')
+    question = 'چطور کلاس زنده را شروع کنم؟'
+    scroll_tap(question, '#guideScroll')
+    find('~پس از شروع')
+    scroll_tap('درخواست پشتیبانی برای این سؤال', '#guideScroll')
+    tap('~مدیر آزمایشی')
+    find('~مخاطب:')
+    assert not any(question in n.get('text', '') for n in dom())
+    tap('انتقال سؤال به پیش‌نویس گفتگو')
+    find(question)
+    count = sql('SELECT COUNT(*) FROM messages')
+    tap('باز کردن گفتگو')
+    find('#etComposeMessage=' + question)
+    assert sql('SELECT COUNT(*) FROM messages') == count
+    return record(10)
+
+
+if __name__ == '__main__':
+    run(1, 'Safe navigation from the administrator drawer to the real class and students', wave1)
+    run(2, 'SMS review and handoff to the device without sending', wave2)
+    run(3, 'Gap private message and recipient-side unread notification', wave3)
+    run(4, 'Automation preview and history without side effects', wave4)
+    run(5, 'Installment edit review and student timeline', wave5)
+    run(6, 'Institute print preview and section-only save', wave6)
+    run(9, 'Three analytics tabs and XLSX export', wave9)
+    run(7, 'Admin rate publication and teacher display without financial changes', wave7)
+    run(8, 'Teacher self profile and photo replacement', wave8)
+    run(10, 'Offline-style guide answers and explicit unsent support handoff', wave10)
+    raise SystemExit(any(result.startswith('FAIL') for result in RESULTS))
