@@ -91,6 +91,10 @@ class TeacherDashboardActivity : BaseActivity() {
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
         }
 
+        findViewById<View>(R.id.btnTeacherPhoneSms).setOnClickListener {
+            startActivity(Intent(this, SmsActivity::class.java))
+        }
+
         // 1. دکمه ثبت نام دانش‌آموز
         findViewById<MaterialCardView>(R.id.cardRegisterStudent).setOnClickListener {
             startActivity(Intent(this, StudentRegisterActivity::class.java))

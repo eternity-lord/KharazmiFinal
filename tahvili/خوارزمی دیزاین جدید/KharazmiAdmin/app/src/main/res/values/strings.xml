@@ -2035,7 +2035,7 @@
     <string name="redesign_sms_debtors">بدهکاران</string>
     <string name="redesign_sms_group_unknown">گروه نامشخص</string>
     <string name="redesign_sms_choose_group">گروه گیرندگان را از فهرست انتخاب کنید.</string>
-    <string name="redesign_sms_review">بازبینی پیامک گروهی</string>
+    <string name="redesign_sms_review">بازبینی پیامک</string>
     <string name="redesign_sms_review_body">گیرنده: %1$s\n\nمتن پیام:\n%2$s</string>
     <string name="redesign_sms_confirm">تأیید و ثبت</string>
     <string name="redesign_sms_simulation">این نسخه ثبت پیامک را شبیه‌سازی می‌کند؛ تحویل واقعی پیامک تأیید نمی‌شود.</string>
@@ -2375,4 +2375,33 @@
     <string name="rebuild_crm_back">بازگشت به فهرست سرنخ‌ها</string>
     <string name="rebuild_crm_list_count">نمایش %1$d از %2$d سرنخ دریافت‌شده</string>
     <string name="rebuild_crm_note_effect">وضعیت پس از تأیید: %1$s</string>
+    <!-- On-device SMS and reminder drafts -->
+    <string name="phone_sms_help">پیش‌نویس برای یک شماره در برنامهٔ پیامک گوشی باز می‌شود. سیم‌کارت را همان‌جا بررسی کنید و خودتان «ارسال» را بزنید. خوارزمی ارسال یا تحویل پیامک را تأیید نمی‌کند.</string>
+    <string name="phone_sms_manual">شمارهٔ دلخواه</string>
+    <string name="phone_sms_parents">اولیا</string>
+    <string name="phone_sms_absences">غیبت‌های غیرموجه</string>
+    <string name="phone_sms_number">شمارهٔ موبایل</string>
+    <string name="phone_sms_search">فیلتر با نام یا شماره (اختیاری)</string>
+    <string name="phone_sms_date">تاریخ غیبت (خالی: امروز به وقت ایران)</string>
+    <string name="phone_sms_absence_body">ولی گرامی، برای %1$s در جلسهٔ %2$s غیبت ثبت شده است. برای پیگیری با آموزشگاه خوارزمی تماس بگیرید.</string>
+    <string name="phone_sms_invalid">شمارهٔ موبایل معتبر وارد کنید.</string>
+    <string name="phone_sms_loading">در حال دریافت گیرندگان مجاز…</string>
+    <string name="phone_sms_contacts_error">دریافت گیرندگان ممکن نشد. اتصال و ورود به حساب را بررسی کنید و دوباره تلاش کنید.</string>
+    <string name="phone_sms_no_contacts">گیرنده‌ای با شمارهٔ موبایل معتبر در این فهرست نیست.</string>
+    <string name="phone_sms_select">انتخاب گیرنده · %1$d قابل انتخاب، %2$d بدون شمارهٔ معتبر</string>
+    <string name="phone_sms_batch_limit">از ۱ تا %1$d گیرنده را انتخاب کنید.</string>
+    <string name="phone_sms_progress">پیش‌نویس‌های بازشده: %1$d از %2$d</string>
+    <string name="phone_sms_opened_short">\nپیش‌نویس باز شده</string>
+    <string name="phone_sms_open">باز کردن پیش‌نویس</string>
+    <string name="phone_sms_back_queue">بازگشت به فهرست</string>
+    <string name="phone_sms_opened">پیش‌نویس باز شد؛ ارسال تأیید نشده است.</string>
+    <string name="phone_sms_no_handler">برنامهٔ پیامک باز نشد. وجود و دسترسی به برنامهٔ پیش‌فرض پیامک را بررسی کنید.</string>
+    <string name="phone_sms_last_opened">آخرین بازکردن پیش‌نویس روی این گوشی: %1$s</string>
+    <string name="phone_sms_legacy_history">ثبت‌های قدیمی سرور (شبیه‌سازی)؛ نشان‌دهندهٔ ارسال یا تحویل نیستند.</string>
+    <string name="phone_sms_debt_button">آماده‌کردن یادآوری پیامکی</string>
+    <string name="phone_sms_teacher_button">پیامک به دانش‌آموز یا ولی</string>
+    <string name="phone_sms_debt_body">برای پیگیری وضعیت شهریهٔ %1$s، لطفاً با آموزشگاه خوارزمی تماس بگیرید. اگر قبلاً پرداخت کرده‌اید، این پیام را نادیده بگیرید.</string>
+    <string name="phone_sms_installment_body">برای پیگیری سررسید شهریهٔ %1$s، لطفاً با آموزشگاه خوارزمی تماس بگیرید. اگر قبلاً پرداخت کرده‌اید، این پیام را نادیده بگیرید.</string>
+    <string name="phone_sms_reminder_history">سابقهٔ بازکردن پیش‌نویس بدهی</string>
+    <string name="phone_sms_history_empty">در این حساب و روی این گوشی، هنوز پیش‌نویس یادآوری بدهی باز نشده است.</string>
 </resources>

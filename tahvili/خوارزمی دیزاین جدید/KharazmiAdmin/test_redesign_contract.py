@@ -453,7 +453,8 @@ class TestRedesignContract(unittest.TestCase):
             node = draft.find(f".//*[@{ANDROID}id='@+id/{id_}']")
             self.assertEqual('match_parent', node.get(ANDROID + 'layout_width'), id_)
         source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
-        self.assertIn('draft.suggestedMessage, formatAmount(draft.amount)', source)
+        self.assertIn('holder.tvAmount.text = formatAmount(item.amount)', source)
+        self.assertIn('holder.tvSmsPreview.text = getString(R.string.phone_sms_installment_body, item.studentName)', source)
 
     def test_last_share_band_is_explicit_in_form_and_review(self):
         screen = ET.parse(RES / 'layout/activity_share_config.xml').getroot()
@@ -496,17 +497,16 @@ class TestRedesignContract(unittest.TestCase):
             node = page.find(f".//*[@{ANDROID}id='@+id/{id_}']")
             self.assertEqual('@string/ds_value_placeholder', node.get(ANDROID + 'text'), id_)
 
-    def test_dunning_only_submits_the_reviewed_draft_ids_after_confirmation(self):
+    def test_dunning_only_previews_selected_installments_as_device_drafts(self):
         source = next((MAIN / 'java').rglob('DunningActivity.kt')).read_text(encoding='utf-8')
         review = source.split('private fun reviewSelected()', 1)[1].split('\n    private fun ', 1)[0]
         self.assertIn('it.installmentId in selectedIds', review)
         self.assertIn('draft.parentMobile', review)
-        self.assertIn('draft.suggestedMessage', review)
-        self.assertIn('.setPositiveButton(R.string.redesign_dunning_confirm) { _, _ -> sendSelected(batch.map { it.installmentId }) }', review)
-        submit = source.split('private fun sendSelected(', 1)[1].split('\n    private fun ', 1)[0]
-        self.assertIn('api.sendBatch(DunningSendRequest(idsToSend))', submit)
-        self.assertIn('redesign_dunning_send_unknown', submit)
-        self.assertIn('loadDrafts()', submit)
+        self.assertIn('PhoneSmsDrafts.review(this, batch.map', review)
+        self.assertIn('R.string.phone_sms_installment_body', review)
+        self.assertNotIn('sendBatch', source)
+        self.assertNotIn('draft.suggestedMessage', review)
+
 
     def test_share_configuration_does_not_write_unloaded_or_unreviewed_amounts(self):
         source = next((MAIN / 'java').rglob('ShareConfigActivity.kt')).read_text(encoding='utf-8')
@@ -772,18 +772,19 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('val target = broadcastTarget() ?: return', source)
         self.assertIn('BroadcastMessageRequest(target.first, null, body)', source)
 
-    def test_sms_simulation_warning_survives_feedback_and_history_refresh_is_read_only(self):
+    def test_phone_sms_help_is_persistent_and_legacy_history_is_read_only(self):
         page = ET.parse(RES / 'layout/activity_sms.xml')
         send = page.find(f".//*[@{ANDROID}id='@+id/llSendSmsContainer']")
-        note = send.find(f".//TextView[@{ANDROID}text='@string/redesign_sms_simulation']")
-        self.assertIsNotNone(note)
-        self.assertIsNone(note.get(ANDROID + 'id'))
+        self.assertIsNotNone(send.find(f".//TextView[@{ANDROID}text='@string/phone_sms_help']"))
+        self.assertIsNotNone(page.find(f".//TextView[@{ANDROID}text='@string/phone_sms_legacy_history']"))
         status = send.find(f".//*[@{ANDROID}id='@+id/tvSmsSendStatus']")
         self.assertEqual('polite', status.get(ANDROID + 'accessibilityLiveRegion'))
         self.assertEqual('gone', status.get(ANDROID + 'visibility'))
-        source = next((MAIN / 'java').rglob('SmsActivity.kt')).read_text(encoding='utf-8')
-        self.assertIn('R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }', source)
-        self.assertIn('showSendStatus(getString(R.string.redesign_sms_registered, result.count))', source)
+        files = MAIN / 'java/com/example/kharazmiadmin'
+        self.assertIn('R.id.btnSmsRefreshHistory).setOnClickListener { fetchHistory() }', (files / 'SmsActivity.kt').read_text())
+        self.assertIn('@GET("sms/history")', (files / 'SmsApi.kt').read_text())
+        self.assertNotIn('@POST', (files / 'SmsApi.kt').read_text())
+
 
     def test_crm_review_shows_followup_effect_and_hides_duplicate_conversion_card(self):
         page = ET.parse(RES / 'layout/activity_crm_leads.xml')
@@ -813,13 +814,35 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('ConversationCreateRequest(plainName, "private", listOf(person.id), listOf(recipientRole))', source)
         self.assertIn('setPositiveButton(R.string.redesign_msg_confirm_send)', source)
 
-    def test_sms_review_never_falls_back_to_debtors_or_claims_delivery(self):
-        source = next((MAIN / 'java').rglob('SmsActivity.kt')).read_text(encoding='utf-8')
-        self.assertIn('if (group == null)', source)
-        self.assertIn('SmsRequest(group.key, text)', source)
-        self.assertIn('setPositiveButton(R.string.redesign_sms_confirm) { _, _ -> sendSms(request) }', source)
-        self.assertIn('redesign_sms_simulation', source)
-        self.assertIn('sendUncertain && !historyVerifiedAfterError', source)
+    def test_sms_review_requires_confirmation_and_hands_off_one_number_only(self):
+        files = MAIN / 'java/com/example/kharazmiadmin'
+        entry = (files / 'SmsActivity.kt').read_text()
+        bridge = (files / 'PhoneSmsDrafts.kt').read_text()
+        self.assertIn('selectedGroup() ?: run', entry)
+        self.assertIn('it != "teachers" && it != "manual"', entry)
+        self.assertIn('api.phoneRecipients(group, term, day)', entry)
+        self.assertIn('BooleanArray(valid.size)', bridge)
+        self.assertIn('setPositiveButton(R.string.phone_sms_open)', bridge)
+        self.assertIn('Uri.fromParts("smsto", number, null)', bridge)
+        self.assertIn('ActivityNotFoundException', bridge)
+        self.assertNotIn('SEND_SMS', (MAIN / 'AndroidManifest.xml').read_text())
+        self.assertNotIn('SmsManager', bridge)
+
+    def test_debtor_reminders_require_loaded_admin_scope_and_minimize_sms_text(self):
+        files = MAIN / 'java/com/example/kharazmiadmin'
+        debtor = (files / 'DebtorsActivity.kt').read_text()
+        review = debtor.split('private fun chooseDebtorSms()', 1)[1].split('\n    private fun ', 1)[0]
+        self.assertIn('btnSms.isEnabled = false', debtor)
+        self.assertIn('btnSms.isEnabled = rows.isNotEmpty()', debtor)
+        self.assertIn('== "admin"', debtor)
+        self.assertIn('!btnSms.isVisible || !btnSms.isEnabled', review)
+        self.assertIn('it.total_debt > 0', review)
+        self.assertIn('PhoneSmsDrafts.select(this, drafts)', review)
+        self.assertIn('R.string.phone_sms_debt_body, row.student_name)', review)
+        self.assertNotIn('national_code', review)
+        self.assertNotIn('formatMoney', review)
+        self.assertIn('R.id.btnTeacherPhoneSms', (files / 'TeacherDashboardActivity.kt').read_text())
+
 
     def test_crm_conversion_uses_the_reviewed_lead_and_preserves_status_on_notes(self):
         source = next((MAIN / 'java').rglob('CrmLeadsActivity.kt')).read_text(encoding='utf-8')

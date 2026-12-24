@@ -133,42 +133,10 @@ class DunningActivity : BaseActivity() {
     private fun reviewSelected() {
         if (busy || !listReady) return
         val batch = drafts.filter { it.installmentId in selectedIds }
-        if (batch.isEmpty()) return
-        val message = batch.joinToString("\n\n") { draft ->
-            getString(R.string.redesign_dunning_preview_row, draft.studentName, draft.parentMobile,
-                draft.dueDate, draft.suggestedMessage, formatAmount(draft.amount))
-        }
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.redesign_dunning_review_title, batch.size))
-            .setMessage(getString(R.string.redesign_dunning_preview_note) + "\n\n" + message)
-            .setNegativeButton(R.string.common_cancel, null)
-            .setPositiveButton(R.string.redesign_dunning_confirm) { _, _ -> sendSelected(batch.map { it.installmentId }) }
-            .show()
-    }
-
-    private fun sendSelected(idsToSend: List<Int>) {
-        if (busy || !listReady || idsToSend.isEmpty()) return
-        setStatus(getString(R.string.dunning_sending))
-        setLoading(true)
-        lifecycleScope.launch {
-            val feedback = try {
-                val resp = api.sendBatch(DunningSendRequest(idsToSend))
-                getString(R.string.redesign_dunning_result, resp.sentCount, resp.skippedCount)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                getString(errorResource(error, R.string.redesign_dunning_send_unknown))
-            } finally {
-                setLoading(false)
-            }
-            // Refresh before another selection; a timeout is not evidence nothing was recorded.
-            findViewById<TextView>(R.id.tvDunningResult).apply {
-                text = feedback
-                visibility = View.VISIBLE
-            }
-            findViewById<ScrollView>(R.id.dunningControls).scrollTo(0, 0)
-            loadDrafts()
-        }
+        PhoneSmsDrafts.review(this, batch.map { draft ->
+            PhoneSmsDraft("installment:${draft.installmentId}", draft.studentName, draft.parentMobile,
+                getString(R.string.phone_sms_installment_body, draft.studentName), getString(R.string.redesign_dunning_due, draft.dueDate))
+        })
     }
 
     private fun formatAmount(amount: Long): String =
@@ -207,7 +175,7 @@ class DunningActivity : BaseActivity() {
             holder.tvAmount.text = formatAmount(item.amount)
             holder.tvDueDate.text = getString(R.string.redesign_dunning_due, item.dueDate)
             holder.tvParentMobile.text = getString(R.string.redesign_dunning_recipient, item.parentMobile)
-            holder.tvSmsPreview.text = item.suggestedMessage
+            holder.tvSmsPreview.text = getString(R.string.phone_sms_installment_body, item.studentName)
 
             // Category badge & colors
             val (label, bgColor, strokeColor) = when (item.category) {

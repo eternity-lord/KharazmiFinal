@@ -19,9 +19,10 @@ from dependencies import (
     _get_admin_username,
     check_admin_access,
     get_db,
+    get_current_user,
 )
-from models import ActivityLog, Enrollment, Installment, SmsLog, Student
-from services.jalali_time import _jalali_now_str
+from models import ActivityLog, Course, Enrollment, Installment, SmsLog, Student, User
+from services.jalali_time import _jalali_now_str, now_tehran
 from today_summary import jalali_date_string, parse_project_date
 
 router = APIRouter()
@@ -164,18 +165,19 @@ def _collect_recent_ids(db: Session, candidate_ids: list[int], today: datetime.d
 
 @router.get("/dunning/drafts", response_model=list[DunningDraft])
 def get_dunning_drafts(
-    authorization: str | None = Header(None),
+    phone: bool = False,
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_access),
+    actor: User = Depends(get_current_user),
 ):
     """
     Human-in-the-Loop drafts: unpaid installments bucketed, filtered 48h idempotency.
     Optimized: single query with joinedload(enrollment->student/course).
     """
-    today = datetime.datetime.now().date()
+    today = now_tehran().date()
 
     # Single optimized query: Installment + Enrollment + Student/Course via joinedload (no N+1)
-    installments = (
+    query = (
         db.query(Installment)
         .join(Enrollment, Installment.enrollment_id == Enrollment.id)
         .join(Student, Enrollment.student_id == Student.id)
@@ -189,8 +191,12 @@ def get_dunning_drafts(
             Enrollment.is_deleted == False,
             Student.is_deleted == False,
         )
-        .all()
     )
+    if actor.branch_id is not None:
+        query = query.join(Course, Course.id == Enrollment.course_id).filter(
+            Course.branch_id == actor.branch_id, Student.branch_id == actor.branch_id,
+        )
+    installments = query.all()
 
     candidates = []  # list of (inst, category, diff)
     for inst in installments:
@@ -209,7 +215,8 @@ def get_dunning_drafts(
     candidates.sort(key=lambda x: x[2])
 
     candidate_ids = [c[0].id for c in candidates]
-    recent_ids = _collect_recent_ids(db, candidate_ids, today)
+    # A simulated server log is not evidence of an on-device send.
+    recent_ids = set() if phone else _collect_recent_ids(db, candidate_ids, today)
 
     drafts: list[DunningDraft] = []
     for inst, category, diff in candidates:
