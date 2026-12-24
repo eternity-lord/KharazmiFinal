@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/spacing_normal">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:padding="@dimen/spacing_normal" android:orientation="vertical">
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/rateAdviceCountInput" style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/rate_advice_attendees">
+            <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions" android:maxLength="4" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/rateAdviceAmountInput" style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/rate_advice_amount">
+            <com.google.android.material.textfield.TextInputEditText android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions" android:maxLength="10" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRateAdviceRemove"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/rate_advice_remove" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

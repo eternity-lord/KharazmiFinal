@@ -126,6 +126,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     // FIX: Bug 19 - explicit lifecycle-owned coroutine support.
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.0")
 
     // --- بازتاب (Reflect) ---
     implementation("org.jetbrains.kotlin:kotlin-reflect:1.9.24")

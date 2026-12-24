@@ -217,3 +217,4 @@ flowchart LR
 - [x] 55. جست‌وجو و اصلاح جلسات گذشته و ثبت جلسهٔ جاافتاده — `PastSessionsActivity`
 - [x] 56. حضور و غیاب امروز — `TodayAttendanceActivity`
 - [x] 57. قوانین و یادآورها — `AutomationRulesActivity`
+- [x] 58. نرخ پیشنهادی مدیر — `RateAdviceActivity`

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rate_advice_title">نرخ پیشنهادی مدیر</string>
+    <string name="rate_advice_scope">فقط برای اطلاع‌رسانی است؛ قیمت کلاس، سهم و تسویه را تغییر نمی‌دهد.</string>
+    <string name="rate_advice_pick_branch">شعبهٔ مخاطب را انتخاب کنید</string>
+    <string name="rate_advice_branch">مخاطب: معلمان شعبهٔ %1$s</string>
+    <string name="rate_advice_empty">هنوز نرخی منتشر نشده است.</string>
+    <string name="rate_advice_description">توضیح مدیر (حداکثر ۶۰۰ نویسه)</string>
+    <string name="rate_advice_attendees">شمار حاضرین</string>
+    <string name="rate_advice_amount">مبلغ هر جلسه (تومان)</string>
+    <string name="rate_advice_row">%1$d حاضر: %2$s تومان برای هر جلسه</string>
+    <string name="rate_advice_add">افزودن ردیف</string>
+    <string name="rate_advice_remove">برداشتن این ردیف</string>
+    <string name="rate_advice_review">مرور پیش از انتشار</string>
+    <string name="rate_advice_publish">انتشار برای معلمان شعبه</string>
+    <string name="rate_advice_saved">پیشنهاد برای معلمان شعبه منتشر شد.</string>
+    <string name="rate_advice_load_error">بارگیری نرخ پیشنهادی ممکن نشد.</string>
+    <string name="rate_advice_save_error">انتشار ناموفق بود؛ ویرایش‌ها در همین فرم باقی ماندند.</string>
+    <string name="rate_advice_branch_error">برای مشاهده یا انتشار باید شعبهٔ فعال حساب مشخص باشد.</string>
+    <string name="rate_advice_conflict">نسخهٔ منتشرشده تغییر کرده است. برای بارگیری نسخهٔ تازه، فرم را ببندید و دوباره باز کنید.</string>
+    <string name="rate_advice_count_error">شمار حاضرین باید بین ۱ و ۱۰۰۰ باشد.</string>
+    <string name="rate_advice_duplicate">این شمار حاضرین در ردیف دیگری آمده است.</string>
+    <string name="rate_advice_amount_error">مبلغ باید بین ۱ و یک میلیارد تومان باشد.</string>
+    <string name="rate_advice_description_error">توضیح را وارد کنید.</string>
+    <string name="rate_advice_hide">دیگر نشان نده</string>
+    <string name="rate_advice_hide_help">یادآوری همین پیشنهاد را در این گوشی خاموش می‌کند؛ از دکمهٔ داشبورد همچنان باز می‌شود.</string>
+</resources>

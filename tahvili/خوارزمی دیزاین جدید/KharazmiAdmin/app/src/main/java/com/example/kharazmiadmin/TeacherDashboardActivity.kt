@@ -66,6 +66,7 @@ class TeacherDashboardActivity : BaseActivity() {
     private var pendingApprovalItems: List<TeacherPendingClassItem> = emptyList()
     // FIX (گروه۳/آیتم۱۲): پرچم نقش برای آداپتر بنر کلاس‌ها — همان USER_SUB_ROLE موجود.
     private var isAdminUser = false
+    private var rateAdvice: TeacherRateAdvice? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,6 +140,11 @@ class TeacherDashboardActivity : BaseActivity() {
         val userRole = credsPrefs.getString("USER_ROLE", "") ?: ""
         // legacy نصب‌هایی که USER_SUB_ROLE ندارند نباید یک معلم را ادمین فرض کنند.
         isAdminUser = subRole == "admin" && userRole != "teacher"
+        val rateAdviceButton = findViewById<View>(R.id.btnTeacherRateAdvice)
+        if (teacherId > 0 && (subRole == "teacher" || userRole == "teacher")) {
+            rateAdviceButton.visibility = View.VISIBLE
+            rateAdvice = TeacherRateAdvice(this, teacherId, rateAdviceButton, savedInstanceState?.getString("rateAdviceVisit"))
+        }
         val cardFastInvoice = findViewById<MaterialCardView>(R.id.cardFastInvoice)
         if (!isAdminUser) {
             cardFastInvoice.visibility = android.view.View.GONE
@@ -225,6 +231,18 @@ class TeacherDashboardActivity : BaseActivity() {
         }
         setupLiveCard()
         fetchTeacherTodaySummary()
+        // Lifecycle is RESUMED after the callback completes.
+        window.decorView.post { if (!isFinishing && !isDestroyed) rateAdvice?.onResume() }
+    }
+
+    override fun onPause() {
+        rateAdvice?.onPause()
+        super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("rateAdviceVisit", rateAdvice?.checkedVisit)
+        super.onSaveInstanceState(outState)
     }
 
     private fun fetchTeacherTodaySummary(forceRefresh: Boolean = false) {

@@ -50,6 +50,7 @@ from routers import (
     parent,
     people_archive,
     reports,
+    rate_advice,
     students,
     teachers,
     timeline,
@@ -795,6 +796,7 @@ app.include_router(release_updates.router)
 app.include_router(auth.router)
 app.include_router(students.router)
 app.include_router(admin.router)
+app.include_router(rate_advice.router)
 app.include_router(people_archive.router)
 app.include_router(teachers.router)
 app.include_router(classes.router)

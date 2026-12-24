@@ -874,6 +874,16 @@ class InstituteSettings(Base):
 # ==========================================
 # 🆕 جدول قیمت‌گذاری ۵ نفره برای ۴ گروه 🆕
 # ==========================================
+class RateAdvice(Base):
+    """Published advisory text and rates; not an input to any calculation."""
+    __tablename__ = "rate_advice"
+
+    branch_id = Column(Integer, ForeignKey("branches.id"), primary_key=True)
+    revision = Column(String(36), nullable=False)
+    description = Column(String(600), nullable=False)
+    rows = Column(JSON, nullable=False)
+
+
 class PricingTable(Base):
     __tablename__ = "pricing_table"
     id = Column(Integer, primary_key=True, index=True)

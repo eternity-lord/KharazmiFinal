@@ -817,6 +817,23 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('if (row == null) false else null', activity)
         self.assertIn('@Query("rule_id") id: Int', (root / 'AutomationApi.kt').read_text())
 
+    def test_rate_advice_separates_admin_publication_and_teacher_reading(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        admin = (root / 'RateAdviceActivity.kt').read_text()
+        teacher = (root / 'TeacherRateAdvice.kt').read_text()
+        dashboard = (root / 'TeacherDashboardActivity.kt').read_text()
+        entry = ET.parse(RES / 'layout/activity_teacher_dashboard.xml').find(
+            f".//*[@{ANDROID}id='@+id/btnTeacherRateAdvice']")
+        self.assertEqual('@dimen/min_touch_target', entry.get(ANDROID + 'minHeight'))
+        self.assertIn('getString("USER_SUB_ROLE", null) != "admin"', admin)
+        self.assertIn('setPositiveButton(R.string.rate_advice_publish)', admin)
+        self.assertIn('draft = RateAdviceDraft(baseline.branch_id ?: return, published?.revision', admin)
+        self.assertIn('TeacherRateAdvice(this, teacherId, rateAdviceButton', dashboard)
+        self.assertIn('setOnClickListener { open(manual = true) }', teacher)
+        self.assertIn('setNeutralButton(R.string.rate_advice_hide)', teacher)
+        self.assertIn('prefs.edit().putString(key, notice.revision)', teacher)
+        self.assertNotIn('publishRateAdvice', teacher)
+
     def test_gap_routes_are_staff_only_and_phone_notifications_are_generic(self):
         root = MAIN / 'java/com/example/kharazmiadmin'
         manifest = ET.parse(MAIN / 'AndroidManifest.xml')
