@@ -276,29 +276,8 @@ class TeacherProfileActivity : BaseActivity() {
                     findViewById<TextView>(R.id.tvTeacherPhone).text = data.info.mobile ?: ""
                     teacherMobile = data.info.mobile ?: ""
 
-                    // بارگذاری عکس پروفایل با Glide
-                    val profileImg = findViewById<android.widget.ImageView>(R.id.imgTeacherProfile)
-                    if (profileImg != null) {
-                        if (!data.info.profile_image.isNullOrEmpty()) {
-                            val baseUrl = RetrofitClient.getInstance(this@TeacherProfileActivity).baseUrl().toString()
-                            val imgUrl = baseUrl + "uploads/profiles/" + data.info.profile_image
-                            val glideAuthToken = SecureLoginStore.getToken(this@TeacherProfileActivity)  // FIX M22.
-                            // FIX M3: Glide با هدر احراز (اندپوینت /uploads دیگر عمومی نیست).
-                            val glideUrl = com.bumptech.glide.load.model.GlideUrl(
-                                imgUrl,
-                                com.bumptech.glide.load.model.LazyHeaders.Builder()
-                                    .addHeader("Authorization", "Bearer $glideAuthToken")
-                                    .build()
-                            )
-                            com.bumptech.glide.Glide.with(this@TeacherProfileActivity)
-                                .load(glideUrl)
-                                .placeholder(android.R.drawable.sym_def_app_icon)
-                                .error(android.R.drawable.sym_def_app_icon)
-                                .circleCrop()
-                                .into(profileImg)
-                        } else {
-                            profileImg.setImageDrawable(AvatarHelper.getAvatar(this@TeacherProfileActivity, data.info.name ?: "", teacherId))
-                        }
+                    findViewById<android.widget.ImageView>(R.id.imgTeacherProfile)?.let { image ->
+                        TeacherAvatar.bind(this@TeacherProfileActivity, image, teacherId, data.info.name.orEmpty())
                     }
 
                     // پر کردن کارت‌های آمار همراه با فرمت محلی امن

@@ -218,3 +218,4 @@ flowchart LR
 - [x] 56. حضور و غیاب امروز — `TodayAttendanceActivity`
 - [x] 57. قوانین و یادآورها — `AutomationRulesActivity`
 - [x] 58. نرخ پیشنهادی مدیر — `RateAdviceActivity`
+- [x] 59. پروفایل شخصی معلم — `TeacherSelfProfileActivity`

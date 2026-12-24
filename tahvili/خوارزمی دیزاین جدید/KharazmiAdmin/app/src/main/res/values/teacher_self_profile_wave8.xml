@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="teacher_self_title">پروفایل من</string>
+    <string name="teacher_self_image">عکس پروفایل معلم</string>
+    <string name="teacher_self_name">نام و نام خانوادگی</string>
+    <string name="teacher_self_mobile">شماره همراه</string>
+    <string name="teacher_self_national_code">کد ملی</string>
+    <string name="teacher_self_birth">تاریخ تولد شمسی</string>
+    <string name="teacher_self_change">انتخاب یا تعویض عکس</string>
+    <string name="teacher_self_review">پیش‌نمایش عکس تازه</string>
+    <string name="teacher_self_review_scope">این عکس جایگزین عکس فعلی می‌شود و در داشبورد شما و پروندهٔ کارکنان مجاز نمایش داده می‌شود.</string>
+    <string name="teacher_self_save">ذخیرهٔ این عکس</string>
+    <string name="teacher_self_saved">عکس پروفایل ذخیره شد.</string>
+    <string name="teacher_self_load_error">بارگیری پروفایل ممکن نشد.</string>
+    <string name="teacher_self_upload_error">ذخیرهٔ عکس تأیید نشد؛ اتصال را بررسی و دوباره تلاش کنید.</string>
+    <string name="teacher_self_image_invalid">تصویر قابل خواندن نیست؛ تصویر دیگری انتخاب کنید.</string>
+</resources>

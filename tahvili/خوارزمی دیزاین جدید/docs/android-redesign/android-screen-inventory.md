@@ -66,6 +66,7 @@
 | 56 | حضور و غیاب امروز | [`TodayAttendanceActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TodayAttendanceActivity.kt) | [`activity_today_attendance.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_today_attendance.xml) |
 | 57 | قوانین و یادآورها | [`AutomationRulesActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/AutomationRulesActivity.kt) | [`activity_automation_rules.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_automation_rules.xml) |
 | 58 | نرخ پیشنهادی مدیر | [`RateAdviceActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/RateAdviceActivity.kt) | [`activity_rate_advice.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_rate_advice.xml) |
+| 59 | پروفایل شخصی معلم | [`TeacherSelfProfileActivity`](../../KharazmiAdmin/app/src/main/java/com/example/kharazmiadmin/TeacherSelfProfileActivity.kt) | [`activity_teacher_self_profile.xml`](../../KharazmiAdmin/app/src/main/res/layout/activity_teacher_self_profile.xml) |
 
 ### مالی، گزارش و نظارت (10 مقصد)
 

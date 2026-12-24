@@ -817,6 +817,26 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('if (row == null) false else null', activity)
         self.assertIn('@Query("rule_id") id: Int', (root / 'AutomationApi.kt').read_text())
 
+    def test_teacher_self_photo_has_real_confirmation_and_one_shared_photo_loader(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        node = next(a for a in manifest.findall('./application/activity')
+                    if a.get(ANDROID + 'name') == '.TeacherSelfProfileActivity')
+        self.assertEqual('false', node.get(ANDROID + 'exported'))
+        profile = (root / 'TeacherSelfProfileActivity.kt').read_text()
+        preview = profile.split('private fun preview(', 1)[1].split('private suspend fun localJpeg(', 1)[0]
+        self.assertIn('ActivityResultContracts.PickVisualMedia()', profile)
+        self.assertIn('setPositiveButton(R.string.teacher_self_save) { _, _ -> upload(bytes) }', preview)
+        self.assertNotIn('api.', preview)
+        self.assertIn('JalaliUtils.gregorianToJalali(', profile)
+        dashboard = (root / 'TeacherDashboardActivity.kt').read_text()
+        self.assertIn('TeacherSelfProfileActivity::class.java', dashboard)
+        for source in (profile, dashboard, (root / 'TeacherProfileActivity.kt').read_text()):
+            self.assertIn('TeacherAvatar.bind(', source)
+        avatar = (root / 'TeacherAvatar.kt').read_text()
+        self.assertIn('DiskCacheStrategy.NONE', avatar)
+        self.assertIn('skipMemoryCache(true)', avatar)
+
     def test_rate_advice_separates_admin_publication_and_teacher_reading(self):
         root = MAIN / 'java/com/example/kharazmiadmin'
         admin = (root / 'RateAdviceActivity.kt').read_text()

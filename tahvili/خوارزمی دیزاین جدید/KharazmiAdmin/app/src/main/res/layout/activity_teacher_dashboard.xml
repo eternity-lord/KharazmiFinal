@@ -55,6 +55,14 @@
                         android:padding="@dimen/spacing_snug"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:focusable="true" />
+                    <ImageView
+                        android:id="@+id/btnTeacherSelfProfile"
+                        android:layout_width="@dimen/min_touch_target"
+                        android:layout_height="@dimen/min_touch_target"
+                        android:padding="@dimen/spacing_snug"
+                        android:contentDescription="@string/teacher_self_title"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:focusable="true" android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>

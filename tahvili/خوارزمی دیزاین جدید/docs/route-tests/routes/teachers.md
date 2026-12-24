@@ -25,6 +25,16 @@
 | `PUT /teachers/{teacher_id}/settlements/{settlement_id}/edit` | handler `routers.teachers.edit_teacher_settlement`؛ منبع `Kharazmi_Server/routers/teachers.py:1182` | 0 | inventory/fixture | مسدود: تست رفتاری این route در نوبت router آن نوشته می‌شود | — |
 | `POST /teachers/{teacher_id}/settlements/{settlement_id}/reverse` | handler `routers.teachers.reverse_teacher_settlement`؛ منبع `Kharazmi_Server/routers/teachers.py:1163` | 0 | inventory/fixture | مسدود: تست رفتاری این route در نوبت router آن نوشته می‌شود | — |
 
+### پروفایل شخصی و عکس معلم (F24)
+
+| مسیر | اثر |
+| --- | --- |
+| `GET /teachers/me/profile` | اطلاعات خواندنی خودِ معلم فعال؛ شناسه از نشست، بدون فیلدهای مالی. |
+| `POST /teachers/me/photo` | همان مالک، تصویر ثابت محدود و بازکدگذاری‌شده؛ ذخیره در فضای خصوصی، تعویض فقط پس از تأیید. |
+| `GET /teachers/{teacher_id}/photo` | خود معلم یا کارمند مجاز در دامنهٔ شعبه؛ بدون کش HTTP مشترک. |
+
+شاهد: `test_teacher_self_profile_and_private_avatar_replacement`.
+
 <!-- GENERATED ROUTE LEDGER START -->
 ## Route ledger — map input + current isolated probes
 

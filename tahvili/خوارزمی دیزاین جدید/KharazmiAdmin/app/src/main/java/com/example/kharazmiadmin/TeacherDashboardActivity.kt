@@ -67,6 +67,8 @@ class TeacherDashboardActivity : BaseActivity() {
     // FIX (گروه۳/آیتم۱۲): پرچم نقش برای آداپتر بنر کلاس‌ها — همان USER_SUB_ROLE موجود.
     private var isAdminUser = false
     private var rateAdvice: TeacherRateAdvice? = null
+    private var selfAvatar: ImageView? = null
+    private var avatarName = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +91,7 @@ class TeacherDashboardActivity : BaseActivity() {
             fetchClasses()
             fetchPendingClasses()
             fetchTeacherTodaySummary(forceRefresh = true)
+            refreshSelfAvatar()
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
         }
 
@@ -142,6 +145,11 @@ class TeacherDashboardActivity : BaseActivity() {
         isAdminUser = subRole == "admin" && userRole != "teacher"
         val rateAdviceButton = findViewById<View>(R.id.btnTeacherRateAdvice)
         if (teacherId > 0 && (subRole == "teacher" || userRole == "teacher")) {
+            avatarName = teacherName
+            selfAvatar = findViewById<ImageView>(R.id.btnTeacherSelfProfile).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { startActivity(Intent(this@TeacherDashboardActivity, TeacherSelfProfileActivity::class.java)) }
+            }
             rateAdviceButton.visibility = View.VISIBLE
             rateAdvice = TeacherRateAdvice(this, teacherId, rateAdviceButton, savedInstanceState?.getString("rateAdviceVisit"))
         }
@@ -231,8 +239,13 @@ class TeacherDashboardActivity : BaseActivity() {
         }
         setupLiveCard()
         fetchTeacherTodaySummary()
+        refreshSelfAvatar()
         // Lifecycle is RESUMED after the callback completes.
         window.decorView.post { if (!isFinishing && !isDestroyed) rateAdvice?.onResume() }
+    }
+
+    private fun refreshSelfAvatar() {
+        selfAvatar?.let { TeacherAvatar.bind(this, it, teacherId, avatarName) }
     }
 
     override fun onPause() {
