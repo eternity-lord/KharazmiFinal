@@ -49,14 +49,15 @@ def run(wave, label, action):
         line = f'FAIL {wave:02} {label}: {failure}'
         (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
         try:
-            crash = shell('logcat', '-d', '-s', 'AndroidRuntime:E').splitlines()
+            crash = shell('logcat', '-d', '-b', 'crash', '-v', 'raw').strip()
             if crash:
-                (DIAG / f'{wave:02}-runtime.txt').write_text('\n'.join(crash[-22:]))
-                stack = [line.split('AndroidRuntime: ', 1)[-1].strip() for line in crash if
-                         'Caused by:' in line or 'FATAL EXCEPTION:' in line or 'com.example.kharazmiadmin.' in line]
-                if stack:
-                    info = ' | '.join(stack[-6:]).replace('%', '%25')[:2100]
-                    print(f'::warning title=App Test runtime {wave:02}::{info}', flush=True)
+                (DIAG / f'{wave:02}-runtime.txt').write_text(crash)
+                lines = crash.splitlines()
+                tail = lines[-60:]
+                important = [line.strip() for line in lines if 'Caused by:' in line or APP in line or 'Exception:' in line]
+                raw = '\n'.join(important[-15:] or tail)[:3200]
+                info = raw.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                print(f'::warning title=App Test runtime {wave:02}::{info}', flush=True)
         except Exception:
             pass
         try:
@@ -72,6 +73,9 @@ def run(wave, label, action):
 
 def root(role='admin'):
     marker = '#imgHeaderDashboardIcon' if role == 'admin' else '#btnTeacherSelfProfile'
+    if not shell('pidof', APP, '||', 'true').strip():
+        login(role)
+        return
     for _ in range(6):
         if any(predicate(marker)(node) for node in dom()):
             return
@@ -334,9 +338,8 @@ def choose_fixture():
     for _ in range(5):
         nodes = dom()
         if photo := next((n for n in nodes if predicate('GapFixture.png')(n) or
-                         (n.get('package', '').startswith('com.android.providers.media') and
-                          (n.get('resource-id', '').endswith(':id/icon_thumbnail') or
-                           n.get('content-desc', '').startswith(('Photo taken', 'Image taken'))))), None):
+                         n.get('resource-id', '').endswith(':id/icon_thumbnail') or
+                         (n.get('content-desc', '') or n.get('text', '')).startswith(('Photo taken', 'Image taken'))), None):
             press(photo)
             return
         if roots := next((n for n in nodes if predicate('@Show roots')(n)), None):

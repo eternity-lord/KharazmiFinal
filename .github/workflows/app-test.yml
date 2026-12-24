@@ -6,6 +6,11 @@ on:
         description: 'Run all ten redesign waves against an isolated emulator API'
         type: boolean
         default: false
+      waves_group:
+        description: 'Optional signed-in test shard; all shards by default'
+        type: choice
+        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports']
+        default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
         type: boolean
@@ -200,12 +205,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        journey:
-          - desk
-          - messages
-          - settings
-          - teacher
-          - reports
+        journey: ${{ fromJSON((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]') }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
       APP_TEST_WAVES: ${{ matrix.journey }}
