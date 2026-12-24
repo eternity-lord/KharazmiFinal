@@ -212,9 +212,9 @@ def test_conversation_create_has_exact_participants_and_rolls_back_missing_targe
     assert db.get(models.Teacher, 2).is_suspended is True
     request = {
         "title": "گفتگوی جدید ممیزی",
-        "type": "group",
-        "participant_ids": [1, 1, 2, 2],
-        "participant_roles": ["student", "teacher", "student", "teacher"],
+        "type": "private",
+        "participant_ids": [1],
+        "participant_roles": ["teacher"],
     }
     try:
         assert audit_payload("ConversationCreateRequest", request, kotlin_models) == []
@@ -225,28 +225,24 @@ def test_conversation_create_has_exact_participants_and_rolls_back_missing_targe
         payload = created.json()
         assert set(payload) == {"message", "conversation_id"}
         assert payload["message"] == "گفتگو با موفقیت آغاز شد"
-        assert audit_payload("SimpleResponse", payload, kotlin_models) == []
+        assert audit_payload("GapCreateResult", payload, kotlin_models) == []
 
         db.expire_all()
         conversation = db.get(models.Conversation, payload["conversation_id"])
         assert conversation is not None
         assert (conversation.title, conversation.type, conversation.pinned_by, conversation.created_at) == (
-            "گفتگوی جدید ممیزی", "group", None, FIXED_NOW,
+            "رضا فعال", "private", None, FIXED_NOW,
         )
         participant_rows = db.query(models.ConversationParticipant).filter(
             models.ConversationParticipant.conversation_id == conversation.id,
         ).all()
         assert {(row.user_id, row.role) for row in participant_rows} == {
-            (1, "admin"), (1, "student"), (1, "teacher"), (2, "student"), (2, "teacher"),
+            (1, "admin"), (1, "teacher"),
         }
         after_create = _database_snapshot(db)
         _assert_unchanged_except(before, after_create, "conversations", "conversation_participants")
 
-        for participant_id, participant_role, detail in (
-            (3, "student", "کاربر مخاطب با شناسه 3 و نقش student یافت نشد"),
-            (999999, "student", "کاربر مخاطب با شناسه 999999 و نقش student یافت نشد"),
-            (3, "teacher", "کاربر مخاطب با شناسه 3 و نقش teacher یافت نشد"),
-        ):
+        for participant_id, participant_role in ((3, "student"), (999999, "student"), (3, "teacher"), (2, "teacher")):
             invalid_request = {
                 "title": "نباید ساخته شود", "type": "private",
                 "participant_ids": [participant_id], "participant_roles": [participant_role],
@@ -255,8 +251,8 @@ def test_conversation_create_has_exact_participants_and_rolls_back_missing_targe
                 "/messages/conversations/create", json=invalid_request,
                 headers=auth_headers["admin"],
             )
-            assert response.status_code == 400
-            assert response.json() == {"detail": detail}
+            assert response.status_code == 403
+            assert "محدودهٔ مجاز" in response.json()["detail"]
             assert _database_snapshot(db) == after_create
     finally:
         _restore_tables(db, before)
@@ -295,9 +291,9 @@ def test_conversation_create_rejects_mismatched_participant_arrays(
             "/messages/conversations/create",
             json={
                 "title": "اطلاعات تکمیل‌شده",
-                "type": "group",
+                "type": "private",
                 "participant_ids": [1],
-                "participant_roles": ["student"],
+                "participant_roles": ["teacher"],
             },
             headers=auth_headers["admin"],
         )

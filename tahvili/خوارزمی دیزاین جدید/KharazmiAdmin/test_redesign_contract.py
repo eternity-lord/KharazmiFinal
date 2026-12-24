@@ -39,7 +39,7 @@ class TestRedesignContract(unittest.TestCase):
 
     def test_navigation_wave_one_defers_unready_and_legacy_activity_entry_points(self):
         deferred = {
-            'HomeworkActivity', 'ExamActivity', 'CalendarActivity', 'MessageActivity',
+            'HomeworkActivity', 'ExamActivity', 'CalendarActivity',
             'ClassDashboardActivity', 'AdminSessionHistoryActivity', 'PendingClassDetailActivity',
         }
         manifest = ET.parse(MAIN / 'AndroidManifest.xml')
@@ -805,13 +805,31 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_notif_count_unknown', source)
         self.assertIn('outState.putInt("notification_filter", selectedFilter)', source)
 
+    def test_gap_routes_are_staff_only_and_phone_notifications_are_generic(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        for name in ('.MessageActivity', '.PushMessagingService'):
+            node = next(x for x in manifest.find('./application') if x.get(ANDROID + 'name') == name)
+            self.assertEqual('false', node.get(ANDROID + 'exported'))
+        self.assertIn('dashboardSubRole == "admin"', (root / 'MainActivity.kt').read_text())
+        self.assertIn('MessageActivity::class.java', (root / 'TeacherDashboardActivity.kt').read_text())
+        phone = (root / 'GapPhoneNotifications.kt').read_text()
+        self.assertIn('data["realm"] != realm', phone)
+        self.assertIn('ownerMatches(context, owner, role)', phone)
+        self.assertIn('FLAG_IMMUTABLE', phone)
+        self.assertIn('R.string.gap_push_generic_chat', phone)
+        self.assertNotIn('data["body"]', phone)
+
     def test_conversation_scope_is_bound_before_send_and_stale_reads_are_discarded(self):
         source = next((MAIN / 'java').rglob('MessageActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('if (active?.id != id) return@launch', source)
         self.assertIn('readJob?.cancel()', source)
-        self.assertIn('if (id != loadedChat) return', source)
-        self.assertIn('api.sendMessage(id, MessageSendRequest(body))', source)
-        self.assertIn('ConversationCreateRequest(plainName, "private", listOf(person.id), listOf(recipientRole))', source)
+        self.assertIn('if (id != loadedChat || chat.type == "broadcast") return', source)
+        self.assertIn('api.sendMessage(id, request)', source)
+        self.assertIn('attempted[id] = request', source)
+        self.assertIn('ConversationCreateRequest(title, kind, members.map { it.id }, members.map { it.role })', source)
+        self.assertIn('api.getContacts()', source)
+        self.assertNotIn('AdminListApi', source)
         self.assertIn('setPositiveButton(R.string.redesign_msg_confirm_send)', source)
 
     def test_sms_review_requires_confirmation_and_hands_off_one_number_only(self):

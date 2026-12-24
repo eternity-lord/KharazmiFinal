@@ -1216,6 +1216,7 @@ class NotificationService:
         body: str,
         data: dict | None = None,
         priority: int = 1,
+        notify_push: bool = True,
         commit: bool = True,  # False فقط وقتی کالر خودش اتمیسیته را مدیریت می‌کند (مثل حلقه شارژ ثبت جلسه)
     ):
         now = datetime.datetime.utcnow()
@@ -1247,7 +1248,7 @@ class NotificationService:
         db.add(new_notification)
         db.flush()
         device_tokens = db.query(DeviceToken).filter(DeviceToken.user_id == recipient_user_id, DeviceToken.role == recipient_role).all()
-        if device_tokens:
+        if notify_push and device_tokens:
             # FIX(C2): این حلقه قبلاً **خالی** بود ⇒ هیچ اعلان سیستمی (Push) ارسال نمی‌شد و کاربری که
             # اپ را باز نمی‌کرد، از پرداخت/قسط/غیبت/پیام بی‌خبر می‌ماند. حالا ارسال واقعی انجام می‌شود:
             #  • گارد محیطی: تا وقتی FCM_SERVER_KEY تنظیم نشده، هیچ درخواست شبکه‌ای زده نمی‌شود (فقط لاگ شفاف).
@@ -1255,10 +1256,15 @@ class NotificationService:
             #  • commit=False ⇒ پاک‌سازی توکن‌های نامعتبر به همان commit پایانی همین تابع واگذار می‌شود
             #    تا تراکنش مالی کالر (مثلاً ثبت جلسه) اتمیک بماند.
             try:
-                from push_service import deliver_push  # lazy: جلوگیری از import چرخه‌ای
+                from push_service import deliver_push, fcm_provider  # lazy: جلوگیری از import چرخه‌ای
+                push_data = {"type": type, "notification_id": new_notification.id}
+                if fcm_provider() == 'fcm_v1':
+                    push_data.update(uid=recipient_user_id, role=recipient_role)
+                    if type == 'message' and data and isinstance(data.get('conversation_id'), int):
+                        push_data['conversation_id'] = data['conversation_id']
                 deliver_push(
                     db, device_tokens, title=title, body=body,
-                    data={"type": type, "notification_id": getattr(new_notification, "id", None)},
+                    data=push_data,
                     commit=False,
                 )
             except Exception:  # belt-and-braces؛ deliver_push خودش استثنا بیرون نمی‌دهد

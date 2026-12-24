@@ -1,6 +1,14 @@
 package com.example.kharazmiadmin
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -32,7 +40,8 @@ data class NotificationItem(
     val body: String? = null,
     val is_read: Boolean? = null,
     val created_at: String? = null,
-    val request_id: Int? = null
+    val request_id: Int? = null,
+    val conversation_id: Int? = null
 )
 
 // FIX(admin-notifications): پاسخ endpoint شمارش خوانده‌نشده‌ها (GET /notifications/unread_count)
@@ -52,13 +61,24 @@ class NotificationCenterActivity : BaseActivity() {
     private var items: List<NotificationItem>? = null
     private var unread: Int? = null
     private var busy = false
+    private var requestedNotice: Int? = null
+    private val pushPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (it) PushTokenRegistration.refreshAndRegister(this)
+        updatePushControl()
+    }
     private var selectedFilter = 0
     private val filters = listOf(R.string.notif_f_all, R.string.notif_f_att, R.string.notif_f_money,
         R.string.notif_f_sys, R.string.redesign_notif_unread)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.hasExtra(GapPhoneNotifications.EXTRA_OWNER_ID) && !GapPhoneNotifications.ownerMatches(this,
+                intent.getIntExtra(GapPhoneNotifications.EXTRA_OWNER_ID, 0), intent.getStringExtra(GapPhoneNotifications.EXTRA_OWNER_ROLE))) {
+            finish(); return
+        }
+        requestedNotice = intent.getIntExtra(GapPhoneNotifications.EXTRA_NOTIFICATION_ID, 0).takeIf { it > 0 }
         setContentView(R.layout.activity_notification_list)
+        findViewById<View>(R.id.btnGapPush).setOnClickListener { reviewPushStatus() }
         selectedFilter = (savedInstanceState?.getInt("notification_filter") ?: 0).coerceIn(filters.indices)
         state = PeopleLoadState(this) { loadNotifications() }
         api = RetrofitClient.getInstance(this).create(NotificationCenterApi::class.java)
@@ -85,7 +105,55 @@ class NotificationCenterActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
+        updatePushControl()
         loadNotifications()
+    }
+
+    private fun updatePushControl() {
+        val allowed = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        findViewById<MaterialButton>(R.id.btnGapPush).setText(if (allowed) R.string.gap_push_status else R.string.gap_push_enable)
+    }
+
+    private fun reviewPushStatus() {
+        val allowed = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        val phone = getString(if (allowed) R.string.gap_push_phone_on else R.string.gap_push_phone_off)
+        val config = getString(if (BuildConfig.FCM_REALM.isNotBlank() && BuildConfig.FIREBASE_PROJECT_ID.isNotBlank())
+            R.string.gap_push_client_on else R.string.gap_push_client_off)
+        val role = getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", null)
+        lifecycleScope.launch {
+            val server = if (role == "admin") {
+                try {
+                    val data = api.getPushStatus()
+                    getString(R.string.gap_push_server, data.provider, data.device_token_count)
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { getString(R.string.gap_push_server_unknown) }
+            } else ""
+            val dialog = redesignAlertDialog(this@NotificationCenterActivity).setTitle(R.string.gap_push_status)
+                .setMessage(listOf(phone, config, server, getString(R.string.gap_push_limit)).filter { it.isNotBlank() }.joinToString("\n\n"))
+                .setNegativeButton(R.string.btn_dismiss, null)
+            if (!allowed) dialog.setPositiveButton(R.string.gap_push_enable) { _, _ -> enablePhonePush() }
+            else dialog.setPositiveButton(R.string.gap_push_settings) { _, _ -> openPhoneSettings() }
+            dialog.show()
+        }
+    }
+
+    private fun enablePhonePush() {
+        GapPhoneNotifications.ensureChannels(this)
+        val prefs = getSharedPreferences("PushRegistration", MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("asked_permission", false)) {
+            prefs.edit().putBoolean("asked_permission", true).apply()
+            pushPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else openPhoneSettings()
+    }
+
+    private fun openPhoneSettings() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+        } else {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
+        }
     }
 
     private fun loadNotifications() = runWork(R.string.notif_list_error) { refresh() }
@@ -101,6 +169,9 @@ class NotificationCenterActivity : BaseActivity() {
         }
         items = list
         render()
+        val id = requestedNotice
+        requestedNotice = null
+        list.firstOrNull { it.id == id }?.let(::showNotificationDetailDialog)
     }
 
     private fun runWork(error: Int, action: suspend () -> Unit) {
@@ -175,6 +246,11 @@ class NotificationCenterActivity : BaseActivity() {
             .setMessage(listOf(getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty(), item.body.orEmpty())
                 .filter { it.isNotBlank() }.joinToString("\n\n"))
             .setPositiveButton(R.string.btn_dismiss, null)
+        item.conversation_id?.takeIf { it > 0 }?.let { chatId ->
+            dialog.setNegativeButton(R.string.gap_title) { _, _ ->
+                startActivity(Intent(this, MessageActivity::class.java).putExtra(MessageActivity.EXTRA_CHAT_ID, chatId))
+            }
+        }
         if (item.is_read != true) dialog.setNeutralButton(R.string.redesign_notif_mark_read) { _, _ -> updateRead(item.id) }
         dialog.show()
     }

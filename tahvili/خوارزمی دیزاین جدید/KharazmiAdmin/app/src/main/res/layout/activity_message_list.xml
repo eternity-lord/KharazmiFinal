@@ -21,11 +21,16 @@
                 android:id="@+id/tvMessageTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="پیام‌رسان داخلی خوارزمی"
+                android:text="@string/gap_title"
                 android:textColor="@color/ds_text_primary"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnGapRefresh" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target" android:text="@string/gap_refresh" />
 
     <include layout="@layout/layout_people_load_state" />
 
@@ -41,6 +46,19 @@
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:padding="@dimen/spacing_normal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Kharazmi.DS.Input"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/gap_search"
+                app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/etGapSearch"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:saveEnabled="false" android:maxLength="100" android:inputType="text" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGapNotifications" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target" android:text="@string/nav_notifications" />
 
             <!-- Broadcast section for Admins / Teachers -->
             <com.google.android.material.button.MaterialButton
@@ -181,6 +199,14 @@
                     android:orientation="vertical"
                     android:padding="@dimen/spacing_small">
 
+                    <TextView android:id="@+id/tvGapReplying" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:visibility="gone" android:maxLines="2" android:ellipsize="end" android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGapClearReply" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:text="@string/gap_clear_reply" android:visibility="gone" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
@@ -191,11 +217,15 @@
                             android:saveEnabled="false"
                             android:inputType="textMultiLine"
                             android:maxLines="4"
+                            android:maxLength="4000"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnGapAttach"
+                style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:minHeight="@dimen/min_touch_target" android:text="@string/gap_attach" />
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

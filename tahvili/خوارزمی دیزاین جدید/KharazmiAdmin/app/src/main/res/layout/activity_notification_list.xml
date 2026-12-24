@@ -34,6 +34,9 @@
         android:layout_marginTop="@dimen/spacing_small"
         android:layout_marginBottom="@dimen/spacing_small">
 
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnGapPush"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/gap_push_status" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFilterNotifs"
             style="@style/Widget.Kharazmi.DS.Button.Secondary"

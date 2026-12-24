@@ -42,6 +42,7 @@ class PushStatus(BaseModel):
 
     fcm_configured: bool
     device_token_count: int
+    provider: str = "disabled"
 
 
 class DashboardKPIs(BaseModel):
@@ -165,9 +166,10 @@ def get_push_status(db: Session = Depends(get_db), _: str = Depends(check_admin_
     فقط‌خواندنی و بدون کش: این مقادیر باید «همین حالا» را نشان دهند؛ ضمناً هیچ کلیدی
     خوانده/نوشته نمی‌شود و مقدار کلید در پاسخ برنمی‌گردد.
     """
-    from push_service import fcm_configured  # import محلی: جلوگیری از وابستگی حلقه‌ای
+    from push_service import fcm_provider  # import محلی: جلوگیری از وابستگی حلقه‌ای
 
     return PushStatus(
-        fcm_configured=bool(fcm_configured()),
+        fcm_configured=fcm_provider() in {"fcm_v1", "legacy_proxy"},
+        provider=fcm_provider(),
         device_token_count=int(db.query(func.count(DeviceToken.id)).scalar() or 0),
     )

@@ -38,6 +38,7 @@ android {
         buildConfigField("String", "UPDATE_CHANNEL", buildConfigString("redesign"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "FCM_REALM", buildConfigString(firebaseSetting("FCM_REALM")))
         buildConfigField("String", "FIREBASE_API_KEY", buildConfigString(firebaseSetting("FIREBASE_API_KEY")))
         buildConfigField("String", "FIREBASE_APP_ID", buildConfigString(firebaseSetting("FIREBASE_APP_ID")))
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString(firebaseSetting("FIREBASE_PROJECT_ID")))

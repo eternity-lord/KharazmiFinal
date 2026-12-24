@@ -22,6 +22,9 @@
 import json
 import logging
 import os
+from pathlib import Path
+import re
+from threading import Lock
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
@@ -31,6 +34,12 @@ logger = logging.getLogger("kharazmi.push")
 
 # کلید سرور FCM (legacy HTTP API). روی سرور آموزشگاه در فایل محیطی تنظیم می‌شود.
 ENV_FCM_KEY = "FCM_SERVER_KEY"
+ENV_FCM_ACCOUNT = "FCM_SERVICE_ACCOUNT_FILE"
+ENV_FCM_PROJECT = "FCM_PROJECT_ID"
+ENV_FCM_REALM = "FCM_REALM"
+_FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+_credentials_lock = Lock()
+_credentials_cache = None
 # نقطهٔ پایانی قابل تغییر (پروکسی داخلی/تست)؛ پیش‌فرض سرویس گوگل است.
 ENV_FCM_ENDPOINT = "FCM_ENDPOINT"
 ENV_FCM_TIMEOUT = "FCM_TIMEOUT_SECONDS"
@@ -59,9 +68,63 @@ class PushResult:
         return bool(self.skipped_reason)
 
 
+def fcm_provider() -> str:
+    if os.environ.get(ENV_FCM_ACCOUNT):
+        path = Path(os.environ[ENV_FCM_ACCOUNT])
+        project = os.environ.get(ENV_FCM_PROJECT, '')
+        realm = os.environ.get(ENV_FCM_REALM, '')
+        if path.is_file() and re.fullmatch(r'[a-z][a-z0-9-]{4,62}', project) and re.fullmatch(r'[A-Za-z0-9_-]{6,80}', realm):
+            return 'fcm_v1'
+        return 'misconfigured'
+    if (os.environ.get(ENV_FCM_KEY) or '').strip():
+        return 'legacy_proxy' if os.environ.get(ENV_FCM_ENDPOINT) else 'legacy_unavailable'
+    return 'disabled'
+
+
 def fcm_configured() -> bool:
-    """آیا اعتبارنامهٔ FCM تنظیم شده است؟ (گارد محیطی — منبع: متغیر محیطی)"""
-    return bool((os.environ.get(ENV_FCM_KEY) or "").strip())
+    return fcm_provider() in {'fcm_v1', 'legacy_proxy', 'legacy_unavailable'}
+
+
+def _v1_session():
+    """Use the supported Google OAuth transport; never log tokens/credentials."""
+    from google.auth.transport.requests import AuthorizedSession
+    from google.oauth2 import service_account
+
+    global _credentials_cache
+    file = Path(os.environ[ENV_FCM_ACCOUNT])
+    key = (str(file), file.stat().st_mtime_ns)
+    with _credentials_lock:
+        if _credentials_cache is None or _credentials_cache[0] != key:
+            _credentials_cache = (key, service_account.Credentials.from_service_account_file(str(file), scopes=[_FCM_SCOPE]))
+        return AuthorizedSession(_credentials_cache[1], refresh_timeout=5)
+
+
+def _v1_sender(tokens: list, _title: str, _body: str, data: dict | None) -> dict:
+    # No notification payload: the installed app checks the active account before showing anything.
+    # No caller text/PII in the system message, even for financial events.
+    values = data or {}
+    if not all(values.get(key) for key in ('uid', 'role', 'notification_id')):
+        return {'results': [{'error': 'missing_recipient_scope'} for _ in tokens]}
+    payload = {k: str(values[k]) for k in ('type', 'uid', 'role', 'notification_id', 'conversation_id') if values.get(k) is not None}
+    payload['realm'] = os.environ[ENV_FCM_REALM]
+    url = f'https://fcm.googleapis.com/v1/projects/{os.environ[ENV_FCM_PROJECT]}/messages:send'
+    results = []
+    # Per-recipient provider failures must not prevent other recipients or retry database writes.
+    with _v1_session() as session:
+        for token in tokens:
+            try:
+                response = session.post(url, json={'message': {'token': token, 'data': payload,
+                    'android': {'priority': 'HIGH', 'ttl': '300s'}}}, timeout=DEFAULT_TIMEOUT)
+                content = response.json()
+                if response.ok and isinstance(content.get('name'), str):
+                    results.append({'message_id': content['name']})
+                    continue
+                details = (content.get('error') or {}).get('details') or []
+                unregistered = any(isinstance(item, dict) and item.get('errorCode') == 'UNREGISTERED' for item in details)
+                results.append({'error': 'NotRegistered' if response.status_code == 404 and unregistered else 'fcm_rejected'})
+            except (ValueError, AttributeError, requests.RequestException):
+                results.append({'error': 'fcm_transport_error'})
+    return {'results': results}
 
 
 def set_sender_override(sender: Callable[..., dict] | None) -> None:
@@ -125,7 +188,11 @@ def deliver_push(db, tokens: Iterable, *, title: str, body: str,
             )
             return result
 
-        send = sender or _sender_override or _default_sender
+        provider = fcm_provider()
+        if provider == 'legacy_unavailable' and sender is None and _sender_override is None:
+            result.skipped_reason = 'legacy_fcm_unavailable'
+            return result
+        send = sender or _sender_override or (_v1_sender if provider == 'fcm_v1' else _default_sender)
         by_token = {row.token: row for row in token_rows}
         all_tokens = list(by_token.keys())
         result.attempted = len(all_tokens)
@@ -136,8 +203,8 @@ def deliver_push(db, tokens: Iterable, *, title: str, body: str,
                 response = send(batch, title, body, data) or {}
             except Exception as exc:  # شبکه/تایم‌اوت/پروکسی — push نباید کالر را بشکند
                 result.failed += len(batch)
-                result.errors.append(f"{type(exc).__name__}: {exc}")
-                logger.warning("ارسال Push شکست خورد (%d توکن): %s", len(batch), exc)
+                result.errors.append(type(exc).__name__)
+                logger.warning("ارسال Push شکست خورد (%d توکن): %s", len(batch), type(exc).__name__)
                 continue
 
             per_token = response.get("results")
@@ -172,6 +239,6 @@ def deliver_push(db, tokens: Iterable, *, title: str, body: str,
             logger.info("Push: %d توکن نامعتبر پاک شد.", len(result.invalid_tokens))
         return result
     except Exception as exc:  # هیچ مسیری نباید ثبت اعلان/تراکنش را بشکند
-        result.errors.append(f"{type(exc).__name__}: {exc}")
-        logger.warning("Push: خطای غیرمنتظره (نادیده گرفته شد): %s", exc)
+        result.errors.append(type(exc).__name__)
+        logger.warning("Push: خطای غیرمنتظره (نادیده گرفته شد): %s", type(exc).__name__)
         return result

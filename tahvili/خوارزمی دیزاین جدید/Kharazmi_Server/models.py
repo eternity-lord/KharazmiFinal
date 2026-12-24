@@ -772,6 +772,26 @@ class Message(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     is_deleted = Column(Boolean, default=False)
 
+class GapConversationState(Base):
+    __tablename__ = "gap_conversation_state"
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), primary_key=True)
+    user_id = Column(Integer, primary_key=True)
+    role = Column(String, primary_key=True)
+    last_read_id = Column(Integer, nullable=False, default=0)
+    muted = Column(Boolean, nullable=False, default=False)
+
+
+class GapMessageMeta(Base):
+    __tablename__ = "gap_message_meta"
+    __table_args__ = (UniqueConstraint("conversation_id", "sender_id", "sender_role", "client_id", name="uq_gap_client_message"),)
+    message_id = Column(Integer, ForeignKey("messages.id"), primary_key=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False)
+    sender_id = Column(Integer, nullable=False)
+    sender_role = Column(String, nullable=False)
+    client_id = Column(String, nullable=True)
+    reply_to_id = Column(Integer, ForeignKey("messages.id"), nullable=True)
+
+
 # ==========================================
 # 14.10. آزمون‌های آنلاین و سوالات (Exam System) - جدید 🆕
 # ==========================================

@@ -62,6 +62,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>
 
+        <TextView android:id="@+id/tvGapUnread" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnGapMute" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/gap_mute" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnConversationPin"
             style="@style/Widget.Kharazmi.DS.Button.Ghost"

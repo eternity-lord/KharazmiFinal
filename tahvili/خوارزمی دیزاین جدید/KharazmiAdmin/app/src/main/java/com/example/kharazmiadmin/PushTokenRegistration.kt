@@ -117,6 +117,10 @@ object PushTokenRegistration {
 }
 
 class PushMessagingService : com.google.firebase.messaging.FirebaseMessagingService() {
+    override fun onMessageReceived(message: com.google.firebase.messaging.RemoteMessage) {
+        GapPhoneNotifications.show(applicationContext, message.data)
+    }
+
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         PushTokenRegistration.onNewToken(applicationContext, token)
