@@ -32,17 +32,22 @@ def dom():
 def predicate(value):
     if value.startswith("#"):
         return lambda n: n.get("resource-id", "").endswith(":id/" + value[1:])
+    if value.startswith("@"):
+        return lambda n: value[1:] in n.get("content-desc", "")
     if value.startswith("~"):
         return lambda n: value[1:] in n.get("text", "")
     return lambda n: n.get("text") == value
 
 
 def find(value, attempts=5, index=0):
+    visible = []
     for _ in range(attempts):
-        rows = [n for n in dom() if predicate(value)(n)]
+        visible = dom()
+        rows = [n for n in visible if predicate(value)(n)]
         if len(rows) > index:
             return rows[index]
-    raise AssertionError(f"UI target not found: {value}")
+    labels = [n.get("text") or n.get("content-desc") for n in visible if n.get("password") != "true"]
+    raise AssertionError(f"UI target not found: {value}; visible: {' | '.join(x for x in labels if x)[:380]}")
 
 
 def tap(value, index=0, attempts=5):
@@ -167,6 +172,21 @@ def group():
     shot("07-admin-group-sent")
 
 
+def attach_png():
+    tap("#btnGapAttach")
+    try:
+        tap("GapFixture.png", attempts=2)
+    except AssertionError:
+        tap("@Show roots", attempts=3)
+        tap("Downloads")
+        tap("GapFixture.png")
+    find("~GapFixture.png")
+    shot("07a-admin-attachment-review")
+    tap("ارسال پیام")
+    find("#btnGapOpenFile")
+    shot("07b-admin-attachment-sent")
+
+
 def pin_mute_search():
     # Search hits a unique last message, so both actions target the reviewed row.
     tap("#etGapSearch")
@@ -199,13 +219,29 @@ def teacher_chat():
     tap("GapDemoGroup")
     find("GapGroupHello")
     shot("17-teacher-group-received")
+    try:
+        find("#btnGapOpenFile", 1)
+    except AssertionError:
+        shell("input", "swipe", "510", "1290", "510", "700", "300")
+    find("#btnGapOpenFile")
+    shot("17a-teacher-private-attachment")
+    tap("#btnGapOpenFile")
+    # Android's approved viewer/chooser is outside the app and device-image dependent.
+    time.sleep(1)
+    shot("17b-teacher-attachment-viewer")
+    back()
     inbox()
     tap("#btnGapNotifications")
     find("#btnGapPush")
     tap("#btnGapPush")
     find("~تحویل اعلان به گوشی را تأیید نمی‌کند")
     shot("18-teacher-push-diagnostics")
-    back()
+    tap("اجازهٔ اعلان گوشی")
+    find("Allow")
+    shot("19-teacher-native-notification-permission")
+    tap("Allow")
+    find("وضعیت اعلان گوشی")
+    shot("20-teacher-permission-on")
     back()
 
 
@@ -228,6 +264,12 @@ def check_state():
     grp, = [x for x in rows if x["type"] == "group"]
     assert direct["is_muted"] and direct["is_pinned"]
     assert grp["title"] == "GapDemoGroup"
+    group_history = api(f"/messages/conversations/{grp['id']}/history?gap=true", teacher)
+    attachment, = [x for x in group_history if x["attachment"]]
+    with urllib.request.urlopen(urllib.request.Request(BASE + f"/messages/{attachment['id']}/attachment",
+            headers={"Authorization": f"Bearer {teacher}"}), timeout=12) as download:
+        assert download.headers.get_content_type() == "image/png"
+        assert download.read().startswith(b"\x89PNG")
     history = api(f"/messages/conversations/{direct['id']}/history?gap=true", admin)
     assert [m["body"] for m in history] == ["GapAdminHello", "GapTeacherReply"]
     assert history[-1]["reply_preview"] == "GapAdminHello"
@@ -241,6 +283,7 @@ if __name__ == "__main__":
     run("Administrator login, private chat and send", admin_chat)
     run("Administrator returns to inbox", inbox)
     run("Administrator selects and creates a staff group", group)
+    run("Administrator sends a private PNG attachment", attach_png)
     run("Administrator returns from group", inbox)
     run("Inbox search, private pin and mute", pin_mute_search)
     run("Teacher login, unread, contacts, group and reply", teacher_chat)

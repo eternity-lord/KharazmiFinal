@@ -23,4 +23,20 @@ adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debu
 adb shell wm size 1080x1920
 adb shell wm density 420
 adb shell settings put system font_scale 1.0
+python - "$RUNNER_TEMP/GapFixture.png" <<'PYPNG'
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+def chunk(kind, payload):
+    return struct.pack('!I', len(payload)) + kind + payload + struct.pack('!I', zlib.crc32(kind + payload))
+
+rgb = bytes((179, 132, 31))
+Path(sys.argv[1]).write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', 256, 256, 8, 2, 0, 0, 0))
+    + chunk(b'IDAT', zlib.compress((b'\0' + rgb * 256) * 256)) + chunk(b'IEND', b''))
+PYPNG
+adb shell mkdir -p /sdcard/Download
+adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
 python "$GITHUB_WORKSPACE/.maestro/gap/acceptance.py"
