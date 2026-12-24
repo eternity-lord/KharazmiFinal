@@ -9,3 +9,5 @@ Dispatch `app-test.yml` with `waves_acceptance=true`. Leave `waves_group=all` to
 - `reports`: three tabs and validate a saved XLSX archive.
 
 Only a passing journey writes its numbered PNG (`01.png`–`10.png`). The aggregation job publishes those PNGs and no other files in `ten-waves-screenshots`. Diagnostics and the optional `diagnostics_run` replay are separate. Existing Maestro smoke, broader CI, and the separate `gap_acceptance=true` suite exercise additional paths. They are not claims of exhaustive UI or real SMS/FCM delivery testing.
+
+To package passing evidence from a full run plus targeted retries, dispatch with `evidence_runs` set to their comma-separated run IDs. It rejects different Android or server source trees, incomplete run IDs, and missing wave numbers; the resulting archive contains exactly ten PNGs.

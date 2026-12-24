@@ -2,6 +2,10 @@ name: app-test
 on:
   workflow_dispatch:
     inputs:
+      evidence_runs:
+        description: 'Optional comma-separated App Test run IDs to combine verified screenshots of the same product code'
+        type: string
+        default: ''
       diagnostics_run:
         description: 'Optional App Test run ID to summarize existing isolated Android crash logs'
         type: string
@@ -33,7 +37,7 @@ permissions:
 
 jobs:
   test:
-    if: inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
+    if: inputs.evidence_runs == '' && inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -310,3 +314,24 @@ jobs:
               print('::notice title=Android crash ' + path.stem + '::' +
                     content.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
           PY
+
+  waves-evidence-packet:
+    if: inputs.evidence_runs != '' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TEST_RUNS: ${{ inputs.evidence_runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Combine one verified PNG per wave without mixing product builds
+        run: |
+          python3 "$GITHUB_WORKSPACE/.maestro/waves/collect_evidence.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ten-waves-screenshots
+          path: ${{ runner.temp }}/ten-waves-verified/*.png
+          if-no-files-found: error
+          retention-days: 30
