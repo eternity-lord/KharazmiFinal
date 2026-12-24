@@ -210,7 +210,8 @@
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchInstituteTeachers" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/wave6_teacher_access" />
+                        android:text="@string/wave6_teacher_access"
+                        app:showText="false" android:textOn="" android:textOff="" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSaveInstituteClasses" style="@style/Widget.Kharazmi.DS.Button.Secondary"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
