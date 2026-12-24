@@ -285,21 +285,37 @@ def wave5():
     return pic
 
 
+def print_control(target, *, up=True):
+    # The settings form spans several screens. A large fling can skip the entire print section.
+    region = None
+    for _ in range(12):
+        nodes = dom()
+        if match := next((node for node in nodes if predicate(target)(node) and bounds(node)[3] - bounds(node)[1] >= 28), None):
+            return match
+        region = next((node for node in nodes if node.get('class') == 'android.widget.ScrollView'
+                       and node.get('scrollable') == 'true'), region)
+        x1, y1, x2, y2 = bounds(region) if region is not None else (25, 200, 1055, 1740)
+        x = str((x1+x2)//2)
+        high, low = str(y1 + (y2-y1)*4//10), str(y1 + (y2-y1)*7//10)
+        shell('input', 'swipe', x, low if up else high, x, high if up else low, '670')
+    return find(target)
+
+
 def wave6():
     drawer('تنظیمات آموزشگاه')
     find('#etName', attempts=3)
-    scroll_tap('#btnInstitutePrintPreview')
+    press(print_control('#btnInstitutePrintPreview'))
     find('~نمونهٔ آزمایشی چاپ')
     back()
-    scroll_find('#etInstituteFooter', up=False)
+    print_control('#etInstituteFooter', up=False)
     field('#etInstituteFooter', 'KharazmiPrintPreview', replace=True)
-    scroll_tap('#btnSaveInstitutePrint')
+    press(print_control('#btnSaveInstitutePrint'))
     find('~بازبینی:')
     find('~KharazmiPrintPreview')
     assert sql('SELECT footer_text FROM institute_settings ORDER BY id LIMIT 1') == [('نمونهٔ آزمایشی چاپ',)]
     pic = record(6)
-    # Confirm and verify only the expected setting was updated.
-    press(next(n for n in dom() if n.get('resource-id', '').endswith(':id/button1')))
+    # Confirm the review and verify the persisted section.
+    tap('ذخیره')
     for _ in range(14):
         if sql('SELECT footer_text FROM institute_settings ORDER BY id LIMIT 1') == [('KharazmiPrintPreview',)]:
             break
