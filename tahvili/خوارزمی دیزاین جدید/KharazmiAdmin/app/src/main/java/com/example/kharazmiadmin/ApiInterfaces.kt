@@ -125,6 +125,14 @@ interface InstallmentApi {
     @POST("finance/installments")
     suspend fun createInstallment(@Body req: CreateInstallmentRequest): CreateInstallmentResponse
 
+    @PUT("finance/installments/{id}")
+    suspend fun editInstallment(@Path("id") id: Int, @Query("expected_amount") expectedAmount: Long,
+        @Query("expected_due_date") expectedDue: String, @Body change: EditInstallmentRequest): SimpleResponse
+
+    @DELETE("finance/installments/{id}")
+    suspend fun archiveInstallment(@Path("id") id: Int, @Query("expected_amount") expectedAmount: Long,
+        @Query("expected_due_date") expectedDue: String): SimpleResponse
+
     @POST("finance/installments/{id}/pay")
     suspend fun payInstallment(
         @Path("id") id: Int,
@@ -152,7 +160,7 @@ interface AuditApi {
 // ==========================================
 interface TimelineApi {
     @GET("students/{id}/timeline")
-    suspend fun getTimeline(@Path("id") id: Int): List<TimelineEvent>
+    suspend fun getTimeline(@Path("id") id: Int, @Query("event_type") eventType: String? = null): List<TimelineEvent>
 }
 
 // ==========================================

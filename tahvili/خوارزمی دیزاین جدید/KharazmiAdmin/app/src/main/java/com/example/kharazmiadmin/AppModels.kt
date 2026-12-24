@@ -22,7 +22,8 @@ data class LoginResponse(
     val message: String,
     val sub_role: String? = null,
     val token: String? = null,
-    val branch_id: Int? = null
+    val branch_id: Int? = null,
+    val account_user_id: Int? = null
 )
 
 data class DeviceTokenRequest(
@@ -834,8 +835,13 @@ data class StudentInstallmentItem(
     @SerializedName("enrollment_id") val enrollmentId: Int? = null,
     @SerializedName("status") val status: String? = null,
     @SerializedName("paid_amount") val paidAmount: Long? = null,
-    @SerializedName("remaining") val remaining: Long? = null
+    @SerializedName("remaining") val remaining: Long? = null,
+    val can_edit_due: Boolean? = null,
+    val can_edit_amount: Boolean? = null,
+    val can_delete: Boolean? = null
 )
+
+data class EditInstallmentRequest(val amount: Long?, val due_date: String?)
 
 data class CreateInstallmentRequest(
     @SerializedName("enrollment_id") val enrollmentId: Int,
@@ -894,6 +900,7 @@ data class InstituteSettings(
     val official_email: String?,
     val footer_text: String? = null,
     val card_number: String? = null,
+    val teachers_active: Boolean? = null,
     @SerializedName("live_session_max_minutes") val liveSessionMaxMinutes: Int? = null,
     @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null
 )

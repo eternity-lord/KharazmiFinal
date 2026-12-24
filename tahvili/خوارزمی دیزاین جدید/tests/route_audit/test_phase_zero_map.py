@@ -44,7 +44,26 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 198
+    assert len(calls) == 217
+    assert {(c["method"], c["path"]) for c in calls if c["interface"] == "AnalyticalReportsApi"} == {
+        ("GET", "analytics/reports/filters"), ("GET", "analytics/reports/{tab}"),
+        ("GET", "analytics/reports/{tab}/export"),
+    }
+    assert {(c["method"], c["path"]) for c in calls if c["interface"] == "TeacherSelfProfileApi"} == {
+        ("GET", "teachers/me/profile"), ("POST", "teachers/me/photo"),
+    }
+    assert {(c["method"], c["path"]) for c in calls if c["interface"] == "RateAdviceApi"} == {
+        ("GET", "rate_advice"), ("PUT", "rate_advice"),
+    }
+    assert any(c["path"] == "admin/institute_settings/sections/{section}" and c["method"] == "PUT" for c in calls)
+    assert {(c["method"], c["path"]) for c in calls if c["interface"] == "InstallmentApi"} >= {
+        ("PUT", "finance/installments/{id}"), ("DELETE", "finance/installments/{id}"),
+    }
+    assert {(c["method"], c["path"]) for c in calls if c["interface"] == "AutomationApi"} == {
+        ("GET", "automation/rules"), ("POST", "automation/rules"),
+        ("PUT", "automation/rules/{rule_id}"), ("GET", "automation/logs"),
+        ("POST", "automation/run_rules"),
+    }
     assert any(call["interface"] == "TodayAttendanceApi" and call["path"] == "admin/attendance/today" for call in calls)
     assert any(call["interface"] == "SessionDeletionApi" and call["method"] == "GET"
                and call["path"] == "attendance/session_search" for call in calls)

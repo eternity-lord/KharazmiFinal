@@ -70,6 +70,8 @@
             android:icon="@android:drawable/ic_menu_manage"
             android:title="تایید معلمان" />
 
+        <item android:id="@+id/nav_gap" android:icon="@android:drawable/ic_dialog_email" android:title="@string/gap_title" />
+
         <!-- FIX(admin-notifications): صفحه‌ی «مرکز اعلان‌ها» در مانیفست ثبت بود ولی هیچ ورودی/
              کدی آن را باز نمی‌کرد ⇒ ادمین عملاً هیچ‌وقت اعلان‌ها را نمی‌دید. -->
         <item
@@ -96,6 +98,15 @@
             android:id="@+id/nav_audit_radar"
             android:icon="@android:drawable/ic_menu_search"
             android:title="@string/nav_audit_radar" />
+
+        <item android:id="@+id/nav_analytical_reports" android:visible="false"
+            android:icon="@android:drawable/ic_menu_sort_by_size" android:title="@string/analytics_title" />
+
+        <item android:id="@+id/nav_rate_advice" android:visible="false"
+            android:icon="@android:drawable/ic_menu_agenda" android:title="@string/rate_advice_title" />
+
+        <item android:id="@+id/nav_automation" android:visible="false"
+            android:icon="@android:drawable/ic_menu_agenda" android:title="@string/automation_title" />
 
         <item
             android:id="@+id/nav_dunning"

@@ -7,7 +7,7 @@ import uuid
 from typing import cast
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from pydantic import BaseModel
@@ -19,11 +19,13 @@ from dependencies import (
     check_admin_access,
     check_admin_or_secretary_access,
     check_user_login,
+    get_current_user,
     get_db,
     get_logged_in_teacher,
     hash_password,
     limiter,
     normalize_mobile,
+    resolve_session_teacher,
     validate_image_upload,
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, unpaid_linked_session_ids
@@ -47,6 +49,7 @@ from schemas import (
     TeacherProfileInfo,
     TeacherUpdate,
 )
+from services.teacher_avatars import MAX_UPLOAD_BYTES, avatar_path, replace_avatar
 from storage import resolve_existing, storage_dir
 
 router = APIRouter()
@@ -497,6 +500,63 @@ def get_teacher_full_profile(
 
 
 # ثبت نمره توسط معلم
+
+
+class TeacherSelfProfile(BaseModel):
+    teacher_id: int
+    name: str
+    mobile: str | None
+    national_code: str | None
+    birth_date: str | None
+
+
+def _active_self_teacher(db: Session, role: str, authorization: str | None) -> Teacher:
+    teacher = resolve_session_teacher(db, authorization) if role == "teacher" else None
+    if not teacher or not teacher.is_approved or teacher.is_suspended:
+        raise HTTPException(403, "پروفایل شخصی فقط برای صاحب حساب فعال معلم در دسترس است")
+    return teacher
+
+
+@router.get("/teachers/me/profile", response_model=TeacherSelfProfile)
+def get_teacher_self_profile(
+    db: Session = Depends(get_db), role: str = Depends(check_user_login), authorization: str | None = Header(None),
+):
+    teacher = _active_self_teacher(db, role, authorization)
+    return TeacherSelfProfile(teacher_id=teacher.id,
+                              name=" ".join(s.strip() for s in (teacher.first_name, teacher.last_name) if s),
+                              mobile=teacher.mobile, national_code=teacher.national_code, birth_date=teacher.birth_date)
+
+
+@router.post("/teachers/me/photo")
+def upload_teacher_self_photo(
+    file: UploadFile = File(...), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login), authorization: str | None = Header(None),
+):
+    teacher = _active_self_teacher(db, role, authorization)
+    replace_avatar(db, teacher, file.file.read(MAX_UPLOAD_BYTES + 1))
+    return {"message": "عکس پروفایل ذخیره شد"}
+
+
+@router.get("/teachers/{teacher_id}/photo")
+def get_teacher_avatar(
+    teacher_id: int, db: Session = Depends(get_db), role: str = Depends(check_user_login),
+    user: User = Depends(get_current_user), authorization: str | None = Header(None),
+):
+    if role == "teacher":
+        teacher = _active_self_teacher(db, role, authorization)
+        if teacher.id != teacher_id:
+            raise HTTPException(403, "این عکس متعلق به حساب دیگری است")
+    elif role in ("admin", "secretary"):
+        query = db.query(Teacher).filter(Teacher.id == teacher_id, Teacher.is_deleted.is_(False))
+        if user.branch_id is not None:
+            query = query.filter(Teacher.branch_id == user.branch_id)
+        teacher = query.first()
+    else:
+        raise HTTPException(403, "شما مجاز به مشاهدهٔ این تصویر نیستید")
+    path = avatar_path(teacher.profile_image) if teacher else None
+    if path is None:
+        raise HTTPException(404, "عکس پروفایل موجود نیست")
+    return FileResponse(path, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/teachers/{teacher_id}")

@@ -183,6 +183,12 @@ class ReportActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_report)
+        if (getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", null) == "admin") {
+            findViewById<android.view.View>(R.id.btnOpenAnalyticalReports).apply {
+                visibility = android.view.View.VISIBLE
+                setOnClickListener { startActivity(android.content.Intent(this@ReportActivity, AnalyticalReportsActivity::class.java)) }
+            }
+        }
 
         // ۱. انتساب ویوها
         rgReportScope = findViewById(R.id.rgReportScope)

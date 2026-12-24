@@ -72,6 +72,7 @@ from services.class_archive import (
     _latest_class_restore_provenance,
     _safe_person_name,
 )
+from services.institute_settings_sections import InstituteSectionPatch, Section, save_section
 from storage import resolve_existing, storage_dir
 from validation import statement_card_for_display
 
@@ -990,37 +991,26 @@ def update_institute_settings(data: InstituteSettingsModel, db: Session = Depend
         settings = InstituteSettings()
         db.add(settings)
 
-    settings.name = data.name
-    settings.address = data.address
-    settings.phone = data.phone
-    if data.official_email is not None:
-        settings.official_email = data.official_email
-    if data.footer_text is not None:
-        settings.footer_text = data.footer_text
-    if data.card_number is not None:
-        settings.card_number = data.card_number
-    if data.manager_mobile_1 is not None:
-        settings.manager_mobile_1 = data.manager_mobile_1
-    if data.manager_mobile_2 is not None:
-        settings.manager_mobile_2 = data.manager_mobile_2
-    if data.card_number_1 is not None:
-        settings.card_number_1 = data.card_number_1
-    if data.card_holder_1 is not None:
-        settings.card_holder_1 = data.card_holder_1
-    if data.card_number_2 is not None:
-        settings.card_number_2 = data.card_number_2
-    if data.card_holder_2 is not None:
-        settings.card_holder_2 = data.card_holder_2
-    if data.teachers_active is not None:
-        settings.teachers_active = data.teachers_active
-    if data.live_session_max_minutes is not None:
-        settings.live_session_max_minutes = data.live_session_max_minutes
-    if data.teacher_settlement_alert_days is not None:
-        settings.teacher_settlement_alert_days = data.teacher_settlement_alert_days
+    # Keep the legacy full-form contract but never apply defaults for omitted keys.
+    editable_fields = {"name", "address", "phone", "official_email", "footer_text", "card_number",
+                       "manager_mobile_1", "manager_mobile_2", "card_number_1", "card_holder_1",
+                       "card_number_2", "card_holder_2", "teachers_active", "live_session_max_minutes",
+                       "teacher_settlement_alert_days"}
+    for key in editable_fields & data.model_fields_set:
+        value = getattr(data, key)
+        if value is not None:
+            setattr(settings, key, value)
 
     db.commit()
     db.refresh(settings)
     return {"message": "تنظیمات آموزشگاه با موفقیت بروزرسانی شد", "settings": settings}
+
+
+@router.put("/admin/institute_settings/sections/{section}")
+def update_institute_section(section: Section, patch: InstituteSectionPatch,
+                             db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
+    return save_section(db, section, patch)
+
 
 @router.post("/admin/institute_settings/upload_logo")
 async def upload_institute_logo(file: UploadFile = File(...), db: Session = Depends(get_db), _: str = Depends(check_admin_access)):

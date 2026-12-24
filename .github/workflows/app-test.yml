@@ -1,17 +1,24 @@
 name: app-test
 on:
   workflow_dispatch:
+    inputs:
+      gap_acceptance:
+        description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
+        type: boolean
+        default: false
   push:
     branches: ['arena/**']
     paths:
       - '.github/workflows/app-test.yml'
       - '.maestro/smoke.yaml'
+      - '.maestro/gap/**'
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -114,3 +121,69 @@ jobs:
           for i, chunk in enumerate(chunks, 1):
               print(f'::notice title=Maestro smoke preview::SMOKE_PREVIEW {i}/{len(chunks)} {chunk}')
           PY
+
+  gap-acceptance:
+    # Run on explicit approval, not every later application commit.
+    if: inputs.gap_acceptance == true || contains(github.event.head_commit.message, '[gap-ui-approved]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    env:
+      EDITION: tahvili/خوارزمی دیزاین جدید
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build redesign debug APK
+        run: cd "$EDITION/KharazmiAdmin" && ./gradlew --no-daemon --console=plain :app:assembleDebug
+      - name: Save acceptance debug APK (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kharazmi-gap-test-apk
+          path: ${{ env.EDITION }}/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+      - name: Prepare isolated server and emulator acceleration
+        run: |
+          python -m pip install -r "$EDITION/Kharazmi_Server/requirements.txt"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p "$RUNNER_TEMP/gap-evidence"
+      - name: Admin and teacher device journeys with a real test API
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash "$GITHUB_WORKSPACE/.maestro/gap/run.sh"
+      - name: Show verified journey outcomes
+        if: always()
+        run: |
+          report="$RUNNER_TEMP/gap-evidence/results.txt"
+          if [ -f "$report" ]; then
+            python - "$report" <<'PY'
+          import sys
+          from pathlib import Path
+          report = Path(sys.argv[1])
+          screenshots = ", ".join(p.name for p in sorted(report.parent.glob("*.png")) if not p.name.startswith("failed-"))
+          summary = report.read_text() + "Verified capture points: " + screenshots
+          print("::notice title=Gap acceptance results::" + summary.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kharazmi-gap-admin-teacher-screenshots
+          path: ${{ runner.temp }}/gap-evidence/
+          retention-days: 30
+          if-no-files-found: error

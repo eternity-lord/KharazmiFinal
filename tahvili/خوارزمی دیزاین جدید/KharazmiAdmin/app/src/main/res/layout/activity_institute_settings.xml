@@ -118,6 +118,11 @@
                             android:inputType="textMultiLine"
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveInstituteIdentity" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:enabled="false"
+                        android:text="@string/redesign_institute_review" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -152,6 +157,23 @@
                             android:textDirection="ltr"
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:hint="@string/wave6_footer">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/etInstituteFooter"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:inputType="textMultiLine" android:maxLength="300" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnInstitutePrintPreview" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:enabled="false"
+                        android:text="@string/wave6_print_preview" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveInstitutePrint" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:enabled="false"
+                        android:text="@string/redesign_institute_review" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -185,6 +207,25 @@
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchInstituteTeachers" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
+                        android:text="@string/wave6_teacher_access" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveInstituteClasses" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:enabled="false"
+                        android:text="@string/redesign_institute_review" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Kharazmi.DS.Card" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_normal">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="@dimen/spacing_normal">
+                    <TextView style="@style/Widget.Kharazmi.DS.SectionHeader"
+                        android:accessibilityHeading="true" android:text="@string/wave6_alerts" />
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
@@ -199,19 +240,13 @@
                             android:inputType="number"
                             android:textColor="@color/text_primary"/>
                     </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSaveInstituteAlerts" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:minHeight="@dimen/min_touch_target" android:enabled="false"
+                        android:text="@string/redesign_institute_review" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSave"
-                style="@style/Widget.Kharazmi.DS.Button.Primary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/redesign_institute_review"
-                android:enabled="false"
-                app:elevation="@dimen/elevation_button"
-                android:layout_marginHorizontal="@dimen/spacing_small"
-                android:layout_marginBottom="@dimen/spacing_normal"/>
 
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Kharazmi.DS.Card"

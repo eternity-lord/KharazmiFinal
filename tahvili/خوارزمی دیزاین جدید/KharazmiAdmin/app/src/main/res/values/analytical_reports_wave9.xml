@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="analytics_title">گزارش‌های تحلیلی</string>
+    <string name="analytics_class">کلاس</string>
+    <string name="analytics_teacher">معلم</string>
+    <string name="analytics_finance">مالی</string>
+    <string name="analytics_start">از تاریخ شمسی (سال/ماه/روز)</string>
+    <string name="analytics_end">تا تاریخ شمسی (سال/ماه/روز)</string>
+    <string name="analytics_apply">اعمال فیلتر</string>
+    <string name="analytics_branch_filter">شعبه</string>
+    <string name="analytics_filters">شعبه، کلاس و معلم</string>
+    <string name="analytics_all">همهٔ موارد مجاز</string>
+    <string name="analytics_filter_value">%1$s: %2$s</string>
+    <string name="analytics_scope_summary">%1$s · %2$s تا %3$s</string>
+    <string name="analytics_scope_ids">کلاس: %1$s · معلم: %2$s (— یعنی همه)</string>
+    <string name="analytics_timestamp">زمان تهیه: %1$s، %2$s به وقت تهران</string>
+    <string name="analytics_money">%1$s تومان</string>
+    <string name="analytics_unavailable">دادهٔ قابل اتکا در دسترس نیست</string>
+    <string name="analytics_no_rate">داده‌ای برای محاسبهٔ درصد نیست</string>
+    <string name="analytics_row_id">%1$s — %2$s</string>
+    <string name="analytics_details">ردیف‌ها: %1$d</string>
+    <string name="analytics_page">ردیف %1$d تا %2$d از %3$d</string>
+    <string name="analytics_empty">ردیفی با این فیلتر وجود ندارد.</string>
+    <string name="analytics_previous">قبلی</string>
+    <string name="analytics_next">بعدی</string>
+    <string name="analytics_export_xlsx">ذخیرهٔ Excel</string>
+    <string name="analytics_export_pdf">ذخیرهٔ PDF</string>
+    <string name="analytics_saved">فایل گزارش ذخیره شد.</string>
+    <string name="analytics_load_failed">گزارش بارگیری نشد؛ دوباره تلاش کنید.</string>
+    <string name="analytics_file_failed">ذخیرهٔ فایل گزارش ممکن نشد.</string>
+    <string name="analytics_limit">فایل بیش از ۵۰۰۰ ردیف دارد؛ بازه یا دامنه را محدود کنید.</string>
+    <string name="analytics_stale">داده‌های گزارش تغییر کرده‌اند؛ فیلتر را دوباره اعمال کنید.</string>
+    <string name="analytics_bad_filter">تاریخ شمسی و بازهٔ حداکثر ۳۶۶ روز تا امروز را بررسی کنید.</string>
+</resources>

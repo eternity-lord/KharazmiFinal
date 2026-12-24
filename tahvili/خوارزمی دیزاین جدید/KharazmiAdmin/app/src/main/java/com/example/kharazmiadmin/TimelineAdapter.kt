@@ -29,9 +29,9 @@ class TimelineAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val ev = items[position]
-        holder.tvTitle.text = ev.title
-        holder.tvSubtitle.text = ev.subtitle
-        holder.tvDate.text = ev.timestamp
+        holder.tvTitle.text = TimelineDates.displayText(ev.title)
+        holder.tvSubtitle.text = TimelineDates.displayText(ev.subtitle)
+        holder.tvDate.text = TimelineDates.displayStamp(ev.timestamp) ?: holder.itemView.context.getString(R.string.wave5_timeline_unknown_date)
 
         // Icon fills and title text use separate semantic tokens: bright status text remains
         // readable on the dark/light icon fills in both palettes.

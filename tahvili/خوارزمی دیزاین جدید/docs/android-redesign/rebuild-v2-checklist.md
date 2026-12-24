@@ -216,3 +216,7 @@ flowchart LR
 - [x] 54. کتابخانهٔ سیستم طراحی — `DesignSystemActivity`
 - [x] 55. جست‌وجو و اصلاح جلسات گذشته و ثبت جلسهٔ جاافتاده — `PastSessionsActivity`
 - [x] 56. حضور و غیاب امروز — `TodayAttendanceActivity`
+- [x] 57. قوانین و یادآورها — `AutomationRulesActivity`
+- [x] 58. نرخ پیشنهادی مدیر — `RateAdviceActivity`
+- [x] 59. پروفایل شخصی معلم — `TeacherSelfProfileActivity`
+- [x] 60. گزارش‌های تحلیلی — `AnalyticalReportsActivity`

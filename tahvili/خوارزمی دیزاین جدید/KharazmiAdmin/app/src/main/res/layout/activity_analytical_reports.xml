@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="rtl" android:background="@color/ds_bg_base" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal">
+        <TextView style="@style/Widget.Kharazmi.DS.SectionHeader" android:accessibilityHeading="true" android:text="@string/analytics_title" />
+        <com.google.android.material.tabs.TabLayout android:id="@+id/analyticsTabs"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/analytics_start">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/analyticsStart"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions" android:textDirection="ltr" android:maxLength="10" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/analytics_end">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/analyticsEnd"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="textNoSuggestions" android:textDirection="ltr" android:maxLength="10" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.button.MaterialButton android:id="@+id/analyticsFilters"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/analytics_filters" />
+        <TextView android:id="@+id/analyticsDraftScope" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/analyticsApply"
+            style="@style/Widget.Kharazmi.DS.Button.Primary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/analytics_apply" />
+        <include layout="@layout/layout_people_load_state" />
+        <TextView android:id="@+id/analyticsAppliedScope" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_normal" android:accessibilityHeading="true" />
+        <LinearLayout android:id="@+id/analyticsMetrics"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/analyticsExcel"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:enabled="false" android:text="@string/analytics_export_xlsx" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/analyticsPdf"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:enabled="false" android:text="@string/analytics_export_pdf" />
+    </LinearLayout>
+</ScrollView>

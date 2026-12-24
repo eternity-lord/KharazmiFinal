@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -euo pipefail
+server="$GITHUB_WORKSPACE/$EDITION/Kharazmi_Server"
+export DATABASE_URL="sqlite:///$RUNNER_TEMP/gap-ui-only.sqlite3"
+export KHARAZMI_UPLOAD_ROOT="$RUNNER_TEMP/gap-upload-fixtures"
+export JWT_SECRET_KEY="gap-emulator-$(python -c 'import secrets; print(secrets.token_hex(24))')"
+export FCM_SERVER_KEY='' FCM_SERVICE_ACCOUNT_FILE='' FCM_ENDPOINT=''
+mkdir -p "$RUNNER_TEMP/gap-evidence"
+(
+  cd "$server"
+  export PYTHONPATH="$server"
+  python -c 'import main'
+  python "$GITHUB_WORKSPACE/.maestro/gap/seed.py"
+  exec python -m uvicorn main:app --host 0.0.0.0 --port 18765
+) > "$RUNNER_TEMP/gap-ui-server.log" 2>&1 &
+service=$!
+trap 'kill "$service" 2>/dev/null || true' EXIT
+if ! curl -fsS --retry 24 --retry-connrefused --retry-delay 1 'http://127.0.0.1:18765/openapi.json' >/dev/null; then
+  tail -40 "$RUNNER_TEMP/gap-ui-server.log"
+  exit 1
+fi
+# A background ANR from the test image's launcher must not cover the app under test.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
+adb shell am force-stop com.google.android.apps.nexuslauncher
+adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk"
+adb shell wm size 1080x1920
+adb shell wm density 420
+adb shell settings put system font_scale 1.0
+adb shell settings put secure show_ime_with_hard_keyboard 1
+python - "$RUNNER_TEMP/GapFixture.png" <<'PYPNG'
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+def chunk(kind, payload):
+    return struct.pack('!I', len(payload)) + kind + payload + struct.pack('!I', zlib.crc32(kind + payload))
+
+rgb = bytes((179, 132, 31))
+Path(sys.argv[1]).write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('!IIBBBBB', 256, 256, 8, 2, 0, 0, 0))
+    + chunk(b'IDAT', zlib.compress((b'\0' + rgb * 256) * 256)) + chunk(b'IEND', b''))
+PYPNG
+adb shell mkdir -p /sdcard/Download
+adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
+python "$GITHUB_WORKSPACE/.maestro/gap/acceptance.py"

@@ -140,7 +140,7 @@ def test_timeline_empty_and_all_event_values_are_ordered_read_only_and_gson_comp
                 session_id=live_session.id, student_id=TARGET_STUDENT_ID,
                 status="Absent", is_deleted=False, is_billed=False, excused=True,
             ),
-            # Current code includes both an attendance soft-delete and a deleted session.
+            # Both an archived attendance and an archived session must be excluded.
             models.Attendance(
                 session_id=soft_deleted_attendance_session.id, student_id=TARGET_STUDENT_ID,
                 status="Absent", is_deleted=True, is_billed=False, excused=False,
@@ -229,22 +229,10 @@ def test_timeline_empty_and_all_event_values_are_ordered_read_only_and_gson_comp
                 "icon_name": "ic_grade", "color_hex": "#4CAF50",
             },
             {
-                "timestamp": "2026-09-18 12:15", "type": "absence",
-                "title": "غیبت در جلسه",
-                "subtitle": "کلاس: ریاضی پایه فعال — تاریخ: 2026-09-18 (کد: 91003)",
-                "icon_name": "ic_absent", "color_hex": "#F44336",
-            },
-            {
                 "timestamp": fixed_paid_date, "type": "installment",
                 "title": "قسط پرداخت شده 100,000 تومان",
                 "subtitle": f"کلاس: ریاضی پایه فعال — سررسید: {fixed_paid_date} — پرداخت: {fixed_paid_date}",
                 "icon_name": "ic_paid", "color_hex": "#4CAF50",
-            },
-            {
-                "timestamp": "2026-09-16 11:30", "type": "absence",
-                "title": "غیبت در جلسه",
-                "subtitle": "کلاس: ریاضی پایه فعال — تاریخ: 2026-09-16 (کد: 91002)",
-                "icon_name": "ic_absent", "color_hex": "#F44336",
             },
             {
                 "timestamp": "2026-09-15 09:10", "type": "absence",
@@ -379,7 +367,7 @@ def test_timeline_role_scope_missing_deleted_and_suspended_students_are_observed
         assert _database_snapshot(db) == before
 
 
-def test_timeline_per_source_limit_filters_transactions_and_orders_latest_twenty(
+def test_timeline_retains_newest_transaction_even_with_oldest_id(
     client, auth_headers, db,
 ):
     import models
@@ -390,14 +378,13 @@ def test_timeline_per_source_limit_filters_transactions_and_orders_latest_twenty
         db.add_all([
             _transaction(
                 models,
-                # ID 0 gets the newest timestamp but is evicted by the source's
-                # descending-ID limit before the cross-type chronological merge.
+                # The lowest ID has the newest event date.
                 date=_iso_day(first_day, 21 if index == 0 else index - 1),
                 amount=1_000 + index, description=None, payment_method="کارت",
             )
             for index in range(21)
         ])
-        # These newest IDs are filtered before the source query's 20-row limit.
+        # Exclude archived and reversed transactions irrespective of date.
         db.add_all([
             _transaction(models, date="2027-01-01", amount=9_000_000, deleted=True),
             _transaction(models, date="2027-01-02", amount=8_000_000, reversed=True),
@@ -412,15 +399,15 @@ def test_timeline_per_source_limit_filters_transactions_and_orders_latest_twenty
         assert response.status_code == 200
         expected = [
             {
-                "timestamp": _iso_day(first_day, index - 1), "type": "payment",
+                "timestamp": _iso_day(first_day, 21 if index == 0 else index - 1), "type": "payment",
                 "title": f"پرداخت {1_000 + index:,} تومان",
                 "subtitle": "کلاس: ریاضی پایه فعال — روش: کارت",
                 "icon_name": "ic_payment", "color_hex": "#4CAF50",
             }
-            for index in range(20, 0, -1)
+            for index in [0, *range(20, 0, -1)]
         ]
         assert response.json() == expected
-        assert len(response.json()) == 20
+        assert len(response.json()) == 21
         assert all(event["title"] != "پرداخت 1,021 تومان" for event in response.json())
         assert _database_snapshot(db) == fixture_state
     finally:
@@ -428,7 +415,7 @@ def test_timeline_per_source_limit_filters_transactions_and_orders_latest_twenty
 
 
 @pytest.mark.parametrize("source", ["absence", "grade", "installment"])
-def test_timeline_each_remaining_source_caps_at_twenty_and_orders_descending(
+def test_timeline_keeps_more_than_twenty_for_each_source(
     source, client, auth_headers, db,
 ):
     import models
@@ -484,9 +471,9 @@ def test_timeline_each_remaining_source_caps_at_twenty_and_orders_descending(
         )
         assert response.status_code == 200
         actual = response.json()
-        assert len(actual) == 20
+        assert len(actual) == 21
         assert all(event["type"] == source for event in actual)
-        expected_days = [_iso_day(first_day, index) for index in range(20, 0, -1)]
+        expected_days = [_iso_day(first_day, index) for index in range(20, -1, -1)]
         if source == "absence":
             expected = [
                 {
@@ -495,7 +482,7 @@ def test_timeline_each_remaining_source_caps_at_twenty_and_orders_descending(
                     "subtitle": f"کلاس: ریاضی پایه فعال — تاریخ: {day} (کد: {93000 + index})",
                     "icon_name": "ic_absent", "color_hex": "#F44336",
                 }
-                for index, day in zip(range(20, 0, -1), expected_days, strict=True)
+                for index, day in zip(range(20, -1, -1), expected_days, strict=True)
             ]
         elif source == "grade":
             expected = [
@@ -515,7 +502,7 @@ def test_timeline_each_remaining_source_caps_at_twenty_and_orders_descending(
                     "subtitle": f"کلاس: ریاضی پایه فعال — سررسید: {day}",
                     "icon_name": "ic_overdue", "color_hex": "#F44336",
                 }
-                for index, day in zip(range(20, 0, -1), expected_days, strict=True)
+                for index, day in zip(range(20, -1, -1), expected_days, strict=True)
             ]
         assert actual == expected
         assert _database_snapshot(db) == fixture_state
@@ -523,7 +510,7 @@ def test_timeline_each_remaining_source_caps_at_twenty_and_orders_descending(
         _restore_tables(db, before, *_timeline_rows_for_cleanup())
 
 
-def test_timeline_combined_feed_keeps_fifty_newest_after_per_type_limits(
+def test_timeline_combined_feed_keeps_fifty_newest_without_per_type_limits(
     client, auth_headers, db,
 ):
     import models
@@ -592,20 +579,25 @@ def test_timeline_combined_feed_keeps_fifty_newest_after_per_type_limits(
         actual = response.json()
         assert len(actual) == 50
         assert collections.Counter(event["type"] for event in actual) == {
-            "installment": 20, "grade": 20, "absence": 10,
+            "installment": 21, "grade": 21, "absence": 8,
         }
         expected_order = [
             ("installment", _iso_day(datetime.date(2026, 4, 1), index))
-            for index in range(20, 0, -1)
+            for index in range(20, -1, -1)
         ] + [
             ("grade", _iso_day(datetime.date(2026, 3, 1), index))
-            for index in range(20, 0, -1)
+            for index in range(20, -1, -1)
         ] + [
             ("absence", _iso_day(datetime.date(2026, 2, 1), index) + " 12:00")
-            for index in range(20, 10, -1)
+            for index in range(20, 12, -1)
         ]
         assert [(event["type"], event["timestamp"]) for event in actual] == expected_order
         assert all(audit_payload("TimelineEvent", event, discover_models()) == [] for event in actual)
+        filtered = client.get(f"/students/{TARGET_STUDENT_ID}/timeline?event_type=payment", headers=auth_headers["admin"])
+        assert filtered.status_code == 200
+        assert len(filtered.json()) == 21 and all(row["type"] == "payment" for row in filtered.json())
+        invalid = client.get(f"/students/{TARGET_STUDENT_ID}/timeline?event_type=alll", headers=auth_headers["admin"])
+        assert invalid.status_code == 422
         assert _database_snapshot(db) == fixture_state
     finally:
         _restore_tables(db, before, *_timeline_rows_for_cleanup())
@@ -622,16 +614,17 @@ def test_timeline_android_api_dto_and_display_contract_sources():
     adapter = (android / "TimelineAdapter.kt").read_text(encoding="utf-8")
 
     assert '@GET("students/{id}/timeline")' in api
-    assert '@Path("id") id: Int): List<TimelineEvent>' in api
+    assert '@Query("event_type") eventType: String? = null' in api
     assert "data class TimelineEvent(" in models
     for wire_name in ('@SerializedName("icon_name")', '@SerializedName("color_hex")'):
         assert wire_name in models
-    assert "api.getTimeline(studentId)" in profile
+    assert "api.getTimeline(studentId, selectedType)" in profile
+    assert "timelineJob?.cancel()" in profile
     assert "timelineAdapter?.update(list)" in profile
     assert "if (list.isEmpty())" in profile
-    assert "holder.tvTitle.text = ev.title" in adapter
-    assert "holder.tvSubtitle.text = ev.subtitle" in adapter
-    assert "holder.tvDate.text = ev.timestamp" in adapter
+    assert "holder.tvTitle.text = TimelineDates.displayText(ev.title)" in adapter
+    assert "holder.tvSubtitle.text = TimelineDates.displayText(ev.subtitle)" in adapter
+    assert "holder.tvDate.text = TimelineDates.displayStamp(ev.timestamp)" in adapter
     assert "Color.parseColor(ev.colorHex)" in adapter
     for event_type in ("payment", "absence", "grade", "installment"):
         assert f'"{event_type}" ->' in adapter

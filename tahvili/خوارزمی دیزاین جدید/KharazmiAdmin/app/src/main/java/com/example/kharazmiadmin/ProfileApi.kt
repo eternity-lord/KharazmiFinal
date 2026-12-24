@@ -6,6 +6,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 // لایهٔ دادهٔ ProfileApi: قراردادِ Retrofit این دامنه؛ از StudentProfileActivity.kt بیرون کشیده شد (فاز P4d).
 // هم‌بسته (same package) با بقیهٔ اپ تا هیچ call site ای به import نیاز پیدا نکند.
@@ -72,7 +73,7 @@ interface ProfileApi {
     suspend fun getSettlementHistory(@Path("id") id: Int): List<SettlementHistoryItem>
 
     @GET("students/{id}/installments")
-    suspend fun getStudentInstallments(@Path("id") id: Int): List<StudentInstallmentItem>
+    suspend fun getStudentInstallments(@Path("id") id: Int, @Query("manage") manage: Boolean = false): List<StudentInstallmentItem>
 
     @GET("students/{id}/communication_history")
     suspend fun getStudentCommunicationHistory(

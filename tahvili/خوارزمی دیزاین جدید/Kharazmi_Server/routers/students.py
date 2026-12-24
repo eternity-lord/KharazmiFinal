@@ -37,6 +37,7 @@ from models import (
     SmsLog,
     Student,
     Transaction,
+    TransactionInstallmentAllocation,
     User,
     UserSession,
 )
@@ -852,7 +853,7 @@ async def upload_student_photo(id: int, file: UploadFile = File(...), db: Sessio
 
 
 @router.get("/students/{student_id}/installments")
-def get_student_installments(student_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None), role: str = Depends(check_user_login)):
+def get_student_installments(student_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None), role: str = Depends(check_user_login), manage: bool = False):
     # FIX (L14/Y1): اقساط هر شاگرد — فقط ادمین/منشی، معلمِ درگیر، خودِ شاگرد/ولیِ همان فرزند.
     check_student_access(student_id, authorization, db, role)
     student = db.query(Student).filter(Student.id == student_id).first()
@@ -868,6 +869,13 @@ def get_student_installments(student_id: int, db: Session = Depends(get_db), aut
 
     # FIX: Bug 13 - exclude archived Installment rows from this active view.
     installments = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.enrollment_id.in_(enrollment_ids)).order_by(Installment.due_date.asc()).all()
+
+    management = manage and role in {"admin", "secretary"}
+    allocations = set()
+    if management and installments:
+        ids = db.query(Installment.id).filter(Installment.enrollment_id.in_(enrollment_ids), Installment.is_deleted == False)
+        allocations = {item_id for (item_id,) in db.query(TransactionInstallmentAllocation.installment_id).filter(
+            TransactionInstallmentAllocation.installment_id.in_(ids.statement)).distinct()}
 
     result = []
     for inst in installments:
@@ -885,6 +893,11 @@ def get_student_installments(student_id: int, db: Session = Depends(get_db), aut
             "paid_amount": inst.paid_amount or 0,
             "remaining": max(0, (inst.amount or 0) - (inst.paid_amount or 0)),
         })
+        if management:
+            editable = bool(course and not course.is_deleted and not student.is_deleted and not inst.is_paid)
+            has_history = bool(inst.paid_at or (inst.paid_amount or 0) != 0 or inst.id in allocations)
+            result[-1].update(can_edit_due=editable, can_edit_amount=editable and not has_history,
+                              can_delete=editable and not has_history)
     return result
 
 

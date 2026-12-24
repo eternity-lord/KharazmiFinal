@@ -1,4 +1,5 @@
 import datetime
+import json
 import random
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -206,6 +207,7 @@ def login_user(request: Request, req: LoginRequest, db: Session = Depends(get_db
             "sub_role": "teacher",
             "token": token,
             "user_id": teacher.id,  # برای سازگاری با اندروید که Teacher.id انتظار دارد
+            "account_user_id": u.id,  # Push addresses User.id, not Teacher.id.
             "name": _teacher_name,
             "branch_id": teacher.branch_id,
             "message": "ورود معلم موفقیت آمیز بود",
@@ -541,8 +543,18 @@ def register_device_token(req: DeviceTokenRequest, db: Session = Depends(get_db)
     db.commit()
     return {"message": "توکن دستگاه با موفقیت ثبت شد"}
 
+def _chat_notification_link(raw: str | None) -> dict:
+    try:
+        data = json.loads(raw or '{}')
+        if isinstance(data, dict) and type(data.get('conversation_id')) is int and data['conversation_id'] > 0:
+            return {'conversation_id': data['conversation_id']}
+    except ValueError:
+        pass
+    return {}
+
+
 @router.get("/notifications")
-def get_notifications(db: Session = Depends(get_db), current_user = Depends(get_current_user), _: str = Depends(check_user_login)):
+def get_notifications(gap: bool = False, db: Session = Depends(get_db), current_user = Depends(get_current_user), _: str = Depends(check_user_login)):
     # FIX(admin-notifications): نقش با helper مشترک resolve می‌شود (نه `sub_role or "student"`)
     # تا ادمینِ legacy با sub_role خالی هم اعلان‌های نقش admin خودش را ببیند.
     role = resolve_notification_role(current_user)
@@ -559,6 +571,7 @@ def get_notifications(db: Session = Depends(get_db), current_user = Depends(get_
             "type": n.type,
             "title": n.title,
             "body": n.body,
+            **(_chat_notification_link(n.data) if gap and n.type == "message" else {}),
             **({"request_id": int(n.data)} if n.type == "missed_session_request" and (n.data or "").isdigit() else {}),
             # FIX(admin-notifications): is_read می‌تواند NULL باشد (رکورد legacy) — به boolean واقعی
             # نرمال می‌شود تا پاسخ هیچ‌وقت null به کلاینت ندهد (کلاینت هم جداگانه null-safe است).

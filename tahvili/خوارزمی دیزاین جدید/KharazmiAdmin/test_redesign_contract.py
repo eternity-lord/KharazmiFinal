@@ -39,7 +39,7 @@ class TestRedesignContract(unittest.TestCase):
 
     def test_navigation_wave_one_defers_unready_and_legacy_activity_entry_points(self):
         deferred = {
-            'HomeworkActivity', 'ExamActivity', 'CalendarActivity', 'MessageActivity',
+            'HomeworkActivity', 'ExamActivity', 'CalendarActivity',
             'ClassDashboardActivity', 'AdminSessionHistoryActivity', 'PendingClassDetailActivity',
         }
         manifest = ET.parse(MAIN / 'AndroidManifest.xml')
@@ -805,13 +805,93 @@ class TestRedesignContract(unittest.TestCase):
         self.assertIn('redesign_notif_count_unknown', source)
         self.assertIn('outState.putInt("notification_filter", selectedFilter)', source)
 
+    def test_automation_requires_admin_and_previews_before_a_scoped_execution(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        target = next(a for a in manifest.findall('./application/activity')
+                      if a.get(ANDROID + 'name') == '.AutomationRulesActivity')
+        self.assertEqual('false', target.get(ANDROID + 'exported'))
+        activity = (root / 'AutomationRulesActivity.kt').read_text()
+        self.assertIn('getString("USER_SUB_ROLE", null) != "admin"', activity)
+        self.assertLess(activity.index('api.execute(row.id, true)'), activity.index('api.execute(row.id, false)'))
+        self.assertIn('if (row == null) false else null', activity)
+        self.assertIn('@Query("rule_id") id: Int', (root / 'AutomationApi.kt').read_text())
+
+    def test_analytics_uses_applied_scope_revision_and_explicit_document_picker(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        page = (root / 'AnalyticalReportsActivity.kt').read_text()
+        self.assertIn('"revision" to page.revision', page)
+        self.assertIn('applied ?: return@work', page)
+        self.assertIn('ActivityResultContracts.CreateDocument(XLSX)', page)
+        self.assertIn('ActivityResultContracts.CreateDocument("application/pdf")', page)
+        self.assertIn('api.getPdfData(page.tab, filters)', page)
+        self.assertIn('api.downloadWorkbook(page.tab, filters)', page)
+        pdf = (root / 'AnalyticalPdf.kt').read_text()
+        self.assertIn('TextDirectionHeuristics.RTL', pdf)
+        self.assertIn('R.font.vazirmatn_regular', pdf)
+
+    def test_teacher_self_photo_has_real_confirmation_and_one_shared_photo_loader(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        node = next(a for a in manifest.findall('./application/activity')
+                    if a.get(ANDROID + 'name') == '.TeacherSelfProfileActivity')
+        self.assertEqual('false', node.get(ANDROID + 'exported'))
+        profile = (root / 'TeacherSelfProfileActivity.kt').read_text()
+        preview = profile.split('private fun preview(', 1)[1].split('private suspend fun localJpeg(', 1)[0]
+        self.assertIn('ActivityResultContracts.PickVisualMedia()', profile)
+        self.assertIn('setPositiveButton(R.string.teacher_self_save) { _, _ -> upload(bytes) }', preview)
+        self.assertNotIn('api.', preview)
+        self.assertIn('JalaliUtils.gregorianToJalali(', profile)
+        dashboard = (root / 'TeacherDashboardActivity.kt').read_text()
+        self.assertIn('TeacherSelfProfileActivity::class.java', dashboard)
+        for source in (profile, dashboard, (root / 'TeacherProfileActivity.kt').read_text()):
+            self.assertIn('TeacherAvatar.bind(', source)
+        avatar = (root / 'TeacherAvatar.kt').read_text()
+        self.assertIn('DiskCacheStrategy.NONE', avatar)
+        self.assertIn('skipMemoryCache(true)', avatar)
+
+    def test_rate_advice_separates_admin_publication_and_teacher_reading(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        admin = (root / 'RateAdviceActivity.kt').read_text()
+        teacher = (root / 'TeacherRateAdvice.kt').read_text()
+        dashboard = (root / 'TeacherDashboardActivity.kt').read_text()
+        entry = ET.parse(RES / 'layout/activity_teacher_dashboard.xml').find(
+            f".//*[@{ANDROID}id='@+id/btnTeacherRateAdvice']")
+        self.assertEqual('@dimen/min_touch_target', entry.get(ANDROID + 'minHeight'))
+        self.assertIn('getString("USER_SUB_ROLE", null) != "admin"', admin)
+        self.assertIn('setPositiveButton(R.string.rate_advice_publish)', admin)
+        self.assertIn('draft = RateAdviceDraft(baseline.branch_id ?: return, published?.revision', admin)
+        self.assertIn('TeacherRateAdvice(this, teacherId, rateAdviceButton', dashboard)
+        self.assertIn('setOnClickListener { open(manual = true) }', teacher)
+        self.assertIn('setNeutralButton(R.string.rate_advice_hide)', teacher)
+        self.assertIn('prefs.edit().putString(key, notice.revision)', teacher)
+        self.assertNotIn('publishRateAdvice', teacher)
+
+    def test_gap_routes_are_staff_only_and_phone_notifications_are_generic(self):
+        root = MAIN / 'java/com/example/kharazmiadmin'
+        manifest = ET.parse(MAIN / 'AndroidManifest.xml')
+        for name in ('.MessageActivity', '.PushMessagingService'):
+            node = next(x for x in manifest.find('./application') if x.get(ANDROID + 'name') == name)
+            self.assertEqual('false', node.get(ANDROID + 'exported'))
+        self.assertIn('dashboardSubRole == "admin"', (root / 'MainActivity.kt').read_text())
+        self.assertIn('MessageActivity::class.java', (root / 'TeacherDashboardActivity.kt').read_text())
+        phone = (root / 'GapPhoneNotifications.kt').read_text()
+        self.assertIn('data["realm"] != realm', phone)
+        self.assertIn('ownerMatches(context, owner, role)', phone)
+        self.assertIn('FLAG_IMMUTABLE', phone)
+        self.assertIn('R.string.gap_push_generic_chat', phone)
+        self.assertNotIn('data["body"]', phone)
+
     def test_conversation_scope_is_bound_before_send_and_stale_reads_are_discarded(self):
         source = next((MAIN / 'java').rglob('MessageActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('if (active?.id != id) return@launch', source)
         self.assertIn('readJob?.cancel()', source)
-        self.assertIn('if (id != loadedChat) return', source)
-        self.assertIn('api.sendMessage(id, MessageSendRequest(body))', source)
-        self.assertIn('ConversationCreateRequest(plainName, "private", listOf(person.id), listOf(recipientRole))', source)
+        self.assertIn('if (id != loadedChat || chat.type == "broadcast") return', source)
+        self.assertIn('api.sendMessage(id, request)', source)
+        self.assertIn('attempted[id] = request', source)
+        self.assertIn('ConversationCreateRequest(title, kind, members.map { it.id }, members.map { it.role })', source)
+        self.assertIn('api.getContacts()', source)
+        self.assertNotIn('AdminListApi', source)
         self.assertIn('setPositiveButton(R.string.redesign_msg_confirm_send)', source)
 
     def test_sms_review_requires_confirmation_and_hands_off_one_number_only(self):
@@ -866,10 +946,15 @@ class TestRedesignContract(unittest.TestCase):
     def test_institute_form_does_not_overwrite_unrelated_server_defaults(self):
         source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
         self.assertIn('val original = baseline ?: return', source)
-        self.assertIn('baseline == original', source)
-        self.assertIn('"teachers_active").forEach { add(it, JsonNull.INSTANCE) }', source)
-        self.assertIn('patch.toString()', source)
+        self.assertIn('expected.add(key, before)', source)
+        self.assertIn('changes.add(key, value)', source)
+        self.assertIn('add("changes", changes); add("expected", expected)', source)
+        self.assertIn('api.updateSection(section.key', source)
+        self.assertIn('result.values.entrySet().forEach', source)
+        self.assertNotIn('api.updateSettings(', source)
         self.assertIn('state.failed(R.string.redesign_institute_logo_refresh_error)', source)
+        preview = source.split('private fun previewPrint()', 1)[1].split('private fun inputLayout', 1)[0]
+        self.assertNotIn('api.', preview)
 
     def test_design_gallery_is_local_and_does_not_change_global_theme(self):
         source = next((MAIN / 'java').rglob('DesignSystemActivity.kt')).read_text(encoding='utf-8')
@@ -885,8 +970,9 @@ class TestRedesignContract(unittest.TestCase):
         groups = [
             ('rebuild_institute_contact', {'etName': 'text', 'etPhone': 'phone',
                                            'etEmail': 'textEmailAddress', 'etAddress': 'textMultiLine'}),
-            ('rebuild_institute_statement', {'etStatementCard': 'text'}),
-            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number', 'etTeacherSettlementAlertDays': 'number'}),
+            ('rebuild_institute_statement', {'etStatementCard': 'text', 'etInstituteFooter': 'textMultiLine'}),
+            ('rebuild_institute_limits', {'etLiveMaxMinutes': 'number'}),
+            ('wave6_alerts', {'etTeacherSettlementAlertDays': 'number'}),
             ('rebuild_institute_logo', {}),
         ]
         cards = scroll.findall('LinearLayout/com.google.android.material.card.MaterialCardView')
@@ -898,13 +984,14 @@ class TestRedesignContract(unittest.TestCase):
             self.assertEqual({e.get(ANDROID + 'id').split('/')[-1]: e.get(ANDROID + 'inputType')
                               for e in fields}, input_types)
         logo = cards[-1].find(f".//*[@{ANDROID}id='@+id/btnInstituteLogo']")
-        review = scroll.find(f"LinearLayout/*[@{ANDROID}id='@+id/btnSave']")
-        self.assertEqual(review.get(ANDROID + 'text'), '@string/redesign_institute_review')
-        for action in (logo, review):
+        review_buttons = [scroll.find(f".//*[@{ANDROID}id='@+id/btnSaveInstitute{section}']")
+                          for section in ('Identity', 'Print', 'Classes', 'Alerts')]
+        self.assertTrue(all(button.get(ANDROID + 'text') == '@string/redesign_institute_review' for button in review_buttons))
+        for action in [logo, *review_buttons]:
             self.assertEqual(action.get(ANDROID + 'enabled'), 'false')
         source = next((MAIN / 'java').rglob('InstituteSettingsActivity.kt')).read_text(encoding='utf-8')
-        self.assertIn('etAddress, etStatementCard,', source)
-        self.assertIn('val controls = formFields() + listOf(btnSave, logoAction)', source)
+        self.assertIn('teacherAccess, printPreview, logoAction', source)
+        self.assertIn('R.string.wave6_teacher_access_warning', source)
         self.assertIn('inputLayout(field).error = getString(message)', source)
         self.assertIn('field.requestFocus()', source)
         self.assertIn('requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 101)', source)

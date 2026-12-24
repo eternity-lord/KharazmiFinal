@@ -38,6 +38,7 @@ android {
         buildConfigField("String", "UPDATE_CHANNEL", buildConfigString("redesign"))
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "FCM_REALM", buildConfigString(firebaseSetting("FCM_REALM")))
         buildConfigField("String", "FIREBASE_API_KEY", buildConfigString(firebaseSetting("FIREBASE_API_KEY")))
         buildConfigField("String", "FIREBASE_APP_ID", buildConfigString(firebaseSetting("FIREBASE_APP_ID")))
         buildConfigField("String", "FIREBASE_PROJECT_ID", buildConfigString(firebaseSetting("FIREBASE_PROJECT_ID")))
@@ -125,6 +126,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3")
     // FIX: Bug 19 - explicit lifecycle-owned coroutine support.
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.0")
+    implementation("androidx.lifecycle:lifecycle-process:2.8.0")
 
     // --- بازتاب (Reflect) ---
     implementation("org.jetbrains.kotlin:kotlin-reflect:1.9.24")

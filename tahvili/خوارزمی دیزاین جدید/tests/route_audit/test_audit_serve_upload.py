@@ -46,7 +46,6 @@ def test_android_profile_image_callers_use_authenticated_upload_urls():
     app_root = repository / "KharazmiAdmin" / "app" / "src" / "main" / "java" / "com" / "example" / "kharazmiadmin"
     callers = {
         "StudentProfileActivity.kt": "data.info.profile_image",
-        "TeacherProfileActivity.kt": "data.info.profile_image",
         "InstituteSettingsActivity.kt": "data.logo_path",
     }
     for filename, image_field in callers.items():
@@ -63,6 +62,14 @@ def test_android_profile_image_callers_use_authenticated_upload_urls():
             assert '.addHeader("Authorization", "Bearer $glideAuthToken")' in source, filename
             assert ".load(glideUrl)" in source, filename
         assert ".error(android.R.drawable.sym_def_app_icon)" in source, filename
+
+    teacher_source = (app_root / "TeacherProfileActivity.kt").read_text(encoding="utf-8")
+    assert "TeacherAvatar.bind(" in teacher_source
+    private_loader = (app_root / "TeacherAvatar.kt").read_text(encoding="utf-8")
+    assert '"teachers/$teacherId/photo"' in private_loader
+    assert 'addHeader("Authorization", "Bearer $token")' in private_loader
+    assert '"uploads/profiles/"' not in private_loader
+
 
 
 def test_serve_upload_returns_exact_temp_file_for_each_authenticated_role(

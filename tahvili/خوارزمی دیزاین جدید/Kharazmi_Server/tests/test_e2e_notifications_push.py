@@ -272,7 +272,7 @@ class TestPushDelivery(NotificationWorld):
         # ۱) بدون اعتبارنامه: باید صریحاً False بدهد و تعداد واقعی توکن‌های ثبت‌شده را بگوید
         resp = self.client.get("/dashboard/push_status", headers=hdr("tok-admin"))
         self.assertEqual(resp.status_code, 200, resp.text)
-        self.assertEqual(resp.json(), {"fcm_configured": False, "device_token_count": 2})
+        self.assertEqual(resp.json(), {"fcm_configured": False, "device_token_count": 2, "provider": "disabled"})
 
         # ۲) با اعتبارنامه: فقط «تنظیم است» گزارش می‌شود و کلید لو نمی‌رود
         secret = "AAA:super-secret-fcm-key"
@@ -282,7 +282,8 @@ class TestPushDelivery(NotificationWorld):
         finally:
             os.environ.pop("FCM_SERVER_KEY", None)
         self.assertEqual(configured.status_code, 200, configured.text)
-        self.assertTrue(configured.json()["fcm_configured"])
+        self.assertFalse(configured.json()["fcm_configured"])
+        self.assertEqual(configured.json()["provider"], "legacy_unavailable")
         self.assertNotIn(secret, configured.text, "کلید FCM نباید در پاسخ بیاید")
 
         # ۳) ادمین‌فقط: منشی/معلم/شاگرد ⇒ ۴۰۳ · بدون توکن ⇒ ۴۰۱

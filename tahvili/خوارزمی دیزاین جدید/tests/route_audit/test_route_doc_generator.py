@@ -88,7 +88,7 @@ def _split_markdown_cells(line: str) -> list[str]:
 
 def test_generated_route_ledgers_keep_markdown_table_columns_intact():
     reports = sorted(REPORT_DIR.glob("*.md"))
-    assert len(reports) == 25
+    assert len(reports) == 27
     for report in reports:
         text = report.read_text(encoding="utf-8")
         assert START in text and END in text, report.name

@@ -692,22 +692,7 @@ def create_installment(
 
     return {"message": "قسط شهریه با موفقیت ایجاد شد", "installment_id": new_inst.id}
 
-# ویرایش قسط شهریه (ادمین / منشی) همراه با Audit دقیق تغییر مبلغ
-@router.put("/finance/installments/{installment_id}")
-def update_installment(
-    installment_id: int,
-    req: InstallmentUpdateRequest,
-    db: Session = Depends(get_db),
-    authorization: str | None = Header(None),
-    force: bool = False,
-    reason: str | None = None,
-    _: str = Depends(check_admin_or_secretary_access)
-):
-    # FIX: Bug 13 - exclude archived Installment rows from this active view.
-    inst = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.id == installment_id).with_for_update().first()
-    if not inst:
-        raise HTTPException(status_code=404, detail="قسط یافت نشد")
-
+def _installment_actor(db, inst, authorization, role):
     # Resolve the authenticated actor and the installment's financial branch.
     from dependencies import get_session_from_token
     parts = authorization.split() if isinstance(authorization, str) else []
@@ -719,19 +704,85 @@ def update_installment(
     enrollment = db.query(Enrollment).filter(Enrollment.id == inst.enrollment_id, Enrollment.is_deleted == False).first()
     if enrollment is None:
         raise HTTPException(status_code=404, detail="ثبت‌نام مربوط به این قسط یافت نشد")
-    student = db.query(Student).filter(Student.id == enrollment.student_id).first()
+    student = db.query(Student).filter(Student.id == enrollment.student_id, Student.is_deleted.is_not(True)).first()
     if student is None:
         raise HTTPException(status_code=404, detail="دانش‌آموز مربوط به این قسط یافت نشد")
     course = db.query(Course).filter(Course.id == enrollment.course_id).first()
     target_branch = getattr(student, "branch_id", None) or getattr(enrollment, "branch_id", None) or (getattr(course, "branch_id", None) if course else None)
     if actor.branch_id is not None and actor.branch_id != target_branch:
         raise HTTPException(status_code=403, detail="قسط متعلق به شعبه کاربر نیست")
-    if actor.branch_id is None and _ != "admin":
+    if actor.branch_id is None and role != "admin":
         raise HTTPException(status_code=403, detail="شعبه کاربر مشخص نیست")
+    if course is not None and course.is_deleted:
+        raise HTTPException(404, "کلاس مربوط به قسط آرشیو شده است")
+    return actor, target_branch
+
+
+def _allocation_exists(installment_id: int):
+    return select(TransactionInstallmentAllocation.id).where(
+        TransactionInstallmentAllocation.installment_id == installment_id).exists()
+
+
+# ویرایش قسط شهریه (ادمین / منشی) همراه با Audit دقیق تغییر مبلغ
+@router.put("/finance/installments/{installment_id}")
+def update_installment(
+    installment_id: int,
+    req: InstallmentUpdateRequest,
+    db: Session = Depends(get_db),
+    authorization: str | None = Header(None),
+    force: bool = False,
+    reason: str | None = None,
+    _: str = Depends(check_admin_or_secretary_access),
+    expected_amount: int | None = None,
+    expected_due_date: str | None = None,
+):
+    # FIX: Bug 13 - exclude archived Installment rows from this active view.
+    inst = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.id == installment_id).with_for_update().first()
+    if not inst:
+        raise HTTPException(status_code=404, detail="قسط یافت نشد")
+
+    actor, target_branch = _installment_actor(db, inst, authorization, _)
     if req.is_paid is False and inst.is_paid:
         raise HTTPException(status_code=409, detail="برای بازگرداندن تسویه، ابتدا حواله را استرداد کنید")
 
+    if (expected_amount is not None and expected_amount != inst.amount or
+            expected_due_date is not None and expected_due_date != inst.due_date):
+        raise HTTPException(409, "مشخصات قسط تغییر کرده است؛ فهرست را تازه کنید")
+
     old_amount = inst.amount
+    amount_changes = req.amount is not None and req.amount != old_amount
+    due_changes = req.due_date is not None and req.due_date != inst.due_date
+    if amount_changes and not inst.is_paid and (inst.paid_at or (inst.paid_amount or 0) > 0 or db.scalar(select(_allocation_exists(inst.id)))):
+        raise HTTPException(409, "مبلغ قسط دارای سابقهٔ پرداخت قابل ویرایش نیست")
+    # The normal profile editor never marks a payment or uses force. Compare the
+    # saved snapshot on write so a parallel payment/edit cannot be overwritten.
+    if not inst.is_paid and req.is_paid is not True:
+        if not amount_changes and not due_changes:
+            return {"message": "تغییری برای ذخیره وجود ندارد"}
+        candidate = db.query(Installment).filter(
+            Installment.id == inst.id, Installment.is_deleted == False, Installment.is_paid == False,
+            Installment.amount == old_amount, Installment.due_date == inst.due_date,
+            func.coalesce(Installment.paid_amount, 0) == (inst.paid_amount or 0),
+        )
+        values = {}
+        if amount_changes:
+            candidate = candidate.filter(~_allocation_exists(inst.id))
+            values[Installment.amount] = req.amount
+        if due_changes:
+            values[Installment.due_date] = req.due_date
+        if candidate.update(values, synchronize_session=False) != 1:
+            db.rollback()
+            raise HTTPException(409, "قسط هم‌زمان تغییر کرده است؛ فهرست را تازه کنید")
+        if amount_changes:
+            db.add(ActivityLog(admin_username=actor.username, action="update_installment_amount",
+                               target_id=inst.id, target_name="installment",
+                               details=f"تغییر مبلغ قسط #{inst.id} از {old_amount:,} به {req.amount:,} تومان."))
+        if due_changes:
+            db.add(ActivityLog(admin_username=actor.username, action="update_installment_due_date",
+                               target_id=inst.id, target_name="installment",
+                               details=f"تغییر سررسید قسط #{inst.id} از {inst.due_date} به {req.due_date}."))
+        db.commit()
+        return {"message": "قسط شهریه با موفقیت بروزرسانی شد"}
 
     # FIX M10: مبلغ قسط تسویه‌شده قفل است — تغییر فقط با force صریح + دلیل.
     if inst.is_paid and req.amount is not None and req.amount != old_amount:
@@ -788,41 +839,31 @@ def delete_installment(
     db: Session = Depends(get_db),
     authorization: str | None = Header(None),
     force: bool = False,
-    _: str = Depends(check_admin_or_secretary_access)
+    _: str = Depends(check_admin_or_secretary_access),
+    expected_amount: int | None = None,
+    expected_due_date: str | None = None,
 ):
     # FIX: Bug 13 - exclude archived Installment rows from this active view.
     inst = db.query(Installment).filter(Installment.is_deleted == False).filter(Installment.id == installment_id).first()
     if not inst:
         raise HTTPException(status_code=404, detail="قسط یافت نشد")
 
-    # FIX H9: admin_username باید کاربر واقعی همین درخواست باشد، نه هاردکد "admin_portal".
-    # همان الگوی H8-P2؛ چون check_* بالا توکن خراب را از قبل رد کرده، فالبک "unknown"
-    # عملاً نباید هیچ‌وقت اجرا شود (فقط safety net).
-    from dependencies import get_session_from_token  # lazy، مثل H8
-    _audit_username = "unknown"
-    if authorization:
-        try:
-            _parts = authorization.split()
-            _token = _parts[1] if len(_parts) == 2 and _parts[0].lower() == "bearer" else None
-            _sess, _ = get_session_from_token(db, _token) if _token else (None, None)
-            if _sess is not None and getattr(_sess, "user_id", None):
-                _audit_user = db.query(User).filter(User.id == _sess.user_id).first()
-                if _audit_user is not None and _audit_user.username:
-                    _audit_username = _audit_user.username
-        except Exception:
-            pass
-    # FIX M15: قسط تسویه‌شده بدون force صریح حذف نمی‌شود (پول واقعی پشت آن است).
-    if inst.is_paid and not force:
-        raise HTTPException(status_code=409, detail="قسط تسویه‌شده قابل حذف نیست؛ برای حذف force=true بدهید")
-    db.add(ActivityLog(
-        admin_username=_audit_username,
-        action="delete_installment",
-        target_id=inst.id,
-        target_name="installment",
-        details=f"حذف قسط #{inst.id} به مبلغ {inst.amount:,} تومان سررسید {inst.due_date}." + (" [force روی قسط تسویه‌شده]" if inst.is_paid else "")
-    ))
-    # FIX M15 (الگوی H11): حذف منطقی، نه فیزیکی — سابقه‌ی مالی هرگز از دیتابیس پاک نمی‌شود.
-    inst.is_deleted = True
+    actor, _branch = _installment_actor(db, inst, authorization, _)
+    if (expected_amount is not None and expected_amount != inst.amount or
+            expected_due_date is not None and expected_due_date != inst.due_date):
+        raise HTTPException(409, "مشخصات قسط تغییر کرده است؛ فهرست را تازه کنید")
+    # Do not archive any installment with a payment or allocation, even with force.
+    changed = db.query(Installment).filter(
+        Installment.id == inst.id, Installment.is_deleted == False, Installment.is_paid == False,
+        func.coalesce(Installment.paid_amount, 0) == 0, Installment.paid_at.is_(None),
+        Installment.amount == inst.amount, Installment.due_date == inst.due_date,
+        ~_allocation_exists(inst.id),
+    ).update({Installment.is_deleted: True}, synchronize_session=False)
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(409, "قسط دارای سابقهٔ پرداخت یا تغییر هم‌زمان قابل حذف نیست")
+    db.add(ActivityLog(admin_username=actor.username, action="delete_installment", target_id=inst.id,
+                       target_name="installment", details=f"آرشیو قسط #{inst.id} به مبلغ {inst.amount:,} تومان سررسید {inst.due_date}."))
     db.commit()
     return {"message": "قسط شهریه با موفقیت حذف گردید"}
 
@@ -872,7 +913,7 @@ def pay_installment_manually(
     for _try in range(3):
         claimed_rows = (
             db.query(Installment)
-            .filter(Installment.id == installment_id, Installment.is_paid == False, Installment.is_deleted == False, func.coalesce(Installment.paid_amount, 0) == _man_pre)
+            .filter(Installment.id == installment_id, Installment.is_paid == False, Installment.is_deleted == False, func.coalesce(Installment.paid_amount, 0) == _man_pre, Installment.amount == inst_amount)
             .update(
                 # FIX M13: تسویه‌ی دستی یعنی پوشش کامل.
                 {Installment.is_paid: True, Installment.paid_at: paid_at, Installment.paid_amount: inst_amount},

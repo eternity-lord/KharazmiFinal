@@ -6,6 +6,9 @@ import json
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
+    'GET /teachers/me/profile',
+    'POST /teachers/me/photo',
+    'GET /teachers/{teacher_id}/photo',
     'GET' + ' ' + '/teachers/list',
     'GET' + ' ' + '/teachers/list/excel',
     'POST' + ' ' + '/teachers/register',
@@ -105,3 +108,125 @@ def test_teacher_settlement_retry_reversal_and_wallet_effect(client, auth_header
     db.commit()
     assert db.query(models.Transaction).count() == before_transactions
     assert (student.wallet_teacher, student.wallet_institute, student.wallet_balance) == wallet_before
+
+
+def test_teacher_self_profile_and_private_avatar_replacement(client, auth_headers, db, tmp_path, monkeypatch):
+    from io import BytesIO
+    from pathlib import Path
+
+    from PIL import Image
+
+    from models import Teacher, User
+    from services.teacher_avatars import avatar_path
+
+    monkeypatch.setenv("KHARAZMI_UPLOAD_ROOT", str(tmp_path))
+    path, update = "/teachers/me/profile", "/teachers/me/photo"
+    teacher, admin = auth_headers["teacher"], auth_headers["admin"]
+    own_image = "/teachers/1/photo"
+    record = db.get(Teacher, 1)
+    admin_account = db.get(User, 1)
+    before, branch = record.profile_image, admin_account.branch_id
+
+    def png(color):
+        buffer = BytesIO()
+        img = Image.new("RGB", (22, 30), color)
+        exif = Image.Exif()
+        exif[270] = "private-test-metadata"
+        img.save(buffer, "PNG", exif=exif)
+        return buffer.getvalue()
+
+    def post(data, headers=teacher):
+        return client.post(update, headers=headers, files={"file": ("photo.png", data, "image/png")})
+
+    try:
+        record.profile_image = None
+        db.commit()
+        for role in ("admin", "secretary", "student", "parent"):
+            assert client.get(path, headers=auth_headers[role]).status_code == 403
+            assert post(png("red"), auth_headers[role]).status_code == 403
+        assert client.get(path).status_code == 401
+        assert client.get(own_image).status_code == 401
+        info = client.get(path, headers=teacher).json()
+        assert info == {"teacher_id": 1, "name": "رضا فعال", "mobile": record.mobile,
+                        "national_code": record.national_code, "birth_date": record.birth_date}
+        assert client.get(own_image, headers=teacher).status_code == 404
+        assert client.get("/teachers/2/photo", headers=teacher).status_code == 403
+        assert post(b"not an image").status_code == 400
+        assert post(b"\x89PNG\r\n\x1a\n").status_code == 400
+        assert post(b"X" * (5 * 1024 * 1024 + 1)).status_code == 400
+        assert not list(tmp_path.glob("teacher_avatars/*"))
+
+        legacy = tmp_path / "profiles" / "legacy_teacher.png"
+        legacy.parent.mkdir()
+        legacy.write_bytes(png("blue"))
+        record.profile_image = legacy.name
+        db.commit()
+        assert client.get(own_image, headers=admin).content == legacy.read_bytes()
+
+        result = post(png("red"))
+        assert result.status_code == 200, result.text
+        db.refresh(record)
+        first = avatar_path(record.profile_image)
+        assert first is not None and legacy.exists()
+        response = client.get(own_image, headers=teacher)
+        assert response.content == first.read_bytes()
+        assert response.headers["cache-control"] == "private, no-store"
+        assert response.headers["content-type"] == "image/jpeg"
+        assert response.content == client.get(own_image, headers=admin).content
+        assert record.profile_image == client.get("/teachers/1/full_profile", headers=admin).json()["info"]["profile_image"]
+        with Image.open(BytesIO(response.content)) as decoded:
+            assert decoded.size == (22, 30) and not decoded.getexif()
+        assert client.get(f"/uploads/{first.name}", headers=teacher).status_code == 404
+        assert client.get(own_image, headers=auth_headers["student"]).status_code == 403
+        admin_account.branch_id = 2
+        db.commit()
+        assert client.get(own_image, headers=admin).status_code == 404
+
+        assert post(b"bad replacement").status_code == 400
+        assert client.get(own_image, headers=teacher).content == response.content
+        assert post(png("green")).status_code == 200
+        assert not first.exists()
+        assert client.get(own_image, headers=teacher).content != response.content
+        assert client.get(path, headers=teacher).json() == info
+        assert len(list((Path(tmp_path) / "teacher_avatars").iterdir())) == 1
+    finally:
+        db.rollback()
+        record.profile_image, admin_account.branch_id = before, branch
+        db.commit()
+
+
+def test_private_avatar_keeps_existing_file_when_database_commit_fails(db, tmp_path, monkeypatch):
+    from io import BytesIO
+
+    import pytest
+    from PIL import Image
+
+    from models import Teacher
+    from services.teacher_avatars import avatar_path, replace_avatar
+
+    monkeypatch.setenv("KHARAZMI_UPLOAD_ROOT", str(tmp_path))
+    teacher = db.get(Teacher, 1)
+    previous = teacher.profile_image
+    data = BytesIO()
+    Image.new("RGB", (2, 2), "green").save(data, "PNG")
+    try:
+        replace_avatar(db, teacher, data.getvalue())
+        db.refresh(teacher)
+        uploaded = teacher.profile_image
+        path = avatar_path(uploaded)
+        assert path is not None
+
+        def commit_failed():
+            raise RuntimeError("simulated database commit failure")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(db, "commit", commit_failed)
+            with pytest.raises(RuntimeError, match="simulated database commit failure"):
+                replace_avatar(db, teacher, data.getvalue())
+        assert teacher.profile_image == uploaded
+        assert path.is_file()
+        assert list((tmp_path / "teacher_avatars").iterdir()) == [path]
+    finally:
+        db.rollback()
+        teacher.profile_image = previous
+        db.commit()

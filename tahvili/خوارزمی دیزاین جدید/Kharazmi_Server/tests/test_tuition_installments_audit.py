@@ -71,7 +71,7 @@ from financial_calculations import (
     calculate_student_debt,
     calculate_total_turnover,
 )
-from routers import classes, dashboard, dunning, finance
+from routers import classes, dashboard, dunning, finance, students
 from routers.finance import InstallmentCreateRequest, InstallmentUpdateRequest
 from schemas import EnrollmentCreate, FinanceSubmitData, InstallmentCreate
 from today_summary import parse_project_date
@@ -1185,3 +1185,61 @@ def test_installment_update_reopening_requires_refund(world):
         )
     assert error.value.status_code == 409
     assert world.db.get(models.Installment, installment.id).is_paid
+
+
+def test_profile_installment_edits_with_snapshot_then_archives_without_financial_writes(world):
+    inst = models.Installment(enrollment_id=world.enrollment.id, amount=1100, paid_amount=0,
+                              is_paid=False, due_date="1405/07/18")
+    world.db.add(inst)
+    world.db.commit()
+    args = dict(db=world.db, authorization=f"Bearer {TOKEN}", _="admin")
+    row = students.get_student_installments(world.student.id, db=world.db, role="admin", manage=True)[0]
+    assert row["can_edit_due"] and row["can_edit_amount"] and row["can_delete"]
+    finance.update_installment(inst.id, InstallmentUpdateRequest(amount=1200, due_date="1405/08/01"),
+                               expected_amount=1100, expected_due_date="1405/07/18", **args)
+    world.db.refresh(inst)
+    assert (inst.amount, inst.due_date, inst.is_paid) == (1200, "1405/08/01", False)
+    with pytest.raises(HTTPException) as stale:
+        finance.delete_installment(inst.id, expected_amount=1100, expected_due_date="1405/07/18", **args)
+    assert stale.value.status_code == 409
+    finance.delete_installment(inst.id, expected_amount=1200, expected_due_date="1405/08/01", **args)
+    world.db.refresh(inst)
+    assert inst.is_deleted and inst.amount == 1200 and not inst.is_paid
+    assert students.get_student_installments(world.student.id, db=world.db, role="admin", manage=True) == []
+    assert world.db.query(models.Transaction).count() == 0
+    assert world.db.query(models.TransactionInstallmentAllocation).count() == 0
+    assert {row.action for row in world.db.query(models.ActivityLog).filter_by(target_id=inst.id)} == {
+        "update_installment_amount", "update_installment_due_date", "delete_installment",
+    }
+
+
+def test_profile_installment_keeps_allocations_and_rejects_cross_branch_archive(world):
+    inst = models.Installment(enrollment_id=world.enrollment.id, amount=1000, paid_amount=300,
+                              is_paid=False, due_date="1405/07/18")
+    world.db.add(inst)
+    receipt = models.Transaction(student_id=world.student.id, course_id=world.course1.id, amount=300, date="1405/07/13")
+    world.db.add(receipt)
+    world.db.flush()
+    allocation = models.TransactionInstallmentAllocation(transaction_id=receipt.id, installment_id=inst.id, amount=300)
+    world.db.add(allocation)
+    world.db.commit()
+    args = dict(db=world.db, authorization=f"Bearer {TOKEN}", _="admin")
+    row = students.get_student_installments(world.student.id, db=world.db, role="admin", manage=True)[0]
+    assert row["can_edit_due"] and not row["can_edit_amount"] and not row["can_delete"]
+    finance.update_installment(inst.id, InstallmentUpdateRequest(due_date="1405/08/01"), **args)
+    with pytest.raises(HTTPException) as amount:
+        finance.update_installment(inst.id, InstallmentUpdateRequest(amount=900), **args)
+    assert amount.value.status_code == 409
+    with pytest.raises(HTTPException) as paid:
+        finance.delete_installment(inst.id, force=True, **args)
+    assert paid.value.status_code == 409
+    world.db.add(models.Branch(id=2, name="شعبهٔ دوم", active=True))
+    world.student.branch_id = 2
+    world.db.commit()
+    with pytest.raises(HTTPException) as branch:
+        finance.delete_installment(inst.id, **args)
+    assert branch.value.status_code == 403
+    world.db.refresh(inst)
+    assert (inst.amount, inst.paid_amount, inst.due_date, inst.is_deleted) == (1000, 300, "1405/08/01", False)
+    assert world.db.get(models.Transaction, receipt.id).amount == 300
+    assert world.db.get(models.TransactionInstallmentAllocation, allocation.id).amount == 300
