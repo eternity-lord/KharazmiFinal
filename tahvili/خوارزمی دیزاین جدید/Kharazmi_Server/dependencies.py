@@ -1220,20 +1220,24 @@ class NotificationService:
         commit: bool = True,  # False فقط وقتی کالر خودش اتمیسیته را مدیریت می‌کند (مثل حلقه شارژ ثبت جلسه)
     ):
         now = datetime.datetime.utcnow()
-        ten_seconds_ago = now - datetime.timedelta(seconds=10)
-        duplicate = (
-            db.query(Notification)
-            .filter(
-                Notification.recipient_user_id == recipient_user_id,
-                Notification.recipient_role == recipient_role,
-                Notification.title == title,
-                Notification.body == body,
-                Notification.created_at > ten_seconds_ago
+        # Gap deduplicates accepted messages by client_id before calling us. Its shared
+        # preview text must not suppress a distinct message or another conversation's link.
+        is_gap_message = type == 'message' and bool(data and data.get('conversation_id'))
+        if not is_gap_message:
+            ten_seconds_ago = now - datetime.timedelta(seconds=10)
+            duplicate = (
+                db.query(Notification)
+                .filter(
+                    Notification.recipient_user_id == recipient_user_id,
+                    Notification.recipient_role == recipient_role,
+                    Notification.title == title,
+                    Notification.body == body,
+                    Notification.created_at > ten_seconds_ago
+                )
+                .first()
             )
-            .first()
-        )
-        if duplicate:
-            return duplicate
+            if duplicate:
+                return duplicate
         new_notification = Notification(
             recipient_user_id=recipient_user_id,
             recipient_role=recipient_role,

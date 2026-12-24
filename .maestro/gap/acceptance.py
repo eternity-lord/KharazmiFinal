@@ -321,7 +321,7 @@ def api(path, token=None, body=None):
 def check_state():
     admin = api("/auth/login", body={"mobile": "09129999801", "password": "GapDemo1405"})["token"]
     login_teacher = api("/auth/login", body={"mobile": "09129999901", "password": "GapDemo1405"})
-    assert login_teacher["user_id"] == 901 and login_teacher["account_user_id"] != 901
+    assert login_teacher["user_id"] == 901 and login_teacher["account_user_id"] == 851
     teacher = login_teacher["token"]
     rows = api("/messages/conversations?gap=true", admin)
     direct, = [x for x in rows if x["type"] == "private"]
@@ -342,7 +342,7 @@ def check_state():
     teacher_dir = api("/messages/contacts", teacher)
     assert teacher_dir and all(x["role"] == "admin" for x in teacher_dir)
     notif = api("/notifications?gap=true", teacher)
-    assert direct["id"] in {n.get("conversation_id") for n in notif}
+    assert {direct["id"], grp["id"]} <= {n.get("conversation_id") for n in notif}
     broadcast, = [x for x in rows if x["type"] == "broadcast"]
     assert broadcast["last_message"] == "GapSyntheticBroadcast"
     assert any(n["type"] == "announcement" and n["body"] == "GapSyntheticBroadcast" for n in notif)

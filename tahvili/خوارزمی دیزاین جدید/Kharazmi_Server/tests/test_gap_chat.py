@@ -108,6 +108,20 @@ def test_membership_no_id_alias_scoped_reply_idempotency_and_personal_state(worl
     assert sent == [False, True]
 
 
+def test_generic_notices_do_not_collapse_distinct_messages_or_threads(world):
+    client, db = world
+    direct = create(client, 1, 'private', [('teacher', 11)]).json()['conversation_id']
+    group = create(client, 1, 'group', [('teacher', 11), ('teacher', 13)], 'Staff').json()['conversation_id']
+    for chat, key in [(direct, 'distinct-message-a'), (group, 'distinct-message-b'), (group, 'distinct-message-c')]:
+        request = {'body': 'fixture message', 'client_id': key}
+        for _ in range(2):
+            res = client.post(f'/messages/conversations/{chat}/send', headers=hdr(1), json=request)
+            assert res.status_code == 200, res.text
+    notices = client.get('/notifications?gap=true', headers=hdr(3)).json()
+    assert sorted(n['conversation_id'] for n in notices) == sorted([direct, group, group])
+    assert all('fixture message' not in n['body'] for n in notices)
+
+
 def test_attachment_is_conversation_private_and_repeated_upload_is_not_duplicated(world, monkeypatch, tmp_path):
     client, db = world
     monkeypatch.setenv('KHARAZMI_UPLOAD_ROOT', str(tmp_path))

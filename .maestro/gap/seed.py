@@ -22,4 +22,9 @@ with SessionLocal() as db:
                         is_approved=True, branch_id=branch.id),
                 Teacher(id=902, first_name="معلم", last_name="آزمایشی دو", mobile="09129999902", password=pw,
                         is_approved=True, branch_id=branch.id)])
+    # Model teachers who have used the app before, with existing notification accounts.
+    db.add_all([User(id=851, username="09129999901", password=pw, role="teacher", sub_role="teacher",
+                     full_name="معلم آزمایشی یک", branch_id=branch.id),
+                User(id=852, username="09129999902", password=pw, role="teacher", sub_role="teacher",
+                     full_name="معلم آزمایشی دو", branch_id=branch.id)])
     db.commit()
