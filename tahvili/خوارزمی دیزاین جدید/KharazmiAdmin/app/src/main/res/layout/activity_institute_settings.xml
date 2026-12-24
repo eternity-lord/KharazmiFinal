@@ -28,7 +28,14 @@
 
     <include layout="@layout/layout_people_load_state" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnInstituteSectionJump"
+        style="@style/Widget.Kharazmi.DS.Button.Ghost"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target" android:text="@string/wave6_jump_section" />
+
     <ScrollView
+        android:id="@+id/instituteSettingsScroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -42,6 +49,7 @@
             android:gravity="center_horizontal">
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/instituteSectionIdentity"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -127,6 +135,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/instituteSectionPrint"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -178,6 +187,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/instituteSectionClasses"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -221,6 +231,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/instituteSectionAlerts"
                 style="@style/Widget.Kharazmi.DS.Card" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_normal">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -250,6 +261,7 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/instituteSectionLogo"
                 style="@style/Widget.Kharazmi.DS.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

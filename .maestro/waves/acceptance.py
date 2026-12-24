@@ -319,6 +319,8 @@ def print_control(target, *, up=True):
 def wave6():
     drawer('تنظیمات آموزشگاه')
     find('#etName', attempts=3)
+    tap('#btnInstituteSectionJump')
+    tap('اطلاعات چاپی صورت‌حساب')
     press(print_control('#btnInstitutePrintPreview'))
     find('~نمونهٔ آزمایشی چاپ')
     back()
