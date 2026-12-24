@@ -19,6 +19,10 @@ if ! curl -fsS --retry 24 --retry-connrefused --retry-delay 1 'http://127.0.0.1:
   tail -40 "$RUNNER_TEMP/gap-ui-server.log"
   exit 1
 fi
+# A background ANR from the test image's launcher must not cover the app under test.
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk"
 adb shell wm size 1080x1920
 adb shell wm density 420

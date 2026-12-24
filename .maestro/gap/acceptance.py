@@ -5,6 +5,7 @@ import re
 import shlex
 import subprocess
 import time
+import traceback
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -64,6 +65,20 @@ def tap(value, index=0, attempts=5):
     shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
 
 
+def clear_search():
+    try:
+        tap("@Clear text", attempts=1)
+    except AssertionError:
+        pass
+
+
+def search(term):
+    clear_search()
+    tap("#etGapSearch")
+    text(term)
+    hide_keyboard()
+
+
 def back():
     shell("input", "keyevent", "4")
 
@@ -91,7 +106,9 @@ def run(label, action):
         action()
         REPORT.append(("PASS", label))
     except (AssertionError, subprocess.SubprocessError, ET.ParseError, OSError, ValueError, StopIteration) as exc:
-        REPORT.append(("FAIL", f"{label}: {exc}"))
+        detail = traceback.format_exc().strip().splitlines()
+        source = next((line.strip() for line in reversed(detail[:-1]) if line.strip().startswith("assert ")), "")
+        REPORT.append(("FAIL", f"{label}: {exc or source or type(exc).__name__}"))
         shot(f"failed-{len(REPORT):02}")
         (OUT / f"failed-{len(REPORT):02}.xml").write_bytes(adb("exec-out", "cat", "/sdcard/gap-screen.xml"))
         errors = shell("logcat", "-d", "-s", "AndroidRuntime:E")
@@ -205,9 +222,7 @@ def attach_png():
 
 def pin_mute_search():
     # Search hits a unique last message, so both actions target the reviewed row.
-    tap("#etGapSearch")
-    text("GapAdminHello")
-    hide_keyboard()
+    search("GapAdminHello")
     find("GapAdminHello")
     tap("#btnConversationPin")
     find("برداشتن سنجاق")
@@ -217,8 +232,7 @@ def pin_mute_search():
 
 
 def admin_broadcast():
-    tap("#etGapSearch")
-    shell("input", "keyevent", "--longpress", "KEYCODE_MOVE_END", *(["KEYCODE_DEL"] * len("GapAdminHello")))
+    clear_search()
     hide_keyboard()
     tap("#btnBroadcastToggle")
     tap("#etBroadcastBody")
@@ -229,6 +243,7 @@ def admin_broadcast():
     shot("09-admin-broadcast-review")
     tap("تأیید و ارسال")
     tap("بستن فرم اطلاعیه")
+    search("GapSyntheticBroadcast")
     find("GapSyntheticBroadcast")
     tap("GapSyntheticBroadcast")
     find("GapSyntheticBroadcast")
@@ -251,6 +266,8 @@ def teacher_chat():
     find("GapTeacherReply")
     shot("16-teacher-reply-sent")
     inbox()
+    # The inbox is a RecyclerView; scroll position/viewport can show just the direct thread.
+    search("GapDemoGroup")
     tap("GapDemoGroup")
     find("GapGroupHello")
     shot("17-teacher-group-received")
@@ -265,7 +282,11 @@ def teacher_attachment():
     shot("17a-teacher-private-attachment")
     tap("#btnGapOpenFile")
     # Android's approved viewer/chooser is outside the app and device-image dependent.
-    find("بازکردن پیوست")
+    for _ in range(5):
+        if any(n.get("package") in ("android", "com.android.intentresolver") for n in dom()):
+            break
+    else:
+        raise AssertionError("Android attachment chooser did not open")
     shot("17b-teacher-attachment-chooser")
     back()
 
@@ -284,6 +305,7 @@ def teacher_notifications():
     tap("Allow")
     find("وضعیت اعلان گوشی")
     shot("20-teacher-permission-on")
+    assert "android.permission.POST_NOTIFICATIONS: granted=true" in shell("dumpsys", "package", APP)
     back()
 
 
