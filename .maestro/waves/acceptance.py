@@ -294,7 +294,9 @@ def print_control(target, *, up=True):
         def target_node(node):
             return predicate(target)(node) or (target == '#btnInstitutePrintPreview' and
                                                node.get('text') == 'پیش‌نمایش متنی چاپ')
-        if match := next((node for node in nodes if target_node(node) and bounds(node)[3] - bounds(node)[1] >= 20), None):
+        match = next((node for node in nodes if target_node(node) and bounds(node)[3] - bounds(node)[1] >= 20), None)
+        # A matching XML node without children is false in a boolean context.
+        if match is not None:
             return match
         visible = [n.get('text', '') for n in nodes if n.get('text')]
         report.append(' '.join(visible[:6])[:170])
