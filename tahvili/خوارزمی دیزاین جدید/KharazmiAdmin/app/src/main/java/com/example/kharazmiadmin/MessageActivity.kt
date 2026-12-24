@@ -102,6 +102,7 @@ class MessageActivity : BaseActivity() {
     private var active: ConversationItem? = null
     private var readJob: Job? = null
     private var writing = false
+    private var broadcastEditorOpen = false
     private var syncEpoch = 0
     private var displayedMessages = emptyList<MessageHistoryItem>()
     private var loadedChat: Int? = null
@@ -183,22 +184,10 @@ class MessageActivity : BaseActivity() {
         broadcastTarget()?.let { (_, scope) ->
             broadcastToggle.visibility = View.VISIBLE
             findViewById<TextView>(R.id.tvBroadcastAudience).text = getString(R.string.rebuild_msg_audience, getString(scope))
-            val editor = findViewById<View>(R.id.broadcastScroll)
             broadcastToggle.setOnClickListener {
-                if (!writing) {
-                    val open = editor.visibility != View.VISIBLE
-                    // Search and broadcast are separate inputs. Finish the current IME session
-                    // before revealing the other editor so its keyboard cannot keep the old focus.
-                    val previousInput = if (open) query else announcement
-                    if (previousInput.hasFocus()) {
-                        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                            ?.hideSoftInputFromWindow(previousInput.windowToken, 0)
-                        previousInput.clearFocus()
-                    }
-                    editor.visibility = if (open) View.VISIBLE else View.GONE
-                    broadcastToggle.setText(if (open) R.string.rebuild_msg_broadcast_close else R.string.rebuild_msg_broadcast_open)
-                }
+                if (!writing) setBroadcastEditorOpen(!broadcastEditorOpen)
             }
+            if (savedInstanceState?.getBoolean("gapBroadcastEditor") == true) setBroadcastEditorOpen(true)
         }
         api = RetrofitClient.getInstance(this).create(MessageApi::class.java)
         state = PeopleLoadState(this) { reload() }
@@ -206,7 +195,8 @@ class MessageActivity : BaseActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (writing) return
-                if (active == null) finish() else closeChat()
+                if (broadcastEditorOpen) setBroadcastEditorOpen(false)
+                else if (active == null) finish() else closeChat()
             }
         })
         findViewById<View>(R.id.btnGapAttach).setOnClickListener {
@@ -238,6 +228,26 @@ class MessageActivity : BaseActivity() {
                 finish()
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("gapBroadcastEditor", broadcastEditorOpen)
+    }
+
+    private fun setBroadcastEditorOpen(open: Boolean) {
+        broadcastEditorOpen = open
+        val previous = if (open) query else announcement
+        if (previous.hasFocus()) {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(previous.windowToken, 0)
+            previous.clearFocus()
+        }
+        val inboxVisibility = if (open) View.GONE else View.VISIBLE
+        listOf(R.id.gapInboxSearchBox, R.id.btnGapNotifications, R.id.btnConversationCreate,
+            R.id.gapInboxHeading, R.id.gapInboxCard).forEach { findViewById<View>(it).visibility = inboxVisibility }
+        findViewById<View>(R.id.broadcastScroll).visibility = if (open) View.VISIBLE else View.GONE
+        broadcastToggle.setText(if (open) R.string.rebuild_msg_broadcast_close else R.string.rebuild_msg_broadcast_open)
     }
 
     private fun closeChat() {
