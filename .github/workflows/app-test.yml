@@ -171,9 +171,14 @@ jobs:
         run: |
           report="$RUNNER_TEMP/gap-evidence/results.txt"
           if [ -f "$report" ]; then
-            while IFS= read -r line; do
-              printf '::notice title=Gap device journey::%s\n' "$line"
-            done < "$report"
+            python - "$report" <<'PY'
+          import sys
+          from pathlib import Path
+          report = Path(sys.argv[1])
+          screenshots = ", ".join(p.name for p in sorted(report.parent.glob("*.png")) if not p.name.startswith("failed-"))
+          summary = report.read_text() + "Verified capture points: " + screenshots
+          print("::notice title=Gap acceptance results::" + summary.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          PY
           fi
       - uses: actions/upload-artifact@v4
         if: always()

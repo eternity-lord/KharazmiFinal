@@ -85,10 +85,9 @@ def back():
 
 
 def hide_keyboard():
-    # Only send Back with a visible IME inset; the input service can retain stale focus
-    # flags after a clear action and a blind Back would leave the current activity.
-    insets = shell("dumpsys", "window", "displays")
-    if any("type=ime " in line.lower() and "visible=true" in line.lower() for line in insets.splitlines()):
+    # Called immediately after text entry only, never after clearing a search field.
+    service = shell("dumpsys", "input_method")
+    if any(flag in service for flag in ("mInputShown=true", "mIsInputViewShown=true")):
         back()
 
 
