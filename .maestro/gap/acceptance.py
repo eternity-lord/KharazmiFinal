@@ -259,8 +259,15 @@ def admin_broadcast():
     scroll_to("#broadcastScroll", "#btnSubmitBroadcast")
     tap("#btnSubmitBroadcast")
     find("بازبینی اطلاعیهٔ گروهی")
+    find("~GapSyntheticBroadcast")
     shot("09-admin-broadcast-review")
     tap("تأیید و ارسال")
+    for _ in range(6):
+        visible = dom()
+        if any(predicate("~نتیجهٔ عملیات تأیید نشد")(n) for n in visible):
+            raise AssertionError("The app reported an unconfirmed broadcast result")
+        if not any(predicate("#etBroadcastBody=GapSyntheticBroadcast")(n) for n in visible):
+            break
     tap("بستن فرم اطلاعیه")
     search("GapSyntheticBroadcast")
     tap("#tvConvLastMessage=GapSyntheticBroadcast")
@@ -348,8 +355,8 @@ def check_state():
     rows = api("/messages/conversations?gap=true", admin)
     direct, = [x for x in rows if x["type"] == "private"]
     grp, = [x for x in rows if x["type"] == "group"]
-    assert direct["is_muted"] and direct["is_pinned"]
-    assert grp["title"] == "GapDemoGroup"
+    assert direct["is_muted"] and direct["is_pinned"], "Admin pin and mute were not both persisted"
+    assert grp["title"] == "GapDemoGroup", f"Unexpected group title: {grp['title']!r}"
     after_read = api("/messages/conversations?gap=true", teacher)
     assert all(x["unread_count"] == 0 for x in after_read if x["id"] in {grp["id"], direct["id"]})
     group_history = api(f"/messages/conversations/{grp['id']}/history?gap=true", teacher)
@@ -359,15 +366,16 @@ def check_state():
         assert download.headers.get_content_type() == "image/png"
         assert download.read().startswith(b"\x89PNG")
     history = api(f"/messages/conversations/{direct['id']}/history?gap=true", admin)
-    assert [m["body"] for m in history] == ["GapAdminHello", "GapTeacherReply"]
+    assert [m["body"] for m in history] == ["GapAdminHello", "GapTeacherReply"], "Private history did not match the two expected messages"
     assert history[-1]["reply_preview"] == "GapAdminHello"
     teacher_dir = api("/messages/contacts", teacher)
     assert teacher_dir and all(x["role"] == "admin" for x in teacher_dir)
     notif = api("/notifications?gap=true", teacher)
-    assert {direct["id"], grp["id"]} <= {n.get("conversation_id") for n in notif}
-    broadcast, = [x for x in rows if x["type"] == "broadcast"]
-    assert broadcast["last_message"] == "GapSyntheticBroadcast"
-    assert any(n["type"] == "announcement" and n["body"] == "GapSyntheticBroadcast" for n in notif)
+    assert {direct["id"], grp["id"]} <= {n.get("conversation_id") for n in notif}, "One or both conversation links were missing from the teacher account"
+    broadcasts = [x for x in rows if x["type"] == "broadcast"]
+    assert len(broadcasts) == 1, f"Expected one persisted broadcast, found {len(broadcasts)}"
+    assert broadcasts[0]["last_message"] == "GapSyntheticBroadcast", f"Unexpected persisted broadcast text: {broadcasts[0]['last_message']!r}"
+    assert any(n["type"] == "announcement" and n["body"] == "GapSyntheticBroadcast" for n in notif), "The synthetic broadcast notification was missing"
 
 
 def check_retry():
