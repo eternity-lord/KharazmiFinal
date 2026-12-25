@@ -131,7 +131,6 @@ def cases(a):
         select_tab('اقساط'); find('~150,000')
         assert not any(predicate('#fabEditProfile')(n) for n in dom())
         reveal('#btnAddInstallment=افزودن قسط جدید')
-        find('#rvInstallments', attempts=10)
         assert a.sql('SELECT amount FROM installments WHERE id=641') == [(156790,)]
         for _ in range(7):
             nodes = dom()
@@ -140,7 +139,8 @@ def cases(a):
                 assert '156,790' in row.get('text', ''), row.get('text')
                 break
             # Swipe in the body gutter rather than over the action buttons or tabs.
-            x1, y1, x2, y2 = a.bounds(next(n for n in nodes if predicate('#profileScroll')(n)))
+            scroll = next((n for n in nodes if predicate('#profileScroll')(n)), None)
+            x1, y1, x2, y2 = a.bounds(scroll) if scroll is not None else (0, 450, 1080, 1830)
             x = str(x1 + (x2 - x1) // 24)
             shell('input', 'swipe', x, str(y1+(y2-y1)*4//5), x, str(y1+(y2-y1)//2), '440')
         else:

@@ -22,7 +22,9 @@ with SessionLocal() as db:
     db.add(Enrollment(id=631, student_id=621, course_id=611, branch_id=branch))
     db.flush()
     yesterday = datetime.now(ZoneInfo('Asia/Tehran')).date() - timedelta(days=2)
-    db.add(Installment(id=641, enrollment_id=631, amount=150_000,
+    # Group 02 distinguishes the installment's face value from the wallet debt.
+    installment_amount = 156_790 if os.environ.get('APP_TEST_WAVES') == 'screens02' else 150_000
+    db.add(Installment(id=641, enrollment_id=631, amount=installment_amount,
                        due_date=jalali_date_string(yesterday)))
     db.add(AutomationRule(id=651, name='یادآوری آزمایشی قسط', condition_type='installment_overdue', threshold=1,
                           action_type='sms', active=True))
@@ -42,7 +44,6 @@ with SessionLocal() as db:
         db.flush()
         db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
     if os.environ.get('APP_TEST_WAVES') == 'screens02':
-        db.get(Installment, 641).amount = 156790  # Distinct from the profile wallet balance.
         db.get(Student, 621).national_code = '0001112228'
         db.add(Student(id=622, student_code=30622, branch_id=branch, first_name='پرونده',
                        last_name='بایگانی آزمایشی', is_deleted=True, student_mobile='09129999623'))
