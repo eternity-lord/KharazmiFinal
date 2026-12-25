@@ -116,7 +116,9 @@ def cases(a):
 
     def grade():
         a.login('admin')
-        a.class_detail()
+        a.drawer('مدیریت کلاس‌ها')
+        a.field('#etSearchClass', 'WAVETEST611')
+        tap(a.COURSE, attempts=10)
         tap('دانش‌آموزان')
         press('~'+a.STUDENT)
         tap('ثبت نمره')
