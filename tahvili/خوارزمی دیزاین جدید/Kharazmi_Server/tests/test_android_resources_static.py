@@ -143,8 +143,10 @@ class TestAndroidStringResources(unittest.TestCase):
         self.assertEqual(offenders, {}, f"نام منبع تکراری در یک فایل (build می‌شکند): {offenders}")
 
     def test_2_every_used_string_key_is_defined(self):
-        """هر R.string.X در Kotlin باید در values/strings.xml تعریف شده باشد."""
-        defined = {name for name, _text in _string_entries(os.path.join(RES_DIR, "values", "strings.xml"))}
+        """Every referenced string must have a base values resource, in any XML file."""
+        directory = os.path.join(RES_DIR, "values")
+        defined = {name for file in os.listdir(directory) if file.endswith(".xml")
+                   for name, _text in _string_entries(os.path.join(directory, file))}
         offenders = {}
         for path in _kotlin_files():
             source = _strip_comments(_read(path))
