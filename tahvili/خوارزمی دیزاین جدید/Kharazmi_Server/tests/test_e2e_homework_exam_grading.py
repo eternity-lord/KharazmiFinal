@@ -218,6 +218,15 @@ class TestHomeworkFlow(HomeworkExamWorld):
 
 
 class TestExamFlow(HomeworkExamWorld):
+    def test_calendar_uses_active_enrollment_for_student_and_parent(self):
+        for role in ("student", "parent"):
+            active = self.client.get("/calendar/events", headers=hdr(f"tok-{role}"))
+            archived = self.client.get("/calendar/events", headers=hdr(f"tok-{role}2"))
+            self.assertEqual(active.status_code, 200)
+            self.assertTrue(any(row["type"] == "class" for row in active.json()))
+            self.assertEqual(archived.status_code, 200)
+            self.assertEqual(archived.json(), [])
+
     def test_7_exam_creation_attempt_and_automatic_grading(self):
         exam_resp = self.create_exam()
         self.assertEqual(exam_resp.status_code, 200, exam_resp.text)
