@@ -96,6 +96,8 @@ with SessionLocal() as db:
     if os.environ.get('APP_TEST_WAVES') == 'screens10':
         from models import Conversation, ConversationParticipant, Message, Notification, SmsLog
 
+        # Keep unrelated startup installment reminders out of the SMS/history oracle.
+        db.get(Student, 621).parent_mobile = None
         screen = os.environ['APP_TEST_SCREEN']
         if screen == 'screens10-02':
             db.add(Conversation(id=711, type='private'))

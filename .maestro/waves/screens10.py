@@ -94,8 +94,8 @@ def cases(a):
         find('پیش‌نویس‌های بازشده: 1 از 2', attempts=10)
         tap('لغو')
         tap('تاریخچه', attempts=10)
-        find('~Fixture10HistoricalSms')
-        find('~مخاطبان گزارش‌شده: 2')
+        a.scroll_find('~Fixture10HistoricalSms', '#rvSmsHistory')
+        a.scroll_find('~مخاطبان گزارش‌شده: 2', '#rvSmsHistory')
         assert a.sql('SELECT id,message_text,sent_count FROM sms_logs ORDER BY id') == before
         return picture
 
