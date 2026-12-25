@@ -290,24 +290,32 @@ class ChartActivity : BaseActivity() {
         val data = chartData ?: return
         val empty = getString(R.string.chart_no_data)
         val sections = buildList {
-            add(getString(R.string.redesign_chart_income_title) + "\n" + data.income_chart.joinToString("\n") {
+            add(getString(R.string.redesign_chart_income_title) to data.income_chart.joinToString("\n") {
                 getString(R.string.redesign_chart_income_row, it.day.ifBlank { getString(R.string.chart_date_unknown) },
                     String.format(Locale.getDefault(), "%,d", it.amount))
             }.ifBlank { empty })
-            add(getString(R.string.redesign_chart_students_scope) + "\n" + data.student_chart.joinToString("\n") {
+            add(getString(R.string.redesign_chart_values_students) to data.student_chart.joinToString("\n") {
                 getString(R.string.redesign_chart_students_row, it.label, it.count.toInt())
             }.ifBlank { empty })
-            add(getString(R.string.redesign_chart_attendance_units) + "\n" + data.attendance_trend.orEmpty().joinToString("\n") {
+            add(getString(R.string.redesign_chart_values_attendance) to data.attendance_trend.orEmpty().joinToString("\n") {
                 getString(R.string.redesign_chart_attendance_row, it.date.ifBlank { getString(R.string.chart_date_unknown) },
                     String.format(Locale.getDefault(), "%.1f", it.percentage), it.present, it.absent)
             }.ifBlank { empty })
-            data.shares_chart?.let { add(shareSummary(it)) }
+            data.shares_chart?.let { add(getString(R.string.redesign_chart_values_shares) to shareSummary(it)) }
         }
         redesignAlertDialog(this)
             .setTitle(R.string.redesign_chart_show_values)
-            .setMessage(listOf(rangeLabel.text, findViewById<TextView>(R.id.tvChartScope).text,
-                getString(R.string.redesign_chart_undated_note), sections.joinToString("\n\n")).joinToString("\n\n"))
-            .setPositiveButton(R.string.btn_dismiss, null)
+            .setItems(sections.map { it.first }.toTypedArray()) { _, index ->
+                val (title, rows) = sections[index]
+                val context = listOf(rangeLabel.text, findViewById<TextView>(R.id.tvChartScope).text)
+                val notes = if (index == 0) listOf(getString(R.string.redesign_chart_undated_note)) else emptyList()
+                redesignAlertDialog(this).setTitle(title)
+                    .setMessage((context + notes + listOf(rows)).joinToString("\n\n"))
+                    .setNegativeButton(R.string.redesign_chart_values_back) { _, _ -> showChartValues() }
+                    .setPositiveButton(R.string.btn_dismiss, null)
+                    .show()
+            }
+            .setNegativeButton(R.string.btn_dismiss, null)
             .show()
     }
 

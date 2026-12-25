@@ -2464,4 +2464,8 @@
     <string name="receipt_hide_details">پنهان‌کردن جزئیات حواله</string>
     <string name="receipt_amount_value">%1$s تومان</string>
     <string name="receipt_amount_unavailable">مبلغ در دسترس نیست</string>
+    <string name="redesign_chart_values_students">تعداد هنرجویان</string>
+    <string name="redesign_chart_values_attendance">حضور و غیاب</string>
+    <string name="redesign_chart_values_shares">سهم‌های مالی</string>
+    <string name="redesign_chart_values_back">نوع داده</string>
 </resources>

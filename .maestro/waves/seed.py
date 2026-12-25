@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
 from dependencies import hash_password
-from models import ClassDeletionRequest, SessionDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
+from models import FinancialAuditLog, ClassDeletionRequest, SessionDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -93,6 +93,25 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens08':
+        today_g = datetime.now(ZoneInfo('Asia/Tehran')).date()
+        screen = os.environ.get('APP_TEST_SCREEN')
+        day = jalali_date_string(today_g - timedelta(days=12) if screen == 'screens08-02' else today_g)
+        db.get(Student, 621).national_code = '0001112228'
+        db.add(Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631,
+                           course_id=611, amount=12_345_670, date=day, type='deposit',
+                           target_wallet='institute', payment_method='cash', description='Fixture08 shown payment'))
+        db.add(SessionLog(id=671, course_id=611, date=day,
+                          time='02:15' if screen == 'screens08-04' else '10:00',
+                          attendee_count=1, final_teacher_cost=100_000))
+        db.flush()
+        db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
+        if screen == 'screens08-05':
+            for i, amount in ((681, 45_000), (682, 56_000)):
+                db.add(FinancialAuditLog(id=i, timestamp=datetime.utcnow()-timedelta(minutes=683-i),
+                           user_id=801, username='09129999801', action='update', entity_type='transaction', entity_id=661,
+                           old_values=json.dumps({'amount': amount, 'student_id': 621, 'course_id': 611}),
+                           new_values=json.dumps({'amount': amount + 10_000, 'student_id': 621, 'course_id': 611})))
     if os.environ.get('APP_TEST_WAVES') == 'screens07':
         day = jalali_date_string(yesterday)
         share = db.query(InstituteShare).first() or InstituteShare()
