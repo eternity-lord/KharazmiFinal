@@ -70,7 +70,13 @@ def cases(a):
         profile()
         find('#tvStudentCount=1', attempts=10)
         find('#tvClassCount=1')
-        a.scroll_find('~'+a.COURSE)
+        try:
+            find('#tvClassName='+a.COURSE, attempts=4)
+        except AssertionError:
+            try:
+                a.scroll_find('#tvClassName='+a.COURSE, '#teacherProfileScroll', attempts=5)
+            except AssertionError:
+                a.scroll_find('#tvClassName='+a.COURSE, '#teacherProfileScroll', up=False, attempts=5)
         tap('ارتباطات')
         find('#tvTeacherCommunicationEmpty', attempts=9)
         tap('تسویه‌حساب')

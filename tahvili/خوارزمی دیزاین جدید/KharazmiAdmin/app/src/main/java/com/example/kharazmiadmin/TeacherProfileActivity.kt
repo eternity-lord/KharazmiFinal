@@ -209,6 +209,9 @@ class TeacherProfileActivity : BaseActivity() {
     }
 
     private fun showTeacherTab(visibleContainer: View) {
+        findViewById<View>(R.id.teacherProfileScroll).scrollTo(0, 0)
+        findViewById<View>(R.id.fabEditTeacher).visibility =
+            if (visibleContainer === llStatsContainer) View.VISIBLE else View.GONE
         llStatsContainer.visibility =
             if (visibleContainer === llStatsContainer) View.VISIBLE else View.GONE
         llSettlementContainer.visibility =
