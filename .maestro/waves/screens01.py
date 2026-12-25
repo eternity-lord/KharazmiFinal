@@ -49,7 +49,12 @@ def cases(a):
             shell('wm', 'density', '420')
 
     def get(path, mobile):
-        return api(path, token=a.token(mobile))
+        # Reuse the session just created by the Android login in this disposable DB.
+        # The oracle never logs credentials or creates a second sign-in request.
+        account = {a.ADMIN: 801, '09129999802': 802, a.TEACHER: 851}[mobile]
+        rows = a.sql(f'SELECT token FROM user_sessions WHERE user_id={account} ORDER BY id DESC LIMIT 1')
+        assert len(rows) == 1, 'Missing session after Android sign-in'
+        return api(path, token=rows[0][0])
 
     def entry():
         a.open_login()
@@ -143,15 +148,15 @@ def cases(a):
         visit('#btnTeacherGap', 'MessageActivity', 'TeacherDashboardActivity', scroll=False)
         reveal('#tvTeacherWeekUnsettled=180,000', up=False)
         png = a.record(3)
-        before = a.sql('SELECT COUNT(*) FROM user_sessions WHERE user_id=901')[0][0]
+        before = a.sql('SELECT COUNT(*) FROM user_sessions WHERE teacher_id=901')[0][0]
         tap('#btnLogout')
         tap('لغو')
         activity('TeacherDashboardActivity')
-        assert a.sql('SELECT COUNT(*) FROM user_sessions WHERE user_id=901') == [(before,)]
+        assert a.sql('SELECT COUNT(*) FROM user_sessions WHERE teacher_id=901') == [(before,)]
         tap('#btnLogout')
         tap('خروج از حساب')
         activity('LoginActivity')
-        assert a.sql('SELECT COUNT(*) FROM user_sessions WHERE user_id=901') == [(before-1,)]
+        assert a.sql('SELECT COUNT(*) FROM user_sessions WHERE teacher_id=901') == [(before-1,)]
         return png
 
     def dashboard():

@@ -485,7 +485,9 @@ if __name__ == '__main__':
     if group == 'screens01':
         import sys
         from screens01 import cases
-        scenarios[group] = cases(sys.modules[__name__])
+        screen = int(os.environ["APP_TEST_SCREEN"].removeprefix("screens01-"))
+        scenarios[group] = [case for case in cases(sys.modules[__name__]) if case[0] == screen]
+        assert len(scenarios[group]) == 1
     for number, name, test in scenarios[group]:
         run(number, name, test)
     raise SystemExit(any(result.startswith('FAIL') for result in RESULTS))

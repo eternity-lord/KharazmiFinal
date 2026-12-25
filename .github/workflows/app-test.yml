@@ -210,18 +210,15 @@ jobs:
   waves-acceptance:
     if: inputs.waves_acceptance == true || contains(github.event.head_commit.message, '[waves-ui-approved]')
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-      checks: write
     timeout-minutes: 23
     strategy:
       fail-fast: false
       matrix:
-        journey: ${{ fromJSON((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]') }}
+        journey: ${{ fromJSON(inputs.waves_group == 'screens01' && '["screens01-01","screens01-02","screens01-03","screens01-04"]' || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
-      APP_TEST_WAVES: ${{ matrix.journey }}
+      APP_TEST_WAVES: ${{ startsWith(matrix.journey, 'screens01-') && 'screens01' || matrix.journey }}
+      APP_TEST_SCREEN: ${{ matrix.journey }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -262,7 +259,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.journey == 'screens01' && 'screen-audit-group-01' || format('ten-waves-png-{0}', matrix.journey) }}
+          name: ${{ startsWith(matrix.journey, 'screens01-') && format('screen-audit-{0}', matrix.journey) || format('ten-waves-png-{0}', matrix.journey) }}
           path: ${{ runner.temp }}/gap-evidence/verified/*.png
           retention-days: 30
           if-no-files-found: warn
@@ -276,11 +273,30 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+  screens01-package:
+    if: always() && inputs.waves_group == 'screens01' && needs.waves-acceptance.result != 'cancelled'
+    needs: waves-acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-audit-screens01-*
+          path: ${{ runner.temp }}/screen-audit-group-01
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-audit-group-01
+          path: ${{ runner.temp }}/screen-audit-group-01/*.png
+          if-no-files-found: warn
+          retention-days: 30
       - name: Mirror verified Group 01 PNGs for restricted artifact networks
-        if: always() && matrix.journey == 'screens01' && hashFiles('.maestro/waves/screens01.py') != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          EVIDENCE_DIRECTORY: gap-evidence/verified
+          EVIDENCE_DIRECTORY: screen-audit-group-01
         run: |
           find "$RUNNER_TEMP/$EVIDENCE_DIRECTORY" -name '*.png' -print -quit | grep -q . || exit 0
           python3 .maestro/waves/export_evidence.py
