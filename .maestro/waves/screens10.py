@@ -86,10 +86,20 @@ def cases(a):
         tap('همهٔ دانش‌آموزان')
         find('#acTarget=همهٔ دانش‌آموزان')
         a.field('#etMessage', 'Fixture10SmsPreview')
-        a.scroll_tap('#btnSendSms')
+        # Swiping the center of the screen can gesture-type into the native
+        # keyboard. Keep the gesture in the compose scroll view's edge gutter.
+        for _ in range(8):
+            if has('#btnSendSms'):
+                break
+            a.close_ime()
+            x1, y1, x2, y2 = a.bounds(find('#llSendSmsContainer'))
+            x = str(x1+12)
+            shell('input', 'swipe', x, str(y1+(y2-y1)*3//4), x, str(y1+(y2-y1)//3), '500')
+        tap('#btnSendSms')
         find('پیش‌نویس‌های بازشده: 0 از 2')
         tap('~هنرجو آزمایشی')
-        find('~Fixture10SmsPreview')
+        preview = find('~Fixture10SmsPreview').get('text', '')
+        assert 'Fixture10SmsPreview' in preview.split('\n'), preview
         find('~09129999621')
         picture = a.record(3)
         tap('باز کردن پیش‌نویس')
