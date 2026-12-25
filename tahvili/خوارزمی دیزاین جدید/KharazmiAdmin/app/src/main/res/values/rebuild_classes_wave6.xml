@@ -29,4 +29,6 @@
     <string name="pclsdet_fixed_teacher_fee">سهم ثابت معلم برای کل جلسه</string>
     <string name="pclsdet_fixed_confirm">کلاس «%1$s» با سهم ثابت %2$s برای معلم در هر جلسه فعال شود؟ سهم آموزشگاه جدا محاسبه می‌شود.</string>
     <string name="cdash_pending">وضعیت کلاس: منتظر تأیید</string>
+    <string name="aclass_search_teacher">جست‌وجوی نام معلم</string>
+    <string name="aclass_no_teachers">معلمی پیدا نشد.</string>
 </resources>

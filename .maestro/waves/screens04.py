@@ -64,10 +64,10 @@ def cases(a):
         a.field('#etClassTitle', title)
         a.scroll_tap('#btnSubmitClass')  # A typed title alone must not create a class.
         assert not a.sql(query)
-        a.scroll_tap('#acTeacher', up=False)
-        time.sleep(.35)
-        a.text('ScreenTeacher04')
+        a.scroll_tap('#btnPickClassTeacher', up=False)
+        find('#lvClassTeachers')
         tap('ScreenTeacher04 Fixture')
+        find('#btnPickClassTeacher=ScreenTeacher04 Fixture')
         a.scroll_find('#etTeacherPrice')
         a.field('#etTeacherPrice', '145000')
         png = a.record(2)

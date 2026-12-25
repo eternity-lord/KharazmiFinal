@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
+import android.widget.ListView
+import android.widget.TextView
+import android.view.View
 import android.widget.Toast
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
@@ -23,6 +26,8 @@ class AddClassActivity : BaseActivity() {
     private data class TeacherChoice(val id: Int, val label: String) {
         override fun toString(): String = label
     }
+    private var teachers: List<TeacherChoice>? = null
+    private var loadingTeachers = false
     private var selectedColor: String = "#FFFFFF"
 
     // ✅ متغیر برای تشخیص اینکه آیا ادمین دارد کلاس می‌سازد یا معلم
@@ -41,13 +46,15 @@ class AddClassActivity : BaseActivity() {
         val autoTeacherId = intent.getIntExtra("AUTO_TEACHER_ID", -1)
         val autoTeacherName = intent.getStringExtra("AUTO_TEACHER_NAME")
 
+        val teacherPicker = findViewById<Button>(R.id.btnPickClassTeacher)
         if (autoTeacherId != -1) {
             selectedTeacherId = autoTeacherId
-            val acTeacher = findViewById<AutoCompleteTextView>(R.id.acTeacher)
-            acTeacher.setText(autoTeacherName)
-            acTeacher.isEnabled = false
+            teacherPicker.text = autoTeacherName ?: getString(R.string.common_person_unknown)
+            teacherPicker.isEnabled = false
         } else {
-            fetchTeachers()
+            teacherPicker.setOnClickListener {
+                teachers?.let(::showTeacherPicker) ?: fetchTeachers(teacherPicker)
+            }
         }
 
         findViewById<Button>(R.id.btnSubmitClass).setOnClickListener {
@@ -82,32 +89,71 @@ class AddClassActivity : BaseActivity() {
         }
     }
 
-    private fun fetchTeachers() {
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(AddClassApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun fetchTeachers(picker: Button) {
+        if (loadingTeachers) return
+        loadingTeachers = true
+        picker.isEnabled = false
+        val api = RetrofitClient.getInstance(this).create(AddClassApi::class.java)
+        lifecycleScope.launch {
             try {
-                val choices = api.getTeachers().map { teacher ->
+                val choices = withContext(Dispatchers.IO) { api.getTeachers() }.map { teacher ->
                     TeacherChoice(teacher.id, "${teacher.first_name.orEmpty()} ${teacher.last_name.orEmpty()}"
                         .trim().ifEmpty { getString(R.string.common_person_unknown) })
                 }
-
-                withContext(Dispatchers.Main) {
-                    val acTeacher = findViewById<AutoCompleteTextView>(R.id.acTeacher)
-                    val adapter = ArrayAdapter(this@AddClassActivity, android.R.layout.simple_dropdown_item_1line, choices)
-                    acTeacher.setAdapter(adapter)
-                    acTeacher.doAfterTextChanged { selectedTeacherId = -1 }
-                    acTeacher.setOnItemClickListener { parent, _, position, _ ->
-                        selectedTeacherId = (parent.getItemAtPosition(position) as? TeacherChoice)?.id ?: -1
-                    }
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e; android.util.Log.e("AddClassActivity", "fetchTeachers failed", e) }
+                teachers = choices
+                showTeacherPicker(choices)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                showTeacherPickerMessage(R.string.common_list_error)
+            } finally {
+                loadingTeachers = false
+                picker.isEnabled = true
+            }
         }
+    }
+
+    private fun showTeacherPickerMessage(message: Int) {
+        redesignAlertDialog(this)
+            .setTitle(R.string.rebuild_class_teacher)
+            .setMessage(message)
+            .setPositiveButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun showTeacherPicker(choices: List<TeacherChoice>) {
+        if (choices.isEmpty()) {
+            showTeacherPickerMessage(R.string.aclass_no_teachers)
+            return
+        }
+        val content = layoutInflater.inflate(R.layout.dialog_pick_class_teacher, null)
+        val input = content.findViewById<TextInputEditText>(R.id.etClassTeacherSearch)
+        val list = content.findViewById<ListView>(R.id.lvClassTeachers)
+        val empty = content.findViewById<TextView>(R.id.tvClassTeachersEmpty)
+        val adapter = ArrayAdapter<TeacherChoice>(this, android.R.layout.simple_list_item_1, mutableListOf())
+        list.adapter = adapter
+        list.emptyView = empty
+        fun render(query: String) {
+            adapter.clear()
+            adapter.addAll(choices.filter { it.label.contains(query.trim(), ignoreCase = true) })
+        }
+        render("")
+        input.doAfterTextChanged { render(it?.toString().orEmpty()) }
+        val dialog = redesignAlertDialog(this)
+            .setTitle(R.string.rebuild_class_teacher)
+            .setView(content)
+            .setNegativeButton(R.string.common_cancel, null)
+            .create()
+        list.setOnItemClickListener { _, _, position, _ ->
+            val teacher = adapter.getItem(position) ?: return@setOnItemClickListener
+            selectedTeacherId = teacher.id
+            findViewById<Button>(R.id.btnPickClassTeacher).apply {
+                text = teacher.label
+                error = null
+            }
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun submitClass() {
@@ -124,7 +170,7 @@ class AddClassActivity : BaseActivity() {
             return
         }
         if (selectedTeacherId == -1) {
-            findViewById<AutoCompleteTextView>(R.id.acTeacher).apply {
+            findViewById<Button>(R.id.btnPickClassTeacher).apply {
                 error = getString(R.string.redesign_create_class_missing_teacher)
                 requestFocus()
             }
