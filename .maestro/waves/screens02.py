@@ -131,8 +131,22 @@ def cases(a):
         select_tab('اقساط'); find('~150,000')
         assert not any(predicate('#fabEditProfile')(n) for n in dom())
         reveal('#btnAddInstallment=افزودن قسط جدید')
-        installment = reveal('#tvInstallmentAmount').get('text', '')
-        assert '150,000' in installment, installment
+        find('#rvInstallments', attempts=10)
+        assert a.sql('SELECT amount FROM installments WHERE id=641') == [(156790,)]
+        for _ in range(7):
+            nodes = dom()
+            row = next((n for n in nodes if predicate('#tvInstallmentAmount')(n)), None)
+            if row is not None and a.bounds(row)[3] - a.bounds(row)[1] >= 20:
+                assert '156,790' in row.get('text', ''), row.get('text')
+                break
+            # Swipe in the body gutter rather than over the action buttons or tabs.
+            x1, y1, x2, y2 = a.bounds(next(n for n in nodes if predicate('#profileScroll')(n)))
+            x = str(x1 + (x2 - x1) // 24)
+            shell('input', 'swipe', x, str(y1+(y2-y1)*4//5), x, str(y1+(y2-y1)//2), '440')
+        else:
+            controls = [(n.get('resource-id', '').split('/')[-1], n.get('text'), n.get('bounds'))
+                        for n in nodes if 'Installment' in n.get('resource-id', '') or predicate('#profileScroll')(n)]
+            raise AssertionError(f'Installment row not reached: {controls!r}')
         png = a.record(3)
         select_tab('ارتباطات')
         find('#llStudentCommunicationContainer')

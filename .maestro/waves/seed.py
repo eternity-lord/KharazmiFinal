@@ -42,6 +42,7 @@ with SessionLocal() as db:
         db.flush()
         db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
     if os.environ.get('APP_TEST_WAVES') == 'screens02':
+        db.get(Installment, 641).amount = 156790  # Distinct from the profile wallet balance.
         db.get(Student, 621).national_code = '0001112228'
         db.add(Student(id=622, student_code=30622, branch_id=branch, first_name='پرونده',
                        last_name='بایگانی آزمایشی', is_deleted=True, student_mobile='09129999623'))
