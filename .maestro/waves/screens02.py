@@ -133,12 +133,14 @@ def cases(a):
         select_tab('مالی و شهریه'); find('#tvTotalDebt')
         select_tab('کارنامه'); find('#tvContent')
         select_tab('اقساط'); find('~150,000')
+        assert not any(predicate('#fabEditProfile')(n) for n in dom())
+        find('#btnAddInstallment=افزودن قسط جدید')
         png = a.record(3)
         select_tab('ارتباطات')
         find('#llStudentCommunicationContainer')
         select_tab('تایم‌لاین'); find('#btnTimelineFilter')
         tap('#btnTimelineFilter'); tap('لغو')
-        select_tab('مشخصات'); find('#tvContent')
+        select_tab('مشخصات'); find('#tvContent'); find('#fabEditProfile')
         return png
 
     def edit():

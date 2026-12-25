@@ -276,7 +276,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:minHeight="@dimen/min_touch_target"
-                            android:text="@string/installment_add_btn"
+                            android:text="@string/installment_create_title"
                             android:textSize="@dimen/font_size_label"
                             app:icon="@drawable/ic_add_24"
                             app:iconSize="@dimen/icon_medium"
