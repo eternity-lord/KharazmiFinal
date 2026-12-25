@@ -19,6 +19,11 @@ on:
         type: choice
         options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports', 'screens01']
         default: all
+      screen_case:
+        description: 'Optional Group 01 screen for isolated retest (ignored by other groups)'
+        type: choice
+        options: ['all', '01', '02', '03', '04']
+        default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
         type: boolean
@@ -214,7 +219,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        journey: ${{ fromJSON(inputs.waves_group == 'screens01' && '["screens01-01","screens01-02","screens01-03","screens01-04"]' || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
+        journey: ${{ fromJSON(inputs.waves_group == 'screens01' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens01-{0}"]', inputs.screen_case) || '["screens01-01","screens01-02","screens01-03","screens01-04"]') || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
       APP_TEST_WAVES: ${{ startsWith(matrix.journey, 'screens01-') && 'screens01' || matrix.journey }}

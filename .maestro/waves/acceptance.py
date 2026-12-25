@@ -94,8 +94,23 @@ def open_login():
 
 def login(role):
     open_login()
-    tap('#etMobile'); text({'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role])
-    tap('#etPassword'); text(PASSWORD)
+    mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
+    tap('#etMobile')
+    time.sleep(.35)
+    text(mobile)
+    try:
+        find(f'#etMobile={mobile}', attempts=2)
+    except AssertionError:
+        # An overloaded emulator can drop part of the first typing burst as IME opens.
+        tap('#etMobile')
+        shell('input', 'keycombination', 'KEYCODE_CTRL_LEFT', 'KEYCODE_A')
+        shell('input', 'keyevent', 'KEYCODE_DEL')
+        for char in mobile:
+            shell('input', 'keyevent', f'KEYCODE_{char}')
+        find(f'#etMobile={mobile}', attempts=3)
+    tap('#etPassword')
+    time.sleep(.35)
+    text(PASSWORD)
     close_ime()
     tap('#btnLogin')
     if role != 'teacher':
