@@ -1,8 +1,10 @@
 """Isolated attendance and session-management journeys on the Android emulator."""
+import io
 import re
+import shlex
 import time
 
-from acceptance_helpers import back, dom, find, predicate, shell, tap
+from acceptance_helpers import adb, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -40,10 +42,10 @@ def cases(a):
             shell('input', 'swipe', '520', '1140', '520', '820', '425')
         tap(target)
 
-    def class_detail():
+    def class_detail(code=base_code, title=None):
         a.drawer('#nav_classes')
-        a.field('#etSearchClass', base_code)
-        tap('#tvClassTitle='+a.COURSE)
+        a.field('#etSearchClass', code)
+        tap('#tvClassTitle='+(title or a.COURSE))
         find('#btnOpenClassDashboard')
 
     def open_editor(code):
@@ -61,6 +63,9 @@ def cases(a):
         absent('#todayAttendanceClassTitle='+a.COURSE)
         tap('#todayAttendanceRefresh')
         find('#todayAttendanceClassTitle=Screen05Today')
+        absent('~حاضر:')
+        absent('~غایب:')
+        assert not any(n.get('class') == 'android.widget.EditText' for n in dom())
         png = a.record(1)
         tap('#todayAttendanceClassTitle=Screen05Today')
         find('~100612')
@@ -94,6 +99,14 @@ def cases(a):
         find('~'+base_code)
         back()
         find('#psQuery')
+        search(base_code, replace=True)
+        find('~جلسهٔ 50571')
+        a.scroll_find('~جلسهٔ 50572', '#psScroll')
+        absent('~جلسهٔ 50573')
+        a.scroll_find('#psQuery', '#psScroll', up=False)
+        search('LookupStudent', replace=True)
+        tap('~LookupStudent Fixture')
+        find('~جلسهٔ 50572')
         tap('#psMissed')
         find('~'+a.COURSE)
         a.scroll_tap('~'+base_code, '#psScroll')
@@ -102,10 +115,52 @@ def cases(a):
         absent('#btnFinishSession')
         assert a.sql('SELECT count(*) FROM session_logs') == [(3,)]
         assert a.sql('SELECT count(*) FROM missed_session_requests') == [(0,)]
+        past()
+        tap('#psMissed')
+        a.scroll_tap('~100615', '#psScroll')
+        tap('#psNext')
+        tap('انتخاب تاریخ')
+        find('~ScreenStudent Fixture')
+        tap('#psNext')
+        find('~ScreenStudent Fixture')
+        tap('#psNext')  # Missing status: no preview or request yet.
+        absent('ارسال برای بررسی مدیر')
+        assert a.sql('SELECT count(*) FROM missed_session_requests') == [(0,)]
+        a.scroll_tap('تعیین نشده', '#psScroll')
+        tap('حاضر')
+        tap('#psNext')
+        find('~ScreenStudent Fixture')
+        tap('#psNext')
+        find('درخواست ارسال شد')
+        persisted('SELECT status FROM missed_session_requests WHERE course_id=615', [('pending',)])
+        assert a.sql('SELECT count(*) FROM session_logs WHERE course_id=615') == [(0,)]
+        a.drawer('#nav_notifications')
+        a.scroll_tap('~درخواست جلسهٔ جاافتاده')
+        find('~Screen05Missed')
+        tap('تأیید تعرفه و ثبت جلسه')
+        persisted('SELECT status FROM missed_session_requests WHERE course_id=615', [('approved',)])
+        persisted('''SELECT s.attendee_count, a.status, a.student_id
+                     FROM session_logs s JOIN attendances a ON a.session_id=s.id WHERE s.course_id=615''',
+                  [(1, 'Present', 622)])
         return png
+
+    def saved_file(folder, pattern):
+        for _ in range(30):
+            paths = shell('find', folder, '-name', shlex.quote(pattern)).strip().splitlines()
+            if paths and paths[0].startswith(folder+'/'):
+                return adb('exec-out', 'cat', shlex.quote(paths[0]))
+            time.sleep(.5)
+        raise AssertionError(f'No saved {pattern} in {folder}')
 
     def attendance():
         a.login('admin')
+        class_detail('100613', 'Screen05Reject')
+        class_action('#btnGoToAttendance')
+        find('~100613')
+        assert find('#btnFinishSession').get('enabled') == 'false'
+        absent('#rbPresent')
+        persisted('SELECT count(*) FROM session_logs WHERE course_id=613', [(0,)])
+        back()
         class_detail()
         class_action('#btnGoToAttendance')
         find('~'+base_code)
@@ -116,10 +171,18 @@ def cases(a):
         tap('#button2')
         persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(2,)])
         tap('#btnFinishSession')
-        tap('#button1')
+        button = find('#button1')
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', button.get('bounds')))
+        x, y = (x1+x2)//2, (y1+y2)//2
+        shell(f'input tap {x} {y}; input tap {x} {y}')
         persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(3,)])
         find('#tvSuccessMessage', attempts=14)
         png = a.record(3)
+        a.scroll_tap('#btnSaveAsPdf', '#receiptScroll')
+        pdf = saved_file('/sdcard/Download', 'Attendance_Session_100001*.pdf')
+        assert pdf.startswith(b'%PDF-') and b'%%EOF' in pdf[-1024:] and re.search(rb'/Type\s*/Page\b', pdf)
+        if not any(predicate('#receiptScroll')(n) for n in dom()):
+            back()
         a.scroll_tap('#btnClose', '#receiptScroll')
         assert a.sql('''SELECT s.attendee_count, a.status, a.student_id
                        FROM session_logs s JOIN attendances a ON a.session_id=s.id
@@ -165,6 +228,33 @@ def cases(a):
         find('~Screen05Today')
         tap('#button2')
         persisted('SELECT status FROM session_logs WHERE id=673', [('Finished',)])
+        tap('#btnToggleSessionFilters')
+        day = a.sql('SELECT date FROM session_logs WHERE id=673')[0][0]
+        for field, value in [('DateFrom', day), ('DateTo', day), ('TeacherId', '902'),
+                             ('CourseId', '612'), ('Status', 'Finished'), ('Flag', 'started_late')]:
+            target = '#etSession'+field
+            a.scroll_find(target, '#adminSessionFilterPanel')
+            a.field(target, value)
+        a.scroll_tap('#btnFilterSessions', '#adminSessionFilterPanel')
+        find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
+        find('~started_late')
+        tap('#btnExportSessions')
+        from openpyxl import load_workbook
+        payload = saved_file('/sdcard/Android/data/'+a.APP+'/files', 'session_history_*.xlsx')
+        workbook = load_workbook(io.BytesIO(payload), read_only=True)
+        try:
+            header, row = list(workbook['session_history'].values)
+            assert header[:4] == ('id', 'course', 'teacher', 'date')
+            assert row[:2] == (673, 'Screen05Today') and row[3:4] == (day,), row
+        finally:
+            workbook.close()
+        if not any(predicate('#btnReopenSession')(n) for n in dom()):
+            back()
+        tap('#btnReopenSession')
+        find('~Screen05Today')
+        tap('#button1')
+        persisted('SELECT status FROM session_logs WHERE id=673', [('Reopened',)])
+        find('جلسه‌ای با این فیلترها پیدا نشد.')
         return png
 
     def deletion_action(target):
@@ -205,6 +295,27 @@ def cases(a):
         persisted('SELECT status FROM class_deletion_requests ORDER BY id', [('rejected',), ('approved',)])
         persisted('SELECT id, is_deleted FROM courses WHERE id IN (613,614) ORDER BY id', [(613,0),(614,1)])
         find('#deletionQueueStatus=درخواست حذف بازی وجود ندارد')
+        tap('#btnSessionDeletionRequests')
+        tap('~جلسهٔ 50571')
+        find('~کل جلسه و حضور و غیاب')
+        tap('#button2')
+        requests = 'SELECT status FROM session_deletion_requests ORDER BY session_id'
+        wallet = 'SELECT wallet_teacher,wallet_institute,wallet_balance FROM students WHERE id=621'
+        persisted(wallet, [(-100000,-25000,-125000)])
+        persisted(requests, [('pending',), ('pending',)])
+        tap('#btnSessionDeletionRequests')
+        tap('~جلسهٔ 50572')
+        tap('#button3')
+        persisted(requests, [('pending',), ('rejected',)])
+        persisted(wallet, [(-100000,-25000,-125000)])
+        tap('#btnSessionDeletionRequests')
+        tap('~جلسهٔ 50571')
+        tap('#button1')
+        persisted(requests, [('approved',), ('rejected',)])
+        persisted('SELECT id, is_deleted FROM session_logs WHERE id IN (671,672) ORDER BY id', [(671,1),(672,0)])
+        persisted('SELECT session_id FROM attendances WHERE session_id IN (671,672) AND is_deleted=0', [(672,)])
+        persisted(wallet, [(0,0,0)])
+        persisted('SELECT id, is_deleted FROM transactions WHERE id IN (661,662) ORDER BY id', [(661,1),(662,0)])
         return png
 
     return [

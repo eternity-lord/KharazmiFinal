@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
 from dependencies import hash_password
-from models import ClassDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
+from models import ClassDeletionRequest, SessionDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -97,6 +97,9 @@ with SessionLocal() as db:
         if db.query(InstituteShare).first() is None:
             db.add(InstituteShare(count_1=25_000, count_2=40_000))
         today = datetime.now(ZoneInfo('Asia/Tehran')).date()
+        screen = os.environ.get('APP_TEST_SCREEN')
+        if screen == 'screens05-02':
+            db.get(Student, 621).first_name, db.get(Student, 621).last_name = 'LookupStudent', 'Fixture'
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
         db.add_all([
@@ -106,15 +109,21 @@ with SessionLocal() as db:
                    teacher_session_price=100_000, is_admin_approved=True),
             Course(id=614, title='Screen05Approve', code='100614', branch_id=branch, teacher_id=901,
                    teacher_session_price=100_000, is_admin_approved=True),
+            Course(id=615, title='Screen05Missed', code='100615', branch_id=branch, teacher_id=901,
+                   teacher_session_price=100_000, is_admin_approved=True),
+            Student(id=622, student_code=30622, branch_id=branch, first_name='ScreenStudent',
+                    last_name='Fixture', student_mobile='09129999626'),
         ])
         db.flush()
         db.add_all([
             Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
+            Enrollment(id=633, student_id=622, course_id=615, branch_id=branch,
+                       register_date=jalali_date_string(today - timedelta(days=10))),
             SessionLog(id=671, session_code=50571, course_id=611, date=jalali_date_string(yesterday),
                        time='10:00', attendee_count=1, final_teacher_cost=100_000, cost_per_student=100_000),
             SessionLog(id=672, session_code=50572, course_id=611, date=jalali_date_string(today - timedelta(days=1)),
                        time='11:00', attendee_count=1, status='Modified', final_teacher_cost=100_000, cost_per_student=100_000),
-            SessionLog(id=673, session_code=50573, course_id=612, date=jalali_date_string(today), time='09:00',
+            SessionLog(id=673, session_code=50573, course_id=612, date=jalali_date_string(today), time='09:00', start_time='09:05',
                        attendee_count=1, final_teacher_cost=100_000, cost_per_student=100_000),
             ClassDeletionRequest(id=681, course_id=613, requested_by_role='teacher', requested_by_teacher_id=902,
                                  status='pending', snapshot_json=json.dumps({'sessions_total': 0, 'students': []})),
@@ -122,6 +131,20 @@ with SessionLocal() as db:
                                  status='pending', snapshot_json=json.dumps({'sessions_total': 0, 'students': []})),
         ])
         db.flush()
+        if screen == 'screens05-06':
+            db.add_all(SessionDeletionRequest(id=700 + i, session_id=i, requester_teacher_id=901, status='pending')
+                       for i in (671, 672))
+            student = db.get(Student, 621)
+            student.wallet_teacher = -100_000
+            student.wallet_institute = -25_000
+            student.sync_wallet_balance()
+            db.add_all([
+                Transaction(id=661, branch_id=branch, student_id=621, course_id=611, enrollment_id=631,
+                            session_id=671, amount=-125_000, type='session_charge', date=jalali_date_string(yesterday),
+                            share_teacher=100_000, share_institute=25_000),
+                Transaction(id=662, branch_id=branch, student_id=621, course_id=611, enrollment_id=631,
+                            amount=50_000, type='tuition', date=jalali_date_string(yesterday)),
+            ])
         db.add_all(Attendance(session_id=i, student_id=621, status='Present', is_billed=False)
                    for i in (671, 672, 673))
     db.commit()

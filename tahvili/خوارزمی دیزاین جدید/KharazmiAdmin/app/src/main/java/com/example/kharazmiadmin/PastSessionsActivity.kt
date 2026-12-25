@@ -354,7 +354,7 @@ class PastSessionsActivity : BaseActivity() {
         val errorMessage = line("")
         val choose: () -> Unit = {
             errorMessage.text = ""
-            showSessionDayPicker(this, roster?.date) { date ->
+            showSessionDayPicker(this, roster?.date, defaultToYesterday = true) { date ->
                 val active = course ?: return@showSessionDayPicker
                 load({ error -> errorMessage.text = error }, { missed.roster(active.id, date) }) {
                     if (roster?.date != it.date) { members = emptyList(); status.clear() }
