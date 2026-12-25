@@ -105,7 +105,7 @@ def cases(a):
         absent('~جلسهٔ 50573')
         a.scroll_find('#psQuery', '#psScroll', up=False)
         search('LookupStudent', replace=True)
-        tap('~LookupStudent Fixture')
+        tap('~30621')
         find('~جلسهٔ 50572')
         tap('#psMissed')
         find('~'+a.COURSE)
@@ -320,9 +320,9 @@ def cases(a):
 
     return [
         (1, 'Today attendance date, matching class, cancel and edit readback', today),
-        (2, 'Past sessions exact lookup, empty search and missed-session wizard without writes', past_sessions),
-        (3, 'New attendance cancel, one save and roster totals', attendance),
+        (2, 'Past session search and missed-session validation, request and approval', past_sessions),
+        (3, 'Empty attendance, cancel, double tap, one save and PDF', attendance),
         (4, 'Scoped session history ordering and status, with class edit route', history),
-        (5, 'Admin history counts, filter, inline details and secretary gating', admin_history),
-        (6, 'Deletion queue snapshot, cancel, approval and rejection', deletion_queue),
+        (5, 'Admin history filters, role, XLSX and reopening', admin_history),
+        (6, 'Class and session deletion cancel, decisions and wallet restoration', deletion_queue),
     ]
