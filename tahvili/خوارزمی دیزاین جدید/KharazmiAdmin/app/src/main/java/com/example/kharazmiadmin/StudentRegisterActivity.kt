@@ -365,10 +365,11 @@ class StudentRegisterActivity : BaseActivity() {
         tvReviewMobile.text = getString(R.string.sreg_rev_mobile, etStudentMobile.text)
         tvReviewParent.text = getString(R.string.sreg_rev_parent, etParentMobile.text)
         tvReviewDirectEnrollClass.text = getString(R.string.sreg_rev_class, if (selectedClassId == null) getString(R.string.sreg_no_class) else btnChooseEnrollClass.text)
+        val split = findViewById<CheckBox>(R.id.cbRegSplitInstallments).isChecked
         findViewById<TextView>(R.id.tvReviewTuition).apply {
             visibility = if (selectedClassId == null) View.GONE else View.VISIBLE
             val amount = finalTuition(readAmount(etRegBaseTuition), selectedDiscount, readAmount(etRegDiscountValue))
-            val parts = findViewById<CheckBox>(R.id.cbRegSplitInstallments).isChecked && amount > 0
+            val parts = split && amount > 0
             text = tuitionLabel(amount) + if (parts) {
                 "\n" + if (amount == 1) getString(R.string.sreg_review_single_installment, formatted(amount))
                 else getString(R.string.sreg_review_installments, formatted(amount / 2), formatted(amount - amount / 2))
