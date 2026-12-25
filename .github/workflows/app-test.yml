@@ -239,7 +239,22 @@ jobs:
       - name: Build app and prepare isolated test service
         run: |
           python -m pip install -r "$EDITION/Kharazmi_Server/requirements.txt"
-          (cd "$EDITION/KharazmiAdmin" && ./gradlew --no-daemon --console=plain :app:assembleDebug)
+          if ! (cd "$EDITION/KharazmiAdmin" && ./gradlew --no-daemon --console=plain :app:assembleDebug) > "$RUNNER_TEMP/waves-gradle.log" 2>&1; then
+            tail -80 "$RUNNER_TEMP/waves-gradle.log"
+            python3 - "$RUNNER_TEMP/waves-gradle.log" <<'PYBUILD'
+          import re
+          import sys
+          from pathlib import Path
+
+          log = Path(sys.argv[1]).read_text(errors="replace")
+          lines = [line.strip() for line in log.splitlines()
+                   if re.search(r"(^e: |error:|^Execution failed for task|^Could not )", line)]
+          for line in lines[:12]:
+              print("::error title=Android build failed::" + line[:500].replace("%", "%25"))
+          PYBUILD
+            exit 1
+          fi
+          tail -20 "$RUNNER_TEMP/waves-gradle.log"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
