@@ -16,18 +16,35 @@ def cases(a):
     def visible(target):
         return any(predicate(target)(node) for node in dom())
 
+    def open_class_finance(code):
+        tap('مالی و شهریه')
+        for up in (True, False):
+            for _ in range(8):
+                nodes = dom()
+                row = next((n for n in nodes if code in n.get('text', '')
+                            and n.get('class', '').endswith('Button') and n.get('clickable') == 'true'
+                            and a.bounds(n)[3] - a.bounds(n)[1] >= 36), None)
+                if row is not None:
+                    a.press(row)
+                    return
+                viewport = find('#profileScroll')
+                x1,y1,x2,y2 = a.bounds(viewport)
+                x = str(x1+max(20, (x2-x1)//25))
+                low, high = str(y1+(y2-y1)*3//4), str(y1+(y2-y1)//2)
+                shell('input', 'swipe', x, low if up else high, x, high if up else low, '440')
+        raise AssertionError(f'Class finance button missing for {code}')
+
     def finance():
         a.login('admin')
         a.scroll_tap('#menu_3_students')
         tap(a.STUDENT)
         find('#tvProfileName='+a.STUDENT)
-        a.scroll_tap('مالی و شهریه', '#profileScroll')
-        a.scroll_tap('~مالی کلاس '+a.COURSE, '#profileScroll')
+        open_class_finance('WAVETEST611')
         find('~100,000 تومان')
         a.scroll_find('~FinanceTargetPayment')
         assert not visible('~FinanceOtherClass')
         back()
-        a.scroll_tap('~مالی کلاس FinanceSecondClass', '#profileScroll')
+        open_class_finance('100612')
         find('~270,000 تومان')
         key = a.token(a.ADMIN)
         api('/finance/class-credit-refunds', key, {'receipt_id': 663, 'amount': 20_000,
@@ -100,8 +117,9 @@ def cases(a):
         a.field('#etDebtorsSearch', 'NonexistentFinanceCase')
         tap('#btnDebtorsSearch')
         find('~0 بدهکار')
-        tap('#btnDebtorsRefresh')
+        a.scroll_tap('#btnDebtorsRefresh', '#debtorsControls', up=False)
         find('~جمع بدهی:')
+        assert '170,000' in find('#tvDebtorsSummary').get('text', '')
         a.scroll_find('#tvDebtorName='+a.STUDENT, '#rvDebtors')
         a.scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
         find('#tvProfileName='+a.STUDENT)
@@ -120,6 +138,7 @@ def cases(a):
         a.login('admin')
         a.scroll_tap('#menu_15_dunning')
         find('~سررسید:')
+        find('#tvDunningSelection=0 انتخاب‌شده از 1 پیش‌نویس')
         old = a.sql('SELECT count(*) FROM sms_logs')
         assert find('#fabSend').get('enabled') == 'false'
         tap('#btnSelectAll')
