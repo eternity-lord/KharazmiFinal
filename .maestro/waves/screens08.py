@@ -115,6 +115,27 @@ def cases(a):
         find('~100.0')
         return pic
 
+    def analytics_node(target, toward_bottom=True):
+        for direction in (toward_bottom, not toward_bottom):
+            previous = None
+            for _ in range(20):
+                nodes = dom()
+                match = next((n for n in nodes if predicate(target)(n) and n.get('enabled') == 'true'), None)
+                if match is not None:
+                    return match
+                view = next(n for n in nodes if n.get('class') == 'android.widget.ScrollView' and n.get('package') == APP)
+                labels = tuple((n.get('text'), n.get('bounds')) for n in nodes if n.get('text'))
+                if labels == previous:
+                    break
+                previous = labels
+                x1, y1, x2, y2 = a.bounds(view)
+                x = str((x1 + x2) // 2)
+                center = (y1 + y2) // 2
+                step = (y2 - y1) // 9
+                start, end = (center + step, center - step) if direction else (center - step, center + step)
+                shell('input', 'swipe', x, str(start), x, str(end), '570')
+        return find(target, attempts=2, enabled=True)
+
     def analytics():
         a.login('admin')
         a.scroll_tap('#menu_6_reports')
@@ -125,28 +146,29 @@ def cases(a):
         query = f'start={day}&end={day}'
         reports = {tab: api(f'/analytics/reports/{tab}?{query}', key) for tab in ('class', 'teacher', 'finance')}
         for selector in ('#analyticsStart', '#analyticsEnd'):
-            a.scroll_find(selector, up=False)
+            analytics_node(selector, toward_bottom=False)
             a.field(selector, day, replace=True)
-        a.scroll_tap('#analyticsApply', up=False)
+        a.press(analytics_node('#analyticsApply', toward_bottom=False))
         scope = day + ' تا ' + day
         find('~'+scope)
         for tab, title in (('class', None), ('teacher', 'معلم'), ('finance', 'مالی')):
             if title:
-                a.scroll_tap(title, up=False)
+                a.press(analytics_node(title, toward_bottom=False))
+                find('~'+scope)
             first_metric = reports[tab]['metrics'][0]
-            a.scroll_find('#analyticsMetricTitle='+first_metric['title'])
+            analytics_node('#analyticsMetricTitle='+first_metric['title'], toward_bottom=False)
         metrics = {m['key']: m for m in reports['finance']['metrics']}
         assert metrics['receipts']['total'] == 12_345_670 and metrics['closing_debt']['total'] == 0
-        a.scroll_tap('#analyticsMetricDetails=ردیف‌ها: 1')
+        a.press(analytics_node('#analyticsMetricDetails=ردیف‌ها: 1'))
         witness = find('#message')
         visible = number_text(witness)
         assert scope in visible and 'رسید 661' in visible and '12,345,670' in visible, visible
         pic = a.record(3)
         back()
-        a.scroll_tap('#analyticsExcel')
+        a.press(analytics_node('#analyticsExcel'))
         save_picker()
         assert b'12345670' in workbook(download('analytics-finance-*.xlsx'))
-        a.scroll_tap('#analyticsPdf')
+        a.press(analytics_node('#analyticsPdf'))
         save_picker()
         download('analytics-finance-*.pdf')
         return pic
