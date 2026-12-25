@@ -33,4 +33,5 @@
     <string name="aclass_no_teachers">معلمی پیدا نشد.</string>
     <string name="screens_class_session_report">گزارش جلسه‌های همین کلاس</string>
     <string name="screens_admin_session_count">تعداد جلسه‌های یافت‌شده: %1$d</string>
+    <string name="screens_deletion_action_class">%1$s — %2$s</string>
 </resources>
