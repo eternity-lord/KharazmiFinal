@@ -2,7 +2,7 @@
 import re
 import time
 
-from acceptance_helpers import back, dom, find, predicate, shell, tap, text
+from acceptance_helpers import APP, back, dom, find, predicate, shell, tap, text
 
 
 STUDENT_MOBILE = '09129999621'
@@ -14,10 +14,25 @@ def cases(a):
         return any(predicate(target)(n) for n in dom())
 
     def reveal(target):
-        try:
-            return a.scroll_find(target, attempts=3)
-        except AssertionError:
-            return a.scroll_find(target, up=False)
+        for down in (True, False):
+            previous = None
+            for _ in range(10):
+                nodes = dom()
+                match = next((n for n in nodes if predicate(target)(n) and n.get('enabled') == 'true'), None)
+                if match is not None:
+                    return match
+                region = next((n for n in nodes if n.get('scrollable') == 'true' and n.get('package') == APP), None)
+                if region is None:
+                    break
+                witness = tuple((n.get('text'), n.get('bounds')) for n in nodes if n.get('text'))
+                if witness == previous:
+                    break
+                previous = witness
+                x1, y1, x2, y2 = a.bounds(region)
+                x, middle, step = str((x1+x2)//2), (y1+y2)//2, (y2-y1)//7
+                start, end = (middle+step, middle-step) if down else (middle-step, middle+step)
+                shell('input', 'swipe', x, str(start), x, str(end), '550')
+        return find(target, attempts=3, enabled=True)
 
     def press(target):
         a.press(reveal(target))
@@ -47,8 +62,8 @@ def cases(a):
         shell('input', 'keycombination', 'KEYCODE_CTRL_LEFT', 'KEYCODE_A')
         shell('input', 'keyevent', 'KEYCODE_DEL')
         text(code)
+        shell('input', 'keyevent', 'KEYCODE_ENTER')
         a.close_ime()
-        press('#btnLoginPortal')
 
     def student_login():
         code, _ = request_code('student')
@@ -153,7 +168,10 @@ def cases(a):
                 break
         else:
             raise AssertionError('Android file picker did not open')
-        back()
+        a.choose_fixture()
+        find('بازبینی پاسخ تکلیف')
+        find('~GapFixture.png')
+        tap('#button2')
         find('#tvHwDetailTitle=Fixture09Practice')
         assert a.sql('SELECT id,student_id,status FROM homework_submissions') == old
         return pic

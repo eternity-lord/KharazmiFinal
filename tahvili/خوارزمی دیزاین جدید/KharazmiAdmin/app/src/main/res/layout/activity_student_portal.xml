@@ -141,6 +141,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="numberPassword"
+                                    android:imeOptions="actionGo"
                                     android:saveEnabled="false"
                                     android:importantForAutofill="no"
                                     android:layoutDirection="ltr"

@@ -171,6 +171,13 @@ class ParentPortalActivity : BaseActivity() {
             }
             requestOtp(mobile)
         }
+        etOtp.setOnEditorActionListener { _, action, event ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
+                if (event == null || event.action == android.view.KeyEvent.ACTION_DOWN) btnLoginPortal.performClick()
+                true
+            } else false
+        }
         btnLoginPortal.setOnClickListener {
             val mobile = otpMobile ?: return@setOnClickListener
             val otp = normalizedPortalInput(etOtp.text)
