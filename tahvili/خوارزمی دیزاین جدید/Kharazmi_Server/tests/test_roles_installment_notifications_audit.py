@@ -277,7 +277,7 @@ def test_parent_contacts_search_accepts_phone_numbers_without_widening_access(ap
     r = api.client.get("/admin/parent_contacts", params={"search": search}, headers=hdr("tok_secretary"))
     assert r.status_code == 200
     assert [row["student_id"] for row in r.json()] == [101]
-    denied = api.client.get("/admin/parent_contacts", params={"search": search}, headers=hdr("tok_teacher1"))
+    denied = api.client.get("/admin/parent_contacts", params={"search": search}, headers=hdr("tok_teacher_a"))
     assert denied.status_code == 403
 
 
