@@ -84,17 +84,21 @@ def root(role='admin'):
     login(role)
 
 
-def login(role):
+def open_login():
     shell('pm', 'clear', APP)
     xml = '<map><string name="SERVER_IP">http://10.0.2.2:18765/</string></map>'
     adb('shell', 'run-as', APP, 'sh', '-c', shlex.quote('mkdir -p shared_prefs && cat > shared_prefs/AppConfig.xml'), data=xml.encode())
     assert 'http://10.0.2.2:18765/' in shell('run-as', APP, 'cat', 'shared_prefs/AppConfig.xml')
     shell('am', 'start', '-n', f'{APP}/.LoginActivity')
-    tap('#etMobile'); text(ADMIN if role == 'admin' else TEACHER)
+
+
+def login(role):
+    open_login()
+    tap('#etMobile'); text({'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role])
     tap('#etPassword'); text(PASSWORD)
     close_ime()
     tap('#btnLogin')
-    if role == 'admin':
+    if role != 'teacher':
         find('#imgHeaderDashboardIcon', 9)
     else:
         # The advisory prompt may cover the dashboard immediately after authentication.
@@ -477,6 +481,11 @@ if __name__ == '__main__':
                     (8, 'Teacher self profile and photo replacement', wave8)],
         'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
     }
-    for number, name, test in scenarios[os.environ['APP_TEST_WAVES']]:
+    group = os.environ['APP_TEST_WAVES']
+    if group == 'screens01':
+        import sys
+        from screens01 import cases
+        scenarios[group] = cases(sys.modules[__name__])
+    for number, name, test in scenarios[group]:
         run(number, name, test)
     raise SystemExit(any(result.startswith('FAIL') for result in RESULTS))

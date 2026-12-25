@@ -17,7 +17,7 @@ on:
       waves_group:
         description: 'Optional signed-in test shard; all shards by default'
         type: choice
-        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports']
+        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports', 'screens01']
         default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
@@ -210,6 +210,10 @@ jobs:
   waves-acceptance:
     if: inputs.waves_acceptance == true || contains(github.event.head_commit.message, '[waves-ui-approved]')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: write
     timeout-minutes: 23
     strategy:
       fail-fast: false
@@ -258,7 +262,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ten-waves-png-${{ matrix.journey }}
+          name: ${{ matrix.journey == 'screens01' && 'screen-audit-group-01' || format('ten-waves-png-{0}', matrix.journey) }}
           path: ${{ runner.temp }}/gap-evidence/verified/*.png
           retention-days: 30
           if-no-files-found: warn
@@ -272,8 +276,17 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      - name: Mirror verified Group 01 PNGs for restricted artifact networks
+        if: always() && matrix.journey == 'screens01' && hashFiles('.maestro/waves/screens01.py') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_DIRECTORY: gap-evidence/verified
+        run: |
+          find "$RUNNER_TEMP/$EVIDENCE_DIRECTORY" -name '*.png' -print -quit | grep -q . || exit 0
+          python3 .maestro/waves/export_evidence.py
+
   waves-screenshots:
-    if: always() && needs.waves-acceptance.result != 'skipped' && needs.waves-acceptance.result != 'cancelled'
+    if: always() && needs.waves-acceptance.result != 'skipped' && needs.waves-acceptance.result != 'cancelled' && inputs.waves_group != 'screens01'
     needs: waves-acceptance
     runs-on: ubuntu-latest
     steps:

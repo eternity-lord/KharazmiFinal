@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import subprocess
 
-DIRECTORY = Path(os.environ['RUNNER_TEMP']) / 'ten-waves-verified'
+DIRECTORY = Path(os.environ['RUNNER_TEMP']) / os.getenv('EVIDENCE_DIRECTORY', 'ten-waves-verified')
 API = f"repos/{os.environ['GITHUB_REPOSITORY']}/check-runs"
 CHUNK_SIZE = 24000
 
@@ -46,4 +46,4 @@ except SystemExit:
     request('PATCH', f"{API}/{check['id']}", {'status': 'completed', 'conclusion': 'failure'})
     raise
 request('PATCH', f"{API}/{check['id']}", {'status': 'completed', 'conclusion': 'success'})
-print(f"Transferred ten verified PNGs in {len(annotations)} chunks; check ID {check['id']}")
+print(f"Transferred verified PNGs in {len(annotations)} chunks; check ID {check['id']}")

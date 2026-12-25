@@ -5,7 +5,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
-from models import AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
+from dependencies import hash_password
+from models import Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -29,4 +30,14 @@ with SessionLocal() as db:
     settings = db.query(InstituteSettings).first() or InstituteSettings(id=1)
     settings.footer_text = 'نمونهٔ آزمایشی چاپ'
     db.add(settings)
+    if os.environ.get('APP_TEST_WAVES') == 'screens01':
+        today = jalali_date_string(datetime.now(ZoneInfo('Asia/Tehran')).date())
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
+        db.add(Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631,
+                           course_id=611, amount=1_234_500, date=today, type='deposit',
+                           target_wallet='institute', payment_method='cash'))
+        db.add(SessionLog(id=671, course_id=611, date=today, final_teacher_cost=180_000))
+        db.flush()
+        db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
     db.commit()

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import androidx.core.widget.doAfterTextChanged
+import com.google.android.material.textfield.TextInputLayout
 import android.view.LayoutInflater
 import android.widget.Button
 import android.widget.CheckBox
@@ -64,6 +66,8 @@ class LoginActivity : BaseActivity() {
 
         // Init Views
         etMobile = findViewById(R.id.etMobile)
+        val mobileLayout = findViewById<TextInputLayout>(R.id.loginMobileLayout)
+        etMobile.doAfterTextChanged { if (mobileLayout.error != null) mobileLayout.error = null }
         etPass = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
         cbRemember = findViewById(R.id.cbRememberMe)
@@ -86,11 +90,12 @@ class LoginActivity : BaseActivity() {
 
         // Click Listener: Login Button
         btnLogin.setOnClickListener {
-            val mobile = etMobile.text.toString()
+            val mobile = InputValidation.normalizeDigits(etMobile.text.toString().trim())
             val pass = etPass.text.toString()
 
             if (mobile.isEmpty()) {
-                Toast.makeText(this, getString(R.string.login_mobile_empty), Toast.LENGTH_SHORT).show()
+                mobileLayout.error = getString(R.string.login_mobile_empty)
+                etMobile.requestFocus()
                 return@setOnClickListener
             }
 

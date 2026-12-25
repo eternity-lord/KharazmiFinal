@@ -108,10 +108,13 @@ class MainActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         dashboardSubRole = subRole
-        navView.menu.findItem(R.id.nav_analytical_reports)?.isVisible = credsPrefs.getString("USER_SUB_ROLE", null) == "admin"
-        navView.menu.findItem(R.id.nav_rate_advice)?.isVisible = credsPrefs.getString("USER_SUB_ROLE", null) == "admin"
-        navView.menu.findItem(R.id.nav_automation)?.isVisible = credsPrefs.getString("USER_SUB_ROLE", null) == "admin"
-        
+        // Match the drawer to its destination guards instead of advertising dead ends.
+        listOf(R.id.nav_admin_dashboard, R.id.nav_institute_settings, R.id.nav_audit_radar,
+            R.id.nav_dunning, R.id.nav_analytical_reports, R.id.nav_rate_advice,
+            R.id.nav_automation, R.id.nav_guide, R.id.nav_gap).forEach { item ->
+            navView.menu.findItem(item).isVisible = subRole == "admin"
+        }
+
         if (subRole == "secretary") {
             val menu = navView.menu
             menu.findItem(R.id.nav_report)?.isVisible = false
@@ -163,8 +166,6 @@ class MainActivity : BaseActivity() {
             drawerLayout.openDrawer(GravityCompat.START)
         }
 
-        navView.menu.findItem(R.id.nav_guide).isVisible = dashboardSubRole == "admin"
-        navView.menu.findItem(R.id.nav_gap).isVisible = dashboardSubRole == "admin"
         navView.setNavigationItemSelectedListener { menuItem ->
             drawerLayout.closeDrawer(GravityCompat.START)
             when (menuItem.itemId) {
