@@ -427,7 +427,7 @@
     <string name="treg_family_req">نام خانوادگی الزامی است</string>
     <string name="treg_national_req">کد ملی الزامی است</string>
     <string name="treg_mobile_req">لطفاً شماره موبایل را وارد کنید</string>
-    <string name="treg_mobile_bad">شماره موبایل معتبر نیست (حداقل ۱۰ رقم)</string>
+    <string name="treg_mobile_bad">شماره موبایل معتبر نیست؛ مانند ۰۹۱۲۳۴۵۶۷۸۹</string>
     <string name="treg_marital_req">لطفاً وضعیت تاهل را انتخاب کنید</string>
     <string name="treg_gender_req">لطفاً جنسیت را انتخاب کنید</string>
     <string name="treg_card_req">شماره کارت الزامی است</string>

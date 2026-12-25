@@ -176,21 +176,6 @@ class TeacherRegisterActivity : BaseActivity() {
         }
     }
 
-    private fun isValidNationalCode(code: String): Boolean {
-        if (code.length != 10) return false
-        if (!code.all { it.isDigit() }) return false
-        if (code.toSet().size == 1) return false
-        val digits = code.map { it.toString().toInt() }
-        val sum = (0..8).sumOf { digits[it] * (10 - it) }
-        val rem = sum % 11
-        val control = digits[9]
-        return if (rem < 2) {
-            control == rem
-        } else {
-            control == (11 - rem)
-        }
-    }
-
     private fun validateIdentity(): Boolean {
         var isValid = true
         if (etFirstName.text.isNullOrEmpty()) { etFirstName.error = getString(R.string.treg_name_req); isValid = false }
@@ -200,24 +185,29 @@ class TeacherRegisterActivity : BaseActivity() {
         if (nc.isEmpty()) {
             etNationalCode.error = getString(R.string.treg_national_req)
             isValid = false
-        } else if (!isValidNationalCode(nc)) {
+        } else if (!InputValidation.isValidNationalCode(nc)) {
             etNationalCode.error = getString(R.string.common_national_invalid)
             isValid = false
+        }
+        if (!isValid) {
+            listOf(etFirstName, etLastName, etNationalCode).firstOrNull { it.error != null }?.requestFocus()
         }
         return isValid
     }
 
     private fun validateContactAndMisc(): Boolean {
-        val mobile = etMobile.text.toString().trim()
+        val mobile = InputValidation.normalizeDigits(etMobile.text.toString())
         val marital = acMarital.text.toString().trim()
         val gender = acGender.text.toString().trim()
 
-        if (mobile.isEmpty()) {
-            Toast.makeText(this, getString(R.string.treg_mobile_req), Toast.LENGTH_SHORT).show()
-            return false
+        val mobileError = when {
+            mobile.isEmpty() -> R.string.treg_mobile_req
+            !mobile.matches(Regex("(?:0|\\+98|0098|98)?9[0-9]{9}")) -> R.string.treg_mobile_bad
+            else -> null
         }
-        if (mobile.length < 10) {
-            Toast.makeText(this, getString(R.string.treg_mobile_bad), Toast.LENGTH_SHORT).show()
+        if (mobileError != null) {
+            etMobile.error = getString(mobileError)
+            etMobile.requestFocus()
             return false
         }
         if (marital.isEmpty()) {
@@ -232,11 +222,16 @@ class TeacherRegisterActivity : BaseActivity() {
     }
 
     private fun validateJob(): Boolean {
-        if (etCardNumber.text.isNullOrEmpty()) {
-            etCardNumber.error = getString(R.string.treg_card_req)
-            return false
+        val card = InputValidation.normalizeDigits(etCardNumber.text.toString())
+        val error = when {
+            card.isEmpty() -> R.string.treg_card_req
+            card.length != 16 || card.any { it !in '0'..'9' } -> R.string.etchr_card_bad
+            else -> null
         }
-        return true
+        if (error == null) return true
+        etCardNumber.error = getString(error)
+        etCardNumber.requestFocus()
+        return false
     }
 
     private fun showConfirmationDialog() {
@@ -273,17 +268,17 @@ class TeacherRegisterActivity : BaseActivity() {
     }
 
     private fun submitTeacher() {
-        val nationalCodeStr = etNationalCode.text.toString().trim()
+        val nationalCodeStr = InputValidation.normalizeDigits(etNationalCode.text.toString())
         val data = TeacherRegisterData(
             first_name = etFirstName.text.toString().trim(),
             last_name = etLastName.text.toString().trim(),
             father_name = etFatherName.text.toString().trim(),
             national_code = nationalCodeStr,
             birth_date = etBirthDate.text.toString().trim(),
-            mobile = etMobile.text.toString().trim(),
+            mobile = InputValidation.normalizeDigits(etMobile.text.toString()),
             password = "hidden_auto_assigned", // به صورت مخفی در سرور ست می‌شود
             home_phone = "",
-            card_number = etCardNumber.text.toString().trim(),
+            card_number = InputValidation.normalizeDigits(etCardNumber.text.toString()),
             marital_status = acMarital.text.toString(),
             gender = acGender.text.toString(),
             employment_type = acEmployment.text.toString(),
