@@ -48,10 +48,10 @@ class StudentRegisterActivity : BaseActivity() {
     private lateinit var etParentMobile: TextInputEditText
 
     // --- ثبت‌نام مستقیم در کلاس (جدید) ---
-    private lateinit var acChooseClass: AutoCompleteTextView
+    private lateinit var btnChooseEnrollClass: Button
     private lateinit var llDirectEnrollFields: LinearLayout
     private lateinit var etRegBaseTuition: TextInputEditText
-    private lateinit var acRegDiscountType: AutoCompleteTextView
+    private lateinit var btnChooseDiscountType: Button
     private lateinit var etRegDiscountValue: TextInputEditText
     private lateinit var tvRegFinalTuitionPreview: TextView
 
@@ -67,7 +67,9 @@ class StudentRegisterActivity : BaseActivity() {
     private lateinit var tvReviewDirectEnrollClass: TextView
 
     // متغیرهای انتخابی کلاس
-    private var activeClasses: List<ClassListItem> = emptyList()
+    private var activeClasses: List<ClassListItem>? = null
+    private var selectedDiscount = "none"
+    private val discountLabels = intArrayOf(R.string.sreg_discount_none, R.string.sreg_discount_percent, R.string.sreg_discount_fixed)
     private var selectedClassId: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,10 +126,10 @@ class StudentRegisterActivity : BaseActivity() {
         etParentMobile = findViewById(R.id.etParentMobile)
 
         // ثبت‌نام مستقیم در کلاس
-        acChooseClass = findViewById(R.id.acChooseClass)
+        btnChooseEnrollClass = findViewById(R.id.btnChooseEnrollClass)
         llDirectEnrollFields = findViewById(R.id.llDirectEnrollFields)
         etRegBaseTuition = findViewById(R.id.etRegBaseTuition)
-        acRegDiscountType = findViewById(R.id.acRegDiscountType)
+        btnChooseDiscountType = findViewById(R.id.btnChooseDiscountType)
         etRegDiscountValue = findViewById(R.id.etRegDiscountValue)
         tvRegFinalTuitionPreview = findViewById(R.id.tvRegFinalTuitionPreview)
 
@@ -156,15 +158,10 @@ class StudentRegisterActivity : BaseActivity() {
         acStudyStatus.setAdapter(studyStatusAdapter)
         acStudyStatus.setText("در حال تحصیل", false) // مقدار پیش‌فرض
 
-        // نوع تخفیف ثبت‌نام مستقیم
-        val discountAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, arrayOf("بدون تخفیف", "درصدی", "مبلغ ثابت"))
-        acRegDiscountType.setAdapter(discountAdapter)
-        acRegDiscountType.setText("بدون تخفیف", false)
-
         // فرمول پیش‌نمایش آنی نهایی شهریه ثبت نام مستقیم
         val updatePreview = {
             tvRegFinalTuitionPreview.text = tuitionLabel(finalTuition(
-                readAmount(etRegBaseTuition), discountType(), readAmount(etRegDiscountValue)))
+                readAmount(etRegBaseTuition), selectedDiscount, readAmount(etRegDiscountValue)))
         }
 
         etRegBaseTuition.addTextChangedListener(object : TextWatcher {
@@ -179,19 +176,23 @@ class StudentRegisterActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
 
-        acRegDiscountType.setOnItemClickListener { _, _, _, _ ->
-            updatePreview()
+        btnChooseEnrollClass.setOnClickListener {
+            if (activeClasses == null) fetchClassesFromServer(openPicker = true)
+            else showClassPicker()
+        }
+        btnChooseDiscountType.setOnClickListener {
+            redesignAlertDialog(this).setTitle(R.string.sreg_choose_discount)
+                .setItems(discountLabels.map { getString(it) }.toTypedArray()) { _, choice ->
+                    selectedDiscount = listOf("none", "percentage", "fixed")[choice]
+                    btnChooseDiscountType.setText(discountLabels[choice])
+                    updatePreview()
+                }
+                .setNegativeButton(R.string.common_cancel, null).show()
         }
     }
 
     private fun readAmount(field: TextInputEditText): Int =
         InputValidation.normalizeDigits(field.text.toString()).toIntOrNull() ?: 0
-
-    private fun discountType() = when (acRegDiscountType.text.toString()) {
-        "درصدی" -> "percentage"
-        "مبلغ ثابت" -> "fixed"
-        else -> "none"
-    }
 
     private fun finalTuition(base: Int, type: String, discount: Int): Int {
         val reduction = when (type) {
@@ -231,42 +232,37 @@ class StudentRegisterActivity : BaseActivity() {
         }
     }
 
-    private fun fetchClassesFromServer() {
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(RegisterApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun fetchClassesFromServer(openPicker: Boolean = false) {
+        btnChooseEnrollClass.isEnabled = false
+        btnChooseEnrollClass.setText(R.string.sreg_classes_loading)
+        val api = RetrofitClient.getInstance(this).create(RegisterApi::class.java)
+        lifecycleScope.launch {
             try {
-                // دریافت لیست کلاس‌های فعال و پر کردن اسپینر کلاس
-                activeClasses = api.getClassesList().filter { !it.is_suspended }
-                val choices = ArrayList<String>()
-                choices.add(getString(R.string.sreg_no_class))
-                activeClasses.forEach { choices.add("${it.title} (${it.code})") }
-
-                withContext(Dispatchers.Main) {
-                    val classAdapter = ArrayAdapter(this@StudentRegisterActivity, android.R.layout.simple_dropdown_item_1line, choices)
-                    acChooseClass.setAdapter(classAdapter)
-                    acChooseClass.setText(getString(R.string.sreg_no_class), false)
-
-                    acChooseClass.setOnItemClickListener { parent, _, position, _ ->
-                        if (position == 0) {
-                            selectedClassId = null
-                            llDirectEnrollFields.visibility = View.GONE
-                        } else {
-                            val selectedClass = activeClasses[position - 1]
-                            selectedClassId = selectedClass.id
-                            llDirectEnrollFields.visibility = View.VISIBLE
-                        }
-                    }
-                }
+                activeClasses = api.getClassesList().filterNot { it.is_suspended }
+                btnChooseEnrollClass.setText(R.string.sreg_no_class)
+                if (openPicker && viewFlipper.displayedChild == 0) showClassPicker()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
+                btnChooseEnrollClass.setText(R.string.sreg_classes_retry)
                 android.util.Log.e("StudentRegisterActivity", "fetchClassesFromServer failed", e)
+            } finally {
+                btnChooseEnrollClass.isEnabled = true
             }
         }
+    }
+
+    private fun showClassPicker() {
+        val classes = activeClasses ?: return
+        val noClass = getString(R.string.sreg_no_class)
+        val choices = listOf(noClass) + classes.map { "${it.title} (${it.code})" }
+        redesignAlertDialog(this).setTitle(R.string.sreg_choose_class)
+            .setItems(choices.toTypedArray()) { _, choice ->
+                selectedClassId = classes.getOrNull(choice - 1)?.id
+                btnChooseEnrollClass.text = choices[choice]
+                llDirectEnrollFields.visibility = if (selectedClassId == null) View.GONE else View.VISIBLE
+            }
+            .setNegativeButton(R.string.common_cancel, null).show()
     }
 
     private fun isValidNationalCode(code: String): Boolean {
@@ -323,7 +319,7 @@ class StudentRegisterActivity : BaseActivity() {
             val baseInput = InputValidation.normalizeDigits(etRegBaseTuition.text.toString())
             val discountInput = InputValidation.normalizeDigits(etRegDiscountValue.text.toString())
             val baseTuition = readAmount(etRegBaseTuition)
-            val dType = discountType()
+            val dType = selectedDiscount
             val dVal = readAmount(etRegDiscountValue)
             if (baseInput.isNotEmpty() && baseInput.toIntOrNull() == null) {
                 etRegBaseTuition.error = getString(R.string.sreg_amount_invalid)
@@ -368,10 +364,10 @@ class StudentRegisterActivity : BaseActivity() {
         tvReviewBirth.text = getString(R.string.sreg_rev_birth, etBirthDate.text)
         tvReviewMobile.text = getString(R.string.sreg_rev_mobile, etStudentMobile.text)
         tvReviewParent.text = getString(R.string.sreg_rev_parent, etParentMobile.text)
-        tvReviewDirectEnrollClass.text = getString(R.string.sreg_rev_class, acChooseClass.text)
+        tvReviewDirectEnrollClass.text = getString(R.string.sreg_rev_class, if (selectedClassId == null) getString(R.string.sreg_no_class) else btnChooseEnrollClass.text)
         findViewById<TextView>(R.id.tvReviewTuition).apply {
             visibility = if (selectedClassId == null) View.GONE else View.VISIBLE
-            val amount = finalTuition(readAmount(etRegBaseTuition), discountType(), readAmount(etRegDiscountValue))
+            val amount = finalTuition(readAmount(etRegBaseTuition), selectedDiscount, readAmount(etRegDiscountValue))
             val parts = findViewById<CheckBox>(R.id.cbRegSplitInstallments).isChecked && amount > 0
             text = tuitionLabel(amount) + if (parts) {
                 "\n" + if (amount == 1) getString(R.string.sreg_review_single_installment, formatted(amount))
@@ -416,7 +412,7 @@ class StudentRegisterActivity : BaseActivity() {
 
     private fun registerStudentAndEnrollDirectly() {
         val baseTuition = readAmount(etRegBaseTuition)
-        val dType = discountType()
+        val dType = selectedDiscount
         val dVal = readAmount(etRegDiscountValue)
         val cbRegSplitInstallments = findViewById<CheckBox>(R.id.cbRegSplitInstallments)
 

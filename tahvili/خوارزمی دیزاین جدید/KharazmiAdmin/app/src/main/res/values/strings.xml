@@ -396,6 +396,13 @@
     <string name="sreg_review_installments">دو قسط: %1$s و %2$s تومان</string>
     <string name="sreg_review_single_installment">یک قسط: %1$s تومان</string>
     <string name="sreg_tuition_preview">شهریه نهایی: %1$s تومان</string>
+    <string name="sreg_choose_class">انتخاب کلاس فعال</string>
+    <string name="sreg_classes_loading">در حال دریافت کلاس‌ها…</string>
+    <string name="sreg_classes_retry">کلاس‌ها دریافت نشدند؛ تلاش دوباره</string>
+    <string name="sreg_choose_discount">نوع تخفیف</string>
+    <string name="sreg_discount_none">بدون تخفیف</string>
+    <string name="sreg_discount_percent">درصدی</string>
+    <string name="sreg_discount_fixed">مبلغ ثابت</string>
     <string name="sreg_no_class">عدم ثبت‌نام در کلاس</string>
     <string name="sreg_required">الزامی</string>
     <string name="sreg_national_bad">کد ملی نامعتبر است</string>
