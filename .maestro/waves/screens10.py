@@ -109,12 +109,10 @@ def cases(a):
         tap('قسط معوق')
         a.press(next(node for node in dom() if node.get('class') == 'android.widget.EditText'))
         text('Fixture10Rule')
+        find('Fixture10Rule')
         a.close_ime()
-        editors = [node for node in dom() if node.get('class') == 'android.widget.EditText']
-        assert len(editors) == 2
-        a.press(editors[1])
-        text('1')
-        a.close_ime()
+        # Overdue installments are a fixed condition; there is no threshold
+        # editor and the app saves the default value of one.
         tap('ذخیره قانون')
         find('~Fixture10Rule')
         assert a.sql("SELECT condition_type,threshold,active FROM automation_rules WHERE name='Fixture10Rule'") == [
@@ -138,6 +136,16 @@ def cases(a):
         tap('۳۰ رخداد آخر قانون')
         find('~هنوز رخدادی')
         assert a.sql(counts) == snapshot == [(0, 0, 0)]
+        tap('#button1')
+        tap('~'+original)
+        tap('پیش‌نمایش اثر')
+        tap('اجرای همین قانون')
+        find('~تعداد اقدامات ثبت‌شده: 1')
+        assert a.sql(counts) == [(1, 0, 0)]
+        tap('#button1')
+        tap('~'+original)
+        tap('۳۰ رخداد آخر قانون')
+        find('~پیش‌نویس پیامک؛ ارسال نشده')
         return picture
 
     return [(1, 'Gap private draft, group attachment, search, and broadcast', chat),
