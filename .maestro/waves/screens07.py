@@ -1,7 +1,8 @@
 """Native finance journeys with synthetic receipts and no outbound messages."""
+import shlex
 import time
 
-from acceptance_helpers import back, dom, find, predicate, shell, tap
+from acceptance_helpers import api, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -27,17 +28,22 @@ def cases(a):
         assert not visible('~FinanceOtherClass')
         back()
         a.scroll_tap('~مالی کلاس FinanceSecondClass', '#profileScroll')
-        find('~70,000 تومان')
+        find('~270,000 تومان')
+        key = a.token(a.ADMIN)
+        api('/finance/class-credit-refunds', key, {'receipt_id': 663, 'amount': 20_000,
+            'reason': 'Fixture partial refund', 'operation_key': 'screens07-refund-fixture'})
         tap('#btnClassFinanceRefresh')
-        find('~70,000 تومان')
+        find('~250,000 تومان')
+        wait_sql('SELECT amount FROM class_credit_refunds WHERE receipt_id=663', [(20000,)])
         a.scroll_find('~FinanceOtherClass')
+        a.scroll_find('~مبلغ باقی‌ماندهٔ حواله بعد از استرداد: 250,000 تومان')
         assert not visible('~FinanceTargetPayment')
         return a.record(1)
 
     def invoice():
         a.login('admin')
         a.scroll_tap('#menu_9_quick_invoice')
-        a.field('#etSearch', '30621')
+        a.field('#etSearch', '0001112228')
         tap('~'+a.STUDENT)
         tap('~WAVETEST611')
         a.scroll_tap('#rbWalletInstitute')
@@ -56,10 +62,11 @@ def cases(a):
         pic = a.record(2)
         a.scroll_tap('#btnSaveAsPdf', '#receiptScroll')
         for _ in range(30):
-            path = shell('find', '/sdcard/Download', '-name', '"*.pdf"').strip().splitlines()
-            if path:
-                assert a.adb('exec-out', 'cat', path[0]).startswith(b'%PDF-')
-                break
+            paths = shell('ls', '-1', '/sdcard/Download/*.pdf', '2>/dev/null', '||', 'true').strip().splitlines()
+            if paths and paths[0].startswith('/sdcard/Download/'):
+                pdf = a.adb('exec-out', 'cat', shlex.quote(paths[0]))
+                if pdf.startswith(b'%PDF-') and b'%%EOF' in pdf[-1024:]:
+                    break
             time.sleep(.4)
         else:
             raise AssertionError('Receipt PDF was not downloaded')
@@ -79,7 +86,8 @@ def cases(a):
         a.scroll_tap('#btnDelete', '#rvReport')
         pic = a.record(3)
         tap('#button1')
-        wait_sql('SELECT is_deleted FROM transactions WHERE id=662', [(1,)])
+        wait_sql('SELECT is_deleted, is_reversed FROM transactions WHERE id=662', [(0, 1)])
+        wait_sql("SELECT amount FROM transactions WHERE type='reversal' AND enrollment_id=631", [(-50000,)])
         wait_sql('SELECT wallet_institute FROM students WHERE id=621', [(-150000,)])
         assert a.sql('SELECT amount, is_deleted FROM transactions WHERE id=663') == [(70000, 0)]
         return pic

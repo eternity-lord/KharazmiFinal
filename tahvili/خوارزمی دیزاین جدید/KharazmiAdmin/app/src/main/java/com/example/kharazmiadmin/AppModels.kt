@@ -645,7 +645,8 @@ data class StudentClassFinanceTransaction(
     val amount: Long?,
     val description: String?,
     val payment_method: String?,
-    val type: String?
+    val type: String?,
+    val remaining_receipt_amount: Long? = null
 )
 
 data class StudentInfo(

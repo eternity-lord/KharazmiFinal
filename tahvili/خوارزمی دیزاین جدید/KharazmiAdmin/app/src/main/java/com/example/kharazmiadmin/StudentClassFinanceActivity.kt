@@ -61,8 +61,13 @@ class StudentClassFinanceActivity : BaseActivity() {
                             getString(R.string.redesign_class_finance_amount, String.format(Locale.getDefault(), "%+,d", it))
                         } ?: getString(R.string.redesign_class_finance_amount_unknown)
                         view.findViewById<TextView>(R.id.tvClassFinanceTransactionDetail).text =
-                            listOfNotNull(tx.date, tx.description, tx.payment_method).filter { it.isNotBlank() }
-                                .joinToString(" · ").ifBlank { unknown }
+                            buildList {
+                                add(listOfNotNull(tx.date, tx.description, tx.payment_method)
+                                    .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { unknown })
+                                tx.remaining_receipt_amount?.let {
+                                    add(getString(R.string.class_finance_remaining_receipt, formatAmount(it)))
+                                }
+                            }.joinToString("\n")
                         transactionRows.addView(view)
                     }
                     emptyTransactions.visibility = if (data.transactions.isEmpty()) View.VISIBLE else View.GONE

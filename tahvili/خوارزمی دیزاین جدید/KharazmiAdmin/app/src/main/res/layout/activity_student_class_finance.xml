@@ -3,8 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layoutDirection="rtl"
-    android:fillViewport="true"
-    android:background="@color/ds_bg_base">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"

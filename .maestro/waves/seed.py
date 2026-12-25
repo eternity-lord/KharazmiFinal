@@ -100,8 +100,10 @@ with SessionLocal() as db:
             setattr(share, f'count_{band}', 25_000 + 5_000 * (band - 1))
         db.add(share)
         student = db.get(Student, 621)
-        student.student_mobile = '09129999621'
-        student.wallet_institute = -100_000
+        student.national_code = '0001112228'
+        finance_detail = os.environ.get('APP_TEST_SCREEN') == 'screens07-01'
+        second_credit = 270_000 if finance_detail else 70_000
+        student.wallet_institute = 170_000 if finance_detail else -100_000
         student.sync_wallet_balance()
         db.add_all([
             Course(id=612, title='FinanceSecondClass', code='100612', branch_id=branch,
@@ -110,7 +112,7 @@ with SessionLocal() as db:
         ])
         db.flush()
         db.add_all([
-            Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
+            Enrollment(id=632, student_id=621, course_id=612, branch_id=branch, total_paid=second_credit),
             Enrollment(id=633, student_id=622, course_id=611, branch_id=branch),
         ])
         db.flush()
@@ -123,8 +125,8 @@ with SessionLocal() as db:
                         amount=50_000, date=day, type='deposit', target_wallet='institute',
                         payment_method='cash', description='FinanceTargetPayment'),
             Transaction(id=663, branch_id=branch, student_id=621, enrollment_id=632, course_id=612,
-                        amount=70_000, date=day, type='deposit', target_wallet='institute',
-                        payment_method='cash', description='FinanceOtherClass'),
+                        amount=second_credit, date=day, type='deposit', target_wallet='institute',
+                        remittance_number=700663, payment_method='cash', description='FinanceOtherClass'),
         ])
     if os.environ.get('APP_TEST_WAVES') == 'screens06':
         settings.live_session_max_minutes = 75
