@@ -6,6 +6,7 @@ import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.Toast
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +20,9 @@ import retrofit2.http.POST
 class AddClassActivity : BaseActivity() {
 
     private var selectedTeacherId: Int = -1
-    private var teachersList: List<TeacherSimple> = listOf()
+    private data class TeacherChoice(val id: Int, val label: String) {
+        override fun toString(): String = label
+    }
     private var selectedColor: String = "#FFFFFF"
 
     // ✅ متغیر برای تشخیص اینکه آیا ادمین دارد کلاس می‌سازد یا معلم
@@ -87,21 +90,18 @@ class AddClassActivity : BaseActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                teachersList = api.getTeachers()
-                // FIX(null-data): نام ناقص/خالی نه «null» نشان می‌دهد و نه ردیف خالی می‌سازد؛
-                // همان تبدیل در هر دو جای این تابع استفاده می‌شود تا انتخاب معلم همچنان تطبیق کند.
-                val fallbackName = getString(R.string.common_person_unknown)
-                val names = teachersList.map { "${it.first_name ?: ""} ${it.last_name ?: ""}".trim().ifEmpty { fallbackName } }
+                val choices = api.getTeachers().map { teacher ->
+                    TeacherChoice(teacher.id, "${teacher.first_name.orEmpty()} ${teacher.last_name.orEmpty()}"
+                        .trim().ifEmpty { getString(R.string.common_person_unknown) })
+                }
 
                 withContext(Dispatchers.Main) {
                     val acTeacher = findViewById<AutoCompleteTextView>(R.id.acTeacher)
-                    val adapter = ArrayAdapter(this@AddClassActivity, android.R.layout.simple_dropdown_item_1line, names)
+                    val adapter = ArrayAdapter(this@AddClassActivity, android.R.layout.simple_dropdown_item_1line, choices)
                     acTeacher.setAdapter(adapter)
-
-                    acTeacher.setOnItemClickListener { _, _, position, _ ->
-                        val selectedName = adapter.getItem(position)
-                        val teacher = teachersList.find { "${it.first_name ?: ""} ${it.last_name ?: ""}".trim().ifEmpty { fallbackName } == selectedName }
-                        if (teacher != null) selectedTeacherId = teacher.id
+                    acTeacher.doAfterTextChanged { selectedTeacherId = -1 }
+                    acTeacher.setOnItemClickListener { parent, _, position, _ ->
+                        selectedTeacherId = (parent.getItemAtPosition(position) as? TeacherChoice)?.id ?: -1
                     }
                 }
             } catch (e: Exception) {
@@ -165,7 +165,10 @@ class AddClassActivity : BaseActivity() {
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(AddClassApi::class.java)
 
+        val submit = findViewById<Button>(R.id.btnSubmitClass)
         fun executeSubmit(override: Boolean) {
+            if (!submit.isEnabled) return
+            submit.isEnabled = false
             // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
@@ -176,11 +179,14 @@ class AddClassActivity : BaseActivity() {
                                 .setTitle(getString(R.string.aclass_conflict_title))
                                 .setMessage(getString(R.string.aclass_conflict_msg, response.message))
                                 .setPositiveButton(getString(R.string.invoice_confirm_yes)) { _, _ ->
+                                    submit.isEnabled = true
                                     executeSubmit(override = true)
                                 }
-                                .setNegativeButton(getString(R.string.action_cancel), null)
+                                .setNegativeButton(R.string.action_cancel) { _, _ -> submit.isEnabled = true }
+                                .setOnCancelListener { submit.isEnabled = true }
                                 .show()
                         } else {
+                            check(response.status == "success" && response.id > 0)
                             // پس از ثبت موفق، هم ادمین و هم مربی مستقیماً بدون اتلاف وقت به صفحه افزودن دانش‌آموز منتقل می‌شوند
                             val intent = Intent(this@AddClassActivity, ClassSetupActivity::class.java)
                             intent.putExtra("CLASS_ID", response.id)
@@ -193,6 +199,7 @@ class AddClassActivity : BaseActivity() {
                     // FIX: Bug 19 - cancellation is not a network/UI error.
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     withContext(Dispatchers.Main) {
+                        submit.isEnabled = true
                         Toast.makeText(this@AddClassActivity, getString(R.string.aclass_submit_error), Toast.LENGTH_LONG).show()
                     }
                 }

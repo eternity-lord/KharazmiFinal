@@ -29,6 +29,7 @@ def cases(a):
 
     def detail():
         class_list()
+        a.field('#etSearchClass', 'WAVETEST611')
         tap('#tvClassTitle='+a.COURSE)
         find('#btnOpenClassDashboard')
         find('~WAVETEST611')
@@ -36,16 +37,16 @@ def cases(a):
     def management():
         a.login('admin')
         class_list()
-        find('#tvClassTitle='+a.COURSE)
-        find('#chipSessionCount=1 جلسه')
-        absent('#tvClassTitle='+pending_name)
+        a.field('#etSearchClass', 'Screen04Archive')
+        find('#tvClassSearchStatus=کلاسی پیدا نشد.')
         absent('#tvClassTitle='+archive_name)
-        a.field('#etSearchClass', 'Screen04Suspended')
+        a.field('#etSearchClass', 'Screen04Suspended', replace=True)
         find('#tvClassTitle=Screen04Suspended')
         find('#btnSuspend=فعال کردن')
         absent('#tvClassTitle='+a.COURSE)
         a.field('#etSearchClass', 'WAVETEST611', replace=True)
         find('#tvClassTitle='+a.COURSE)
+        find('#chipSessionCount=1 جلسه')
         absent('#tvClassTitle=Screen04Suspended')
         png = a.record(1)
         tap('#tvClassTitle='+a.COURSE)
@@ -87,6 +88,7 @@ def cases(a):
         png = a.record(3)
         a.scroll_tap('#btnNewSession')
         find('~'+a.COURSE)
+        find('#btnFinishSession')
         back()
         a.scroll_tap('#btnSessionHistory')
         find('#psToolbar')
@@ -94,7 +96,7 @@ def cases(a):
         back()
         a.scroll_tap('#btnStudentList')
         find('#tvHeaderTitle=راه‌اندازی کلاس: '+a.COURSE)
-        find('#tvStudentName='+a.STUDENT)
+        find('#tvStudentName=1. '+a.STUDENT)
         back()
         a.scroll_tap('#btnFinancial')
         find('#tvInvoicePageTitle')
@@ -106,7 +108,7 @@ def cases(a):
     def open_setup():
         a.scroll_tap('#btnClassSetupAction', '#scrollViewContent')
         find('#tvHeaderTitle=راه‌اندازی کلاس: '+a.COURSE)
-        find('#tvStudentName='+a.STUDENT)
+        find('#tvStudentName=1. '+a.STUDENT)
 
     def select_second():
         tap('#btnAddStudent')
@@ -125,12 +127,16 @@ def cases(a):
         select_second()
         tap('#button1')
         persisted(roster_sql, [(621,), (623,)])
-        find('#tvStudentName='+second)
+        find('#tvStudentName=2. '+second)
         png = a.record(4)
         back()
         find('#btnOpenClassDashboard')
         open_setup()
-        find('#tvStudentName='+second)
+        find('#tvStudentName=2. '+second)
+        tap('#btnFinalizeClass')
+        find('تأیید تشکیل کلاس')
+        tap('#button2')
+        persisted(roster_sql, [(621,), (623,)])
         return png
 
     def class_report():
@@ -143,7 +149,18 @@ def cases(a):
         find('~'+a.STUDENT)
         find('~180,000')
         png = a.record(5)
-        tap('نمای کلی')
+        tap('اطلاعات کلی')
+        open_setup()
+        select_second()
+        tap('#button1')
+        persisted(roster_sql, [(621,), (623,)])
+        find('#tvStudentName=2. '+second)
+        tap('#btnRemoveStudent', index=1)
+        find('~'+second)
+        tap('#button1')
+        persisted(roster_sql, [(621,)])
+        back()
+        find('~تعداد کل دانش‌آموزان: 1')
         a.scroll_tap('#btnChangeTeacherRate', '#scrollViewContent')
         find('#etClassRatePerStudent')
         a.field('#etClassRatePerStudent', '160000', replace=True)
@@ -157,6 +174,11 @@ def cases(a):
         a.scroll_tap('#btnChangeTeacherRate', '#scrollViewContent')
         find('#etClassRatePerStudent=160000')
         tap('#button2')
+        a.scroll_tap('#btnEditClassInfoAction', '#scrollViewContent')
+        a.field('#etIpInput', 'Screen04Renamed', replace=True)
+        tap('#button1')
+        persisted('SELECT title, grade_level FROM courses WHERE id=611', [('Screen04Renamed', 'هفتم')])
+        find('~Screen04Renamed')
         return png
 
     def queue():
@@ -188,6 +210,7 @@ def cases(a):
         review()
         png = a.record(7)
         tap('#btnConfirmClass')
+        find('تأیید بدون برنامه مشخص')
         find('~'+pending_name)
         tap('#button2')
         persisted(approval_sql, [(0, 0)])
@@ -230,8 +253,9 @@ def cases(a):
         tap('#tvArchivedTitle='+archive_name)
         find('#tvDetailTitle='+archive_name)
         find('~WAVETEST613')
-        png = a.record(9)
+        a.scroll_find('~مجموع 1 ثبت حضور و غیاب', '#scrollArchivedDetail')
         a.scroll_find('~250,000', '#scrollArchivedDetail')
+        png = a.record(9)
         a.scroll_find('~'+archived_student, '#scrollArchivedDetail')
         assert a.sql('SELECT student_id, is_deleted FROM enrollments WHERE course_id=613') == [(624, 1)]
         assert a.sql('SELECT final_teacher_cost, is_deleted FROM session_logs WHERE course_id=613') == [(100000, 1)]
@@ -242,7 +266,7 @@ def cases(a):
         (2, 'Create class validation, teacher choice and one pending write', registration),
         (3, 'Class dashboard counts and four class-scoped destinations', dashboard),
         (4, 'Class setup selection review, cancel and persisted enrollment', setup),
-        (5, 'Class detail tabs and future rate without changing the past session', class_report),
+        (5, 'Class detail tabs, enrollment changes, title edit and future-only rate', class_report),
         (6, 'Pending list and correct review destination', pending_list),
         (7, 'Pending review cancel, approval and empty queue', pending_review),
         (8, 'Archived list isolation, no-match filter and detail link', archive_list),
