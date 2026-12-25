@@ -420,23 +420,9 @@ class EditStudentActivity : BaseActivity() {
             .setMessage(getString(R.string.estudent_cancel_msg))
             .setNegativeButton(getString(R.string.common_no), null)
             .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
-                returnToDashboard()
+                finish()
             }
             .show()
-    }
-
-    private fun returnToDashboard() {
-        val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        val userRole = credsPrefs.getString("USER_ROLE", "") ?: ""
-
-        val intent = if (userRole == "teacher") {
-            Intent(this, TeacherDashboardActivity::class.java)
-        } else {
-            Intent(this, MainActivity::class.java)
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        startActivity(intent)
-        finish()
     }
 
     private fun makeCall(number: String) {

@@ -140,6 +140,12 @@ def cases(a):
         open_profile()
         click('#fabEditProfile')
         find('#etEditFirstName=هنرجو', attempts=9)
+        enter('#etEditFirstName','DiscardEdit02',replace=True)
+        tap('#btnCancelEdit'); tap('بله')
+        find('#tvProfileName=' + a.STUDENT, attempts=9)
+        assert a.sql('SELECT first_name FROM students WHERE id=621') == [('هنرجو',)]
+        click('#fabEditProfile')
+        find('#etEditFirstName=هنرجو', attempts=9)
         enter('#etEditFirstName','ScreenEdit02',replace=True)
         tap('#btnSaveParams')
         tap('خیر')
