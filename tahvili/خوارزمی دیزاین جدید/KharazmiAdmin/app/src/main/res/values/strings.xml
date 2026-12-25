@@ -393,11 +393,14 @@
     <string name="tdash_active">✅ فعال (تایید شده)</string>
     <string name="tdash_pending">⏳ در انتظار تایید...</string>
     <string name="tdash_no_students">(هنوز دانش‌آموزی ثبت نشده)</string>
+    <string name="sreg_review_installments">دو قسط: %1$s و %2$s تومان</string>
+    <string name="sreg_review_single_installment">یک قسط: %1$s تومان</string>
     <string name="sreg_tuition_preview">شهریه نهایی: %1$s تومان</string>
     <string name="sreg_no_class">عدم ثبت‌نام در کلاس</string>
     <string name="sreg_required">الزامی</string>
     <string name="sreg_national_bad">کد ملی نامعتبر است</string>
     <string name="sreg_digits">باید ۱۰ یا ۱۱ رقم باشد</string>
+    <string name="sreg_amount_invalid">عدد معتبر در محدودهٔ مجاز وارد کنید</string>
     <string name="sreg_tuition_neg">شهریه نمی‌تواند منفی باشد</string>
     <string name="sreg_disc_range">باید بین ۰ تا ۱۰۰ باشد</string>
     <string name="sreg_disc_over">نمی‌تواند بیشتر از شهریه باشد</string>

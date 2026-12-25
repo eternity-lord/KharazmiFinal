@@ -491,6 +491,12 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="@dimen/spacing_small"
                             android:paddingBottom="@dimen/spacing_small" />
+                        <TextView
+                            android:id="@+id/tvReviewTuition"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:paddingVertical="@dimen/spacing_small"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:fontFeatureSettings="tnum" android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <TextView

@@ -638,15 +638,13 @@ def get_parent_contacts(
     if class_id:
         q = q.filter(Enrollment.course_id == class_id)
 
-    if search:
-        search_fmt = f"%{search}%"
-        q = q.filter(
-            or_(
-                Student.first_name.ilike(search_fmt),
-                Student.last_name.ilike(search_fmt),
-                Student.national_code.ilike(search_fmt)
-            )
-        )
+    term = normalize_search(search or "")
+    if term:
+        q = q.filter(or_(
+            student_identity_matches(term),
+            Student.parent_mobile.icontains(term, autoescape=True),
+            Student.student_mobile.icontains(term, autoescape=True),
+        ))
 
     students = q.all()
 

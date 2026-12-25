@@ -163,21 +163,8 @@ class StudentRegisterActivity : BaseActivity() {
 
         // فرمول پیش‌نمایش آنی نهایی شهریه ثبت نام مستقیم
         val updatePreview = {
-            val baseTuition = etRegBaseTuition.text.toString().toIntOrNull() ?: 0
-            val dType = when (acRegDiscountType.text.toString()) {
-                "درصدی" -> "percentage"
-                "مبلغ ثابت" -> "fixed"
-                else -> "none"
-            }
-            val dVal = etRegDiscountValue.text.toString().toIntOrNull() ?: 0
-
-            val discountAmt = when (dType) {
-                "percentage" -> baseTuition.toLong() * dVal / 100L
-                "fixed" -> dVal.toLong()
-                else -> 0L
-            }
-            val finalTuition = (baseTuition.toLong() - discountAmt).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
-            tvRegFinalTuitionPreview.text = getString(R.string.sreg_tuition_preview, String.format(Locale("en", "US"), "%,d", finalTuition))
+            tvRegFinalTuitionPreview.text = tuitionLabel(finalTuition(
+                readAmount(etRegBaseTuition), discountType(), readAmount(etRegDiscountValue)))
         }
 
         etRegBaseTuition.addTextChangedListener(object : TextWatcher {
@@ -196,6 +183,27 @@ class StudentRegisterActivity : BaseActivity() {
             updatePreview()
         }
     }
+
+    private fun readAmount(field: TextInputEditText): Int =
+        InputValidation.normalizeDigits(field.text.toString()).toIntOrNull() ?: 0
+
+    private fun discountType() = when (acRegDiscountType.text.toString()) {
+        "درصدی" -> "percentage"
+        "مبلغ ثابت" -> "fixed"
+        else -> "none"
+    }
+
+    private fun finalTuition(base: Int, type: String, discount: Int): Int {
+        val reduction = when (type) {
+            "percentage" -> base.toLong() * discount / 100L
+            "fixed" -> discount.toLong()
+            else -> 0L
+        }
+        return (base.toLong() - reduction).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+    }
+
+    private fun formatted(value: Int) = String.format(Locale.US, "%,d", value)
+    private fun tuitionLabel(value: Int) = getString(R.string.sreg_tuition_preview, formatted(value))
 
     private fun setupDatePicker() {
         etBirthDate.showSoftInputOnFocus = false
@@ -312,13 +320,19 @@ class StudentRegisterActivity : BaseActivity() {
 
         // بررسی ولیدیشن فیلدهای ثبت‌نام مستقیم کلاس
         if (selectedClassId != null) {
-            val baseTuition = etRegBaseTuition.text.toString().toIntOrNull() ?: 0
-            val dType = when (acRegDiscountType.text.toString()) {
-                "درصدی" -> "percentage"
-                "مبلغ ثابت" -> "fixed"
-                else -> "none"
+            val baseInput = InputValidation.normalizeDigits(etRegBaseTuition.text.toString())
+            val discountInput = InputValidation.normalizeDigits(etRegDiscountValue.text.toString())
+            val baseTuition = readAmount(etRegBaseTuition)
+            val dType = discountType()
+            val dVal = readAmount(etRegDiscountValue)
+            if (baseInput.isNotEmpty() && baseInput.toIntOrNull() == null) {
+                etRegBaseTuition.error = getString(R.string.sreg_amount_invalid)
+                isValid = false
             }
-            val dVal = etRegDiscountValue.text.toString().toIntOrNull() ?: 0
+            if (dType != "none" && discountInput.isNotEmpty() && discountInput.toIntOrNull() == null) {
+                etRegDiscountValue.error = getString(R.string.sreg_amount_invalid)
+                isValid = false
+            }
 
             if (baseTuition < 0) {
                 etRegBaseTuition.error = getString(R.string.sreg_tuition_neg)
@@ -355,6 +369,15 @@ class StudentRegisterActivity : BaseActivity() {
         tvReviewMobile.text = getString(R.string.sreg_rev_mobile, etStudentMobile.text)
         tvReviewParent.text = getString(R.string.sreg_rev_parent, etParentMobile.text)
         tvReviewDirectEnrollClass.text = getString(R.string.sreg_rev_class, acChooseClass.text)
+        findViewById<TextView>(R.id.tvReviewTuition).apply {
+            visibility = if (selectedClassId == null) View.GONE else View.VISIBLE
+            val amount = finalTuition(readAmount(etRegBaseTuition), discountType(), readAmount(etRegDiscountValue))
+            val parts = findViewById<CheckBox>(R.id.cbRegSplitInstallments).isChecked && amount > 0
+            text = tuitionLabel(amount) + if (parts) {
+                "\n" + if (amount == 1) getString(R.string.sreg_review_single_installment, formatted(amount))
+                else getString(R.string.sreg_review_installments, formatted(amount / 2), formatted(amount - amount / 2))
+            } else ""
+        }
     }
 
     // تغییر وضعیت دکمه‌ها و پروگرس بار
@@ -392,24 +415,15 @@ class StudentRegisterActivity : BaseActivity() {
     }
 
     private fun registerStudentAndEnrollDirectly() {
-        val baseTuition = etRegBaseTuition.text.toString().toIntOrNull() ?: 0
-        val dType = when (acRegDiscountType.text.toString()) {
-            "درصدی" -> "percentage"
-            "مبلغ ثابت" -> "fixed"
-            else -> "none"
-        }
-        val dVal = etRegDiscountValue.text.toString().toIntOrNull() ?: 0
+        val baseTuition = readAmount(etRegBaseTuition)
+        val dType = discountType()
+        val dVal = readAmount(etRegDiscountValue)
         val cbRegSplitInstallments = findViewById<CheckBox>(R.id.cbRegSplitInstallments)
 
         // محاسبات اقساط در صورت تیک خوردن
         var installmentList: List<InstallmentCreate>? = null
         if (selectedClassId != null && cbRegSplitInstallments.isChecked) {
-            val discountAmt = when (dType) {
-                "percentage" -> baseTuition.toLong() * dVal / 100L
-                "fixed" -> dVal.toLong()
-                else -> 0L
-            }
-            val finalTuition = (baseTuition.toLong() - discountAmt).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+            val finalTuition = finalTuition(baseTuition, dType, dVal)
             // شهریهٔ صفر قسط ندارد؛ ارسال دو قسط صفر از سمت Gson باعث 422
             // در InstallmentCreate (مبلغ باید مثبت باشد) و خطای ظاهراً مربوط به شهریه می‌شد.
             if (finalTuition > 0) {

@@ -56,8 +56,8 @@ def cases(a):
         find('~09129999621')
         assert not any('بایگانی آزمایشی' in n.get('text','') for n in dom())
         a.field('#etSearch','NoPersonFind02')
-        find('~یافت نشد')
-        a.field('#etSearch','09129999621', replace=True)
+        find('موردی مطابق جست‌وجو پیدا نشد.')
+        a.field('#etSearch','0001112228', replace=True)
         find(a.STUDENT)
         assert not any('هنرجوی دوم' in n.get('text','') for n in dom())
         result = find('#tvPersonResultCount').get('text','')
@@ -82,10 +82,10 @@ def cases(a):
         enter('#etParentMobile','09129999626')
         click('#acChooseClass')
         tap('~WAVETEST611')
-        enter('#etRegBaseTuition','50000000')
+        enter('#etRegBaseTuition','50000000',replace=True)
         click('#acRegDiscountType')
         tap('درصدی')
-        enter('#etRegDiscountValue','50')
+        enter('#etRegDiscountValue','50',replace=True)
         reveal('~25,000,000')
         # Return upward within the same form to change the amount, then verify the odd remainder split.
         click('#etRegBaseTuition', up=False)
@@ -97,6 +97,8 @@ def cases(a):
         tap('#btnPrevious')
         click('#btnNext')
         find('~ScreenStudent02')
+        review = reveal('#tvReviewTuition').get('text', '')
+        assert all(amount in review for amount in ('150,001', '75,000', '75,001')), review
         png = a.record(2)
         tap('#btnNext')
         await_state("SELECT national_code,student_mobile FROM students WHERE first_name='ScreenStudent02'", [('0020000014','09129999625')])
@@ -129,7 +131,7 @@ def cases(a):
         select_tab('اقساط'); find('~150,000')
         png = a.record(3)
         select_tab('ارتباطات')
-        assert any(find(x, attempts=1) is not None for x in ['#llStudentCommunicationContainer'])
+        find('#llStudentCommunicationContainer')
         select_tab('تایم‌لاین'); find('#btnTimelineFilter')
         tap('#btnTimelineFilter'); tap('لغو')
         select_tab('مشخصات'); find('#tvContent')
@@ -201,14 +203,14 @@ def cases(a):
         enter('#etLeadName','ScreenLead02')
         enter('#etLeadMobile','09129999627')
         enter('#etLeadCourse','FixtureCourse02')
-        tap('ذخیره'); find('ScreenLead02',attempts=10)
-        tap('ScreenLead02')
+        tap('ذخیره'); find('~ScreenLead02',attempts=10)
+        tap('~ScreenLead02')
         enter('#etLeadNotesInput','ScreenFollowUp02')
         click('#btnSaveLeadNotes'); find('~ScreenFollowUp02'); tap('لغو')
         assert a.sql("SELECT status, notes FROM crm_leads WHERE mobile='09129999627'") == [('NEW',None)]
         click('#btnSaveLeadNotes'); tap('ذخیره')
         await_state("SELECT status, notes FROM crm_leads WHERE mobile='09129999627'", [('CONTACTED','ScreenFollowUp02')])
-        find('ScreenLead02'); tap('ScreenLead02'); click('#btnConvertLead'); tap('بله، تبدیل شود')
+        find('~ScreenLead02'); tap('~ScreenLead02'); click('#btnConvertLead'); tap('بله، تبدیل شود')
         for _ in range(24):
             if a.sql("SELECT converted_student_id FROM crm_leads WHERE status='REGISTERED' AND mobile='09129999627'"):
                 break
@@ -216,7 +218,7 @@ def cases(a):
         else:
             raise AssertionError('Conversion not persisted')
         assert a.sql("SELECT COUNT(*) FROM enrollments e JOIN crm_leads l ON l.converted_student_id=e.student_id WHERE l.mobile='09129999627'")==[(0,)]
-        tap('#btnCrmFilter'); tap('تبدیل‌شده به دانش‌آموز'); find('ScreenLead02')
+        tap('#btnCrmFilter'); tap('تبدیل‌شده به دانش‌آموز'); find('~ScreenLead02')
         return a.record(7)
 
     return [(1,'02.01 Person list modes, search and scoped result count',person_list),
