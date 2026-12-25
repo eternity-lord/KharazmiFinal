@@ -144,7 +144,7 @@ class StudentPortalActivity : BaseActivity() {
     private fun endPortalSession() = runRequest(onFailure = {}) {
         try {
             kotlinx.coroutines.withTimeoutOrNull(3000) {
-                RetrofitClient.getInstance(this).create(AuthApi::class.java)
+                RetrofitClient.getInstance(this@StudentPortalActivity).create(AuthApi::class.java)
                     .logout(PushTokenRegistration.currentToken(this@StudentPortalActivity))
             }
         } catch (cancelled: CancellationException) {
