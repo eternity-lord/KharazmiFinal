@@ -34,4 +34,5 @@
     <string name="screens_class_session_report">گزارش جلسه‌های همین کلاس</string>
     <string name="screens_admin_session_count">تعداد جلسه‌های یافت‌شده: %1$d</string>
     <string name="screens_deletion_action_class">%1$s — %2$s</string>
+    <string name="screens_past_edit_code">اصلاح حضور و غیاب — جلسهٔ %1$d</string>
 </resources>

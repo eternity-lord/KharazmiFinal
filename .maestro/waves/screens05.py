@@ -48,7 +48,7 @@ def cases(a):
 
     def open_editor(code):
         find('~جلسهٔ '+str(code))
-        a.scroll_tap('اصلاح حضور و غیاب', '#psScroll')
+        a.scroll_tap('@اصلاح حضور و غیاب — جلسهٔ '+str(code), '#psScroll')
         find('#tvPageTitle')
         find('#btnFinishSession', enabled=True)
 
@@ -59,6 +59,8 @@ def cases(a):
         find('#todayAttendanceDate=تاریخ جلسه‌ها: '+date)
         find('#todayAttendanceClassTitle=Screen05Today')
         absent('#todayAttendanceClassTitle='+a.COURSE)
+        tap('#todayAttendanceRefresh')
+        find('#todayAttendanceClassTitle=Screen05Today')
         png = a.record(1)
         tap('#todayAttendanceClassTitle=Screen05Today')
         find('~100612')
@@ -74,7 +76,7 @@ def cases(a):
         tap('#button1')
         persisted(status_sql, [('Absent',)])
         persisted('SELECT attendee_count FROM session_logs WHERE id=673', [(0,)])
-        tap('#btnClose', attempts=12)
+        a.scroll_tap('#btnClose', '#receiptScroll')
         open_editor(50573)
         assert find('#rbAbsent').get('checked') == 'true'
         return png
@@ -113,12 +115,12 @@ def cases(a):
         find('تأیید ثبت حضور و غیاب')
         tap('#button2')
         persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(2,)])
-        png = a.record(3)
         tap('#btnFinishSession')
         tap('#button1')
         persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(3,)])
         find('#tvSuccessMessage', attempts=14)
-        tap('#btnClose')
+        png = a.record(3)
+        a.scroll_tap('#btnClose', '#receiptScroll')
         assert a.sql('''SELECT s.attendee_count, a.status, a.student_id
                        FROM session_logs s JOIN attendances a ON a.session_id=s.id
                        WHERE s.course_id=611 AND s.id NOT IN (671,672) AND s.is_deleted=0''') == [(1,'Present',621)]

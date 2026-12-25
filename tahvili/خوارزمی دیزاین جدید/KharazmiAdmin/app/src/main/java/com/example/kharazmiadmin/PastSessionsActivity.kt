@@ -292,7 +292,7 @@ class PastSessionsActivity : BaseActivity() {
                     putExtra("MODE", "EDIT_SESSION")
                     putExtra("TARGET_SESSION_CODE", code)
                 })
-            }
+            }.contentDescription = getString(R.string.screens_past_edit_code, code)
             if (row.can_delete) action(if (direct) R.string.session_delete_action else R.string.session_delete_request_title, tile) {
                 SessionDeletionDialogs(this).confirmSession(row.course_id,
                     SessionDeletionOption(row.session_id, row.session_code, row.date, row.settled, row.pending), direct, null) { refresh() }
