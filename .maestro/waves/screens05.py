@@ -1,4 +1,5 @@
 """Isolated attendance and session-management journeys on the Android emulator."""
+import re
 import time
 
 from acceptance_helpers import back, dom, find, predicate, shell, tap
@@ -164,16 +165,31 @@ def cases(a):
         persisted('SELECT status FROM session_logs WHERE id=673', [('Finished',)])
         return png
 
+    def deletion_action(target):
+        for _ in range(10):
+            nodes = dom()
+            if any(predicate(target)(node) for node in nodes):
+                tap(target)
+                return
+            region = next((n for n in nodes if predicate('#rvPendingClasses')(n)), None)
+            if region is not None:
+                x1, y1, x2, y2 = map(int, re.findall(r'\d+', region.get('bounds')))
+                x = str((x1 + x2) // 2)
+                length = y2 - y1
+                shell('input', 'swipe', x, str(y1 + length * 3 // 4), x,
+                      str(y1 + length // 2), '450')
+        tap(target)
+
     def deletion_queue():
         a.login('admin')
         a.drawer('#nav_deletion_requests')
-        a.scroll_tap('@مشاهدهٔ جزئیات درخواست — Screen05Approve', '#rvPendingClasses')
+        deletion_action('@مشاهدهٔ جزئیات درخواست — Screen05Approve')
         find('~Screen05Approve')
         find('~تعداد جلسات برگزار شده: 0')
         png = a.record(6)
         tap('#button1')
         approval = '@تأیید حذف — Screen05Approve'
-        a.scroll_tap(approval, '#rvPendingClasses')
+        deletion_action(approval)
         find('~Screen05Approve')
         tap('#button2')
         persisted('SELECT status FROM class_deletion_requests ORDER BY id', [('pending',), ('pending',)])
@@ -181,7 +197,7 @@ def cases(a):
         tap('#button1')
         persisted('SELECT status FROM class_deletion_requests WHERE id=682', [('approved',)])
         find('#tvTitle=Screen05Reject')
-        a.scroll_tap('@رد درخواست — Screen05Reject', '#rvPendingClasses')
+        deletion_action('@رد درخواست — Screen05Reject')
         find('~Screen05Reject')
         tap('#button1')
         persisted('SELECT status FROM class_deletion_requests ORDER BY id', [('rejected',), ('approved',)])
