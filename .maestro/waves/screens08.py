@@ -122,7 +122,7 @@ def cases(a):
         find('~زمان تهیه')
         day = a.sql('SELECT date FROM transactions WHERE id=661')[0][0]
         a.field('#analyticsStart', day, replace=True)
-        a.scroll_tap('#analyticsApply')
+        a.scroll_tap('#analyticsApply', up=False)
         a.scroll_find('~'+day, up=False)
         a.scroll_tap('#analyticsMetricDetails')
         find('~زمان تهیه')
