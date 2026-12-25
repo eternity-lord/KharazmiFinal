@@ -121,23 +121,26 @@ def cases(a):
         tap('#btnOpenAnalyticalReports')
         find('~زمان تهیه')
         day = a.sql('SELECT date FROM transactions WHERE id=661')[0][0]
-        a.field('#analyticsStart', day, replace=True)
-        a.scroll_tap('#analyticsApply', up=False)
-        a.scroll_find('~'+day, up=False)
-        a.scroll_tap('#analyticsMetricDetails')
-        find('~زمان تهیه')
-        back()
-        for tab in ('معلم', 'مالی'):
-            a.scroll_tap(tab, up=False)
-            find('~زمان تهیه')
         key = a.token(a.ADMIN)
-        finance = api(f'/analytics/reports/finance?start={day}&end={day}', key)
-        metrics = {m['key']: m for m in finance['metrics']}
+        query = f'start={day}&end={day}'
+        reports = {tab: api(f'/analytics/reports/{tab}?{query}', key) for tab in ('class', 'teacher', 'finance')}
+        for selector in ('#analyticsStart', '#analyticsEnd'):
+            a.scroll_find(selector, up=False)
+            a.field(selector, day, replace=True)
+        a.scroll_tap('#analyticsApply', up=False)
+        scope = day + ' تا ' + day
+        find('~'+scope)
+        for tab, title in (('class', None), ('teacher', 'معلم'), ('finance', 'مالی')):
+            if title:
+                a.scroll_tap(title, up=False)
+            first_metric = reports[tab]['metrics'][0]
+            a.scroll_find('#analyticsMetricTitle='+first_metric['title'])
+        metrics = {m['key']: m for m in reports['finance']['metrics']}
         assert metrics['receipts']['total'] == 12_345_670 and metrics['closing_debt']['total'] == 0
-        assert '12,345,670' in number_text(a.scroll_find('#analyticsMetricValue'))
-        a.scroll_tap('#analyticsMetricDetails')
+        a.scroll_tap('#analyticsMetricDetails=ردیف‌ها: 1')
         witness = find('#message')
-        assert '661' in number_text(witness) and '12,345,670' in number_text(witness)
+        visible = number_text(witness)
+        assert scope in visible and 'رسید 661' in visible and '12,345,670' in visible, visible
         pic = a.record(3)
         back()
         a.scroll_tap('#analyticsExcel')
