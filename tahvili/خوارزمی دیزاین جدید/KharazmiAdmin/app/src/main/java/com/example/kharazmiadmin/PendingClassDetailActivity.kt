@@ -30,12 +30,24 @@ class PendingClassDetailActivity : BaseActivity() {
         teacherPrice = intent.getLongExtra("TEACHER_PRICE", 0)
         val instituteShare = intent.getLongExtra("INSTITUTE_SHARE", 0)
         val title = intent.getStringExtra("TITLE") ?: ""
+        val fixedRate = intent.getBooleanExtra("FIXED_TEACHER_RATE", false)
+        val scheduleUnknown = intent.getBooleanExtra("SCHEDULE_UNKNOWN", false)
+        if (courseId <= 0) {
+            finish()
+            return
+        }
 
         findViewById<TextView>(R.id.tvHeaderTitle).text = getString(R.string.pclsdet_header, title)
         // FIX (audit-v2/blind-approve-2b): نمایش مبلغ واقعی قبل از تأیید — قبلاً هاردکد «۰» بود.
         findViewById<TextView>(R.id.tvTeacherAsk).text = getString(R.string.common_toman_format, teacherPrice)
         findViewById<TextView>(R.id.tvInstShare).text = getString(R.string.common_toman_format, instituteShare)
-        findViewById<TextView>(R.id.tvFinalCost).text = getString(R.string.common_toman_format, teacherPrice + instituteShare)
+        if (fixedRate) {
+            findViewById<TextView>(R.id.tvTeacherFeeLabel).setText(R.string.pclsdet_fixed_teacher_fee)
+            findViewById<View>(R.id.tvFinalFeeLabel).visibility = View.GONE
+            findViewById<View>(R.id.tvFinalCost).visibility = View.GONE
+        } else {
+            findViewById<TextView>(R.id.tvFinalCost).text = getString(R.string.common_toman_format, teacherPrice + instituteShare)
+        }
         rv = findViewById(R.id.rvStudentsPreview)
         rv.layoutManager = LinearLayoutManager(this)
 
@@ -47,12 +59,15 @@ class PendingClassDetailActivity : BaseActivity() {
         loadStudents()
 
         findViewById<View>(R.id.btnConfirmClass).setOnClickListener {
-            val fee = getString(R.string.common_toman_format, teacherPrice + instituteShare)
+            val displayTitle = title.ifBlank { getString(R.string.redesign_pending_detail_unknown) }
+            val fee = getString(R.string.common_toman_format, if (fixedRate) teacherPrice else teacherPrice + instituteShare)
+            val summary = if (fixedRate) getString(R.string.pclsdet_fixed_confirm, displayTitle, fee)
+                else getString(R.string.redesign_pending_detail_confirm, displayTitle, fee)
+            val message = if (scheduleUnknown) "$summary\n\n${getString(R.string.pcls_confirm_unscheduled)}" else summary
             redesignAlertDialog(this)
-                .setTitle(R.string.redesign_pending_approve_detail)
-                .setMessage(getString(R.string.redesign_pending_detail_confirm,
-                    title.ifBlank { getString(R.string.redesign_pending_detail_unknown) }, fee))
-                .setPositiveButton(R.string.redesign_pending_approve_detail) { _, _ -> approveClass() }
+                .setTitle(if (scheduleUnknown) R.string.pcls_unscheduled_title else R.string.redesign_pending_approve_detail)
+                .setMessage(message)
+                .setPositiveButton(R.string.redesign_pending_approve_detail) { _, _ -> approveClass(scheduleUnknown) }
                 .setNegativeButton(R.string.common_cancel, null)
                 .show()
         }
@@ -62,6 +77,8 @@ class PendingClassDetailActivity : BaseActivity() {
         val status = findViewById<TextView>(R.id.pendingStudentsStatus)
         val count = findViewById<TextView>(R.id.tvStudentCount)
         val retry = findViewById<View>(R.id.btnRetryPendingStudents)
+        val confirm = findViewById<View>(R.id.btnConfirmClass)
+        confirm.isEnabled = false
         retry.visibility = View.GONE
         count.visibility = View.GONE
         status.visibility = View.VISIBLE
@@ -77,6 +94,7 @@ class PendingClassDetailActivity : BaseActivity() {
                     count.text = getString(R.string.rebuild_pending_roster_count, response.students.size)
                     count.visibility = View.VISIBLE
                     rv.adapter = PendingStudentAdapter(response.students)
+                    confirm.isEnabled = true
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -89,11 +107,14 @@ class PendingClassDetailActivity : BaseActivity() {
         }
     }
 
-    private fun approveClass() {
+    private fun approveClass(allowUnscheduled: Boolean) {
+        val confirm = findViewById<View>(R.id.btnConfirmClass)
+        if (!confirm.isEnabled) return
+        confirm.isEnabled = false
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val res = adminApi.approveClass(courseId)
+                val res = adminApi.approveClass(courseId, allowUnscheduled)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@PendingClassDetailActivity, getString(R.string.common_ok_msg, res.message), Toast.LENGTH_LONG).show()
                     // FIX (audit-v2/blind-approve-2c): نرخ بالای سقف → دیالوگ هشدار؛ خروج بعد از تأیید کاربر.
@@ -112,6 +133,7 @@ class PendingClassDetailActivity : BaseActivity() {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 withContext(Dispatchers.Main) {
+                    confirm.isEnabled = true
                     Toast.makeText(this@PendingClassDetailActivity, getString(R.string.pclsdet_op_error), Toast.LENGTH_SHORT).show()
                 }
             }

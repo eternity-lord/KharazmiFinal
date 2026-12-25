@@ -69,7 +69,7 @@ class ClassManagementActivity : BaseActivity() {
 
         // Add Button
         fabAddClass.setOnClickListener {
-            val intent = Intent(this, AddClassActivity::class.java)
+            val intent = Intent(this, AddClassActivity::class.java).putExtra("IS_ADMIN_MODE", userRole == "admin")
             startActivity(intent)
         }
 

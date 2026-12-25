@@ -17,12 +17,12 @@ on:
       waves_group:
         description: 'Optional signed-in test shard; all shards by default'
         type: choice
-        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports', 'screens01', 'screens02', 'screens03']
+        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports', 'screens01', 'screens02', 'screens03', 'screens04']
         default: all
       screen_case:
         description: 'Optional screen audit page for isolated retest (ignored by other groups)'
         type: choice
-        options: ['all', '01', '02', '03', '04', '05', '06', '07']
+        options: ['all', '01', '02', '03', '04', '05', '06', '07', '08', '09']
         default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
@@ -219,10 +219,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        journey: ${{ fromJSON(inputs.waves_group == 'screens03' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens03-{0}"]', inputs.screen_case) || '["screens03-01","screens03-02","screens03-03","screens03-04","screens03-05","screens03-06"]') || inputs.waves_group == 'screens02' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens02-{0}"]', inputs.screen_case) || '["screens02-01","screens02-02","screens02-03","screens02-04","screens02-05","screens02-06","screens02-07"]') || inputs.waves_group == 'screens01' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens01-{0}"]', inputs.screen_case) || '["screens01-01","screens01-02","screens01-03","screens01-04"]') || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
+        journey: ${{ fromJSON(inputs.waves_group == 'screens04' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens04-{0}"]', inputs.screen_case) || '["screens04-01","screens04-02","screens04-03","screens04-04","screens04-05","screens04-06","screens04-07","screens04-08","screens04-09"]') || inputs.waves_group == 'screens03' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens03-{0}"]', inputs.screen_case) || '["screens03-01","screens03-02","screens03-03","screens03-04","screens03-05","screens03-06"]') || inputs.waves_group == 'screens02' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens02-{0}"]', inputs.screen_case) || '["screens02-01","screens02-02","screens02-03","screens02-04","screens02-05","screens02-06","screens02-07"]') || inputs.waves_group == 'screens01' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens01-{0}"]', inputs.screen_case) || '["screens01-01","screens01-02","screens01-03","screens01-04"]') || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
-      APP_TEST_WAVES: ${{ startsWith(matrix.journey, 'screens03-') && 'screens03' || startsWith(matrix.journey, 'screens02-') && 'screens02' || startsWith(matrix.journey, 'screens01-') && 'screens01' || matrix.journey }}
+      APP_TEST_WAVES: ${{ startsWith(matrix.journey, 'screens04-') && 'screens04' || startsWith(matrix.journey, 'screens03-') && 'screens03' || startsWith(matrix.journey, 'screens02-') && 'screens02' || startsWith(matrix.journey, 'screens01-') && 'screens01' || matrix.journey }}
       APP_TEST_SCREEN: ${{ matrix.journey }}
     steps:
       - uses: actions/checkout@v4

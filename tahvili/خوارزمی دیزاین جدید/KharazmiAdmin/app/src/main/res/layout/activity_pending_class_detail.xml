@@ -54,6 +54,7 @@
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
                     <TextView
+                        android:id="@+id/tvTeacherFeeLabel"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small" android:text="@string/rebuild_pending_teacher_fee"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
@@ -74,6 +75,7 @@
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
                     <TextView
+                        android:id="@+id/tvFinalFeeLabel"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_small" android:text="@string/rebuild_pending_final_fee"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />

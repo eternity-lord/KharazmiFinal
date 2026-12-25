@@ -1,6 +1,7 @@
 package com.example.kharazmiadmin
 
 import android.os.Bundle
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -78,6 +79,7 @@ class PendingClassesActivity : BaseActivity() {
                             if (checked) selectedIds.add(id) else selectedIds.remove(id)
                             renderSelection()
                         },
+                        onReviewClick = ::openReview,
                         onApproveClick = { requestClassApproval(it) },
                         onRejectClick = { showRejectDialog(it) }
                     )
@@ -87,6 +89,17 @@ class PendingClassesActivity : BaseActivity() {
                 withContext(Dispatchers.Main) { status.setText(R.string.common_list_error) }
             }
         }
+    }
+
+    private fun openReview(item: PendingClassItem) {
+        startActivity(Intent(this, PendingClassDetailActivity::class.java).apply {
+            putExtra("COURSE_ID", item.id)
+            putExtra("TITLE", item.title)
+            putExtra("TEACHER_PRICE", item.teacher_session_total ?: item.teacher_price ?: 0L)
+            putExtra("FIXED_TEACHER_RATE", item.teacher_session_total != null)
+            putExtra("INSTITUTE_SHARE", item.base_institute_share ?: 0L)
+            putExtra("SCHEDULE_UNKNOWN", item.schedule_check_available == false)
+        })
     }
 
     private fun confirmApproval(summary: String, warning: String? = null, onConfirm: () -> Unit) {
@@ -228,6 +241,7 @@ class PendingClassAdapter(
     private val list: List<PendingClassItem>,
     private val selectedIds: Set<Int>,
     private val onSelectionChanged: (Int, Boolean) -> Unit,
+    private val onReviewClick: (PendingClassItem) -> Unit,
     private val onApproveClick: (Int) -> Unit,
     private val onRejectClick: (Int) -> Unit
 ) : RecyclerView.Adapter<PendingClassAdapter.VH>() {
@@ -271,6 +285,7 @@ class PendingClassAdapter(
         val scheduleWarning = if (item.schedule_check_available == false) holder.itemView.context.getString(R.string.pcls_schedule_unknown) else ""
         holder.issue.text = listOf(conflicts, scheduleWarning, rejection).filter { it.isNotBlank() }.joinToString("\n")
         holder.issue.visibility = if (holder.issue.text.isNullOrBlank()) View.GONE else View.VISIBLE
+        holder.itemView.setOnClickListener { onReviewClick(item) }
         holder.btnApprove.setOnClickListener { onApproveClick(item.id) }
         holder.btnReject.setOnClickListener { onRejectClick(item.id) }
     }

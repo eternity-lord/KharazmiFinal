@@ -23,4 +23,9 @@
     <string name="rebuild_class_setup_remove">حذف دانش‌آموز از کلاس</string>
     <string name="rebuild_class_teacher_debt">بدهی به معلم</string>
     <string name="rebuild_class_institute_debt">بدهی به آموزشگاه</string>
+    <string name="cdash_counts">%1$d دانش‌آموز · %2$d جلسه</string>
+    <string name="cdash_invoice">صدور فیش کلاس</string>
+    <string name="cdash_invoice_desc">باز کردن فرم ثبت پرداخت برای دانش‌آموزان همین کلاس</string>
+    <string name="pclsdet_fixed_teacher_fee">سهم ثابت معلم برای کل جلسه</string>
+    <string name="pclsdet_fixed_confirm">کلاس «%1$s» با سهم ثابت %2$s برای معلم در هر جلسه فعال شود؟ سهم آموزشگاه جدا محاسبه می‌شود.</string>
 </resources>

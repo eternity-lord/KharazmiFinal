@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
 from dependencies import hash_password
-from models import Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
+from models import ClassDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -60,4 +60,36 @@ with SessionLocal() as db:
         db.add(SessionLog(id=671, course_id=611, date=jalali_date_string(yesterday), final_teacher_cost=180_000))
         db.flush()
         db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
+    if os.environ.get('APP_TEST_WAVES') == 'screens04':
+        teacher = db.get(Teacher, 902)
+        teacher.first_name, teacher.last_name = 'ScreenTeacher04', 'Fixture'
+        db.add(Student(id=623, student_code=30623, branch_id=branch, first_name='هنرجوی',
+                       last_name='دوم آزمایشی', national_code='0020000014', student_mobile='09129999624'))
+        db.add(Student(id=624, student_code=30624, branch_id=branch, first_name='هنرجوی',
+                       last_name='بایگانی آزمایشی', student_mobile='09129999625'))
+        db.add_all([
+            Course(id=612, title='Screen04Pending', code='WAVETEST612', branch_id=branch,
+                   teacher_id=902, teacher_session_price=120_000, is_admin_approved=False,
+                   days_of_week='دوشنبه', class_time='15:00 تا 16:00'),
+            Course(id=613, title='Screen04Archive', code='WAVETEST613', branch_id=branch,
+                   teacher_id=901, teacher_session_price=100_000, is_admin_approved=True, is_deleted=True),
+            Course(id=614, title='Screen04Suspended', code='WAVETEST614', branch_id=branch,
+                   teacher_id=902, teacher_session_price=90_000, is_admin_approved=True, is_suspended=True),
+        ])
+        db.flush()
+        date = jalali_date_string(yesterday)
+        db.add_all([
+            Enrollment(id=633, student_id=624, course_id=613, branch_id=branch, is_deleted=True),
+            SessionLog(id=671, course_id=611, date=date, final_teacher_cost=180_000),
+            SessionLog(id=673, course_id=613, date=date, final_teacher_cost=100_000, is_deleted=True),
+            ClassDeletionRequest(course_id=613, requested_by_role='admin', status='approved',
+                                 decided_at=datetime.combine(yesterday, datetime.min.time())),
+        ])
+        db.flush()
+        db.add_all([
+            Attendance(session_id=671, student_id=621, status='Present', is_billed=False),
+            Attendance(session_id=673, student_id=624, status='Present', is_billed=False),
+            Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
+                        amount=250_000, date=date, type='tuition', target_wallet='institute'),
+        ])
     db.commit()

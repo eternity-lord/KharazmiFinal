@@ -86,6 +86,16 @@
                 android:padding="@dimen/spacing_normal">
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOpenClassDashboard"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:text="@string/rebuild_class_dashboard_title"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOverviewStudent"
                     style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent"

@@ -142,7 +142,7 @@ data class PendingClassItem(
 
 data class ClassPricingInfo(
     val teacher_session_total: Long? = null, val teacher_session_price: Long? = null,
-    val title: String? = null, val code: String? = null
+    val title: String? = null, val code: String? = null, val is_suspended: Boolean? = null
 )
 data class ClassDetailsResponse(
     val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
