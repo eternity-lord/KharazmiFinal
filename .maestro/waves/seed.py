@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
 from dependencies import hash_password
-from models import ClassDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteSettings, SessionLocal, Student, Teacher, User
+from models import ClassDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -94,6 +94,8 @@ with SessionLocal() as db:
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
     if os.environ.get('APP_TEST_WAVES') == 'screens05':
+        if db.query(InstituteShare).first() is None:
+            db.add(InstituteShare(count_1=25_000, count_2=40_000))
         today = datetime.now(ZoneInfo('Asia/Tehran')).date()
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
