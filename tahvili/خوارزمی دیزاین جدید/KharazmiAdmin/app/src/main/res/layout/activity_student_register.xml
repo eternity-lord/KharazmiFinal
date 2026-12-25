@@ -281,7 +281,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="انتخاب کلاس فعال">
-                            <AutoCompleteTextView
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
                                 android:popupBackground="@drawable/bg_redesign_dropdown"
                                 android:id="@+id/acChooseClass"
                                 android:layout_width="match_parent"
@@ -324,7 +324,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="@dimen/spacing_normal"
                                 android:hint="نوع تخفیف">
-                                <AutoCompleteTextView
+                                <com.google.android.material.textfield.MaterialAutoCompleteTextView
                                     android:popupBackground="@drawable/bg_redesign_dropdown"
                                     android:id="@+id/acRegDiscountType"
                                     android:layout_width="match_parent"

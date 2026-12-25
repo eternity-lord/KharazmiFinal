@@ -178,7 +178,10 @@ def cases(a):
         tap('#btnCallParent')
         find('~09129999622', attempts=5)
         # Never place a call or send a message from the Android composer.
-        back()
+        for _ in range(3):
+            back()
+            if any(predicate('#etSearch')(n) for n in dom()):
+                break
         find('#etSearch', attempts=8)
         tap(a.STUDENT); find('#tvProfileName='+a.STUDENT)
         return png
