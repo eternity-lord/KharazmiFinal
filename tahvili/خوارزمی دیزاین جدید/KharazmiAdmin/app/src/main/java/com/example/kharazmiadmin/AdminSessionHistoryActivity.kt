@@ -122,14 +122,17 @@ class AdminSessionHistoryActivity : BaseActivity() {
                         .appendQueryParameter("search", search)
                         .appendQueryParameter("export", "true")
                         .build().toString()
-                    ReportExporter.exportToExcel(
-                        context = this@AdminSessionHistoryActivity,
-                        endpointUrl = url,
-                        fileName = "session_history_${System.currentTimeMillis()}.xlsx",
-                        onStart = { Toast.makeText(this@AdminSessionHistoryActivity, "در حال ساخت خروجی جلسه‌ها…", Toast.LENGTH_SHORT).show() },
-                        onComplete = { Toast.makeText(this@AdminSessionHistoryActivity, "خروجی جلسه‌ها آماده شد", Toast.LENGTH_LONG).show() },
-                        onError = { Toast.makeText(this@AdminSessionHistoryActivity, "خروجی جلسه‌ها ناموفق بود: $it", Toast.LENGTH_LONG).show() }
-                    )
+                    // The exporter fires onStart synchronously before launching its IO job.
+                    withContext(Dispatchers.Main) {
+                        ReportExporter.exportToExcel(
+                            context = this@AdminSessionHistoryActivity,
+                            endpointUrl = url,
+                            fileName = "session_history_${System.currentTimeMillis()}.xlsx",
+                            onStart = { Toast.makeText(this@AdminSessionHistoryActivity, "در حال ساخت خروجی جلسه‌ها…", Toast.LENGTH_SHORT).show() },
+                            onComplete = { Toast.makeText(this@AdminSessionHistoryActivity, "خروجی جلسه‌ها آماده شد", Toast.LENGTH_LONG).show() },
+                            onError = { Toast.makeText(this@AdminSessionHistoryActivity, "خروجی جلسه‌ها ناموفق بود: $it", Toast.LENGTH_LONG).show() }
+                        )
+                    }
                     return@launch
                 }
                 val response = historyApi.getHistory(
