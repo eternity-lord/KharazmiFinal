@@ -1,4 +1,5 @@
 """Deterministic data for the disposable app-test service; no production credentials."""
+import json
 import os
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -92,4 +93,33 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens05':
+        today = datetime.now(ZoneInfo('Asia/Tehran')).date()
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
+        db.add_all([
+            Course(id=612, title='Screen05Today', code='100612', branch_id=branch, teacher_id=902,
+                   teacher_session_price=100_000, is_admin_approved=True),
+            Course(id=613, title='Screen05Reject', code='100613', branch_id=branch, teacher_id=902,
+                   teacher_session_price=100_000, is_admin_approved=True),
+            Course(id=614, title='Screen05Approve', code='100614', branch_id=branch, teacher_id=901,
+                   teacher_session_price=100_000, is_admin_approved=True),
+        ])
+        db.flush()
+        db.add_all([
+            Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
+            SessionLog(id=671, session_code=50571, course_id=611, date=jalali_date_string(yesterday),
+                       time='10:00', attendee_count=1, final_teacher_cost=100_000, cost_per_student=100_000),
+            SessionLog(id=672, session_code=50572, course_id=611, date=jalali_date_string(today - timedelta(days=1)),
+                       time='11:00', attendee_count=1, status='Modified', final_teacher_cost=100_000, cost_per_student=100_000),
+            SessionLog(id=673, session_code=50573, course_id=612, date=jalali_date_string(today), time='09:00',
+                       attendee_count=1, final_teacher_cost=100_000, cost_per_student=100_000),
+            ClassDeletionRequest(id=681, course_id=613, requested_by_role='teacher', requested_by_teacher_id=902,
+                                 status='pending', snapshot_json=json.dumps({'sessions_total': 0, 'students': []})),
+            ClassDeletionRequest(id=682, course_id=614, requested_by_role='teacher', requested_by_teacher_id=901,
+                                 status='pending', snapshot_json=json.dumps({'sessions_total': 0, 'students': []})),
+        ])
+        db.flush()
+        db.add_all(Attendance(session_id=i, student_id=621, status='Present', is_billed=False)
+                   for i in (671, 672, 673))
     db.commit()

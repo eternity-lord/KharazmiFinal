@@ -1419,9 +1419,12 @@ def admin_session_history(
     teacher_id: int | None = None, course_id: int | None = None,
     flag: str | None = None, status: str | None = None,
     search: str | None = None, export: bool = False,
-    db: Session = Depends(get_db), _: str = Depends(check_admin_access)
+    db: Session = Depends(get_db), _: str = Depends(check_admin_access),
+    actor: User = Depends(get_current_user),
 ):
-    query = db.query(SessionLog).join(Course).filter(SessionLog.is_deleted == False)
+    query = db.query(SessionLog).join(Course).filter(SessionLog.is_deleted.is_(False), Course.is_deleted.is_not(True))
+    if actor.branch_id is not None:
+        query = query.filter(Course.branch_id == actor.branch_id)
     if teacher_id is not None:
         query = query.filter(Course.teacher_id == teacher_id)
     if course_id is not None:
@@ -1508,11 +1511,17 @@ def admin_session_history(
 
 @router.post("/admin/session_history/{session_id}/reopen")
 def reopen_admin_session(
-    session_id: int, reason: str, db: Session = Depends(get_db), _: str = Depends(check_admin_access)
+    session_id: int, reason: str, db: Session = Depends(get_db), _: str = Depends(check_admin_access),
+    actor: User = Depends(get_current_user),
 ):
     if not reason or not reason.strip():
         raise HTTPException(status_code=400, detail="علت بازگشایی جلسه الزامی است")
-    session = db.query(SessionLog).filter(SessionLog.id == session_id, SessionLog.is_deleted == False).first()
+    query = db.query(SessionLog).join(Course).filter(
+        SessionLog.id == session_id, SessionLog.is_deleted.is_(False), Course.is_deleted.is_not(True),
+    )
+    if actor.branch_id is not None:
+        query = query.filter(Course.branch_id == actor.branch_id)
+    session = query.first()
     if not session:
         raise HTTPException(status_code=404, detail="جلسه یافت نشد")
     if session.is_penalty_settled or db.query(Attendance).filter(

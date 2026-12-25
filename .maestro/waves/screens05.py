@@ -1,0 +1,188 @@
+"""Isolated attendance and session-management journeys on the Android emulator."""
+import time
+
+from acceptance_helpers import back, dom, find, predicate, tap
+
+
+def cases(a):
+    base_code = 'WAVETEST611'
+    status_sql = 'SELECT status FROM attendances WHERE session_id=673 AND student_id=621 AND is_deleted=0'
+
+    def persisted(query, expected):
+        for _ in range(30):
+            result = a.sql(query)
+            if result == expected:
+                return
+            time.sleep(.4)
+        raise AssertionError(f'{query}: expected {expected!r}, found {result!r}')
+
+    def absent(selector):
+        assert not any(predicate(selector)(node) for node in dom()), f'Unexpected {selector}'
+
+    def past():
+        a.root()
+        a.scroll_tap('#menu_12_sessions')
+        find('#psQuery')
+
+    def search(value, replace=False):
+        a.field('#psQuery', value, replace=replace)
+        tap('#psSearch')
+
+    def class_detail():
+        a.drawer('#nav_classes')
+        a.field('#etSearchClass', base_code)
+        tap('#tvClassTitle='+a.COURSE)
+        find('#btnOpenClassDashboard')
+
+    def open_editor(code):
+        find('~جلسهٔ '+str(code))
+        a.scroll_tap('اصلاح حضور و غیاب', '#psScroll')
+        find('#tvPageTitle')
+        find('#btnFinishSession', enabled=True)
+
+    def today():
+        a.login('admin')
+        a.scroll_tap('#menu_today_attendance')
+        date = a.sql('SELECT date FROM session_logs WHERE id=673')[0][0]
+        find('#todayAttendanceDate=تاریخ جلسه‌ها: '+date)
+        find('#todayAttendanceClassTitle=Screen05Today')
+        absent('#todayAttendanceClassTitle='+a.COURSE)
+        png = a.record(1)
+        tap('#todayAttendanceClassTitle=Screen05Today')
+        find('~100612')
+        a.scroll_tap('#btnEditAttendanceSession', '#scrollViewContent')
+        open_editor(50573)
+        assert find('#rbPresent').get('checked') == 'true'
+        tap('#rbAbsent')
+        tap('#btnFinishSession')
+        find('تأیید اصلاح حضور و غیاب')
+        tap('#button2')
+        persisted(status_sql, [('Present',)])
+        tap('#btnFinishSession')
+        tap('#button1')
+        persisted(status_sql, [('Absent',)])
+        persisted('SELECT attendee_count FROM session_logs WHERE id=673', [(0,)])
+        tap('#btnClose', attempts=12)
+        open_editor(50573)
+        assert find('#rbAbsent').get('checked') == 'true'
+        return png
+
+    def past_sessions():
+        a.login('admin')
+        past()
+        search('NoSessionMatch05')
+        find('با این عبارت، دانش‌آموز یا جلسه‌ای پیدا نشد.')
+        search('50571', replace=True)
+        find('~جلسهٔ 50571')
+        absent('~جلسهٔ 50573')
+        png = a.record(2)
+        open_editor(50571)
+        find('~'+base_code)
+        back()
+        find('#psQuery')
+        tap('#psMissed')
+        find('~'+a.COURSE)
+        a.scroll_tap('~'+base_code, '#psScroll')
+        find('#psNext', enabled=True)
+        back()
+        absent('#btnFinishSession')
+        assert a.sql('SELECT count(*) FROM session_logs') == [(3,)]
+        assert a.sql('SELECT count(*) FROM missed_session_requests') == [(0,)]
+        return png
+
+    def attendance():
+        a.login('admin')
+        class_detail()
+        a.scroll_tap('#btnGoToAttendance', '#scrollViewContent')
+        find('~'+base_code)
+        find('#rbPresent')
+        tap('#rbPresent')
+        tap('#btnFinishSession')
+        find('تأیید ثبت حضور و غیاب')
+        tap('#button2')
+        persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(2,)])
+        png = a.record(3)
+        tap('#btnFinishSession')
+        tap('#button1')
+        persisted('SELECT count(*) FROM session_logs WHERE course_id=611 AND is_deleted=0', [(3,)])
+        find('#tvSuccessMessage', attempts=14)
+        tap('#btnClose')
+        assert a.sql('''SELECT s.attendee_count, a.status, a.student_id
+                       FROM session_logs s JOIN attendances a ON a.session_id=s.id
+                       WHERE s.course_id=611 AND s.id NOT IN (671,672) AND s.is_deleted=0''') == [(1,'Present',621)]
+        return png
+
+    def history():
+        a.login('admin')
+        class_detail()
+        a.scroll_tap('#btnEditAttendanceSession', '#scrollViewContent')
+        tap('#psSessionReport')
+        find('#rvHistory')
+        find('#tvHistorySessionCode=کد جلسه: 50572')
+        find('#tvHistorySessionCode=کد جلسه: 50571')
+        nums = [n.get('text') for n in dom() if predicate('#tvHistorySessionCode')(n)]
+        assert nums == ['کد جلسه: 50572', 'کد جلسه: 50571'], nums
+        find('#tvStatus=اصلاح شده')
+        find('#tvStatus=برگزار شده')
+        png = a.record(4)
+        absent('~50573')
+        back()
+        open_editor(50572)
+        find('~'+base_code)
+        return png
+
+    def admin_history():
+        a.login('secretary')
+        past()
+        absent('#psSessionReport')
+        a.login('admin')
+        past()
+        tap('#psSessionReport')
+        find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 3')
+        tap('#btnToggleSessionFilters')
+        a.scroll_find('#etSessionSearch', '#adminSessionFilterPanel')
+        a.field('#etSessionSearch', 'Screen05Today')
+        a.scroll_tap('#btnFilterSessions', '#adminSessionFilterPanel')
+        find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
+        find('~Screen05Today')
+        find('~هنرجو آزمایشی=Present')
+        png = a.record(5)
+        tap('#btnReopenSession')
+        find('~Screen05Today')
+        tap('#button2')
+        persisted('SELECT status FROM session_logs WHERE id=673', [('Finished',)])
+        return png
+
+    def deletion_queue():
+        a.login('admin')
+        a.drawer('#nav_deletion_requests')
+        find('#tvTitle=Screen05Approve')
+        a.scroll_tap('#btnDeletionDetails', '#rvPendingClasses')
+        find('~Screen05Approve')
+        find('~تعداد جلسات برگزار شده: 0')
+        png = a.record(6)
+        tap('#button1')
+        a.scroll_tap('#btnApproveClass', '#rvPendingClasses')
+        find('~Screen05Approve')
+        tap('#button2')
+        persisted('SELECT status FROM class_deletion_requests ORDER BY id', [('pending',), ('pending',)])
+        tap('#btnApproveClass')
+        tap('#button1')
+        persisted('SELECT status FROM class_deletion_requests WHERE id=682', [('approved',)])
+        find('#tvTitle=Screen05Reject')
+        a.scroll_tap('#btnRejectClass', '#rvPendingClasses')
+        find('~Screen05Reject')
+        tap('#button1')
+        persisted('SELECT status FROM class_deletion_requests ORDER BY id', [('rejected',), ('approved',)])
+        persisted('SELECT id, is_deleted FROM courses WHERE id IN (613,614) ORDER BY id', [(613,0),(614,1)])
+        find('#deletionQueueStatus=درخواست حذف بازی وجود ندارد')
+        return png
+
+    return [
+        (1, 'Today attendance date, matching class, cancel and edit readback', today),
+        (2, 'Past sessions exact lookup, empty search and missed-session wizard without writes', past_sessions),
+        (3, 'New attendance cancel, one save and roster totals', attendance),
+        (4, 'Scoped session history ordering and status, with class edit route', history),
+        (5, 'Admin history counts, filter, inline details and secretary gating', admin_history),
+        (6, 'Deletion queue snapshot, cancel, approval and rejection', deletion_queue),
+    ]

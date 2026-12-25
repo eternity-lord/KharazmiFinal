@@ -138,8 +138,9 @@ class AdminSessionHistoryActivity : BaseActivity() {
                 )
                 withContext(Dispatchers.Main) {
                     adapter.replace(response.items)
-                    historyStatus.isVisible = response.items.isEmpty()
-                    historyStatus.setText(R.string.redesign_admin_history_empty)
+                    historyStatus.isVisible = true
+                    historyStatus.text = if (response.items.isEmpty()) getString(R.string.redesign_admin_history_empty)
+                        else getString(R.string.screens_admin_session_count, response.count)
                 }
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error

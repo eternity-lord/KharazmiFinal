@@ -31,4 +31,6 @@
     <string name="cdash_pending">وضعیت کلاس: منتظر تأیید</string>
     <string name="aclass_search_teacher">جست‌وجوی نام معلم</string>
     <string name="aclass_no_teachers">معلمی پیدا نشد.</string>
+    <string name="screens_class_session_report">گزارش جلسه‌های همین کلاس</string>
+    <string name="screens_admin_session_count">تعداد جلسه‌های یافت‌شده: %1$d</string>
 </resources>

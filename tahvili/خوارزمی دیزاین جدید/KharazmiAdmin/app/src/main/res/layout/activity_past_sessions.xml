@@ -37,6 +37,11 @@
                     android:id="@+id/psMissed" style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:minHeight="@dimen/min_touch_target" android:text="@string/missed_start" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/psSessionReport" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="@dimen/min_touch_target" android:visibility="gone"
+                    android:text="@string/redesign_session_history_title" />
             </LinearLayout>
             <LinearLayout android:id="@+id/psContent" android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal"
