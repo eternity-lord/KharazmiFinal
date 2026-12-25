@@ -1,7 +1,7 @@
 """Native live classes on a disposable Android/API fixture; no outbound calls."""
 import time
 
-from acceptance_helpers import api, back, dom, find, predicate, shell, tap
+from acceptance_helpers import APP, api, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -125,18 +125,26 @@ def cases(a):
         find('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0')
         a.scroll_find('#tvRosterStatus=تأخیر', '#rvRoster')
         png = a.record(3)
-        for control in ('#btnCallStudent', '#btnCallParent'):
+        def resumed_activity():
+            return next((line for line in shell('dumpsys', 'activity', 'activities').splitlines()
+                         if 'ResumedActivity:' in line), '')
+
+        for control, number in (('#btnCallStudent', '09129999621'), ('#btnCallParent', '09129999622')):
             a.scroll_tap(control, '#rvRoster', up=False)
             # Only launch the dialer, never interact with its dial/confirm controls.
             for _ in range(12):
-                foreground = shell('dumpsys', 'activity', 'activities')
-                if any('dialer' in line.lower() for line in foreground.splitlines()
-                       if 'ResumedActivity:' in line):
+                if 'dialer' in resumed_activity().lower():
                     break
                 time.sleep(.5)
             else:
                 raise AssertionError(f'{control} did not hand off to the system dialer')
-            back()
+            find(number)
+            # Dialer may consume the first Back to dismiss its keypad or search UI.
+            for _ in range(4):
+                if f'{APP}/.LiveRosterActivity' in resumed_activity():
+                    break
+                back()
+                time.sleep(.5)
             find('#tvRosterElapsed')
         api(f'/attendance/{live_id}/cancel_live', key, {})
         tap('#btnLiveRosterRefresh')
