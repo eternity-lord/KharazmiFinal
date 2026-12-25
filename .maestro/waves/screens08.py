@@ -97,7 +97,7 @@ def cases(a):
         assert weekly['attendance_trend'] == []
         a.scroll_tap('#btnChartTextDetails', up=False)
         tap('حضور و غیاب')
-        find('داده‌ای برای نمایش در این بازه وجود ندارد')
+        find('~داده‌ای برای نمایش در این بازه وجود ندارد')
         tap('#button1')
         a.scroll_tap('#btnFilterQuarter', up=False)
         quarter = chart_series(a)
