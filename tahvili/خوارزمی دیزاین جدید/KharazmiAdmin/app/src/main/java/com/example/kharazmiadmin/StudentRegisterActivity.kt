@@ -86,6 +86,8 @@ class StudentRegisterActivity : BaseActivity() {
             if (currentStep == 0) {
                 // اگر در مرحله اول هستیم: اعتبارسنجی -> نمایش مرور -> رفتن به مرحله بعد
                 if (validateInputs()) {
+                    (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                        .hideSoftInputFromWindow(viewFlipper.windowToken, 0)
                     populateReviewPage()
                     viewFlipper.showNext()
                     updateUiState(1)
@@ -170,11 +172,11 @@ class StudentRegisterActivity : BaseActivity() {
             val dVal = etRegDiscountValue.text.toString().toIntOrNull() ?: 0
 
             val discountAmt = when (dType) {
-                "percentage" -> (baseTuition * dVal) / 100
-                "fixed" -> dVal
-                else -> 0
+                "percentage" -> baseTuition.toLong() * dVal / 100L
+                "fixed" -> dVal.toLong()
+                else -> 0L
             }
-            val finalTuition = Math.max(0, baseTuition - discountAmt)
+            val finalTuition = (baseTuition.toLong() - discountAmt).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
             tvRegFinalTuitionPreview.text = getString(R.string.sreg_tuition_preview, String.format(Locale("en", "US"), "%,d", finalTuition))
         }
 
@@ -332,7 +334,13 @@ class StudentRegisterActivity : BaseActivity() {
             }
         }
 
-        if (!isValid) Toast.makeText(this, getString(R.string.sreg_fix_errors), Toast.LENGTH_SHORT).show()
+        if (!isValid) {
+            // The footer stays in view even when the invalid field is above it.
+            listOf(etFirstName, etLastName, etNationalCode, etStudentMobile,
+                etParentMobile, etRegBaseTuition, etRegDiscountValue)
+                .firstOrNull { it.error != null }?.requestFocus()
+            Toast.makeText(this, getString(R.string.sreg_fix_errors), Toast.LENGTH_SHORT).show()
+        }
         return isValid
     }
 
@@ -397,11 +405,11 @@ class StudentRegisterActivity : BaseActivity() {
         var installmentList: List<InstallmentCreate>? = null
         if (selectedClassId != null && cbRegSplitInstallments.isChecked) {
             val discountAmt = when (dType) {
-                "percentage" -> (baseTuition * dVal) / 100
-                "fixed" -> dVal
-                else -> 0
+                "percentage" -> baseTuition.toLong() * dVal / 100L
+                "fixed" -> dVal.toLong()
+                else -> 0L
             }
-            val finalTuition = Math.max(0, baseTuition - discountAmt)
+            val finalTuition = (baseTuition.toLong() - discountAmt).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
             // شهریهٔ صفر قسط ندارد؛ ارسال دو قسط صفر از سمت Gson باعث 422
             // در InstallmentCreate (مبلغ باید مثبت باشد) و خطای ظاهراً مربوط به شهریه می‌شد.
             if (finalTuition > 0) {

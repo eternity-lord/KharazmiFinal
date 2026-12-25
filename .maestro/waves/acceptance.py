@@ -497,11 +497,11 @@ if __name__ == '__main__':
         'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
     }
     group = os.environ['APP_TEST_WAVES']
-    if group == 'screens01':
+    if group in {'screens01', 'screens02'}:
         import sys
-        from screens01 import cases
-        screen = int(os.environ["APP_TEST_SCREEN"].removeprefix("screens01-"))
-        scenarios[group] = [case for case in cases(sys.modules[__name__]) if case[0] == screen]
+        from importlib import import_module
+        screen = int(os.environ['APP_TEST_SCREEN'].removeprefix(f'{group}-'))
+        scenarios[group] = [case for case in import_module(group).cases(sys.modules[__name__]) if case[0] == screen]
         assert len(scenarios[group]) == 1
     for number, name, test in scenarios[group]:
         run(number, name, test)

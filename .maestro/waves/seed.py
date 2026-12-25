@@ -41,4 +41,10 @@ with SessionLocal() as db:
         db.add(SessionLog(id=671, course_id=611, date=today, final_teacher_cost=180_000))
         db.flush()
         db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
+    if os.environ.get('APP_TEST_WAVES') == 'screens02':
+        db.get(Student, 621).national_code = '0001112228'
+        db.add(Student(id=622, student_code=30622, branch_id=branch, first_name='پرونده',
+                       last_name='بایگانی آزمایشی', is_deleted=True, student_mobile='09129999623'))
+        db.add(Student(id=623, student_code=30623, branch_id=branch, first_name='هنرجوی',
+                       last_name='دوم آزمایشی', student_mobile='09129999624'))
     db.commit()
