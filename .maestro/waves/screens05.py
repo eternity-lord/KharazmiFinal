@@ -229,6 +229,8 @@ def cases(a):
         tap('#button2')
         persisted('SELECT status FROM session_logs WHERE id=673', [('Finished',)])
         tap('#btnToggleSessionFilters')
+        # The same panel retains its last scroll position when reopened.
+        a.scroll_find('#etSessionSearch', '#adminSessionFilterPanel', up=False)
         day = a.sql('SELECT date FROM session_logs WHERE id=673')[0][0]
         for field, value in [('DateFrom', day), ('DateTo', day), ('TeacherId', '902'),
                              ('CourseId', '612'), ('Status', 'Finished'), ('Flag', 'started_late')]:
