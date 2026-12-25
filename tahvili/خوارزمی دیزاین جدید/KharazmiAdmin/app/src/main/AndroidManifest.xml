@@ -159,8 +159,13 @@
             android:exported="false"
             android:label="داشبورد جذب و مدیریت سرنخ‌ها (CRM)" />
         <activity
+            android:name=".GuideActivity"
+            android:exported="false"
+            android:label="@string/guide_title" />
+        <activity
             android:name=".MessageActivity"
             android:exported="false"
+            android:windowSoftInputMode="adjustResize"
             android:label="@string/gap_title" />
         <activity
             android:name=".ExamActivity"

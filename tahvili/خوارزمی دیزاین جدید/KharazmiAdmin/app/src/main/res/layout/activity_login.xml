@@ -31,6 +31,7 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/login_title" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" android:layout_marginBottom="@dimen/spacing_normal" />
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/loginMobileLayout"
                     style="@style/Widget.Kharazmi.DS.Input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

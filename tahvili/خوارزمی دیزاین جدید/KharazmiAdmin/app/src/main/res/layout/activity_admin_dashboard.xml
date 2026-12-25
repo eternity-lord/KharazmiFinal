@@ -92,11 +92,10 @@
                     android:orientation="vertical">
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardKpiRevenue"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                        style="@style/Widget.Kharazmi.DS.Card.Surface2"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/spacing_small"
-                        android:focusable="true"
                         android:minHeight="@dimen/min_touch_target">
                         <LinearLayout
                             android:layout_width="match_parent"

@@ -2,6 +2,28 @@ name: app-test
 on:
   workflow_dispatch:
     inputs:
+      evidence_runs:
+        description: 'Optional comma-separated App Test run IDs to combine verified screenshots of the same product code'
+        type: string
+        default: ''
+      diagnostics_run:
+        description: 'Optional App Test run ID to summarize existing isolated Android crash logs'
+        type: string
+        default: ''
+      waves_acceptance:
+        description: 'Run all ten redesign waves against an isolated emulator API'
+        type: boolean
+        default: false
+      waves_group:
+        description: 'Optional signed-in test shard; all shards by default'
+        type: choice
+        options: ['all', 'desk', 'messages', 'settings', 'teacher', 'reports', 'screens01', 'screens02']
+        default: all
+      screen_case:
+        description: 'Optional screen audit page for isolated retest (ignored by other groups)'
+        type: choice
+        options: ['all', '01', '02', '03', '04', '05', '06', '07']
+        default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
         type: boolean
@@ -12,13 +34,15 @@ on:
       - '.github/workflows/app-test.yml'
       - '.maestro/smoke.yaml'
       - '.maestro/gap/**'
+      - '.maestro/waves/**'
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
-    if: inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
+    if: inputs.evidence_runs == '' && inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -187,3 +211,168 @@ jobs:
           path: ${{ runner.temp }}/gap-evidence/
           retention-days: 30
           if-no-files-found: error
+
+  waves-acceptance:
+    if: inputs.waves_acceptance == true || contains(github.event.head_commit.message, '[waves-ui-approved]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    strategy:
+      fail-fast: false
+      matrix:
+        journey: ${{ fromJSON(inputs.waves_group == 'screens02' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens02-{0}"]', inputs.screen_case) || '["screens02-01","screens02-02","screens02-03","screens02-04","screens02-05","screens02-06","screens02-07"]') || inputs.waves_group == 'screens01' && ((inputs.screen_case != '' && inputs.screen_case != 'all') && format('["screens01-{0}"]', inputs.screen_case) || '["screens01-01","screens01-02","screens01-03","screens01-04"]') || ((inputs.waves_group != '' && inputs.waves_group != 'all') && format('["{0}"]', inputs.waves_group) || '["desk","messages","settings","teacher","reports"]')) }}
+    env:
+      EDITION: tahvili/خوارزمی دیزاین جدید
+      APP_TEST_WAVES: ${{ startsWith(matrix.journey, 'screens02-') && 'screens02' || startsWith(matrix.journey, 'screens01-') && 'screens01' || matrix.journey }}
+      APP_TEST_SCREEN: ${{ matrix.journey }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Build app and prepare isolated test service
+        run: |
+          python -m pip install -r "$EDITION/Kharazmi_Server/requirements.txt"
+          (cd "$EDITION/KharazmiAdmin" && ./gradlew --no-daemon --console=plain :app:assembleDebug)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run ten authenticated app journeys
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash "$GITHUB_WORKSPACE/.maestro/gap/run.sh"
+      - name: Show wave verdicts
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/gap-evidence/waves-results.txt" ]; then
+            while IFS= read -r line; do
+              echo "::notice title=App Test verdict::$line"
+              echo "- $line" >> "$GITHUB_STEP_SUMMARY"
+            done < "$RUNNER_TEMP/gap-evidence/waves-results.txt"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ startsWith(matrix.journey, 'screens') && format('screen-audit-{0}', matrix.journey) || format('ten-waves-png-{0}', matrix.journey) }}
+          path: ${{ runner.temp }}/gap-evidence/verified/*.png
+          retention-days: 30
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ten-waves-test-diagnostics-${{ matrix.journey }}
+          path: |
+            ${{ runner.temp }}/gap-evidence/waves-results.txt
+            ${{ runner.temp }}/gap-evidence/diagnostics/
+          retention-days: 7
+          if-no-files-found: warn
+
+  screens-package:
+    if: always() && startsWith(inputs.waves_group, 'screens0') && needs.waves-acceptance.result != 'cancelled'
+    needs: waves-acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-audit-${{ inputs.waves_group }}-*
+          path: ${{ runner.temp }}/screen-audit-${{ inputs.waves_group }}
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-audit-${{ inputs.waves_group }}
+          path: ${{ runner.temp }}/screen-audit-${{ inputs.waves_group }}/*.png
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Mirror verified screen-audit PNGs for restricted artifact networks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVIDENCE_DIRECTORY: screen-audit-${{ inputs.waves_group }}
+        run: |
+          find "$RUNNER_TEMP/$EVIDENCE_DIRECTORY" -name '*.png' -print -quit | grep -q . || exit 0
+          python3 .maestro/waves/export_evidence.py
+
+  waves-screenshots:
+    if: always() && needs.waves-acceptance.result != 'skipped' && needs.waves-acceptance.result != 'cancelled' && !startsWith(inputs.waves_group, 'screens0')
+    needs: waves-acceptance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ten-waves-png-*
+          path: verified
+          merge-multiple: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ten-waves-screenshots
+          path: verified/*.png
+          retention-days: 30
+          if-no-files-found: warn
+
+  waves-crash-summary:
+    if: inputs.diagnostics_run != '' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.diagnostics_run }}
+          github-token: ${{ github.token }}
+          pattern: ten-waves-test-diagnostics-*
+          path: prior
+      - name: Summarize existing synthetic Android crash stacks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for path in sorted(Path('prior').rglob('*-runtime.txt')):
+              text = path.read_text(errors='replace')
+              if 'Process: com.example.kharazmiadmin,' not in text:
+                  continue
+              # Preserve framework frames as well as app frames for lifecycle crashes.
+              end = text.rsplit('FATAL EXCEPTION:', 1)[-1].splitlines()[:45]
+              content = '\n'.join(end)[:3200]
+              print('::notice title=Android crash ' + path.stem + '::' +
+                    content.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'))
+          PY
+
+  waves-evidence-packet:
+    if: inputs.evidence_runs != '' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: write
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TEST_RUNS: ${{ inputs.evidence_runs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Combine one verified PNG per wave without mixing product builds
+        run: |
+          python3 "$GITHUB_WORKSPACE/.maestro/waves/collect_evidence.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ten-waves-screenshots
+          path: ${{ runner.temp }}/ten-waves-verified/*.png
+          if-no-files-found: error
+          retention-days: 30
+      - name: Mirror synthetic PNGs for restricted artifact networks
+        continue-on-error: true
+        run: python3 "$GITHUB_WORKSPACE/.maestro/waves/export_evidence.py"

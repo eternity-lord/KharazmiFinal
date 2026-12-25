@@ -272,6 +272,15 @@ def test_role_04_secretary_has_no_admin_only_access(api):
 # ==========================================
 # سناریو ۵ و ۶: teacher (scoping)
 # ==========================================
+@pytest.mark.parametrize("search", ["09120000601", "۰۹۱۲۰۰۰۰۶۰۱", "09120000501"])
+def test_parent_contacts_search_accepts_phone_numbers_without_widening_access(api, search):
+    r = api.client.get("/admin/parent_contacts", params={"search": search}, headers=hdr("tok_secretary"))
+    assert r.status_code == 200
+    assert [row["student_id"] for row in r.json()] == [101]
+    denied = api.client.get("/admin/parent_contacts", params={"search": search}, headers=hdr("tok_teacher_a"))
+    assert denied.status_code == 403
+
+
 def test_role_05_teacher_reads_only_own_class_students(api):
     """سناریو ۵: معلم الف فقط شاگرد کلاس خودش (۱۰۱) را می‌بیند."""
     own = api.client.get("/students/101", headers=hdr("tok_teacher_a"))

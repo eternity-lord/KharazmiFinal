@@ -253,8 +253,25 @@ def admin_broadcast():
     clear_search()
     tap("#btnBroadcastToggle")
     scroll_to("#broadcastScroll", "#etBroadcastBody")
-    tap("#etBroadcastBody")
-    text("GapSyntheticBroadcast")
+    # ADB can submit keys while the just-opened editor is still taking focus.
+    # Never open review until the UI proves that the entire draft arrived.
+    for attempt in range(3):
+        tap("#etBroadcastBody")
+        field = find("#etBroadcastBody")
+        if field.get("focused") != "true":
+            continue
+        if attempt or (field.get("text") or "").startswith("Ga"):
+            shell("input", "keyevent", "KEYCODE_MOVE_END")
+            shell("input", "keyevent", *(["KEYCODE_DEL"] * 24))
+        text("GapSyntheticBroadcast")
+        try:
+            find("#etBroadcastBody=GapSyntheticBroadcast", attempts=2)
+            break
+        except AssertionError:
+            if attempt == 2:
+                raise
+    else:
+        raise AssertionError("Broadcast editor did not take focus")
     hide_keyboard()
     scroll_to("#broadcastScroll", "#btnSubmitBroadcast")
     tap("#btnSubmitBroadcast")

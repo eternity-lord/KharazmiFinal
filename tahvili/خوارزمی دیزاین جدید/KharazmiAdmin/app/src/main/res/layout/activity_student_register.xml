@@ -270,26 +270,16 @@
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:layout_marginBottom="@dimen/spacing_normal"
                             android:accessibilityHeading="true" />
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                            app:boxCornerRadiusTopStart="14dp"
-                            app:boxCornerRadiusTopEnd="14dp"
-                            app:boxCornerRadiusBottomStart="14dp"
-                            app:boxCornerRadiusBottomEnd="14dp"
-                            app:boxStrokeColor="@color/gold_primary"
-                            app:hintTextColor="@color/gold_primary"
+                        <TextView
+                            style="@style/Widget.Kharazmi.DS.SectionHeader"
+                            android:text="@string/sreg_choose_class" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnChooseEnrollClass"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="انتخاب کلاس فعال">
-                            <AutoCompleteTextView
-                                android:popupBackground="@drawable/bg_redesign_dropdown"
-                                android:id="@+id/acChooseClass"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none"
-                                android:text="عدم ثبت‌نام در کلاس"
-                                android:textColor="@color/text_primary" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:minHeight="@dimen/min_touch_target"
+                            android:text="@string/sreg_no_class" />
                         <LinearLayout
                             android:id="@+id/llDirectEnrollFields"
                             android:layout_width="match_parent"
@@ -312,27 +302,16 @@
                                     android:fontFeatureSettings="tnum"
                                     android:text="1000000" />
                             </com.google.android.material.textfield.TextInputLayout>
-                            <com.google.android.material.textfield.TextInputLayout
-                                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                                app:boxCornerRadiusTopStart="14dp"
-                                app:boxCornerRadiusTopEnd="14dp"
-                                app:boxCornerRadiusBottomStart="14dp"
-                                app:boxCornerRadiusBottomEnd="14dp"
-                                app:boxStrokeColor="@color/gold_primary"
-                                app:hintTextColor="@color/gold_primary"
+                            <TextView
+                                style="@style/Widget.Kharazmi.DS.SectionHeader"
+                                android:text="@string/sreg_choose_discount" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnChooseDiscountType"
+                                style="@style/Widget.Kharazmi.DS.Button.Secondary"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="@dimen/spacing_normal"
-                                android:hint="نوع تخفیف">
-                                <AutoCompleteTextView
-                                    android:popupBackground="@drawable/bg_redesign_dropdown"
-                                    android:id="@+id/acRegDiscountType"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="none"
-                                    android:text="بدون تخفیف"
-                                    android:textColor="@color/text_primary" />
-                            </com.google.android.material.textfield.TextInputLayout>
+                                android:minHeight="@dimen/min_touch_target"
+                                android:text="@string/sreg_discount_none" />
                             <com.google.android.material.textfield.TextInputLayout
                                 style="@style/Widget.Kharazmi.DS.Input"
                                 android:layout_width="match_parent"
@@ -491,6 +470,12 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="@dimen/spacing_small"
                             android:paddingBottom="@dimen/spacing_small" />
+                        <TextView
+                            android:id="@+id/tvReviewTuition"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:paddingVertical="@dimen/spacing_small"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:fontFeatureSettings="tnum" android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
                 <TextView

@@ -11,6 +11,9 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   export PYTHONPATH="$server"
   python -c 'import main'
   python "$GITHUB_WORKSPACE/.maestro/gap/seed.py"
+  if [[ -n "${APP_TEST_WAVES:-}" ]]; then
+    python "$GITHUB_WORKSPACE/.maestro/waves/seed.py"
+  fi
   exec python -m uvicorn main:app --host 0.0.0.0 --port 18765
 ) > "$RUNNER_TEMP/gap-ui-server.log" 2>&1 &
 service=$!
@@ -44,4 +47,10 @@ PYPNG
 adb shell mkdir -p /sdcard/Download
 adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
-python "$GITHUB_WORKSPACE/.maestro/gap/acceptance.py"
+if [[ -n "${APP_TEST_WAVES:-}" ]]; then
+  # The app points only at the disposable host via the emulator's special host alias.
+  # No cloud messaging credentials exist, and the SMS test does not press Send.
+  PYTHONPATH="$GITHUB_WORKSPACE/.maestro/gap" python "$GITHUB_WORKSPACE/.maestro/waves/acceptance.py"
+else
+  python "$GITHUB_WORKSPACE/.maestro/gap/acceptance.py"
+fi

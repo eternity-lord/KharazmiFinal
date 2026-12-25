@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="wave6_jump_section">رفتن به بخش تنظیمات</string>
     <string name="wave6_footer">متن پایین چاپ</string>
     <string name="wave6_teacher_access">دسترسی معلمان به سامانه</string>
     <string name="wave6_teacher_access_warning">با ذخیرهٔ این تغییر، دسترسی همهٔ معلمان به سامانه غیرفعال می‌شود.</string>

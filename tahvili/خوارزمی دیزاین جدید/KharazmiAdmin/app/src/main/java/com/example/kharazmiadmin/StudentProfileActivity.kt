@@ -110,6 +110,9 @@ class StudentProfileActivity : BaseActivity() {
 
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
+                findViewById<View>(R.id.fabEditProfile).visibility =
+                    if (!isTeacherUser && tab?.position == 0) View.VISIBLE else View.GONE
+                findViewById<View>(R.id.profileScroll).scrollTo(0, 0)
                 when (tab?.position) {
                     0 -> {
                         showStandardProfileContent()

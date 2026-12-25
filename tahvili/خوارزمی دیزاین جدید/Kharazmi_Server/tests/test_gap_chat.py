@@ -65,6 +65,26 @@ def test_staff_directory_and_group_scope_do_not_leak_cross_branch_or_phone(world
     assert {p.user_id for p in db.query(m.ConversationParticipant)} == {1, 11, 13}
 
 
+def test_support_private_chat_is_listed_and_reused_without_creating_messages_or_notices(world):
+    client, db = world
+    contacts = client.get('/messages/contacts', headers=hdr(3))
+    assert contacts.status_code == 200
+    assert [row['id'] for row in contacts.json() if row['role'] == 'admin'] == [1, 7]
+    assert db.query(m.Conversation).count() == 0
+
+    first = create(client, 3, 'private', [('admin', 1)])
+    assert first.status_code == 200
+    chat = first.json()['conversation_id']
+    repeated = create(client, 3, 'private', [('admin', 1)])
+    assert repeated.status_code == 200 and repeated.json()['conversation_id'] == chat
+    inbox = client.get('/messages/conversations?gap=true', headers=hdr(3)).json()
+    assert [(row['id'], row['type']) for row in inbox] == [(chat, 'private')]
+    assert client.get(f'/messages/conversations/{chat}/history?gap=true', headers=hdr(3)).json() == []
+    assert db.query(m.Conversation).count() == 1
+    assert {(row.role, row.user_id) for row in db.query(m.ConversationParticipant)} == {('admin', 1), ('teacher', 11)}
+    assert db.query(m.Message).count() == db.query(m.Notification).count() == 0
+
+
 def test_membership_no_id_alias_scoped_reply_idempotency_and_personal_state(world, monkeypatch):
     client, db = world
     sent = []

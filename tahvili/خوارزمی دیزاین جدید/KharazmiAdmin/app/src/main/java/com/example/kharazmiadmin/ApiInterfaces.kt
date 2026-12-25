@@ -176,7 +176,7 @@ interface DunningApi {
 // ==========================================
 interface DashboardApi {
     @GET("dashboard/kpis")
-    suspend fun getKPIs(): DashboardKPIs
+    suspend fun getKPIs(@Query("refresh") refresh: Boolean = false): DashboardKPIs
 }
 
 // ==========================================

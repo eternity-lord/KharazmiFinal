@@ -3,6 +3,9 @@ package com.example.kharazmiadmin
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.ScrollView
 import android.widget.ImageView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
@@ -68,8 +71,29 @@ class InstituteSettingsActivity : BaseActivity() {
         state = PeopleLoadState(this) { fetchSettings() }
         logoAction.setOnClickListener { if (!busy && baseline != null) showImageSelectDialog() }
         printPreview.setOnClickListener { previewPrint() }
+        findViewById<View>(R.id.btnInstituteSectionJump).setOnClickListener { chooseSection() }
         sections.forEach { section -> findViewById<MaterialButton>(section.button).setOnClickListener { reviewSettings(section) } }
         fetchSettings()
+    }
+
+    private fun chooseSection() {
+        val targets = listOf(
+            R.string.rebuild_institute_contact to R.id.instituteSectionIdentity,
+            R.string.rebuild_institute_statement to R.id.instituteSectionPrint,
+            R.string.rebuild_institute_limits to R.id.instituteSectionClasses,
+            R.string.wave6_alerts to R.id.instituteSectionAlerts,
+            R.string.rebuild_institute_logo to R.id.instituteSectionLogo,
+        )
+        currentFocus?.takeIf { it is TextInputEditText }?.let { field ->
+            getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(field.windowToken, 0)
+            field.clearFocus()
+        }
+        redesignAlertDialog(this).setTitle(R.string.wave6_jump_section)
+            .setItems(targets.map { getString(it.first) }.toTypedArray()) { _, index ->
+                val target = findViewById<View>(targets[index].second)
+                val scroll = findViewById<ScrollView>(R.id.instituteSettingsScroll)
+                scroll.post { scroll.scrollTo(0, target.top) }
+            }.setNegativeButton(R.string.common_cancel, null).show()
     }
 
     private fun modelJson(model: InstituteSettings) = JsonObject().apply {

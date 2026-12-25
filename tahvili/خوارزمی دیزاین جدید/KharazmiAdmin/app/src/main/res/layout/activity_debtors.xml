@@ -14,6 +14,15 @@
         android:text="@string/rebuild_debtors_title"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDebtorsSms"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        android:enabled="false"
+        android:text="@string/phone_sms_debt_button" />
+
     <ScrollView
         android:id="@+id/debtorsControls"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="2"
@@ -67,14 +76,6 @@
                 android:enabled="false"
                 android:text="@string/redesign_debtors_details" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDebtorsSms"
-                style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/min_touch_target"
-                android:enabled="false"
-                android:text="@string/phone_sms_debt_button" />
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDebtorsSmsHistory"
                 style="@style/Widget.Kharazmi.DS.Button.Ghost"

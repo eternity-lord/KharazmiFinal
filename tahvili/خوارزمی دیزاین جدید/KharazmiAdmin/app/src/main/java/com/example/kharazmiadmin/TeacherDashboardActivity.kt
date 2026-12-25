@@ -12,6 +12,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,7 +86,13 @@ class TeacherDashboardActivity : BaseActivity() {
         setupLiveCard()
 
         // خروج
-        findViewById<ImageView>(R.id.btnLogout).setOnClickListener { finish() }
+        findViewById<ImageView>(R.id.btnLogout).setOnClickListener { control ->
+            redesignAlertDialog(this).setTitle(R.string.set_logout_title)
+                .setMessage(R.string.redesign_settings_logout_scope)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.redesign_settings_logout) { _, _ -> leaveAccount(control) }
+                .show()
+        }
 
         // رفرش دستی
         findViewById<ImageView>(R.id.btnRefresh).setOnClickListener {
@@ -95,6 +103,9 @@ class TeacherDashboardActivity : BaseActivity() {
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
         }
 
+        findViewById<View>(R.id.btnTeacherGuide).setOnClickListener {
+            startActivity(Intent(this, GuideActivity::class.java))
+        }
         findViewById<View>(R.id.btnTeacherGap).setOnClickListener {
             startActivity(Intent(this, MessageActivity::class.java))
         }
@@ -256,6 +267,31 @@ class TeacherDashboardActivity : BaseActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putString("rateAdviceVisit", rateAdvice?.checkedVisit)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun leaveAccount(control: View) {
+        if (!control.isEnabled) return
+        control.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                withTimeoutOrNull(3000) {
+                    val activity = this@TeacherDashboardActivity
+                    RetrofitClient.getInstance(activity).create(AuthApi::class.java)
+                        .logout(PushTokenRegistration.currentToken(activity))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Offline sign-out still ends the local session.
+            } finally {
+                SecureLoginStore.clearToken(this@TeacherDashboardActivity)
+                if (!isDestroyed && !isFinishing) {
+                    startActivity(Intent(this@TeacherDashboardActivity, LoginActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                    finish()
+                }
+            }
+        }
     }
 
     private fun fetchTeacherTodaySummary(forceRefresh: Boolean = false) {

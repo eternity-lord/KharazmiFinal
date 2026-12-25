@@ -11,7 +11,7 @@
     <string name="rebuild_pending_teachers_intro">مشخصات هر درخواست را پیش از تأیید یا رد بررسی کنید.</string>
     <string name="rebuild_pending_teacher_badge">در انتظار بررسی</string>
     <string name="rebuild_parent_contacts_title">دفترچهٔ تلفن اولیا</string>
-    <string name="rebuild_parent_contacts_search">جست‌وجوی دانش‌آموز یا کلاس</string>
+    <string name="rebuild_parent_contacts_search">نام، کد ملی یا شماره همراه</string>
     <string name="rebuild_parent_contacts_phones">شماره‌های تماس</string>
     <string name="rebuild_people_archive_filter">نوع پروندهٔ آرشیوشده</string>
 </resources>

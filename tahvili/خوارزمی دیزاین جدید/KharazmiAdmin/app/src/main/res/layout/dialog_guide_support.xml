@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layoutDirection="rtl">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal" android:focusableInTouchMode="true">
+        <TextView android:id="@+id/guideSupportTarget" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/ds_text_primary" android:textStyle="bold" />
+        <CheckBox android:id="@+id/guideTransfer" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/guide_support_copy" android:saveEnabled="false" />
+        <TextView android:id="@+id/guideDraftPreview" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="@dimen/spacing_small" android:background="@drawable/bg_guide_question"
+            android:textColor="@color/ds_text_primary" android:accessibilityLiveRegion="polite" android:visibility="gone" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/guideDraftInputLayout"
+            style="@style/Widget.Kharazmi.DS.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:hint="@string/guide_support_optional">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/guideDraftInput"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:minLines="2" android:maxLines="5"
+                android:inputType="textMultiLine|textNoSuggestions" android:importantForAutofill="no" android:saveEnabled="false" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:textColor="@color/ds_text_secondary"
+            android:text="@string/guide_support_privacy" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,19 @@
+name: notify
+
+on: push
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          if [ -z "$TOPIC" ]; then
+            echo 'Skipping notification: NTFY_TOPIC is not configured.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 --output /dev/null \
+            -d "$GITHUB_REPOSITORY - $GITHUB_REF_NAME push شد" "https://ntfy.sh/$TOPIC"
