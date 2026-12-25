@@ -192,7 +192,7 @@ def cases(a):
         png=a.record(6)
         tap('#btnArchivedPersonActions'); tap('بازگردانی پرونده'); tap('لغو')
         assert a.sql('SELECT is_deleted FROM students WHERE id=622') == [(1,)]
-        tap('#btnArchivedPersonActions'); tap('بازگردانی پرونده'); tap('بازگردانی پرونده')
+        tap('#btnArchivedPersonActions'); tap('بازگردانی پرونده'); tap('#button1=بازگردانی پرونده')
         await_state('SELECT is_deleted FROM students WHERE id=622',[(0,)])
         find('پرونده‌ای در آرشیو پیدا نشد.')
         return png
