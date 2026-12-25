@@ -47,7 +47,9 @@ def run(wave, label, action):
     except Exception as exc:
         stack = traceback.extract_tb(exc.__traceback__)
         failure = str(exc) or (stack[-1].line if stack else type(exc).__name__)
-        line = f'FAIL {wave:02} {label}: {failure}'
+        source = next((row for row in reversed(stack) if Path(row.filename).name.startswith('screens')), None)
+        location = f' [{Path(source.filename).name}:{source.lineno}]' if source else ''
+        line = f'FAIL {wave:02} {label}{location}: {failure}'
         (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
         try:
             crash = shell('logcat', '-d', '-b', 'crash', '-v', 'raw').strip()

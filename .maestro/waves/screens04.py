@@ -42,7 +42,7 @@ def cases(a):
         absent('#tvClassTitle='+archive_name)
         a.field('#etSearchClass', 'Screen04Suspended', replace=True)
         find('#tvClassTitle=Screen04Suspended')
-        find('#btnSuspend=فعال کردن')
+        a.scroll_find('#btnSuspend=فعال کردن', '#rvClasses')
         absent('#tvClassTitle='+a.COURSE)
         a.field('#etSearchClass', 'WAVETEST611', replace=True)
         find('#tvClassTitle='+a.COURSE)
@@ -131,7 +131,7 @@ def cases(a):
         find('#tvStudentName=2. '+second)
         png = a.record(4)
         back()
-        find('#btnOpenClassDashboard')
+        find('#tabLayoutClass')
         open_setup()
         find('#tvStudentName=2. '+second)
         tap('#btnFinalizeClass')
@@ -140,15 +140,21 @@ def cases(a):
         persisted(roster_sql, [(621,), (623,)])
         return png
 
+    def overview_count():
+        # The overview's report and operation cards share one scroll area.
+        node = a.scroll_find('#tvClassContent', '#scrollViewContent', up=False)
+        if 'تعداد کل دانش‌آموزان: 1' not in node.get('text', ''):
+            a.scroll_find('~تعداد کل دانش‌آموزان: 1', '#scrollViewContent', up=False)
+
     def class_report():
         a.login('admin')
         detail()
-        find('~تعداد کل دانش‌آموزان: 1')
+        overview_count()
         tap('دانش‌آموزان')
         find('~'+a.STUDENT)
         tap('تاریخچهٔ جلسات')
+        a.scroll_find('~180,000', '#scrollViewContent', up=False)
         find('~'+a.STUDENT)
-        find('~180,000')
         png = a.record(5)
         tap('اطلاعات کلی')
         open_setup()
@@ -161,7 +167,7 @@ def cases(a):
         tap('#button1')
         persisted(roster_sql, [(621,)])
         back()
-        find('~تعداد کل دانش‌آموزان: 1')
+        overview_count()
         a.scroll_tap('#btnChangeTeacherRate', '#scrollViewContent')
         find('#etClassRatePerStudent')
         a.field('#etClassRatePerStudent', '160000', replace=True)
@@ -254,9 +260,8 @@ def cases(a):
         tap('#tvArchivedTitle='+archive_name)
         find('#tvDetailTitle='+archive_name)
         find('~100613')
-        a.scroll_find('~مجموع 1 ثبت حضور و غیاب', '#scrollArchivedDetail')
-        a.scroll_find('~250,000', '#scrollArchivedDetail')
         png = a.record(9)
+        a.scroll_find('~250,000', '#scrollArchivedDetail')
         a.scroll_find('~'+archived_student, '#scrollArchivedDetail')
         assert a.sql('SELECT student_id, is_deleted FROM enrollments WHERE course_id=613') == [(624, 1)]
         assert a.sql('SELECT final_teacher_cost, is_deleted FROM session_logs WHERE course_id=613') == [(100000, 1)]

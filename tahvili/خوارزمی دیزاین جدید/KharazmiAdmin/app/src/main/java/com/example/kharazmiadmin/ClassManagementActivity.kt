@@ -1,7 +1,6 @@
 package com.example.kharazmiadmin
 
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -48,13 +47,9 @@ class ClassManagementActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_class_management)
 
-        // Check user role from SharedPreferences
-        val prefs: SharedPreferences = getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
-        val userRole = prefs.getString("USER_ROLE", "")
-        
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
-        val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
-        
+        val userRole = credsPrefs.getString("USER_ROLE", "")
+        val subRole = credsPrefs.getString("USER_SUB_ROLE", null)
         isAdminUser = userRole == "admin" && subRole == "admin"
 
         llClassBulkContainer = findViewById(R.id.llClassBulkContainer)
