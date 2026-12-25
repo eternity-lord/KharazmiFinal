@@ -185,6 +185,8 @@ class ParentPortalActivity : BaseActivity() {
                 etOtp.error = getString(R.string.portal_code_length)
                 return@setOnClickListener
             }
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(etOtp.windowToken, 0)
             verifyOtp(mobile, otp)
         }
         btnSwitchChild.setOnClickListener {

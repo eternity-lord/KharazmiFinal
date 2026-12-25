@@ -63,7 +63,6 @@ def cases(a):
         shell('input', 'keyevent', 'KEYCODE_DEL')
         text(code)
         shell('input', 'keyevent', 'KEYCODE_ENTER')
-        a.close_ime()
 
     def student_login():
         code, _ = request_code('student')
