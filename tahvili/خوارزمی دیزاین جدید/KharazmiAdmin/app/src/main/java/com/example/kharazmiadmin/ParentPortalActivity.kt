@@ -50,7 +50,7 @@ data class ParentProfileResponse(
     val notifications: List<ParentNotificationItem>
 )
 
-data class ParentStudentInfo(val name: String, val national_code: String, val parent_mobile: String, val profile_image: String?)
+data class ParentStudentInfo(val name: String, val national_code: String, val parent_mobile: String, val profile_image: String?, val id: Int? = null)
 data class ParentWalletInfo(val balance: Long, val total_debt: Long)
 data class ParentGradeItem(val course_name: String, val exam_title: String, val score: Float, val max_score: Float, val date: String, val description: String?)
 data class ParentAttendanceItem(val date: String, val course_title: String, val status: String)

@@ -362,6 +362,13 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnPortalLogout"
+                    style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_normal"
+                    android:text="@string/redesign_settings_logout" />
             </LinearLayout>
         </ScrollView>
 

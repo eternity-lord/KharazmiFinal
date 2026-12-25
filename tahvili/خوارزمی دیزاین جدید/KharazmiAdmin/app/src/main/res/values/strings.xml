@@ -2468,4 +2468,7 @@
     <string name="redesign_chart_values_attendance">حضور و غیاب</string>
     <string name="redesign_chart_values_shares">سهم‌های مالی</string>
     <string name="redesign_chart_values_back">نوع داده</string>
+    <string name="portal_open_calendar">باز کردن تقویم</string>
+    <string name="portal_open_homework">باز کردن تکالیف</string>
+    <string name="portal_open_exams">باز کردن آزمون‌ها</string>
 </resources>

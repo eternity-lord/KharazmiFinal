@@ -105,7 +105,7 @@ class ExamActivity : BaseActivity() {
         setContentView(R.layout.activity_exam_list)
         val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         role = prefs.getString("USER_SUB_ROLE", "student") ?: "student"
-        studentId = prefs.getInt("USER_ID", -1)
+        studentId = intent.getIntExtra("STUDENT_ID", -1)
         flipper = findViewById(R.id.examFlipper)
         rows = findViewById(R.id.rvExams)
         report = findViewById(R.id.btnViewReportCard)
@@ -319,7 +319,7 @@ class ExamActivity : BaseActivity() {
 
     private fun loadAndDisplayReportCard() {
         if (busy || exporting || flipper.displayedChild != 0) return
-        val targetId = if (role == "parent") intent.getIntExtra("STUDENT_ID", -1) else studentId
+        val targetId = studentId
         if (targetId <= 0) {
             state.show(R.string.exam_sid_bad, canRetry = false)
             return

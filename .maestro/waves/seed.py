@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from today_summary import jalali_date_string
 from dependencies import hash_password
-from models import FinancialAuditLog, ClassDeletionRequest, SessionDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
+from models import Exam, ExamQuestion, Grade, Homework, HomeworkSubmission, FinancialAuditLog, ClassDeletionRequest, SessionDeletionRequest, Attendance, SessionLog, Transaction, AutomationRule, Course, Enrollment, Installment, InstituteShare, InstituteSettings, SessionLocal, Student, Teacher, User
 
 path = Path(os.environ['DATABASE_URL'].removeprefix('sqlite:///'))
 assert path == Path(os.environ['RUNNER_TEMP']) / 'gap-ui-only.sqlite3' and path.is_absolute()
@@ -93,6 +93,41 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens09':
+        today = datetime.now(ZoneInfo('Asia/Tehran')).date()
+        past = jalali_date_string(today - timedelta(days=1))
+        due = jalali_date_string(today + timedelta(days=3))
+        original = db.get(Student, 621)
+        original.national_code = '0001112228'
+        db.add_all([
+            Student(id=622, student_code=30622, branch_id=branch, first_name='نیما', last_name='آزمایشی',
+                    national_code='0001112236', student_mobile='09129999623', parent_mobile=original.parent_mobile),
+            Course(id=612, title='کلاس دوم آزمایشی', code='WAVETEST612', teacher_id=902, branch_id=branch,
+                   days_of_week='دوشنبه', class_time='12:00', is_admin_approved=True),
+            SessionLog(id=671, course_id=611, date=past, time='10:00', attendee_count=1),
+            Homework(id=681, course_id=611, teacher_id=901, title='Fixture09Practice',
+                     description='Practice description', due_date=due, max_score=20),
+            Homework(id=682, course_id=611, teacher_id=901, title='Fixture09Returned',
+                     description='Reviewed description', due_date=past, max_score=20),
+            Exam(id=691, course_id=611, teacher_id=901, title='Fixture09Exam', date=due,
+                 duration=45, max_score=20, status='published'),
+        ])
+        db.flush()
+        db.add_all([
+            Enrollment(id=632, student_id=622, course_id=612, branch_id=branch),
+            Attendance(session_id=671, student_id=621, status='Present', is_billed=False),
+            Grade(id=671, student_id=621, course_id=611, teacher_id=901, exam_title='Fixture09Baseline',
+                  score=17, max_score=20, date=past, description='First child mark'),
+            HomeworkSubmission(id=683, homework_id=682, student_id=621, status='graded', score=18,
+                               feedback='Fixture09Feedback'),
+            ExamQuestion(id=692, exam_id=691, question_text='Fixture09QuestionOne', type='multiple_choice',
+                         options='AnswerOne,OtherOne', correct_answer='AnswerOne', score_weight=10),
+            ExamQuestion(id=693, exam_id=691, question_text='Fixture09QuestionTwo', type='multiple_choice',
+                         options='AnswerTwo,OtherTwo', correct_answer='AnswerTwo', score_weight=10),
+        ])
+        db.flush()
+        db.add(Grade(id=672, student_id=622, course_id=612, teacher_id=902, exam_title='Fixture09Sibling',
+                     score=13, max_score=20, date=past, description='Second child mark'))
     if os.environ.get('APP_TEST_WAVES') == 'screens08':
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))

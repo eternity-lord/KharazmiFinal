@@ -1,6 +1,7 @@
 package com.example.kharazmiadmin
 
 import android.content.Context
+import android.content.Intent
 import android.view.LayoutInflater
 import android.widget.TextView
 import java.text.DecimalFormat
@@ -72,5 +73,19 @@ internal fun showPortalDetails(context: Context, profile: ParentProfileResponse,
     builder.setTitle(section.title)
         .setView(view)
         .setPositiveButton(R.string.btn_dismiss, null)
-        .show()
+    val destination = when (section) {
+        PortalSection.CLASSES -> R.string.portal_open_calendar to CalendarActivity::class.java
+        PortalSection.HOMEWORK -> R.string.portal_open_homework to HomeworkActivity::class.java
+        PortalSection.EXAMS -> R.string.portal_open_exams to ExamActivity::class.java
+        else -> null
+    }
+    if (destination != null && (section == PortalSection.CLASSES || (profile.info.id ?: 0) > 0)) {
+        val (label, activity) = destination
+        builder.setNeutralButton(label) { _, _ ->
+            context.startActivity(Intent(context, activity).apply {
+                profile.info.id?.let { putExtra("STUDENT_ID", it) }
+            })
+        }
+    }
+    builder.show()
 }

@@ -143,7 +143,10 @@ class CalendarActivity : BaseActivity() {
 
     private fun renderEvents() {
         val date = selectedDate
-        val visible = if (date == null) entries else entries.filter { dateFor(it) == date }
+        val visible = if (date == null) entries.map { it to dateFor(it) }
+            .sortedWith(compareBy<Pair<CalendarEventItem, String?>> { it.second != null }.thenBy { it.second })
+            .map { it.first }
+        else entries.filter { dateFor(it) == date }
         btnDate.text = date?.let { getString(R.string.redesign_calendar_day, it) } ?: getString(R.string.redesign_calendar_pick_day)
         btnAll.visibility = if (date == null) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.tvCalendarScope).setText(

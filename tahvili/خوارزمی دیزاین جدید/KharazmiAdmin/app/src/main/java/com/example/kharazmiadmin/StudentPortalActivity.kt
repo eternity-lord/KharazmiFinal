@@ -102,6 +102,13 @@ class StudentPortalActivity : BaseActivity() {
     }
 
     private fun setupListeners() {
+        findViewById<Button>(R.id.btnPortalLogout).setOnClickListener {
+            if (!busy) redesignAlertDialog(this).setTitle(R.string.set_logout_title)
+                .setMessage(R.string.redesign_settings_logout_scope)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.redesign_settings_logout) { _, _ -> endPortalSession() }
+                .show()
+        }
         etMobile.doAfterTextChanged {
             if (!busy && otpMobile != null && normalizedPortalInput(it) != otpMobile) {
                 resetOtp()
@@ -131,6 +138,24 @@ class StudentPortalActivity : BaseActivity() {
             btnViewExams to PortalSection.EXAMS, btnViewInstallments to PortalSection.INSTALLMENTS,
             btnViewNotifications to PortalSection.NOTIFICATIONS).forEach { (button, section) ->
             button.setOnClickListener { activeStudentProfile?.let { showPortalDetails(this, it, section) } }
+        }
+    }
+
+    private fun endPortalSession() = runRequest(onFailure = {}) {
+        try {
+            kotlinx.coroutines.withTimeoutOrNull(3000) {
+                RetrofitClient.getInstance(this).create(AuthApi::class.java)
+                    .logout(PushTokenRegistration.currentToken(this@StudentPortalActivity))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Local exit still takes effect if the server is unreachable.
+        } finally {
+            SecureLoginStore.clearToken(this)
+            getSharedPreferences("UserCreds", Context.MODE_PRIVATE).edit().remove("USER_SUB_ROLE").apply()
+            returnToLogin()
+            state.ready()
         }
     }
 

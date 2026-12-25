@@ -429,6 +429,7 @@ def get_parent_child_profile(authorization: str | None = Header(None), db: Sessi
 
     return {
         "info": {
+            "id": student.id,
             "name": f"{student.first_name} {student.last_name}",
             "national_code": student.national_code,
             "parent_mobile": student.parent_mobile,
