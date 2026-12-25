@@ -63,12 +63,13 @@ def cases(a):
         a.field('#etSearch', '0001112228')
         tap('~'+a.STUDENT)
         tap('~WAVETEST611')
-        a.scroll_tap('#rbWalletInstitute')
-        a.scroll_find('#etAmount')
+        # The class-status response selects the institute wallet when only its share is due.
+        a.scroll_find('#etAmount=100000')
         a.field('#etAmount', '42000', replace=True)
         a.scroll_tap('#btnSubmit')
         find('#tvInvoiceReviewTotal=مبلغ نهایی: 42,000 تومان')
         find('~'+a.COURSE)
+        find('~کیف پول آموزشگاه')
         tap('#button2')
         query = 'SELECT enrollment_id, amount, target_wallet FROM transactions WHERE student_id=621 AND amount=42000'
         assert a.sql(query) == []
