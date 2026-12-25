@@ -121,7 +121,7 @@ def cases(a):
         a.scroll_tap('#btnDebtorsRefresh', '#debtorsControls', up=False)
         find('~جمع بدهی:')
         assert '170,000' in find('#tvDebtorsSummary').get('text', '')
-        a.scroll_find('#tvDebtorName='+a.STUDENT, '#rvDebtors')
+        assert a.STUDENT in find('#tvDebtorName').get('text', '')
         a.scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
         find('#tvProfileName='+a.STUDENT)
         back()

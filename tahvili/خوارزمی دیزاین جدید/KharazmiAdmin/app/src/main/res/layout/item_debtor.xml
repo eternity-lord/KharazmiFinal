@@ -24,6 +24,29 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenDebtorProfile"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/redesign_debtors_open" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnContactDebtor"
+                style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="@dimen/min_touch_target"
+                android:text="@string/redesign_debtors_contact_short" />
+        </LinearLayout>
         <TextView
             android:id="@+id/tvDebtorDetails"
             android:lineSpacingExtra="@dimen/spacing_xs"
@@ -31,18 +54,5 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/spacing_small"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnOpenDebtorProfile"
-            style="@style/Widget.Kharazmi.DS.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_small"
-            android:text="@string/redesign_debtors_open" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnContactDebtor"
-            style="@style/Widget.Kharazmi.DS.Button.Ghost"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/redesign_debtors_contact" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

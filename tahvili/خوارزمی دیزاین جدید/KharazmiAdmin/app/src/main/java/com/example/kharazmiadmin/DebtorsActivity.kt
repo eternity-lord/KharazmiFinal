@@ -132,7 +132,8 @@ class DebtorsActivity : BaseActivity() {
 
     private fun load(search: String? = etSearch.text.toString().trim().ifEmpty { null }) {
         loadJob?.cancel()
-        if (appliedQuery != search) {
+        val queryChanged = appliedQuery != search
+        if (queryChanged) {
             report = null
             adapter.replace(emptyList())
         }
@@ -154,6 +155,7 @@ class DebtorsActivity : BaseActivity() {
                 btnDetails.isEnabled = true
                 btnSms.isEnabled = rows.isNotEmpty()
                 adapter.replace(rows)
+                if (queryChanged && rows.isNotEmpty()) rvRows.scrollToPosition(0)
                 if (rows.isEmpty()) state.show(R.string.redesign_debtors_empty, canRetry = false) else state.ready()
             } catch (cancelled: CancellationException) {
                 throw cancelled

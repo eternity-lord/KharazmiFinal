@@ -2454,4 +2454,5 @@
     <string name="gap_file_error">فایل آماده یا تأیید نشد. حجم، نوع فایل و اتصال را بررسی کنید؛ پیش از تلاش دوباره، گفتگو را تازه کنید.</string>
     <string name="class_finance_refresh">تازه‌سازی مالی همین کلاس</string>
     <string name="class_finance_remaining_receipt">مبلغ باقی‌ماندهٔ حواله بعد از استرداد: %1$s تومان</string>
+    <string name="redesign_debtors_contact_short">تماس</string>
 </resources>
