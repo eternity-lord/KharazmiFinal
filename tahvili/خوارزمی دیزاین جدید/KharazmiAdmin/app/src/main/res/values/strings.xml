@@ -1205,7 +1205,7 @@
     <string name="ds_login_brand">آموزشگاه خوارزمی</string>
     <string name="ds_login_subtitle">مدیریت کلاس‌ها و دسترسی به پرتال‌های آموزشی</string>
     <string name="ds_login_mobile_hint">شماره همراه</string>
-    <string name="ds_login_password_note">(تنها برای معلمان دارای کلمه عبور)</string>
+    <string name="ds_login_password_note">رمز حساب مدیر، منشی یا معلم را وارد کنید.</string>
     <string name="ds_main_header_default">آموزشگاه علمی آزاد خوارزمی</string>
     <string name="ds_login_settings_desc">تنظیمات آدرس سرور</string>
     <string name="ds_login_logo_desc">نشان آموزشگاه خوارزمی</string>

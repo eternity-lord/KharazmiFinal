@@ -1,4 +1,5 @@
 """Group 01: real Android entry points, role separation and dashboard server numbers."""
+import csv
 import re
 import sqlite3
 import time
@@ -93,6 +94,9 @@ def cases(a):
         small(compact)
         a.open_login()
         find('#etMobile')
+        find('رمز حساب مدیر، منشی یا معلم را وارد کنید.')
+        # Keep the safety warning in the app, but wait for its transient toast before evidence.
+        time.sleep(3.8)
         return a.record(1)
 
     def home():
@@ -146,6 +150,7 @@ def cases(a):
         visit('#btnTeacherSelfProfile', 'TeacherSelfProfileActivity', 'TeacherDashboardActivity', scroll=False)
         visit('#btnTeacherGuide', 'GuideActivity', 'TeacherDashboardActivity')
         visit('#btnTeacherGap', 'MessageActivity', 'TeacherDashboardActivity', scroll=False)
+        visit('#btnTeacherPhoneSms', 'SmsActivity', 'TeacherDashboardActivity')
         reveal('#tvTeacherWeekUnsettled=180,000', up=False)
         png = a.record(3)
         before = a.sql('SELECT COUNT(*) FROM user_sessions WHERE teacher_id=901')[0][0]
@@ -169,12 +174,37 @@ def cases(a):
         kpis = get('/dashboard/kpis', a.ADMIN)
         assert (kpis['today_revenue'], kpis['total_overdue_amount'], kpis['active_students_count']) == (1_234_500, 150_000, 1)
         reveal('#tvKpiRevenueValue=1,234,500 تومان')
+        assert not any(predicate('#cardKpiRevenue')(n) and n.get('clickable') == 'true' for n in dom())
         reveal('#tvKpiOverdueAmount=150,000 تومان')
         reveal('#tvKpiStudentsValue=1')
         reveal(f"#tvKpiAlertsValue={kpis['suspicious_alerts_count']}")
         visit('#cardKpiStudents', 'PersonListActivity', 'AdminDashboardActivity', scroll=False)
         visit('#cardKpiAlerts', 'AuditDashboardActivity', 'AdminDashboardActivity', scroll=False)
+        visit('#cardKpiOverdue', 'DunningActivity', 'AdminDashboardActivity', scroll=False)
+        visit('#btnDashboardDunning', 'DunningActivity', 'AdminDashboardActivity')
+        visit('#btnDashboardAudit', 'AuditDashboardActivity', 'AdminDashboardActivity')
         visit('#btnDashboardDebtors', 'DebtorsActivity', 'AdminDashboardActivity')
+        visit('#btnDashboardAuditTrail', 'AuditTrailActivity', 'AdminDashboardActivity')
+        for button, filename, has_rows in (
+            ('#btnExportDebtors', 'debtors.csv', True),
+            ('#btnExportOverdue', 'overdue_installments.csv', True),
+            ('#btnExportAlerts', 'audit_alerts.csv', False),
+        ):
+            click(button)
+            for _ in range(14):
+                data = shell('run-as', APP, 'cat', f'/sdcard/Android/data/{APP}/files/{filename}', '2>/dev/null', '||', 'true')
+                rows = list(csv.reader(data.lstrip('\ufeff').splitlines()))
+                if rows and len(rows[0]) > 1 and (not has_rows or len(rows) > 1):
+                    break
+                time.sleep(.45)
+            else:
+                raise AssertionError(f'CSV was not written with the expected rows: {filename}')
+            time.sleep(1)
+            foreground = shell('dumpsys', 'activity', 'activities')
+            if not any(f'{APP}/.AdminDashboardActivity' in line for line in foreground.splitlines()
+                       if re.search(r'(mResumedActivity|topResumedActivity)', line)):
+                back()
+            activity('AdminDashboardActivity')
         with sqlite3.connect(a.DB) as fixture:
             fixture.execute('UPDATE installments SET amount = 275000 WHERE id = 641')
         click('#btnDashboardRefresh', up=False)

@@ -105,8 +105,9 @@
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:accessibilityHeading="true" />
                     <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                    android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Secondary"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
                     android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
 
                 <com.google.android.material.button.MaterialButton

@@ -154,10 +154,7 @@ class AdminDashboardActivity : BaseActivity() {
             downloadExport("audit_alerts.csv") { exportApi.exportAuditAlerts() }
         }
 
-        // KPI cards click to navigate for quick access
-        findViewById<View>(R.id.cardKpiRevenue)?.setOnClickListener {
-            Toast.makeText(this, getString(R.string.dashboard_today_revenue), Toast.LENGTH_SHORT).show()
-        }
+        // Revenue is informational; only KPI cards with destinations are actionable.
         findViewById<View>(R.id.cardKpiOverdue)?.setOnClickListener {
             startActivity(Intent(this, DunningActivity::class.java))
         }
