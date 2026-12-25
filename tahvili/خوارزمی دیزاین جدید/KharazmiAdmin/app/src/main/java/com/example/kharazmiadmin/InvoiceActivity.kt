@@ -1074,7 +1074,7 @@ class InvoiceActivity : BaseActivity() {
     private fun showRemittanceSuccessDialog(receipt: ReceiptDetailsResponse, additional: List<ReceiptDetailsResponse>,
                                            message: String, isModified: Boolean) {
         val builder = redesignAlertDialog(this)
-        val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.dialog_remittance_success, null)
+        val dialogView = LayoutInflater.from(builder.context).inflate(R.layout.dialog_invoice_receipt, null)
         val dialog = builder
             .setView(dialogView)
             .setCancelable(false)
@@ -1082,6 +1082,7 @@ class InvoiceActivity : BaseActivity() {
 
         val tvMessage = dialogView.findViewById<TextView>(R.id.tvSuccessMessage)
         tvMessage.text = message
+        tvMessage.visibility = if (message.isBlank()) View.GONE else View.VISIBLE
         if (intent.getStringExtra("MODE") == "REPRINT") {
             dialogView.findViewById<TextView>(R.id.tvReceiptSuccessTitle).setText(R.string.receipt_remittance_title)
         }
@@ -1089,18 +1090,41 @@ class InvoiceActivity : BaseActivity() {
         val extraReceipts = dialogView.findViewById<LinearLayout>(R.id.additionalReceipts)
         (listOf(receipt) + additional).forEachIndexed { index, item ->
             val section: View = if (index == 0) dialogView.findViewById(R.id.primaryReceipt) else
-                layoutInflater.inflate(R.layout.item_remittance_receipt, extraReceipts, false).also { extraReceipts.addView(it) }
+                LayoutInflater.from(builder.context).inflate(R.layout.item_invoice_receipt, extraReceipts, false).also { extraReceipts.addView(it) }
             val details = receiptDetailLines(item, isModified)
-            section.findViewById<TextView>(R.id.tvReceiptDetails).apply {
-                text = details.joinToString("\n")
-                visibility = View.VISIBLE
+            val number = receiptNumber(item)
+            section.findViewById<TextView>(R.id.tvReceiptIdentifier).text = if (number != null)
+                getString(R.string.receipt_remittance_number, number)
+            else getString(R.string.receipt_record_id, item.transaction_id.toString())
+            section.findViewById<TextView>(R.id.tvReceiptAmount).text = item.amount?.let {
+                getString(R.string.receipt_amount_value, String.format(Locale.getDefault(), "%,d", it))
+            } ?: getString(R.string.receipt_amount_unavailable)
+            val scope = listOfNotNull(item.student_name, item.course_name, receiptPaidToLabel(item))
+                .map { it.trim() }.filter { it.isNotEmpty() && it != "---" && it != "-" }
+            section.findViewById<TextView>(R.id.tvReceiptScope).apply {
+                text = scope.joinToString("\n")
+                visibility = if (scope.isEmpty()) View.GONE else View.VISIBLE
+            }
+            if (item.is_reversed == true) {
+                section.findViewById<TextView>(R.id.tvReceiptWarning).apply {
+                    setText(R.string.receipt_reversed)
+                    visibility = View.VISIBLE
+                }
+            }
+            val detailText = section.findViewById<TextView>(R.id.tvReceiptDetails)
+            detailText.text = details.joinToString("\n")
+            section.findViewById<Button>(R.id.btnReceiptDetails).apply {
+                setOnClickListener {
+                    val expand = detailText.visibility != View.VISIBLE
+                    detailText.visibility = if (expand) View.VISIBLE else View.GONE
+                    setText(if (expand) R.string.receipt_hide_details else R.string.receipt_show_details)
+                }
             }
             val btnPrint = section.findViewById<Button>(R.id.btnPrintRemittance)
             val btnSavePdf = section.findViewById<Button>(R.id.btnSaveAsPdf)
-            val walletLabel = item.wallet_label?.takeIf { it.isNotBlank() }
-            if (walletLabel != null) {
-                btnPrint.text = getString(R.string.receipt_print_share, walletLabel)
-                btnSavePdf.text = getString(R.string.receipt_pdf_save_share, walletLabel)
+            item.wallet_label?.takeIf { it.isNotBlank() }?.let { wallet ->
+                btnPrint.contentDescription = getString(R.string.receipt_print_share, wallet)
+                btnSavePdf.contentDescription = getString(R.string.receipt_pdf_save_share, wallet)
             }
             val fileName = receiptFileName(item)
             btnPrint.setOnClickListener { printReceiptClientSide(item, isModified, fileName) }

@@ -2455,4 +2455,13 @@
     <string name="class_finance_refresh">تازه‌سازی مالی همین کلاس</string>
     <string name="class_finance_remaining_receipt">مبلغ باقی‌ماندهٔ حواله بعد از استرداد: %1$s تومان</string>
     <string name="redesign_debtors_contact_short">تماس</string>
+    <string name="receipt_registered_title">حواله ثبت شد</string>
+    <string name="receipt_close">بستن</string>
+    <string name="receipt_new_short">حوالهٔ جدید</string>
+    <string name="receipt_save_pdf_short">ذخیرهٔ PDF</string>
+    <string name="receipt_print_short">چاپ</string>
+    <string name="receipt_show_details">نمایش جزئیات حواله</string>
+    <string name="receipt_hide_details">پنهان‌کردن جزئیات حواله</string>
+    <string name="receipt_amount_value">%1$s تومان</string>
+    <string name="receipt_amount_unavailable">مبلغ در دسترس نیست</string>
 </resources>
