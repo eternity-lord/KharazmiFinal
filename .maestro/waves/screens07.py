@@ -122,7 +122,21 @@ def cases(a):
         find('~جمع بدهی:')
         assert '170,000' in find('#tvDebtorsSummary').get('text', '')
         assert a.STUDENT in find('#tvDebtorName').get('text', '')
-        a.scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
+        # The weighted RecyclerView can be short; a long swipe skips the actions.
+        for _ in range(8):
+            nodes = dom()
+            action = next((n for n in nodes if predicate('#btnOpenDebtorProfile')(n)
+                           and a.bounds(n)[3] - a.bounds(n)[1] >= 30), None)
+            if action is not None:
+                a.press(action)
+                break
+            x1,y1,x2,y2 = a.bounds(find('#rvDebtors'))
+            x = str(x1+(x2-x1)//11)
+            mid = (y1+y2)//2
+            step = max(32, (y2-y1)//12)
+            shell('input', 'swipe', x, str(mid+step), x, str(mid-step), '600')
+        else:
+            raise AssertionError('Debtor profile action not reached inside the result list')
         find('#tvProfileName='+a.STUDENT)
         back()
         old = a.sql('SELECT count(*) FROM sms_logs')
