@@ -212,6 +212,24 @@ def cases(a):
         find('~'+base_code)
         return png
 
+    def filter_control(target, down=True):
+        # The bounded filter panel shares the viewport with results. A full-height
+        # swipe can skip entirely over the short date fields.
+        for _ in range(17):
+            nodes = dom()
+            if any(predicate(target)(node) for node in nodes):
+                return
+            panel = next((n for n in nodes if predicate('#adminSessionFilterPanel')(n)), None)
+            if panel is None:
+                continue
+            x1, y1, x2, y2 = map(int, re.findall(r'\d+', panel.get('bounds')))
+            x = str((x1+x2)//2)
+            distance = max(65, min(120, (y2-y1)//4))
+            center = (y1+y2)//2
+            low, high = str(center-distance), str(center)
+            shell('input', 'swipe', x, high if down else low, x, low if down else high, '400')
+        find(target)
+
     def admin_history():
         a.login('secretary')
         past()
@@ -233,12 +251,12 @@ def cases(a):
         persisted('SELECT status FROM session_logs WHERE id=673', [('Finished',)])
         tap('#btnToggleSessionFilters')
         # The same panel retains its last scroll position when reopened.
-        a.scroll_find('#etSessionSearch', '#adminSessionFilterPanel', up=False)
+        filter_control('#etSessionSearch', down=False)
         day = a.sql('SELECT date FROM session_logs WHERE id=673')[0][0]
         for field, value in [('DateFrom', day), ('DateTo', day), ('TeacherId', '902'),
                              ('CourseId', '612'), ('Status', 'Finished'), ('Flag', 'started_late')]:
             target = '#etSession'+field
-            a.scroll_find(target, '#adminSessionFilterPanel')
+            filter_control(target)
             a.field(target, value)
         a.scroll_tap('#btnFilterSessions', '#adminSessionFilterPanel')
         find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
