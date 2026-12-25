@@ -70,7 +70,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/spacing_normal"
                         android:minHeight="@dimen/min_touch_target"
-                        android:text="@string/rebuild_class_teacher" />
+                        android:text="@string/rebuild_class_teacher"
+                        android:textAllCaps="false" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"

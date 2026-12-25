@@ -14,7 +14,7 @@
 | ۰۴.۰۶ صف کلاس‌ها | تفکیک صف از کلاس فعال و بایگانی، بازکردن درخواست همان ردیف و برگشت بدون تغییر | پاس · [اجرا](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51764667585/job/160027692422) · [PNG](../../../../audit-results/app-test/group-04/06-pending-class-list.png) |
 | ۰۴.۰۷ بررسی درخواست | مشاهدهٔ نرخ ۱۲۰٬۰۰۰ تومان، هشدار نبود برنامهٔ معتبر، لغو بدون تغییر، تأیید صریح و حالت خالی صف | پاس · [اجرا](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51765419454/job/160030101287) · [PNG](../../../../audit-results/app-test/group-04/07-pending-class-review.png) |
 | ۰۴.۰۸ فهرست بایگانی | فقط دادهٔ بایگانی، فیلتر کد با و بدون نتیجه و بازکردن کلاس درست | پاس · [اجرا](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51765422589/job/160030106939) · [PNG](../../../../audit-results/app-test/group-04/08-archive-class-list.png) |
-| ۰۴.۰۹ گزارش بایگانی | کد، حضور و غیاب، ۲۵۰٬۰۰۰ تومان پرداخت و هنرجوی بایگانی‌شدهٔ همان کلاس | پاس · [اجرا](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51764394963/job/160026817726) · [PNG](../../../../audit-results/app-test/group-04/09-archived-class-report.png) |
+| ۰۴.۰۹ گزارش بایگانی | کد، حضور و غیاب، ۲۵۰٬۰۰۰ تومان پرداخت و هنرجوی بایگانی‌شدهٔ همان کلاس | پاس · [اجرا](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51766775772/job/160034512485) · [PNG](../../../../audit-results/app-test/group-04/09-archived-class-report.png) |
 
 ## اصلاحات و حدود آزمون
 
