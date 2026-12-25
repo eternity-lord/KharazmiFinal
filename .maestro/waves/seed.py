@@ -49,4 +49,15 @@ with SessionLocal() as db:
                        last_name='بایگانی آزمایشی', is_deleted=True, student_mobile='09129999623'))
         db.add(Student(id=623, student_code=30623, branch_id=branch, first_name='هنرجوی',
                        last_name='دوم آزمایشی', student_mobile='09129999624'))
+    if os.environ.get('APP_TEST_WAVES') == 'screens03':
+        db.get(Teacher, 901).national_code = '0001112228'
+        db.get(Teacher, 901).teacher_code = 30901
+        db.get(Teacher, 902).teacher_code = 30902
+        db.add(Teacher(id=903, first_name='معلم', last_name='در انتظار آزمایشی', mobile='09129999903',
+                       teacher_code=30903, is_approved=False, branch_id=branch))
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
+        db.add(SessionLog(id=671, course_id=611, date=jalali_date_string(yesterday), final_teacher_cost=180_000))
+        db.flush()
+        db.add(Attendance(session_id=671, student_id=621, status='Present', is_billed=False))
     db.commit()

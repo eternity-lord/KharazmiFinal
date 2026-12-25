@@ -497,7 +497,7 @@ if __name__ == '__main__':
         'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
     }
     group = os.environ['APP_TEST_WAVES']
-    if group in {'screens01', 'screens02'}:
+    if group in {'screens01', 'screens02', 'screens03'}:
         import sys
         from importlib import import_module
         screen = int(os.environ['APP_TEST_SCREEN'].removeprefix(f'{group}-'))
