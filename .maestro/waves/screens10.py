@@ -141,7 +141,10 @@ def cases(a):
         tap('پیش‌نمایش اثر')
         tap('اجرای همین قانون')
         find('~تعداد اقدامات ثبت‌شده: 1')
-        assert a.sql(counts) == [(1, 0, 0)]
+        assert a.sql(counts) == [(2, 0, 0)]  # draft plus explicit-run audit row
+        draft, summary = a.sql('SELECT details FROM automation_logs WHERE rule_id=651 ORDER BY id')
+        assert 'پیش‌نویس پیامک؛ ارسال نشده' in draft[0]
+        assert 'اجرای دستی' in summary[0]
         tap('#button1')
         tap('~'+original)
         tap('۳۰ رخداد آخر قانون')
