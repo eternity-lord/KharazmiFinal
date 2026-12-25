@@ -122,6 +122,7 @@ class TestAuditRadar(unittest.TestCase):
             if a["type"] == "suspicious_attendance":
                 self.assertEqual(a["severity"], "high")
                 self.assertIn("02:30", a["description"])
+                self.assertIn("00:00 تا 05:00", a["description"])
                 break
 
     def test_pattern_A_delayed_after_class_time(self):

@@ -157,6 +157,7 @@ def cases(a):
         find(f'~{len(alerts)} هشدار')
         a.scroll_tap('#btnAuditAlertDetails')
         find('~02:15')
+        find('~00:00 تا 05:00')
         find('~'+a.COURSE)
         pic = a.record(4)
         tap('#button1')
