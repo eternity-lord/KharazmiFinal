@@ -10,10 +10,15 @@ jobs:
     steps:
       - env:
           TOPIC: ${{ secrets.NTFY_TOPIC }}
+          APP_TEST_COMPLETE: ${{ startsWith(github.event.head_commit.message, '[app-test-complete] ') }}
         run: |
           if [ -z "$TOPIC" ]; then
             echo 'Skipping notification: NTFY_TOPIC is not configured.'
             exit 0
           fi
+          message="$GITHUB_REPOSITORY - $GITHUB_REF_NAME push شد"
+          if [ "$APP_TEST_COMPLETE" = true ]; then
+            message="$GITHUB_REPOSITORY - کار App Test تمام شد؛ گزارش و اسکرین‌شات‌ها پوش شدند ($GITHUB_REF_NAME)."
+          fi
           curl --fail --silent --show-error --max-time 30 --output /dev/null \
-            -d "$GITHUB_REPOSITORY - $GITHUB_REF_NAME push شد" "https://ntfy.sh/$TOPIC"
+            -d "$message" "https://ntfy.sh/$TOPIC"
