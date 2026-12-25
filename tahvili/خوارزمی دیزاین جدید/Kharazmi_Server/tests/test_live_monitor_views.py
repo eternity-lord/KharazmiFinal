@@ -42,9 +42,19 @@ class TestLiveMonitorViews(Group1World):
                 assert self.client.get('/admin/live_sessions/72/roster', headers=hdr(token)).status_code == 404
 
     def test_closed_roster_has_phase_but_no_running_clock(self):
-        self.db.get(models.LiveSession, 71).status = 'CANCELLED'
-        self.db.commit()
+        self.client.post('/attendance/71/cancel_live', headers=hdr('tok-teacher')).raise_for_status()
         assert self.client.get('/admin/live_sessions', headers=hdr('tok-admin')).json() == []
         row = self.client.get('/admin/live_sessions/71/roster', headers=hdr('tok-admin')).json()
-        assert (row['status'], row['elapsed_minutes'], row['present']) == ('CANCELLED', 0, 1)
+        assert (row['status'], row['elapsed_minutes'], row['present'], row['undetermined']) == ('CANCELLED', 0, 0, 2)
         assert self.client.get('/admin/live_sessions', headers=hdr('tok-teacher')).status_code == 403
+
+    def test_non_owner_teacher_cannot_start_end_or_cancel_live_session(self):
+        self.db.add(models.Teacher(id=52, first_name='Other synthetic teacher', branch_id=1))
+        self.db.get(models.Course, 61).teacher_id = 52
+        self.db.commit()
+        for route in ('/attendance/61/start_live', '/attendance/71/end_live', '/attendance/71/cancel_live'):
+            with self.subTest(route=route):
+                response = self.client.post(route, headers=hdr('tok-teacher'))
+                assert response.status_code == 403, response.text
+        assert self.db.get(models.LiveSession, 71).status == 'LIVE'
+        assert self.db.query(models.SessionLog).count() == 0

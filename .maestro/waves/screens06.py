@@ -140,7 +140,8 @@ def cases(a):
             find('#tvRosterElapsed')
         api(f'/attendance/{live_id}/cancel_live', key, {})
         tap('#btnLiveRosterRefresh')
-        find('#tvRosterElapsed=کلاس لغو شد؛ نمایش آخرین وضعیت حضور')
+        find('#tvRosterElapsed=کلاس لغو شد؛ حضور و غیاب ثبت نشد')
+        find('#tvRosterSummary=حاضر: 0\nغایب: 0\nنامشخص: 3')
         assert a.sql('SELECT count(*) FROM session_logs WHERE course_id=611') == [(0,)]
         back()
         find(empty)
