@@ -77,7 +77,7 @@ def cases(a):
     def sms():
         before = a.sql('SELECT id,message_text,sent_count FROM sms_logs ORDER BY id')
         a.drawer('پیامک')
-        tap('#acTarget')
+        tap('@Show dropdown menu')
         tap('همهٔ دانش‌آموزان')
         a.field('#etMessage', 'Fixture10SmsPreview')
         a.scroll_tap('#btnSendSms')
