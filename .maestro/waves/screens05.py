@@ -148,9 +148,13 @@ def cases(a):
 
     def saved_file(folder, pattern):
         for _ in range(30):
-            paths = shell('find', folder, '-name', shlex.quote(pattern)).strip().splitlines()
+            # Android creates the external-files directory on the first export.
+            paths = shell('find', folder, '-name', shlex.quote(pattern), '2>/dev/null', '||', 'true').strip().splitlines()
             if paths and paths[0].startswith(folder+'/'):
-                return adb('exec-out', 'cat', shlex.quote(paths[0]))
+                payload = adb('exec-out', 'cat', shlex.quote(paths[0]))
+                if (pattern.endswith('.xlsx') and payload.startswith(b'PK') and b'PK\x05\x06' in payload[-1024:]
+                        or pattern.endswith('.pdf') and b'%%EOF' in payload[-1024:]):
+                    return payload
             time.sleep(.5)
         raise AssertionError(f'No saved {pattern} in {folder}')
 
