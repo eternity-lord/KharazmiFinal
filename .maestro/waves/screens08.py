@@ -47,7 +47,7 @@ def cases(a):
 
     def report():
         a.login('admin')
-        a.drawer('گزارش‌گیری')
+        a.scroll_tap('#menu_6_reports')
         a.scroll_tap('#rbScopeTeacher')
         a.scroll_tap('#btnFetchFinancialSummary')
         a.scroll_find('لطفاً یک مربی را انتخاب کنید')
@@ -65,8 +65,11 @@ def cases(a):
         tap('#button1')
         data = download('financial_report_*.xlsx', f'/sdcard/Android/data/{APP}/files')
         workbook(data)
-        find('اشتراک‌گذاری و باز کردن فایل Excel')
-        back()
+        # Do not select a share target. Return from the Android chooser if it opened.
+        for _ in range(5):
+            if any(n.get('package', '') not in (APP, 'com.android.systemui') for n in dom()):
+                back()
+                break
         a.scroll_find('#etStudentSearchName')
         a.field('#etStudentSearchName', '0001112228')
         a.scroll_tap('#btnSearchStudentStatement')
@@ -87,7 +90,8 @@ def cases(a):
         a.login('admin')
         a.drawer('آمار نموداری')
         a.scroll_tap('#btnFilterWeek', up=False)
-        a.scroll_find('#tvChartIncomeNote=مبلغ وصولی گزارش‌شده برای این بازه صفر است.')
+        find('#btnChartTextDetails', attempts=12)
+        find('#tvChartIncomeNote=مبلغ وصولی گزارش‌شده برای این بازه صفر است.')
         weekly = chart_series(a)
         assert weekly['income_chart'] and all(x['amount'] == 0 for x in weekly['income_chart'])
         assert weekly['attendance_trend'] == []
@@ -99,8 +103,9 @@ def cases(a):
         quarter = chart_series(a)
         receipts, = [x for x in quarter['income_chart'] if x['amount']]
         assert receipts['amount'] == 12_345_670
-        a.scroll_find('~محور مبلغ: تومان')
-        a.scroll_tap('#btnChartTextDetails', up=False)
+        find('#btnChartTextDetails', attempts=12)
+        find('~محور مبلغ: تومان')
+        tap('#btnChartTextDetails')
         tap('روند وصول نقدی')
         find('~12,345,670')
         find('~'+receipts['day'])
@@ -112,7 +117,8 @@ def cases(a):
 
     def analytics():
         a.login('admin')
-        a.drawer('گزارش‌های تحلیلی')
+        a.scroll_tap('#menu_6_reports')
+        tap('#btnOpenAnalyticalReports')
         find('~زمان تهیه')
         day = a.sql('SELECT date FROM transactions WHERE id=661')[0][0]
         a.field('#analyticsStart', day, replace=True)
