@@ -1,7 +1,7 @@
 """Isolated attendance and session-management journeys on the Android emulator."""
 import time
 
-from acceptance_helpers import back, dom, find, predicate, tap
+from acceptance_helpers import back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -28,6 +28,17 @@ def cases(a):
         a.field('#psQuery', value, replace=replace)
         tap('#psSearch')
 
+    def class_action(target):
+        find('#btnOpenClassDashboard')
+        # The summary above the buttons is filled asynchronously. Use overlapping
+        # scroll windows rather than jumping past the attendance controls.
+        for _ in range(9):
+            if any(predicate(target)(node) for node in dom()):
+                tap(target)
+                return
+            shell('input', 'swipe', '520', '1140', '520', '820', '425')
+        tap(target)
+
     def class_detail():
         a.drawer('#nav_classes')
         a.field('#etSearchClass', base_code)
@@ -50,7 +61,7 @@ def cases(a):
         png = a.record(1)
         tap('#todayAttendanceClassTitle=Screen05Today')
         find('~100612')
-        a.scroll_tap('#btnEditAttendanceSession', '#scrollViewContent')
+        class_action('#btnEditAttendanceSession')
         open_editor(50573)
         assert find('#rbPresent').get('checked') == 'true'
         tap('#rbAbsent')
@@ -93,7 +104,7 @@ def cases(a):
     def attendance():
         a.login('admin')
         class_detail()
-        a.scroll_tap('#btnGoToAttendance', '#scrollViewContent')
+        class_action('#btnGoToAttendance')
         find('~'+base_code)
         find('#rbPresent')
         tap('#rbPresent')
@@ -115,7 +126,7 @@ def cases(a):
     def history():
         a.login('admin')
         class_detail()
-        a.scroll_tap('#btnEditAttendanceSession', '#scrollViewContent')
+        class_action('#btnEditAttendanceSession')
         tap('#psSessionReport')
         find('#rvHistory')
         find('#tvHistorySessionCode=کد جلسه: 50572')
@@ -140,7 +151,7 @@ def cases(a):
         tap('#psSessionReport')
         find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 3')
         tap('#btnToggleSessionFilters')
-        a.scroll_find('#etSessionSearch', '#adminSessionFilterPanel')
+        find('#etSessionSearch')
         a.field('#etSessionSearch', 'Screen05Today')
         a.scroll_tap('#btnFilterSessions', '#adminSessionFilterPanel')
         find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
