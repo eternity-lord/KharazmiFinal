@@ -63,13 +63,11 @@ def cases(a):
         query = "SELECT teacher_id, teacher_session_price, is_admin_approved FROM courses WHERE title='Screen04New'"
         a.field('#etClassTitle', title)
         a.scroll_tap('#btnSubmitClass')  # A typed title alone must not create a class.
-        a.close_ime()
         assert not a.sql(query)
         a.scroll_tap('#acTeacher', up=False)
         time.sleep(.35)
         a.text('ScreenTeacher04')
         tap('ScreenTeacher04 Fixture')
-        a.close_ime()
         a.scroll_find('#etTeacherPrice')
         a.field('#etTeacherPrice', '145000')
         png = a.record(2)
