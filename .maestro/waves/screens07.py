@@ -69,7 +69,7 @@ def cases(a):
         a.scroll_tap('#btnSubmit')
         find('#tvInvoiceReviewTotal=مبلغ نهایی: 42,000 تومان')
         find('~'+a.COURSE)
-        find('~کیف پول آموزشگاه')
+        find('~کیف پول هدف: آموزشگاه')
         tap('#button2')
         query = 'SELECT enrollment_id, amount, target_wallet FROM transactions WHERE student_id=621 AND amount=42000'
         assert a.sql(query) == []
