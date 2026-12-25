@@ -6,8 +6,10 @@ import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
@@ -48,23 +50,32 @@ class SubmitGradeActivity : BaseActivity() {
         val maximum = findViewById<TextInputEditText>(R.id.etMaxScore)
         val description = findViewById<TextInputEditText>(R.id.etDesc)
         val fields = listOf(title, score, maximum, description)
+        val titleInput = findViewById<TextInputLayout>(R.id.gradeTitleInput)
+        val scoreInput = findViewById<TextInputLayout>(R.id.gradeScoreInput)
+        val maximumInput = findViewById<TextInputLayout>(R.id.gradeMaximumInput)
+        title.doAfterTextChanged { titleInput.error = null }
+        score.doAfterTextChanged { scoreInput.error = null }
+        maximum.doAfterTextChanged {
+            maximumInput.error = null
+            scoreInput.error = null
+        }
         submit.setOnClickListener {
             if (saving) return@setOnClickListener
             val examTitle = title.text.toString().trim()
             if (examTitle.isEmpty()) {
-                title.error = getString(R.string.redesign_grade_title_error)
+                titleInput.error = getString(R.string.redesign_grade_title_error)
                 title.requestFocus()
                 return@setOnClickListener
             }
             val max = InputValidation.normalizeDigits(maximum.text.toString()).replace('٫', '.').toFloatOrNull()
             if (max == null || !max.isFinite() || max <= 0f) {
-                maximum.error = getString(R.string.redesign_grade_max_error)
+                maximumInput.error = getString(R.string.redesign_grade_max_error)
                 maximum.requestFocus()
                 return@setOnClickListener
             }
             val value = InputValidation.normalizeDigits(score.text.toString()).replace('٫', '.').toFloatOrNull()
             if (value == null || !InputValidation.isValidScore(value, max)) {
-                score.error = getString(R.string.sgrade_score_error)
+                scoreInput.error = getString(R.string.sgrade_score_error)
                 score.requestFocus()
                 return@setOnClickListener
             }

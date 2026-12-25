@@ -53,7 +53,7 @@ def cases(a):
         press('#btnRequestOtp')
         reveal('#etOtpCode')
         row, = a.sql(query)
-        assert not old or row[0] > old[0], 'No new simulated SMS logged'
+        assert not old or row[0] > old[0][0], 'No new simulated SMS logged'
         digits, = re.findall(r'\b[0-9]{6}\b', row[1])
         return digits, requested
 
@@ -161,21 +161,33 @@ def cases(a):
         press('#btnBackToList')
         tap('#tvHwTitle=Fixture09Practice', attempts=12)
         find('#tvHwDetailDueDate')
-        pic = a.record(4)
-        old = a.sql('SELECT id,student_id,status FROM homework_submissions')
-        press('#btnUploadFile')
-        for _ in range(8):
-            if any('documentsui' in (n.get('package') or '') for n in dom()):
-                break
-        else:
-            raise AssertionError('Android file picker did not open')
-        a.choose_fixture()
-        find('بازبینی پاسخ تکلیف')
-        find('~GapFixture.png')
+        query = 'SELECT homework_id,student_id,status FROM homework_submissions ORDER BY id'
+        old = a.sql(query)
+
+        def review_attachment():
+            press('#btnUploadFile')
+            try:
+                tap('GapFixture.png', attempts=3)
+            except AssertionError:
+                try:
+                    tap('@Show roots', attempts=2)
+                except AssertionError:
+                    tap('#toolbar', attempts=2)
+                tap('Downloads')
+                tap('GapFixture.png', attempts=8)
+            find('بازبینی پاسخ تکلیف')
+            find('~GapFixture.png')
+
+        review_attachment()
         tap('#button2')
         find('#tvHwDetailTitle=Fixture09Practice')
-        assert a.sql('SELECT id,student_id,status FROM homework_submissions') == old
-        return pic
+        assert a.sql(query) == old
+        review_attachment()
+        tap('#button1')
+        tap('#tvHwTitle=Fixture09Practice', attempts=12)
+        find('~تحویل داده شده', attempts=10)
+        assert a.sql(query) == old + [(681, 621, 'submitted')]
+        return a.record(4)
 
     def exam():
         student_login()
@@ -228,6 +240,6 @@ def cases(a):
     return [(1, 'Student OTP error, all sections and logout', student),
             (2, 'Parent OTP and child switch with isolated grades', parent),
             (3, 'Grade validation, review and student portal persistence', grade),
-            (4, 'Homework detail, graded work and cancelled file picker', homework),
+            (4, 'Homework detail, file cancellation and successful submission', homework),
             (5, 'Student exam question navigation, submission and report card', exam),
             (6, 'Student calendar, scoped events and empty date filter', calendar)]
