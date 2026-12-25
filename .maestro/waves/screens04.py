@@ -62,10 +62,11 @@ def cases(a):
         title = 'Screen04New'
         query = "SELECT teacher_id, teacher_session_price, is_admin_approved FROM courses WHERE title='Screen04New'"
         a.field('#etClassTitle', title)
-        tap('#btnSubmitClass')  # A typed title alone must not create a class.
-        find('#acTeacher')
+        a.scroll_tap('#btnSubmitClass')  # A typed title alone must not create a class.
+        a.close_ime()
         assert not a.sql(query)
-        tap('#acTeacher')
+        a.scroll_tap('#acTeacher', up=False)
+        time.sleep(.35)
         a.text('ScreenTeacher04')
         tap('ScreenTeacher04 Fixture')
         a.close_ime()
@@ -236,10 +237,10 @@ def cases(a):
         absent('#tvArchivedTitle='+a.COURSE)
         absent('#tvArchivedTitle='+pending_name)
         tap('#btnToggleArchiveFilters')
-        a.field('#etArchiveCode', 'NO_MATCH_04')
+        a.field('#etArchiveCode', '999990')
         find('#tvArchiveEmpty')
         absent('#tvArchivedTitle='+archive_name)
-        a.field('#etArchiveCode', 'WAVETEST613', replace=True)
+        a.field('#etArchiveCode', '100613', replace=True)
         find('#tvArchivedTitle='+archive_name)
         png = a.record(8)
         tap('#tvArchivedTitle='+archive_name)
@@ -252,7 +253,7 @@ def cases(a):
         archives()
         tap('#tvArchivedTitle='+archive_name)
         find('#tvDetailTitle='+archive_name)
-        find('~WAVETEST613')
+        find('~100613')
         a.scroll_find('~مجموع 1 ثبت حضور و غیاب', '#scrollArchivedDetail')
         a.scroll_find('~250,000', '#scrollArchivedDetail')
         png = a.record(9)

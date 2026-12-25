@@ -70,8 +70,8 @@ with SessionLocal() as db:
         db.add_all([
             Course(id=612, title='Screen04Pending', code='WAVETEST612', branch_id=branch,
                    teacher_id=902, teacher_session_price=120_000, is_admin_approved=False,
-                   days_of_week='دوشنبه', class_time='15:00 تا 16:00'),
-            Course(id=613, title='Screen04Archive', code='WAVETEST613', branch_id=branch,
+                   days_of_week='نامشخص', class_time='نامشخص'),
+            Course(id=613, title='Screen04Archive', code='100613', branch_id=branch,
                    teacher_id=901, teacher_session_price=100_000, is_admin_approved=True, is_deleted=True),
             Course(id=614, title='Screen04Suspended', code='WAVETEST614', branch_id=branch,
                    teacher_id=902, teacher_session_price=90_000, is_admin_approved=True, is_suspended=True),
