@@ -113,9 +113,20 @@ def cases(a):
                 break
         else:
             raise AssertionError('No system SMS composer or chooser opened')
-        # Never tap a send action in the native app.
-        back()
-        find('پیش‌نویس‌های بازشده: 1 از 2', attempts=10)
+        # Never tap a send action in the native app. Google Messages may
+        # return to its inbox (with a Draft) before returning to Kharazmi.
+        queue = 'پیش‌نویس‌های بازشده: 1 از 2'
+        for _ in range(6):
+            nodes = dom()
+            if any(predicate(queue)(node) for node in nodes):
+                break
+            if any(node.get('package') == APP for node in nodes):
+                break
+            external = {'com.android.systemui', 'com.google.android.inputmethod.latin'}
+            assert any(node.get('package') not in external and not node.get('package', '').endswith('launcher')
+                       for node in nodes), 'The emulator left the SMS composer before returning to Kharazmi'
+            back()
+        find(queue, attempts=5)
         tap('لغو')
         tap('تاریخچه', attempts=10)
         a.scroll_find('~Fixture10HistoricalSms', '#rvSmsHistory')
