@@ -93,6 +93,19 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens06':
+        settings.live_session_max_minutes = 75
+        if db.query(InstituteShare).first() is None:
+            db.add(InstituteShare(count_1=25_000, count_2=40_000, count_3=55_000))
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
+        db.add_all([
+            Student(id=622, student_code=30622, branch_id=branch, first_name='نیلوفر', last_name='نمونهٔ زنده'),
+            Student(id=623, student_code=30623, branch_id=branch, first_name='سامان', last_name='نمونهٔ زنده'),
+            Student(id=624, student_code=30624, branch_id=branch, first_name='بایگانی', last_name='نمونهٔ زنده', is_deleted=True),
+        ])
+        db.flush()
+        db.add_all(Enrollment(id=610+i, student_id=i, course_id=611, branch_id=branch) for i in (622,623,624))
     if os.environ.get('APP_TEST_WAVES') == 'screens05':
         if db.query(InstituteShare).first() is None:
             db.add(InstituteShare(count_1=25_000, count_2=40_000))

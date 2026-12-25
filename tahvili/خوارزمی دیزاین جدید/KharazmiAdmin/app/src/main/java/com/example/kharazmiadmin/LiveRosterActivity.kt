@@ -38,6 +38,7 @@ class LiveRosterActivity : BaseActivity() {
     private lateinit var tvEmpty: TextView
     private lateinit var adapter: LiveRosterAdapter
     private lateinit var stale: View
+    private lateinit var refresh: View
     private var hasFreshResult = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -67,6 +68,8 @@ class LiveRosterActivity : BaseActivity() {
         rv.layoutManager = LinearLayoutManager(this)
         rv.itemAnimator = null
         stale = findViewById(R.id.tvLiveRosterStale)
+        refresh = findViewById(R.id.btnLiveRosterRefresh)
+        refresh.setOnClickListener { fetchRoster() }
         adapter = LiveRosterAdapter()
         rv.adapter = adapter
 
@@ -74,18 +77,16 @@ class LiveRosterActivity : BaseActivity() {
 
         api = RetrofitClient.getInstance(this).create(LiveApi::class.java)
 
-        fetchRoster()
-        handler.post(pollRunnable)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    override fun onStop() {
         handler.removeCallbacks(pollRunnable)
+        super.onStop()
     }
 
-    override fun onResume() {
-        super.onResume()
-        fetchRoster()
+    override fun onStart() {
+        super.onStart()
+        handler.post(pollRunnable)
     }
 
     private fun fetchRoster() {
@@ -94,6 +95,7 @@ class LiveRosterActivity : BaseActivity() {
             return
         }
         if (!pollInFlight.compareAndSet(false, true)) return
+        refresh.isEnabled = false
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -102,7 +104,12 @@ class LiveRosterActivity : BaseActivity() {
                     hasFreshResult = true
                     stale.visibility = View.GONE
                     tvClassInfo.text = getString(R.string.lrost_class_full, data.classTitle, data.teacherName)
-                    tvElapsed.text = getString(R.string.lrost_elapsed, data.elapsedMinutes)
+                    tvElapsed.text = when (data.status) {
+                        null, "LIVE" -> getString(R.string.lrost_elapsed, data.elapsedMinutes)
+                        "CANCELLED" -> getString(R.string.live_roster_cancelled)
+                        "PENDING_TEACHER_SHARE" -> getString(R.string.live_roster_pending)
+                        else -> getString(R.string.live_roster_closed)
+                    }
                     tvSummary.text = getString(R.string.lrost_summary, data.present, data.absent, data.undetermined)
                     tvEmpty.setText(R.string.redesign_live_roster_empty)
                     tvEmpty.visibility = if (data.students.isEmpty()) View.VISIBLE else View.GONE
@@ -117,7 +124,10 @@ class LiveRosterActivity : BaseActivity() {
                     tvEmpty.visibility = if (!hasFreshResult || adapter.currentList.isEmpty()) View.VISIBLE else View.GONE
                 }
             } finally {
-                pollInFlight.set(false)
+                withContext(Dispatchers.Main) {
+                    pollInFlight.set(false)
+                    refresh.isEnabled = true
+                }
             }
         }
     }

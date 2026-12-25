@@ -991,6 +991,7 @@ data class LiveRosterStudent(
 data class LiveRosterResponse(
     @SerializedName("live_session_id") val liveSessionId: Int,
     @SerializedName("course_id") val courseId: Int,
+    val status: String? = null,
     @SerializedName("class_title") val classTitle: String = "",
     @SerializedName("course_code") val courseCode: String = "",
     @SerializedName("teacher_name") val teacherName: String = "",

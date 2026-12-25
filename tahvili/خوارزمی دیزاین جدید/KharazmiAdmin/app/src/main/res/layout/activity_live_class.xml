@@ -87,6 +87,16 @@
                         android:layout_height="wrap_content"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
                         android:layout_marginTop="4dp" />
+
+                    <TextView
+                        android:id="@+id/tvLiveTimeBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_xs"
+                        android:gravity="center"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.Body"
+                        android:textColor="@color/ds_text_primary"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

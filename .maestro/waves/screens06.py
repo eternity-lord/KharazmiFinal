@@ -1,0 +1,118 @@
+"""Native live classes on a disposable Android/API fixture; no outbound calls."""
+import time
+
+from acceptance_helpers import api, back, dom, find, predicate, tap
+
+
+def cases(a):
+    course_id = 611
+    code = 'WAVETEST611'
+    active = 'SELECT id FROM live_sessions WHERE course_id=611 AND status="LIVE"'
+    empty = '#tvLiveEmpty=در حال حاضر کلاسی در حال برگزاری نیست.'
+    present = {'status': 'Present'}
+    absent = {'status': 'Absent', 'excused': True}
+    late = {'status': 'Late'}
+
+    def db_wait(sql, expected):
+        for _ in range(32):
+            result = a.sql(sql)
+            if result == expected:
+                return
+            time.sleep(.4)
+        raise AssertionError(f'{sql}: expected {expected!r}, found {result!r}')
+
+    def open_monitor():
+        a.scroll_tap('#menu_13_live')
+        find('#tvLiveClassesTitle')
+
+    def start_as_owner(key):
+        response = api(f'/attendance/{course_id}/start_live', key, {})
+        assert response['max_minutes'] == 75
+        return response['live_session_id']
+
+    def set_roster(key, live_id, rows):
+        api(f'/attendance/{live_id}/live_status', key, {'items': rows})
+
+    def monitor():
+        a.login('secretary')
+        open_monitor()
+        find(empty)
+        find('#tvLiveClassesTitle=کلاس‌های در حال برگزاری (0)')
+        key = a.token(a.TEACHER)
+        live_id = start_as_owner(key)
+        tap('#btnLiveClassesRefresh')
+        find('#tvLiveClassesTitle=کلاس‌های در حال برگزاری (1)')
+        find('#tvLiveClassTitle='+a.COURSE+' (کد: '+code+')')
+        find('#tvLiveUndetermined=مشخص نشده: 3')
+        png = a.record(1)
+        final_rows = {'621': present, '622': absent, '623': late}
+        api(f'/attendance/{live_id}/end_live', key, {'items': final_rows})
+        tap('#btnLiveClassesRefresh')
+        find(empty)
+        find('#tvLiveClassesTitle=کلاس‌های در حال برگزاری (0)')
+        db_wait('SELECT attendee_count FROM session_logs WHERE course_id=611', [(2,)])
+        return png
+
+    def teacher():
+        a.login('teacher')
+        if any(predicate('دیگر نشان نده')(node) for node in dom()):
+            tap('دیگر نشان نده')
+        a.scroll_tap('#cardStartLive')
+        tap('~'+code)
+        find('#btnStartLive', enabled=True)
+        assert a.sql(active) == []
+        tap('#btnStartLive')
+        find('#tvLiveTimeBudget', attempts=10)
+        find('~سقف کلاس: 75 دقیقه')
+        find('#tvLiveStartedAt')
+        active_rows = a.sql(active)
+        assert len(active_rows) == 1
+        live_id = active_rows[0][0]
+        tap('#rbLiveAbsent')
+        tap('#rbLiveExcused')
+        db_wait(f"SELECT json_extract(live_roster, '$.\"621\".status'), json_extract(live_roster, '$.\"621\".excused') FROM live_sessions WHERE id={live_id}", [('Absent',1)])
+        back()
+        a.scroll_tap('#cardStartLive')
+        find('~سقف کلاس: 75 دقیقه')
+        assert find('#rbLiveExcused').get('checked') == 'true'
+        png = a.record(2)
+        tap('#btnEndLive')
+        find('پایان کلاس')
+        tap('#button2')
+        assert a.sql(active) == [(live_id,)]
+        assert a.sql('SELECT count(*) FROM session_logs WHERE course_id=611') == [(0,)]
+        tap('#btnEndLive')
+        tap('#button1')
+        db_wait(f'SELECT status FROM live_sessions WHERE id={live_id}', [('ENDED',)])
+        db_wait('SELECT attendee_count FROM session_logs WHERE course_id=611', [(2,)])
+        db_wait('SELECT status, excused FROM attendances WHERE student_id=621', [('Absent',1)])
+        return png
+
+    def roster():
+        key = a.token(a.TEACHER)
+        live_id = start_as_owner(key)
+        set_roster(key, live_id, {'621': present, '622': absent})
+        a.login('admin')
+        open_monitor()
+        tap('#tvLiveClassTitle='+a.COURSE+' (کد: '+code+')')
+        find('#tvRosterElapsed')
+        find('#tvRosterSummary=حاضر: 1\nغایب: 1\nنامشخص: 1')
+        find('#tvRosterStatus=غیبت موجه')
+        assert not any(predicate('~بایگانی')(node) for node in dom())
+        set_roster(key, live_id, {'621': present, '622': absent, '623': late})
+        # Stay on the same screen and wait for foreground polling, without a refresh tap.
+        find('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0', attempts=12)
+        png = a.record(3)
+        api(f'/attendance/{live_id}/cancel_live', key, {})
+        tap('#btnLiveRosterRefresh')
+        find('#tvRosterElapsed=کلاس لغو شد؛ نمایش آخرین وضعیت حضور')
+        assert a.sql('SELECT count(*) FROM session_logs WHERE course_id=611') == [(0,)]
+        back()
+        find(empty)
+        return png
+
+    return [
+        (1, 'Secretary live monitor: refresh, start and end detection, count and empty', monitor),
+        (2, 'Teacher live start, timer limit, resume, cancel confirmation and final attendance', teacher),
+        (3, 'Admin roster current counts, automatic sync and cancelled phase', roster),
+    ]

@@ -75,6 +75,16 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnLiveRosterRefresh"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacing_small"
+        android:layout_marginBottom="@dimen/spacing_small"
+        android:minHeight="@dimen/min_touch_target"
+        android:text="@string/live_monitor_refresh" />
+
     <TextView
         android:id="@+id/tvLiveRosterStale"
         android:layout_width="match_parent"
