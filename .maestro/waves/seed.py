@@ -32,6 +32,7 @@ with SessionLocal() as db:
     db.add(settings)
     if os.environ.get('APP_TEST_WAVES') == 'screens01':
         today = jalali_date_string(datetime.now(ZoneInfo('Asia/Tehran')).date())
+        db.get(Enrollment, 631).register_date = today
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
         db.add(Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631,

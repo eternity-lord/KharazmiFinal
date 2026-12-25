@@ -58,6 +58,7 @@ class DashboardKPIs(BaseModel):
 def get_dashboard_kpis(
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_access),
+    refresh: bool = False,
 ):
     """
     Lightweight KPIs for Admin Command Center.
@@ -66,7 +67,7 @@ def get_dashboard_kpis(
     # TTL cache check (in-memory, per-process)
     cache_key = "dashboard_kpis"
     now_ts = time.time()
-    if cache_key in _dashboard_cache:
+    if not refresh and cache_key in _dashboard_cache:
         cached_data, cached_time = _dashboard_cache[cache_key]
         if now_ts - cached_time < CACHE_TTL:
             return cached_data

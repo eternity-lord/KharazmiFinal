@@ -121,10 +121,10 @@ class AdminDashboardActivity : BaseActivity() {
     }
 
     private fun setupListeners() {
-        btnRefresh.setOnClickListener { loadDashboard() }
+        btnRefresh.setOnClickListener { loadDashboard(refresh = true) }
         btnBack.setOnClickListener { finish() }
 
-        swipeDashboard.setOnRefreshListener { loadDashboard() }
+        swipeDashboard.setOnRefreshListener { loadDashboard(refresh = true) }
 
         btnDunning.setOnClickListener {
             startActivity(Intent(this, DunningActivity::class.java))
@@ -299,7 +299,7 @@ class AdminDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun loadDashboard() {
+    private fun loadDashboard(refresh: Boolean = false) {
         setLoading(true)
         tvCriticalEmpty.visibility = View.GONE
 
@@ -307,7 +307,7 @@ class AdminDashboardActivity : BaseActivity() {
             try {
                 // Parallel requests for 2 data sources (KPI + Dunning drafts) — spec <500ms
                 val (kpis, drafts) = coroutineScope {
-                    val kpiDeferred = async { dashboardApi.getKPIs() }
+                    val kpiDeferred = async { dashboardApi.getKPIs(refresh) }
                     val draftsDeferred = async { dunningApi.getDrafts() }
                     Pair(kpiDeferred.await(), draftsDeferred.await())
                 }
