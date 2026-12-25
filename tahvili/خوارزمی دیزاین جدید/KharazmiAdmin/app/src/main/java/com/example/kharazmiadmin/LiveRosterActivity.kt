@@ -140,6 +140,7 @@ class LiveRosterAdapter : ListAdapter<LiveRosterStudent, LiveRosterAdapter.VH>(D
         val status: TextView = v.findViewById(R.id.tvRosterStatus)
         val studentPhone: TextView = v.findViewById(R.id.tvRosterStudentPhone)
         val parentPhone: TextView = v.findViewById(R.id.tvRosterParentPhone)
+        val contactActions: View = v.findViewById(R.id.liveRosterContactActions)
         val btnCallStudent: MaterialButton = v.findViewById(R.id.btnCallStudent)
         val btnCallParent: MaterialButton = v.findViewById(R.id.btnCallParent)
     }
@@ -169,11 +170,17 @@ class LiveRosterAdapter : ListAdapter<LiveRosterStudent, LiveRosterAdapter.VH>(D
             }
         }
 
-        holder.studentPhone.text = holder.itemView.context.getString(R.string.lrost_st_phone, item.studentMobile.ifEmpty { holder.itemView.context.getString(R.string.lrost_unset) })
-        holder.parentPhone.text = holder.itemView.context.getString(R.string.lrost_par_phone, item.parentMobile.ifEmpty { holder.itemView.context.getString(R.string.lrost_unset) })
+        val context = holder.itemView.context
+        val hasStudentPhone = item.studentMobile.isNotBlank()
+        val hasParentPhone = item.parentMobile.isNotBlank()
+        holder.studentPhone.text = context.getString(R.string.lrost_st_phone, item.studentMobile)
+        holder.parentPhone.text = context.getString(R.string.lrost_par_phone, item.parentMobile)
+        holder.studentPhone.visibility = if (hasStudentPhone) View.VISIBLE else View.GONE
+        holder.parentPhone.visibility = if (hasParentPhone) View.VISIBLE else View.GONE
+        holder.btnCallStudent.visibility = if (hasStudentPhone) View.VISIBLE else View.GONE
+        holder.btnCallParent.visibility = if (hasParentPhone) View.VISIBLE else View.GONE
+        holder.contactActions.visibility = if (hasStudentPhone || hasParentPhone) View.VISIBLE else View.GONE
 
-        holder.btnCallStudent.isEnabled = item.studentMobile.isNotBlank()
-        holder.btnCallParent.isEnabled = item.parentMobile.isNotBlank()
         holder.btnCallStudent.setOnClickListener {
             call(holder.itemView, item.studentMobile)
         }

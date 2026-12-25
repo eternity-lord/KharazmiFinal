@@ -13,4 +13,6 @@
     <string name="live_roster_cancelled">کلاس لغو شد؛ نمایش آخرین وضعیت حضور</string>
     <string name="live_roster_pending">کلاس دیگر زنده نیست؛ تعیین سهم معلم باقی مانده است</string>
     <string name="live_roster_closed">کلاس دیگر زنده نیست؛ نمایش آخرین وضعیت حضور</string>
+    <string name="live_roster_call_short_student">دانش‌آموز</string>
+    <string name="live_roster_call_short_parent">ولی</string>
 </resources>

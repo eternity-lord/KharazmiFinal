@@ -97,11 +97,17 @@ def cases(a):
         tap('#tvLiveClassTitle='+a.COURSE+' (کد: '+code+')')
         find('#tvRosterElapsed')
         find('#tvRosterSummary=حاضر: 1\nغایب: 1\nنامشخص: 1')
-        find('#tvRosterStatus=غیبت موجه')
+        a.scroll_find('#tvRosterStatus=غیبت موجه', '#rvRoster')
+        a.scroll_find('#tvRosterStatus=مشخص نشده', '#rvRoster')
         assert not any(predicate('~بایگانی')(node) for node in dom())
         set_roster(key, live_id, {'621': present, '622': absent, '623': late})
         # Stay on the same screen and wait for foreground polling, without a refresh tap.
-        find('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0', attempts=12)
+        for _ in range(22):
+            if any(predicate('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0')(node) for node in dom()):
+                break
+            time.sleep(1)
+        find('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0')
+        a.scroll_find('#tvRosterStatus=تأخیر', '#rvRoster')
         png = a.record(3)
         api(f'/attendance/{live_id}/cancel_live', key, {})
         tap('#btnLiveRosterRefresh')
