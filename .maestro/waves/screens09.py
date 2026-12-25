@@ -111,7 +111,15 @@ def cases(a):
         assert not has('شروع آزمون')
         assert a.sql('SELECT id FROM exam_attempts WHERE exam_id=691') == []
         tap('#button1')
-        back()
+        # Confirm the dialog window is gone before Back; otherwise Back can be
+        # consumed by its dismissal and leave us on the exams list.
+        for _ in range(6):
+            if has('#rvExams') and not has('#button1'):
+                back()
+                try:
+                    find('#rvExams', attempts=1)
+                except AssertionError:
+                    break
         press('#btnSwitchChild')
         find('#etParentMobile')
         assert not has('#tvChildName')
