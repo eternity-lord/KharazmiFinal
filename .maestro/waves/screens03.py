@@ -80,9 +80,19 @@ def cases(a):
         tap('ارتباطات')
         find('#tvTeacherCommunicationEmpty', attempts=9)
         tap('تسویه‌حساب')
-        find('~180,000', attempts=10)
+        pending = a.scroll_find('#tvPendingSettlementSum', '#teacherProfileScroll', up=False, attempts=5)
+        if '180,000' not in pending.get('text', ''):
+            for _ in range(8):
+                pending = find('#tvPendingSettlementSum')
+                if '180,000' in pending.get('text', ''):
+                    break
+            else:
+                raise AssertionError(f'Incorrect pending amount: {pending.get("text")}')
         assert not a.sql('SELECT id FROM settlements WHERE teacher_id=901')
-        a.scroll_tap('#btnSubmitSettlement')
+        try:
+            tap('#btnSubmitSettlement', attempts=2)
+        except AssertionError:
+            a.scroll_tap('#btnSubmitSettlement', '#teacherProfileScroll', up=False)
         find('تأیید تسویه‌حساب نهایی')
         tap('#button2')
         assert not a.sql('SELECT id FROM settlements WHERE teacher_id=901')
@@ -91,7 +101,7 @@ def cases(a):
         persisted('SELECT total_amount, session_count FROM settlements WHERE teacher_id=901', [(180000, 1)])
         find('#btnClose', attempts=12)
         tap('#btnClose')
-        a.scroll_find('#tvSettledAmount', attempts=11)
+        a.scroll_find('#tvSettledAmount', '#teacherProfileScroll', attempts=11)
         return png
 
     def edit():
