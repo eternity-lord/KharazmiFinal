@@ -157,7 +157,8 @@ def cases(a):
         find('هیچ درخواستی وجود ندارد', attempts=10)
         back()
         teacher_list()
-        find(pending_name, attempts=10)
+        find('#tvPersonResultCount', attempts=10)
+        a.scroll_find(pending_name, '#rvList', attempts=8)
         return png
 
     def self_profile():
