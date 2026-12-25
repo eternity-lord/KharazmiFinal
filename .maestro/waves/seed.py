@@ -93,6 +93,31 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens10':
+        from models import Conversation, ConversationParticipant, Message, Notification, SmsLog
+
+        screen = os.environ['APP_TEST_SCREEN']
+        if screen == 'screens10-02':
+            db.add(Conversation(id=711, type='private'))
+            db.flush()
+            db.add_all([
+                ConversationParticipant(conversation_id=711, user_id=801, role='admin'),
+                ConversationParticipant(conversation_id=711, user_id=901, role='teacher'),
+                Message(id=721, conversation_id=711, sender_id=901, sender_role='teacher', body='Fixture10NoticeDestination'),
+                Notification(id=731, recipient_user_id=801, recipient_role='admin', type='message',
+                             title='Fixture10GapNotice', body='Fixture10NoticeDestination', data=json.dumps({'conversation_id': 711})),
+                Notification(id=732, recipient_user_id=801, recipient_role='admin', type='payment',
+                             title='Fixture10PaymentNotice', body='Fixture10Receipt'),
+                Notification(id=733, recipient_user_id=801, recipient_role='admin', type='attendance', is_read=True,
+                             title='Fixture10AlreadyRead', body='Fixture10Attendance'),
+                Notification(id=734, recipient_user_id=851, recipient_role='teacher', type='payment',
+                             title='Fixture10OtherAccount', body='Fixture10OnlyTeacher'),
+            ])
+        if screen == 'screens10-03':
+            db.add(Student(id=622, student_code=30622, branch_id=branch, first_name='هنرجوی دوم', last_name='آزمایشی',
+                           student_mobile='09129999623', study_status='فعال'))
+            db.add(SmsLog(id=741, target_group='all_students', message_text='Fixture10HistoricalSms', sent_count=2,
+                          date=jalali_date_string(yesterday)))
     if os.environ.get('APP_TEST_WAVES') == 'screens09':
         today = datetime.now(ZoneInfo('Asia/Tehran')).date()
         past = jalali_date_string(today - timedelta(days=1))
