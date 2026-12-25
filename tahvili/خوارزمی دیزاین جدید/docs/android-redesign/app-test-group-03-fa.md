@@ -18,3 +18,12 @@
 - رگرسیون محلی: **۹۲ آزمون** برای معلمان، تأیید، دسترسی، بازیابی رمز، دادهٔ ناقص و تسویهٔ بدون تاریخ پاس شد. این آزمون‌ها جایگزین شبیه‌ساز نیستند.
 - اجرای [گروه ۰۳](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759464361) و [بازآزمایی فرم ۰۳.۰۱](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759579282) در GitHub Actions ثبت شده‌اند. نتیجه، اصلاحات احتمالی و عکس‌های تأییدشده در [PR #61](https://github.com/eternity-lord/KharazmiFinal/pull/61) جمع می‌شوند.
 - در اجرای پرونده، شمارندهٔ یک کلاس درست بود ولی پیمایش آزمون به ردیف کلاس نرسید. API همان کلاس را برگرداند. پیمایش فهرست داخل پرونده با پیمایش کلی صفحه هماهنگ شد؛ در تب‌های تسویه/ارتباطات دکمهٔ شناور ویرایش روی اقدام‌ها قرار نمی‌گیرد و هر تب از ابتدای محتوا باز می‌شود.
+
+## تصاویر تأییدشده تا اینجا
+
+- **۰۳.۰۱ ثبت معلم:** [بازآزمایی فرم](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759579282/job/160011378753) پس از اصلاح شماره و کارت پاس شد؛ [PNG](../../../../audit-results/app-test/group-03/01-teacher-registration.png).
+- **۰۳.۰۳ ویرایش:** [لغو، ذخیره و بازخوانی](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759464361/job/160011012622) پاس شد؛ [PNG](../../../../audit-results/app-test/group-03/03-edit-teacher.png).
+- **۰۳.۰۴ دسترسی:** [انتخاب حساب، ویرایش کارت آزمایشی، لغو صدور رمز و محدودیت منشی](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759464361/job/160011012247) پاس شد؛ [PNG](../../../../audit-results/app-test/group-03/04-teacher-credentials.png).
+- **۰۳.۰۶ خودمعلم:** [لغو انتخاب عکس و بعد ذخیره و بازخوانی عکس فقط برای معلم واردشده](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51759464361/job/160011012528) پاس شد؛ [PNG](../../../../audit-results/app-test/group-03/06-my-teacher-profile.png).
+- پروندهٔ معلم و صف تأیید در [بازآزمایی پرونده](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51760475258) و [بازآزمایی صف تأیید](https://github.com/eternity-lord/KharazmiFinal/actions/runs/51760795549) هستند. در آزمون اول صف، تأیید در DB ثبت شد و شمارندهٔ فهرست ۳ را نشان داد؛ آزمون برای یافتن ردیف سوم به پایین فهرست پیمایش می‌کند. تا پاس شدن گردش، PNG آن ثبت نمی‌شود.
+- علاوه بر ۹۲ رگرسیون نخست، ۱۴ آزمون سروری رفتار مالی، تعدیل و برگشت پاس شد. این ۱۴ مورد معادل آزمون UI تعدیل/برگشت نیستند.
