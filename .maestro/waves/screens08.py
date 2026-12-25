@@ -60,11 +60,11 @@ def cases(a):
         assert expected == {'total': 0, 'collected': 12_345_670, 'uncollected': 0}
         for selector, metric in (('tvMonthlyTotal','total'),('tvMonthlyCollected','collected'),('tvMonthlyUncollected','uncollected')):
             a.scroll_find(f'#{selector}={expected[metric]:,} تومان')
-        a.scroll_tap('#btnExportFinancial', up=False)
+        a.scroll_tap('#btnExportFinancial')
         find('~'+year+'/'+month)
         tap('#button1')
         data = download('financial_report_*.xlsx', f'/sdcard/Android/data/{APP}/files')
-        workbook(data)
+        assert b'12345670' in workbook(data)
         # Do not select a share target. Return from the Android chooser if it opened.
         for _ in range(5):
             if any(n.get('package', '') not in (APP, 'com.android.systemui') for n in dom()):
