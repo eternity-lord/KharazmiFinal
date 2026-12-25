@@ -2,12 +2,18 @@
 import io
 import shlex
 import time
+from urllib.error import HTTPError
 import zipfile
 
 from acceptance_helpers import APP, api, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
+    ascii_digits = str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٬٫', '01234567890123456789,.')
+
+    def number_text(node):
+        return node.get('text', '').translate(ascii_digits)
+
     def download(pattern, folder='/sdcard/Download'):
         for _ in range(30):
             paths = shell('ls','-1',shlex.quote(folder)+'/'+pattern,'2>/dev/null','||','true').splitlines()
@@ -51,6 +57,7 @@ def cases(a):
         day = a.sql('SELECT date FROM transactions WHERE id=661')[0][0]
         year, month, _ = day.split('/')
         expected = api(f'/reports/financial_summary?user_type=institute&year={year}&month={month}', key)['monthly']
+        assert expected == {'total': 0, 'collected': 12_345_670, 'uncollected': 0}
         for selector, metric in (('tvMonthlyTotal','total'),('tvMonthlyCollected','collected'),('tvMonthlyUncollected','uncollected')):
             a.scroll_find(f'#{selector}={expected[metric]:,} تومان')
         a.scroll_tap('#btnExportFinancial', up=False)
@@ -58,6 +65,8 @@ def cases(a):
         tap('#button1')
         data = download('financial_report_*.xlsx', f'/sdcard/Android/data/{APP}/files')
         workbook(data)
+        find('اشتراک‌گذاری و باز کردن فایل Excel')
+        back()
         a.scroll_find('#etStudentSearchName')
         a.field('#etStudentSearchName', '0001112228')
         a.scroll_tap('#btnSearchStudentStatement')
@@ -69,17 +78,32 @@ def cases(a):
         assert a.sql('SELECT count(*) FROM transactions WHERE student_id=621') == [(1,)]
         return pic
 
+    def chart_series(a):
+        label = find('#tvChartRange').get('text', '')
+        start, end = label.split(': ', 1)[1].split(' تا ')
+        return api(f'/reports/chart-data?start_date={start}&end_date={end}', a.token(a.ADMIN))
+
     def charts():
         a.login('admin')
         a.drawer('آمار نموداری')
         a.scroll_tap('#btnFilterWeek', up=False)
         a.scroll_find('#tvChartIncomeNote=مبلغ وصولی گزارش‌شده برای این بازه صفر است.')
-        assert not any(predicate('#barChart')(n) for n in dom())
-        a.scroll_tap('#btnFilterMonth', up=False)
+        weekly = chart_series(a)
+        assert weekly['income_chart'] and all(x['amount'] == 0 for x in weekly['income_chart'])
+        assert weekly['attendance_trend'] == []
+        a.scroll_tap('#btnChartTextDetails', up=False)
+        tap('حضور و غیاب')
+        find('~داده')
+        tap('#button1')
+        a.scroll_tap('#btnFilterQuarter', up=False)
+        quarter = chart_series(a)
+        receipts, = [x for x in quarter['income_chart'] if x['amount']]
+        assert receipts['amount'] == 12_345_670
         a.scroll_find('~محور مبلغ: تومان')
         a.scroll_tap('#btnChartTextDetails', up=False)
         tap('روند وصول نقدی')
         find('~12,345,670')
+        find('~'+receipts['day'])
         pic = a.record(2)
         tap('نوع داده')
         tap('حضور و غیاب')
@@ -100,10 +124,19 @@ def cases(a):
         for tab in ('معلم', 'مالی'):
             a.scroll_tap(tab, up=False)
             find('~زمان تهیه')
+        key = a.token(a.ADMIN)
+        finance = api(f'/analytics/reports/finance?start={day}&end={day}', key)
+        metrics = {m['key']: m for m in finance['metrics']}
+        assert metrics['receipts']['total'] == 12_345_670 and metrics['closing_debt']['total'] == 0
+        assert '12,345,670' in number_text(a.scroll_find('#analyticsMetricValue'))
+        a.scroll_tap('#analyticsMetricDetails')
+        witness = find('#message')
+        assert '661' in number_text(witness) and '12,345,670' in number_text(witness)
         pic = a.record(3)
+        back()
         a.scroll_tap('#analyticsExcel')
         save_picker()
-        workbook(download('analytics-finance-*.xlsx'))
+        assert b'12345670' in workbook(download('analytics-finance-*.xlsx'))
         a.scroll_tap('#analyticsPdf')
         save_picker()
         download('analytics-finance-*.pdf')
@@ -124,7 +157,19 @@ def cases(a):
         tap('#btnAuditRefresh')
         find(f'~{len(alerts)} هشدار')
         assert len(api('/audit/suspicious_patterns', key)) == len(alerts)
-        assert a.sql('SELECT time FROM session_logs WHERE id=671') == [(alert['description'].split('ساعت ثبت جلسه ')[1].split()[0],)]
+        assert ('02:15' in alert['description'] and
+                a.sql('SELECT time FROM session_logs WHERE id=671') == [('02:15',)])
+        restricted = a.token('09129999802')
+        for path in ('/audit/suspicious_patterns', '/audit-trail/logs'):
+            try:
+                api(path, restricted)
+            except HTTPError as error:
+                assert error.code == 403
+            else:
+                raise AssertionError(f'Secretary was able to access {path}')
+        a.login('secretary')
+        for target in ('#menu_14_audit', '#menu_16_dashboard'):
+            assert not any(predicate(target)(node) for node in dom())
         return pic
 
     def trail():
@@ -135,10 +180,14 @@ def cases(a):
         a.scroll_find('#etAuditEntityId')
         a.field('#etAuditEntityId', '661')
         a.scroll_tap('#btnAuditTrailRefresh')
-        a.scroll_tap('#tvAuditLogAction', '#rvAuditTrail')
+        rows = api('/audit-trail/logs?entity_id=661', a.token(a.ADMIN))['logs']
+        assert [row['id'] for row in rows] == [682, 681]
+        assert rows[0]['actor_source'] == 'audit_context'
+        a.scroll_tap('#cardAuditLog', '#rvAuditTrail')
         find('#tvAuditDiffBefore')
-        assert '56000' in find('#tvAuditDiffBefore').get('text','').replace(',', '')
-        assert '66000' in find('#tvAuditDiffAfter').get('text','').replace(',', '')
+        assert '56000' in number_text(find('#tvAuditDiffBefore')).replace(',', '')
+        assert '66000' in number_text(find('#tvAuditDiffAfter')).replace(',', '')
+        find('~09129999801')
         pic = a.record(5)
         tap('#button1')
         tap('#btnAuditToggleFilters')

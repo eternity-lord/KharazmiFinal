@@ -94,6 +94,8 @@ with SessionLocal() as db:
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
     if os.environ.get('APP_TEST_WAVES') == 'screens08':
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
         today_g = datetime.now(ZoneInfo('Asia/Tehran')).date()
         screen = os.environ.get('APP_TEST_SCREEN')
         day = jalali_date_string(today_g - timedelta(days=12) if screen == 'screens08-02' else today_g)
