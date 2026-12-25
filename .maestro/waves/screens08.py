@@ -2,8 +2,8 @@
 import io
 import shlex
 import time
-from urllib.error import HTTPError
 import zipfile
+from urllib.error import HTTPError
 
 from acceptance_helpers import APP, api, back, dom, find, predicate, shell, tap
 
@@ -93,7 +93,7 @@ def cases(a):
         assert weekly['attendance_trend'] == []
         a.scroll_tap('#btnChartTextDetails', up=False)
         tap('حضور و غیاب')
-        find('~داده')
+        find('داده‌ای برای نمایش در این بازه وجود ندارد')
         tap('#button1')
         a.scroll_tap('#btnFilterQuarter', up=False)
         quarter = chart_series(a)
@@ -177,9 +177,9 @@ def cases(a):
         a.drawer('داشبورد مدیریت')
         a.scroll_tap('#btnDashboardAuditTrail')
         tap('#btnAuditToggleFilters')
-        a.scroll_find('#etAuditEntityId')
+        a.scroll_find('#etAuditEntityId', '#auditFilterPanel')
         a.field('#etAuditEntityId', '661')
-        a.scroll_tap('#btnAuditTrailRefresh')
+        a.scroll_tap('#btnAuditTrailRefresh', '#auditFilterPanel')
         rows = api('/audit-trail/logs?entity_id=661', a.token(a.ADMIN))['logs']
         assert [row['id'] for row in rows] == [682, 681]
         assert rows[0]['actor_source'] == 'audit_context'
@@ -191,9 +191,9 @@ def cases(a):
         pic = a.record(5)
         tap('#button1')
         tap('#btnAuditToggleFilters')
-        a.scroll_find('#etAuditEntityId')
+        a.scroll_find('#etAuditEntityId', '#auditFilterPanel', up=False)
         a.field('#etAuditEntityId', '999991', replace=True)
-        a.scroll_tap('#btnAuditTrailRefresh')
+        a.scroll_tap('#btnAuditTrailRefresh', '#auditFilterPanel')
         find('#tvAuditTrailEmpty')
         return pic
 
