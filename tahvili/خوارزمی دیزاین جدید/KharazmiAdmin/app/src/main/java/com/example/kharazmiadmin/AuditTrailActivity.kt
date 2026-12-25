@@ -66,6 +66,7 @@ class AuditTrailActivity : BaseActivity() {
     private var isLoading = false
     private var appliedFilter: AuditTrailFilter? = null
     private lateinit var filterPanel: View
+    private lateinit var filterActions: View
     private lateinit var toggleFilters: MaterialButton
     private lateinit var filterSummary: TextView
     private var fromDate: String? = null   // yyyy/MM/dd جلالی
@@ -118,6 +119,7 @@ class AuditTrailActivity : BaseActivity() {
         btnToDate = findViewById(R.id.btnAuditToDate)
 
         filterPanel = findViewById(R.id.auditFilterPanel)
+        filterActions = findViewById(R.id.auditFilterActions)
         toggleFilters = findViewById(R.id.btnAuditToggleFilters)
         filterSummary = findViewById(R.id.tvAuditAppliedFilter)
         rvLogs.layoutManager = LinearLayoutManager(this)
@@ -152,7 +154,9 @@ class AuditTrailActivity : BaseActivity() {
     }
 
     private fun showFilters(show: Boolean) {
-        filterPanel.visibility = if (show) View.VISIBLE else View.GONE
+        val visibility = if (show) View.VISIBLE else View.GONE
+        filterPanel.visibility = visibility
+        filterActions.visibility = visibility
         toggleFilters.setText(if (show) R.string.redesign_audit_close_filters else R.string.redesign_audit_open_filters)
     }
 

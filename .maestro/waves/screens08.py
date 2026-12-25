@@ -183,9 +183,9 @@ def cases(a):
         a.drawer('داشبورد مدیریت')
         a.scroll_tap('#btnDashboardAuditTrail')
         tap('#btnAuditToggleFilters')
-        a.scroll_find('#etAuditEntityId', '#auditFilterPanel')
+        find('#etAuditEntityId')
         a.field('#etAuditEntityId', '661')
-        a.scroll_tap('#btnAuditTrailRefresh', '#auditFilterPanel')
+        tap('#btnAuditTrailRefresh')
         rows = api('/audit-trail/logs?entity_id=661', a.token(a.ADMIN))['logs']
         assert [row['id'] for row in rows] == [682, 681]
         assert rows[0]['actor_source'] == 'audit_context'
@@ -197,9 +197,9 @@ def cases(a):
         pic = a.record(5)
         tap('#button1')
         tap('#btnAuditToggleFilters')
-        a.scroll_find('#etAuditEntityId', '#auditFilterPanel', up=False)
+        find('#etAuditEntityId')
         a.field('#etAuditEntityId', '999991', replace=True)
-        a.scroll_tap('#btnAuditTrailRefresh', '#auditFilterPanel')
+        tap('#btnAuditTrailRefresh')
         find('#tvAuditTrailEmpty')
         return pic
 
