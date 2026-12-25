@@ -2415,6 +2415,7 @@
     <string name="phone_sms_reminder_history">سابقهٔ بازکردن پیش‌نویس بدهی</string>
     <string name="phone_sms_history_empty">در این حساب و روی این گوشی، هنوز پیش‌نویس یادآوری بدهی باز نشده است.</string>
     <string name="gap_title">خوارزمی‌گپ</string>
+    <string name="gap_broadcast_read_only">این اطلاعیه فقط برای خواندن است.</string>
     <string name="gap_contact_admin">گفت‌وگو با مدیریت</string>
     <string name="gap_private">گفت‌وگوی خصوصی</string>
     <string name="gap_group">گروه جدید</string>

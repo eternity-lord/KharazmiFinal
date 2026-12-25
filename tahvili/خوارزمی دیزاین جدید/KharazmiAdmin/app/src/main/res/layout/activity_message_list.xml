@@ -211,7 +211,16 @@
                         android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:minHeight="@dimen/min_touch_target" android:text="@string/gap_clear_reply" android:visibility="gone" />
 
+                    <TextView android:id="@+id/tvGapReadOnly"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:padding="@dimen/spacing_small"
+                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                        android:text="@string/gap_broadcast_read_only"
+                        android:visibility="gone" />
+
                     <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilGapCompose"
                         style="@style/Widget.Kharazmi.DS.Input"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

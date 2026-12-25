@@ -21,6 +21,8 @@ def cases(a):
         gap.attach_png()
         gap.inbox()
         gap.admin_broadcast()
+        find('#tvGapReadOnly')
+        assert not any(has(control) for control in ('#etComposeMessage', '#btnGapAttach', '#btnSendMessage'))
         picture = a.record(1)
         admin = a.token(a.ADMIN)
         teacher = a.token(a.TEACHER)

@@ -603,12 +603,20 @@ class MessageActivity : BaseActivity() {
     }
 
     private fun updateControls() {
-        send.isEnabled = !writing && active?.id != null && active?.id == loadedChat && readJob?.isActive != true && active?.type != "broadcast"
-        findViewById<View>(R.id.btnGapAttach).isEnabled = send.isEnabled
+        val readOnly = active?.type == "broadcast"
+        val writeControls = if (readOnly) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.tilGapCompose).visibility = writeControls
+        findViewById<View>(R.id.tvGapReadOnly).visibility = if (readOnly) View.VISIBLE else View.GONE
+        send.visibility = writeControls
+        send.isEnabled = !writing && active?.id != null && active?.id == loadedChat && readJob?.isActive != true && !readOnly
+        findViewById<View>(R.id.btnGapAttach).apply {
+            visibility = writeControls
+            isEnabled = send.isEnabled
+        }
         broadcast.isEnabled = !writing
         broadcastToggle.isEnabled = !writing
         create.isEnabled = !writing
-        compose.isEnabled = !writing
+        compose.isEnabled = !writing && !readOnly
         announcement.isEnabled = !writing
     }
 }
