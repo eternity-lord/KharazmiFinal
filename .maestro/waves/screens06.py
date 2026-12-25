@@ -1,7 +1,7 @@
 """Native live classes on a disposable Android/API fixture; no outbound calls."""
 import time
 
-from acceptance_helpers import api, back, dom, find, predicate, tap
+from acceptance_helpers import api, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -62,6 +62,22 @@ def cases(a):
         find('#btnStartLive', enabled=True)
         assert a.sql(active) == []
         tap('#btnStartLive')
+        find('#btnCancelLive', enabled=True)
+        cancelled_rows = a.sql(active)
+        assert len(cancelled_rows) == 1
+        cancelled_id = cancelled_rows[0][0]
+        tap('#btnCancelLive')
+        find('لغو کلاس زنده')
+        tap('#button2')
+        assert a.sql(active) == [(cancelled_id,)]
+        tap('#btnCancelLive')
+        tap('#button1')
+        db_wait(f'SELECT status FROM live_sessions WHERE id={cancelled_id}', [('CANCELLED',)])
+        assert a.sql('SELECT count(*) FROM session_logs WHERE course_id=611') == [(0,)]
+        a.scroll_tap('#cardStartLive')
+        tap('~'+code)
+        find('#btnStartLive', enabled=True)
+        tap('#btnStartLive')
         find('#tvLiveTimeBudget', attempts=10)
         find('~سقف کلاس: 75 دقیقه')
         find('#tvLiveStartedAt')
@@ -109,6 +125,19 @@ def cases(a):
         find('#tvRosterSummary=حاضر: 2\nغایب: 1\nنامشخص: 0')
         a.scroll_find('#tvRosterStatus=تأخیر', '#rvRoster')
         png = a.record(3)
+        for control in ('#btnCallStudent', '#btnCallParent'):
+            a.scroll_tap(control, '#rvRoster', up=False)
+            # Only launch the dialer, never interact with its dial/confirm controls.
+            for _ in range(12):
+                foreground = shell('dumpsys', 'activity', 'activities')
+                if any('dialer' in line.lower() for line in foreground.splitlines()
+                       if 'ResumedActivity:' in line):
+                    break
+                time.sleep(.5)
+            else:
+                raise AssertionError(f'{control} did not hand off to the system dialer')
+            back()
+            find('#tvRosterElapsed')
         api(f'/attendance/{live_id}/cancel_live', key, {})
         tap('#btnLiveRosterRefresh')
         find('#tvRosterElapsed=کلاس لغو شد؛ نمایش آخرین وضعیت حضور')
@@ -119,6 +148,6 @@ def cases(a):
 
     return [
         (1, 'Secretary live monitor: refresh, start and end detection, count and empty', monitor),
-        (2, 'Teacher live start, timer limit, resume, cancel confirmation and final attendance', teacher),
-        (3, 'Admin roster current counts, automatic sync and cancelled phase', roster),
+        (2, 'Teacher live start, explicit cancellation, timer limit, resume and final attendance', teacher),
+        (3, 'Admin roster current counts, automatic sync, dialer handoff and cancelled phase', roster),
     ]
