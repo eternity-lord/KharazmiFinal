@@ -24,11 +24,17 @@ class StudentClassFinanceActivity : BaseActivity() {
         val transactionRows = findViewById<LinearLayout>(R.id.classFinanceTransactionRows)
         val content = findViewById<View>(R.id.classFinanceContent)
 
+        val refresh = findViewById<View>(R.id.btnClassFinanceRefresh)
+        var loading = false
         fun load(state: PeopleLoadState) {
+            if (loading) return
+            content.visibility = View.GONE
+            refresh.isEnabled = false
             if (studentId <= 0 || enrollmentId <= 0) {
                 state.show(R.string.redesign_class_finance_invalid, canRetry = false)
                 return
             }
+            loading = true
             state.show(R.string.class_finance_loading, canRetry = false)
             lifecycleScope.launch {
                 try {
@@ -66,12 +72,16 @@ class StudentClassFinanceActivity : BaseActivity() {
                     throw cancelled
                 } catch (_: Exception) {
                     state.failed(R.string.class_finance_error)
+                } finally {
+                    loading = false
+                    refresh.isEnabled = true
                 }
             }
         }
 
         lateinit var state: PeopleLoadState
         state = PeopleLoadState(this) { load(state) }
+        refresh.setOnClickListener { load(state) }
         load(state)
     }
 

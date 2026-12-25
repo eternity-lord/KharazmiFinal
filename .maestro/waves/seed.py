@@ -93,6 +93,39 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_WAVES') == 'screens07':
+        day = jalali_date_string(yesterday)
+        share = db.query(InstituteShare).first() or InstituteShare()
+        for band in range(1, 16):
+            setattr(share, f'count_{band}', 25_000 + 5_000 * (band - 1))
+        db.add(share)
+        student = db.get(Student, 621)
+        student.student_mobile = '09129999621'
+        student.wallet_institute = -100_000
+        student.sync_wallet_balance()
+        db.add_all([
+            Course(id=612, title='FinanceSecondClass', code='100612', branch_id=branch,
+                   teacher_id=902, teacher_session_price=100_000, is_admin_approved=True),
+            Student(id=622, student_code=30622, branch_id=branch, first_name='هنرجوی بدون شماره', last_name='آزمایشی'),
+        ])
+        db.flush()
+        db.add_all([
+            Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
+            Enrollment(id=633, student_id=622, course_id=611, branch_id=branch),
+        ])
+        db.flush()
+        db.add_all([
+            Installment(id=642, enrollment_id=633, amount=80_000, due_date=day),
+            Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=-150_000, date=day, type='session_charge', share_teacher=0, share_institute=150_000,
+                        description='FinanceTargetDebt'),
+            Transaction(id=662, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=50_000, date=day, type='deposit', target_wallet='institute',
+                        payment_method='cash', description='FinanceTargetPayment'),
+            Transaction(id=663, branch_id=branch, student_id=621, enrollment_id=632, course_id=612,
+                        amount=70_000, date=day, type='deposit', target_wallet='institute',
+                        payment_method='cash', description='FinanceOtherClass'),
+        ])
     if os.environ.get('APP_TEST_WAVES') == 'screens06':
         settings.live_session_max_minutes = 75
         if db.query(InstituteShare).first() is None:

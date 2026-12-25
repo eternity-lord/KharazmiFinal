@@ -2452,4 +2452,5 @@
     <string name="gap_open_file">بازکردن پیوست</string>
     <string name="gap_file_review">فایل «%1$s» برای اعضای همین گفت‌وگو ارسال شود؟ سقف ۵ مگابایت؛ PDF، JPEG یا PNG.</string>
     <string name="gap_file_error">فایل آماده یا تأیید نشد. حجم، نوع فایل و اتصال را بررسی کنید؛ پیش از تلاش دوباره، گفتگو را تازه کنید.</string>
+    <string name="class_finance_refresh">تازه‌سازی مالی همین کلاس</string>
 </resources>

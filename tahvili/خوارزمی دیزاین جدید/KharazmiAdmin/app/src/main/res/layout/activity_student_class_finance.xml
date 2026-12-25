@@ -19,6 +19,15 @@
             android:text="@string/class_finance_title"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClassFinanceRefresh"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small"
+            android:minHeight="@dimen/min_touch_target"
+            android:text="@string/class_finance_refresh" />
+
         <include layout="@layout/layout_people_load_state" />
 
         <LinearLayout
