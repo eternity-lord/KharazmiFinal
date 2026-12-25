@@ -1,8 +1,10 @@
 """Isolated attendance and session-management journeys on the Android emulator."""
 import io
+import os
 import re
 import shlex
 import time
+from pathlib import Path
 
 from acceptance_helpers import adb, back, dom, find, predicate, shell, tap
 
@@ -94,7 +96,6 @@ def cases(a):
         search('50571', replace=True)
         find('~جلسهٔ 50571')
         absent('~جلسهٔ 50573')
-        png = a.record(2)
         open_editor(50571)
         find('~'+base_code)
         back()
@@ -137,6 +138,7 @@ def cases(a):
         a.drawer('#nav_notifications')
         a.scroll_tap('~درخواست جلسهٔ جاافتاده')
         find('~Screen05Missed')
+        png = a.record(2)
         tap('تأیید تعرفه و ثبت جلسه')
         persisted('SELECT status FROM missed_session_requests WHERE course_id=615', [('approved',)])
         persisted('''SELECT s.attendee_count, a.status, a.student_id
@@ -184,6 +186,8 @@ def cases(a):
         if not any(predicate('#receiptScroll')(n) for n in dom()):
             back()
         a.scroll_tap('#btnClose', '#receiptScroll')
+        server_log = Path(os.environ['RUNNER_TEMP']) / 'gap-ui-server.log'
+        assert server_log.read_text().count('POST /attendance/submit_session HTTP/') == 1
         assert a.sql('''SELECT s.attendee_count, a.status, a.student_id
                        FROM session_logs s JOIN attendances a ON a.session_id=s.id
                        WHERE s.course_id=611 AND s.id NOT IN (671,672) AND s.is_deleted=0''') == [(1,'Present',621)]
@@ -223,7 +227,6 @@ def cases(a):
         find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
         find('~Screen05Today')
         find('~هنرجو آزمایشی=Present')
-        png = a.record(5)
         tap('#btnReopenSession')
         find('~Screen05Today')
         tap('#button2')
@@ -240,6 +243,7 @@ def cases(a):
         a.scroll_tap('#btnFilterSessions', '#adminSessionFilterPanel')
         find('#adminSessionHistoryStatus=تعداد جلسه‌های یافت‌شده: 1')
         find('~started_late')
+        png = a.record(5)
         tap('#btnExportSessions')
         from openpyxl import load_workbook
         payload = saved_file('/sdcard/Android/data/'+a.APP+'/files', 'session_history_*.xlsx')
@@ -280,7 +284,6 @@ def cases(a):
         deletion_action('@مشاهدهٔ جزئیات درخواست — Screen05Approve')
         find('~Screen05Approve')
         find('~تعداد جلسات برگزار شده: 0')
-        png = a.record(6)
         tap('#button1')
         approval = '@تأیید حذف — Screen05Approve'
         deletion_action(approval)
@@ -300,6 +303,7 @@ def cases(a):
         tap('#btnSessionDeletionRequests')
         tap('~جلسهٔ 50571')
         find('~کل جلسه و حضور و غیاب')
+        png = a.record(6)
         tap('#button2')
         requests = 'SELECT status FROM session_deletion_requests ORDER BY session_id'
         wallet = 'SELECT wallet_teacher,wallet_institute,wallet_balance FROM students WHERE id=621'
