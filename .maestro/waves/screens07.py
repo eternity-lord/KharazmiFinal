@@ -115,7 +115,7 @@ def cases(a):
         a.drawer('داشبورد مدیریت')
         a.scroll_tap('#btnDashboardDebtors')
         find('#tvDebtorsSummary')
-        a.field('#etDebtorsSearch', 'NonexistentFinanceCase')
+        a.field('#etDebtorsSearch', '999991')
         tap('#btnDebtorsSearch')
         find('~0 بدهکار')
         a.scroll_tap('#btnDebtorsRefresh', '#debtorsControls', up=False)
