@@ -52,6 +52,7 @@ def cases(a):
         tap('#tvNotifTitle=Fixture10GapNotice')
         tap('خوارزمی‌گپ')
         find('Fixture10NoticeDestination', attempts=12)
+        gap.inbox()
         back()
         find('#btnGapPush', attempts=12)
         tap('#btnGapPush')
@@ -61,6 +62,9 @@ def cases(a):
         find('#btnGapPush')
         assert 'android.permission.POST_NOTIFICATIONS: granted=true' in shell('dumpsys', 'package', APP)
         if has('خوانده‌نشده: 1'):
+            tap('#btnMarkAllRead')
+            tap('لغو')
+            find('خوانده‌نشده: 1')
             tap('#btnMarkAllRead')
             tap('علامت‌گذاری همه')
         find('خوانده‌نشده: 0', attempts=10)
