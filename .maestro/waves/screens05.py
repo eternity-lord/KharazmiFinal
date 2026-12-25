@@ -149,14 +149,18 @@ def cases(a):
     def saved_file(folder, pattern):
         for _ in range(30):
             # Android creates the external-files directory on the first export.
-            paths = shell('find', folder, '-name', shlex.quote(pattern), '2>/dev/null', '||', 'true').strip().splitlines()
+            paths = shell('ls', '-1', shlex.quote(folder)+'/'+pattern, '2>/dev/null', '||', 'true').strip().splitlines()
             if paths and paths[0].startswith(folder+'/'):
                 payload = adb('exec-out', 'cat', shlex.quote(paths[0]))
                 if (pattern.endswith('.xlsx') and payload.startswith(b'PK') and b'PK\x05\x06' in payload[-1024:]
                         or pattern.endswith('.pdf') and b'%%EOF' in payload[-1024:]):
                     return payload
             time.sleep(.5)
-        raise AssertionError(f'No saved {pattern} in {folder}')
+        log = Path(os.environ['RUNNER_TEMP']) / 'gap-ui-server.log'
+        requests = re.findall(r'GET /admin/session_history[^ ]* HTTP/[^"]+" (\d+)', log.read_text())
+        labels = [n.get('text') or n.get('content-desc') for n in dom() if n.get('password') != 'true']
+        raise AssertionError(f'No saved {pattern}; report request statuses={requests}; '
+                             f'UI: {" | ".join(x for x in labels if x)[:220]}')
 
     def attendance():
         a.login('admin')
@@ -268,7 +272,7 @@ def cases(a):
         png = a.record(5)
         tap('#btnExportSessions')
         from openpyxl import load_workbook
-        payload = saved_file('/sdcard/Android/data/'+a.APP+'/files', 'session_history_*.xlsx')
+        payload = saved_file('/storage/emulated/0/Android/data/'+a.APP+'/files', 'session_history_*.xlsx')
         workbook = load_workbook(io.BytesIO(payload), read_only=True)
         try:
             header, row = list(workbook['session_history'].values)
