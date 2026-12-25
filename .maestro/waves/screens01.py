@@ -191,14 +191,24 @@ def cases(a):
             ('#btnExportAlerts', 'audit_alerts.csv', False),
         ):
             click(button)
-            for _ in range(14):
-                data = shell('run-as', APP, 'cat', f'/sdcard/Android/data/{APP}/files/{filename}', '2>/dev/null', '||', 'true')
+            path = f'/storage/emulated/0/Android/data/{APP}/files/{filename}'
+            problem = ''
+            for _ in range(18):
+                # ADB shell can read external app files on the test emulator; run-as
+                # processes do not share the app process's emulated-storage mount.
+                data = shell('cat', path, '2>&1', '||', 'true')
                 rows = list(csv.reader(data.lstrip('\ufeff').splitlines()))
                 if rows and len(rows[0]) > 1 and (not has_rows or len(rows) > 1):
+                    if filename == 'debtors.csv':
+                        assert any(row[0] == '621' for row in rows[1:])
+                    if filename == 'overdue_installments.csv':
+                        assert any(row[0] == '641' and row[4] == '150000' for row in rows[1:])
                     break
-                time.sleep(.45)
+                problem = f'CSV rows={len(rows)}; ' + (data.splitlines()[0][:180] if data.startswith('cat:') else 'no usable header')
+                time.sleep(.6)
             else:
-                raise AssertionError(f'CSV was not written with the expected rows: {filename}')
+                visible = ' | '.join(n.get('text', '') for n in dom() if n.get('text', ''))[-260:]
+                raise AssertionError(f'CSV validation failed for {filename}: {problem}; UI: {visible}')
             time.sleep(1)
             foreground = shell('dumpsys', 'activity', 'activities')
             if not any(f'{APP}/.AdminDashboardActivity' in line for line in foreground.splitlines()
