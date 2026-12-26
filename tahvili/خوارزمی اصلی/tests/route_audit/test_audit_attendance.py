@@ -329,7 +329,7 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
 
     from .conftest import restore_tables
 
-    tables = ('Attendance', 'SessionLog', 'Course', 'Teacher', 'User', 'Branch')
+    tables = ('Attendance', 'SessionLog', 'Enrollment', 'Student', 'Course', 'Teacher', 'User', 'Branch')
     original = {table.name: db.execute(table.select()).all()
                 for table in (getattr(models, name).__table__ for name in tables)}
     request.addfinalizer(lambda: restore_tables(db, original, tables))
@@ -358,10 +358,25 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
         course_id, session_id = 90 + cid, 90 + i
         if i == cid:
             db.add(models.Course(id=course_id, code=f'00{course_id}', title=f'کلاس {course_id}',
-                                 teacher_id=teacher, branch_id=branch, is_deleted=False))
+                                 teacher_id=teacher, branch_id=branch, is_deleted=False,
+                                 gender_type={91: 'دخترانه', 92: 'مختلط', 93: ' آقايان '}.get(course_id)))
         db.add(models.SessionLog(id=session_id, course_id=course_id, date=date, is_deleted=deleted))
         if attend:
             db.add(models.Attendance(session_id=session_id, student_id=1, status='Absent'))
+    db.add_all([
+        models.Student(id=9101), models.Student(id=9102), models.Student(id=9103, is_suspended=True),
+        models.Student(id=9104, is_deleted=True), models.Student(id=9105),
+    ])
+    db.flush()
+    db.add_all([
+        models.Enrollment(course_id=91, student_id=9101),
+        models.Enrollment(course_id=91, student_id=9101),  # Duplicate legacy row must count only once.
+        models.Enrollment(course_id=91, student_id=9102),
+        models.Enrollment(course_id=91, student_id=9103),
+        models.Enrollment(course_id=91, student_id=9104),
+        models.Enrollment(course_id=91, student_id=9105, is_deleted=True),
+        models.Enrollment(course_id=97, student_id=9105),  # Hidden branch must stay hidden.
+    ])
     db.commit()
     path = '/admin/attendance/today'
     assert client.get(path).status_code == 401
@@ -373,7 +388,11 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
     assert result['date'] == jalali
     assert [group['teacher_id'] for group in result['teachers']] == [91, 92]
     assert [[row['course_id'] for row in group['classes']] for group in result['teachers']] == [[91, 93], [92]]
-    assert result['teachers'][0]['classes'][0]['course_code'] == '0091'
+    first, second = result['teachers'][0]['classes']
+    mixed, = result['teachers'][1]['classes']
+    assert (first['course_code'], first['class_gender'], first['student_count']) == ('0091', 'female', 2)
+    assert (second['class_gender'], second['student_count']) == ('male', 0)
+    assert (mixed['class_gender'], mixed['student_count']) == (None, 0)
     assert db.query(models.SessionLog).filter(models.SessionLog.id >= 91).count() == 8
     monkeypatch.setattr(today_attendance, 'now_tehran', lambda: moment + timedelta(days=1))
     assert client.get(path, headers=auth_headers['admin']).json()['teachers'] == []

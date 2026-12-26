@@ -10,6 +10,7 @@
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
         <TextView android:id="@+id/todayAttendanceClassCode"
+            android:textDirection="rtl"
             android:layout_marginTop="@dimen/spacing_xs"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />

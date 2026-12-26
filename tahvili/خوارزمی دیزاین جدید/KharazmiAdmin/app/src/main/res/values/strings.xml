@@ -2327,8 +2327,12 @@
     <string name="today_attendance_title">حضور و غیاب امروز</string>
     <string name="today_attendance_date">تاریخ جلسه‌ها: %1$s</string>
     <string name="today_attendance_order">کلاس‌های هر معلم، از آخرین ثبت حضور و غیاب</string>
-    <string name="today_attendance_teacher">معلم: %1$s</string>
+    <string name="today_attendance_teacher">معلم: %1$s · %2$s کلاس</string>
     <string name="today_attendance_code">کد کلاس: %1$s</string>
+    <string name="today_attendance_female">خانم</string>
+    <string name="today_attendance_male">آقا</string>
+    <string name="today_attendance_people">%1$s\u00a0نفر</string>
+    <string name="today_attendance_meta_separator" translatable="false">\u00a0·\u0020</string>
     <string name="today_attendance_untitled">کلاس بدون عنوان</string>
     <string name="today_attendance_empty">برای امروز هنوز حضور و غیابی ثبت نشده است.</string>
     <string name="today_attendance_error">فهرست دریافت نشد. اتصال به سرور را بررسی کنید.</string>
