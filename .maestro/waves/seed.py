@@ -44,7 +44,7 @@ with SessionLocal() as db:
             db.add(SessionLog(id=session_id, session_code=100000+session_id, course_id=611,
                               date=day, status='Finished'))
         db.flush()
-        db.add_all([Attendance(session_id=671, student_id=621, status='Present'),
+        db.add_all([Attendance(session_id=671, student_id=621, status='Late'),
                     Attendance(session_id=672, student_id=621, status='Absent', excused=True),
                     Attendance(session_id=673, student_id=621, status='Absent')])
     if os.environ.get('APP_TEST_WAVES') == 'screens01':

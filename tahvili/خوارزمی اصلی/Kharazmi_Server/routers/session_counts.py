@@ -114,6 +114,8 @@ def _attendance_counts(db: Session, session_ids: list[int], *, by_student: bool,
             for ident, status, excused, count in query:
                 row = rows.setdefault(ident, {"present": 0, "absent": 0, "excused": 0, "other": 0})
                 row[_attendance_bucket(status, excused)] += count
+                if student_id is not None and status == "Late":
+                    row["late"] = count
     return rows
 
 
@@ -182,11 +184,12 @@ def session_count_details(
     items = []
     for row, day in page:
         counts = attendance.get(row.id, {})
+        status = (("late" if counts.get("late") else next((key for key, count in counts.items() if count), "other"))
+                  if group == "student" else None)
         items.append({"id": row.id, "code": row.session_code, "date": jalali_date_string(day),
                       "class_name": row.title or "کلاس بی‌نام",
                       "teacher_name": safe_person_name(row.first_name, row.last_name, "بدون معلم مشخص"),
                       "present": counts.get("present", 0), "absent": counts.get("absent", 0),
                       "excused": counts.get("excused", 0),
-                      "attendance_status": next((key for key, count in counts.items() if count), "other")
-                      if group == "student" else None})
+                      "attendance_status": status})
     return {"label": labels[period], "items": items, "total": len(sessions)}

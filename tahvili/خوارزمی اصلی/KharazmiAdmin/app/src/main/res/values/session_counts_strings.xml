@@ -40,6 +40,7 @@
     <string name="session_counts_last_date">آخرین جلسه: %1$s</string>
     <string name="session_counts_session_code">کد جلسه: %1$s</string>
     <string name="session_counts_present">حاضر</string>
+    <string name="session_counts_late">حاضر با تأخیر</string>
     <string name="session_counts_absent">غایب</string>
     <string name="session_counts_excused">غیبت موجه</string>
     <string name="session_counts_other">وضعیت نامشخص</string>

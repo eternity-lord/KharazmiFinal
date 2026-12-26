@@ -289,6 +289,7 @@ class SessionCountsActivity : BaseActivity() {
     private fun renderMeeting(entry: SessionCountsMeeting) {
         val status = if (group == 0) getString(when (entry.attendanceStatus) {
             "present" -> R.string.session_counts_present
+            "late" -> R.string.session_counts_late
             "absent" -> R.string.session_counts_absent
             "excused" -> R.string.session_counts_excused
             else -> R.string.session_counts_other

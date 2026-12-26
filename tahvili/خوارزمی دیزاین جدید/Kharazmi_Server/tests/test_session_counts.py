@@ -98,6 +98,8 @@ def test_group_search_details_and_pagination(sample):
     assert second["total"] == 2 and second["items"][0]["id"] == 22 and second["items"][0]["count"] == 1
     teacher = client.get(URL, params={**params, "group": "teacher"}).json()["items"][0]
     assert (teacher["id"], teacher["count"], teacher["class_count"]) == (11, 3, 2)
+    latest = client.get(f"{URL}/details/student/21", params={**params, "limit": 1}).json()["items"][0]
+    assert (latest["attendance_status"], latest["present"]) == ("late", 1)
     details = client.get(f"{URL}/details/student/21", params={**params, "offset": 1, "limit": 2}).json()
     assert details["total"] == 3
     assert [(item["id"], item["attendance_status"]) for item in details["items"]] == [(42, "excused"), (43, "absent")]
