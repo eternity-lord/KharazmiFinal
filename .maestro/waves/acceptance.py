@@ -94,7 +94,7 @@ def open_login():
     shell('am', 'start', '-n', f'{APP}/.LoginActivity')
 
 
-def login(role):
+def login(role, *, remember=False):
     open_login()
     mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
     tap('#etMobile')
@@ -114,6 +114,9 @@ def login(role):
     time.sleep(.35)
     text(PASSWORD)
     close_ime()
+    if remember:
+        tap('#cbRememberMe')
+        assert find('#cbRememberMe').get('checked') == 'true'
     tap('#btnLogin')
     if role != 'teacher':
         find('#imgHeaderDashboardIcon', 9)
@@ -499,7 +502,7 @@ if __name__ == '__main__':
         'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
     }
     group = os.environ['APP_TEST_WAVES']
-    if group in {'screens01', 'screens02', 'screens03', 'screens04', 'screens05', 'screens06', 'screens07', 'screens08', 'screens09', 'screens10'}:
+    if group in {'screens01', 'screens02', 'screens03', 'screens04', 'screens05', 'screens06', 'screens07', 'screens08', 'screens09', 'screens10', 'screens11'}:
         import sys
         from importlib import import_module
         screen = int(os.environ['APP_TEST_SCREEN'].removeprefix(f'{group}-'))

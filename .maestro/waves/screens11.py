@@ -1,0 +1,161 @@
+"""Settings, institute configuration, help and catalog on synthetic accounts."""
+from acceptance_helpers import APP, back, dom, find, predicate, shell, tap
+
+
+def cases(a):
+    def has(target):
+        return any(predicate(target)(node) for node in dom())
+
+    def settings():
+        a.login('admin', remember=True)
+        a.drawer('تنظیمات')
+        find('#tvAppVersion')
+        find('#btnTeacherCredentials')
+        tap('#btnChangePass')
+        find('#etNewPass')
+        tap('#button2')
+        tap('#btnChangeMobile')
+        find('#etNewMobile')
+        tap('#button2')
+        tap('#btnSettingsInstitute')
+        find('#btnInstituteSectionJump')
+        back()
+        a.scroll_tap('#btnAbout')
+        find('~سیستم مدیریت آموزشگاه خوارزمی')
+        picture = a.record(1)
+        tap('#button1')
+        query = "SELECT COUNT(*) FROM user_sessions WHERE user_id=801"
+        sessions = a.sql(query)
+        a.scroll_tap('#btnLogout')
+        tap('#button2')
+        assert a.sql(query) == sessions and sessions == [(1,)]
+        a.scroll_tap('#btnLogout')
+        tap('#button1')
+        # After finishAffinity, relaunch without clearing storage.
+        for _ in range(10):
+            if a.sql(query) == [(0,)]:
+                break
+            dom()
+        assert a.sql(query) == [(0,)]
+        shell('am', 'start', '-n', f'{APP}/.LoginActivity')
+        find('#etMobile=' + a.ADMIN, attempts=10)
+        a.login('secretary')
+        a.drawer('تنظیمات')
+        find('#btnChangePass')
+        assert not has('#btnTeacherCredentials') and not has('#btnSettingsInstitute')
+        return picture
+
+    def institute():
+        a.drawer('تنظیمات آموزشگاه')
+
+        def jump(label, control):
+            tap('#btnInstituteSectionJump')
+            tap(label)
+            return find(control, attempts=8)
+
+        for label, control in [('هویت و راه‌های تماس', '#etName'),
+                               ('کلاس زنده و دسترسی معلمان', '#switchInstituteTeachers'),
+                               ('هشدار تسویه', '#etTeacherSettlementAlertDays'),
+                               ('لوگوی آموزشگاه', '#btnInstituteLogo')]:
+            jump(label, control)
+        tap('#btnInstituteLogo')
+        find('انتخاب از گالری')
+        back()
+        baseline = a.sql('SELECT * FROM institute_settings ORDER BY id LIMIT 1')
+        jump('اطلاعات چاپی صورت‌حساب', '#etInstituteFooter')
+        a.press(a.print_control('#btnInstitutePrintPreview'))
+        find('~نمونهٔ آزمایشی چاپ')
+        back()
+        a.print_control('#etInstituteFooter', up=False)
+        a.field('#etInstituteFooter', 'Fixture11PrintFooter', replace=True)
+        a.press(a.print_control('#btnSaveInstitutePrint'))
+        find('~Fixture11PrintFooter')
+        tap('لغو')
+        assert a.sql('SELECT * FROM institute_settings ORDER BY id LIMIT 1') == baseline
+        a.press(a.print_control('#btnSaveInstitutePrint'))
+        find('~بازبینی:')
+        picture = a.record(2)
+        tap('ذخیره')
+        for _ in range(10):
+            row, = a.sql('SELECT * FROM institute_settings ORDER BY id LIMIT 1')
+            if 'Fixture11PrintFooter' in row:
+                break
+            dom()
+        assert row == tuple('Fixture11PrintFooter' if val == 'نمونهٔ آزمایشی چاپ' else val for val in baseline[0])
+        return picture
+
+    def guide():
+        a.drawer('خوارزمی‌یار و پشتیبانی')
+        a.field('#guideSearch', 'Fixture11NoSuchTopic')
+        find('#guideNoResults')
+        assert a.sql('SELECT COUNT(*) FROM conversations') == [(0,)]
+        a.login('teacher')
+        a.scroll_tap('#btnTeacherGuide', up=False)
+        question = 'چطور کلاس زنده را شروع کنم؟'
+        a.scroll_tap(question, '#guideScroll')
+        find('~پس از شروع')
+        support = 'درخواست پشتیبانی برای این سؤال'
+        a.scroll_tap(support, '#guideScroll')
+        tap('~مدیر آزمایشی')
+        find('#guideSupportTarget')
+        assert find('#guideTransfer').get('checked') == 'false'
+        tap('لغو')
+        assert a.sql('SELECT COUNT(*) FROM conversations') == [(0,)]
+        a.scroll_tap(support, '#guideScroll')
+        tap('~مدیر آزمایشی')
+        tap('#guideTransfer')
+        find('#guideDraftPreview=' + question)
+        picture = a.record(3)
+        tap('باز کردن گفتگو')
+        find('#etComposeMessage=' + question)
+        assert a.sql('SELECT COUNT(*) FROM messages') == [(0,)]
+        assert a.sql("SELECT COUNT(*) FROM conversations WHERE type='private'") == [(1,)]
+        return picture
+
+    def catalog():
+        a.drawer('تنظیمات')
+        a.scroll_tap('#btnSettingsCatalog')
+        tap('#btnCatalogSection')
+        tap('۲. تایپوگرافی')
+        find('#catalogTypography')
+        tap('#btnCatalogSection')
+        tap('۳. دکمه‌ها')
+        find('#catalogButtons')
+        tap('#btnCatalogSection')
+        tap('پیش‌نمایش تعاملی')
+
+        def press(target):
+            a.scroll_tap(target, '#catalogScroll')
+
+        press('#btnCatalogValidate')
+        find('برای نمونه یک متن وارد کنید.')
+        press('#btnCatalogLongSample')
+        press('#btnCatalogValidate')
+        find('متن آزمایشی معتبر است.')
+        press('#btnCatalogState')
+        tap('نمونهٔ خطا؛ تلاش دوباره را بزنید.')
+        a.scroll_tap('#btnPeopleRetry', '#catalogScroll')
+        find('نمونهٔ حالت خالی؛ ردیفی برای نمایش نیست.')
+        press('#btnCatalogDialog')
+        find('~چیزی ذخیره نمی‌کند')
+        tap('#button2')
+        press('#btnCatalogDialog')
+        tap('#button1')
+        find('پنجرهٔ نمونه تأیید شد.')
+        tap('#btnCatalogSection')
+        tap('پیش‌نمایش تعاملی')
+        tap('#btnCatalogTheme')
+        tap('تاریک')
+        find('#btnCatalogTheme=نمای رنگ: تاریک', attempts=10)
+        picture = a.record(4)
+        tap('#btnCatalogTheme')
+        tap('روشن')
+        find('#btnCatalogTheme=نمای رنگ: روشن', attempts=10)
+        back()
+        find('#tvAppVersion')
+        return picture
+
+    return [(1, 'Settings: account cancel, about, remember, logout, role destinations', settings),
+            (2, 'Institute: five section links, preview and section-only save', institute),
+            (3, 'Guide: search, role navigation, cancel and unsent support draft', guide),
+            (4, 'Catalog: typography, buttons, validation, sample states and theme', catalog)]

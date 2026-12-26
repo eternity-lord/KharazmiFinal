@@ -93,6 +93,9 @@ with SessionLocal() as db:
             Transaction(id=663, branch_id=branch, student_id=624, enrollment_id=633, course_id=613,
                         amount=250_000, date=date, type='tuition', target_wallet='institute'),
         ])
+    if os.environ.get('APP_TEST_SCREEN') == 'screens11-01':
+        db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
+                    role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
     if os.environ.get('APP_TEST_WAVES') == 'screens10':
         from models import Conversation, ConversationParticipant, Message, Notification, SmsLog
 
