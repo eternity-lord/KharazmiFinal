@@ -147,6 +147,7 @@ class AttendanceActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (isFinishing) return
         // به‌روزرسانی صادقانه‌ی وضعیت اتصال هر بار که به صفحه برمی‌گردیم
         refreshNetworkStatus()
         // FIX C10-B2: quiet flush of the offline queue (see flushPendingQueue: never interrupts current work).
@@ -157,6 +158,7 @@ class AttendanceActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (isFinishing) return
         // FIX C10-B3: live connectivity callback — auto-flush as soon as the network returns.
         // registerDefaultNetworkCallback needs API 24+; minSdk is exactly 24.
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

@@ -275,7 +275,10 @@ class AttendanceClassPickerActivity : BaseActivity() {
                 }
             }
             holder.open.contentDescription = context.getString(R.string.attendance_picker_open_named, title, code)
-            holder.open.setOnClickListener { if (holder.bindingAdapterPosition != RecyclerView.NO_POSITION) open(row) }
+            holder.open.setOnClickListener {
+                val current = holder.adapterPosition
+                if (current != RecyclerView.NO_POSITION) open(getItem(current))
+            }
         }
     }
 
