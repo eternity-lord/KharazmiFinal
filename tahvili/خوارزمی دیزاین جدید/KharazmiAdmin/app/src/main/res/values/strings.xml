@@ -107,7 +107,6 @@
     <string name="attendance_class_list_error">خطا در دریافت لیست کلاس</string>
     <!-- FIX(null-class): پیام‌های تفکیک‌شده‌ی خطا + انتخابگر کلاس (فقط افزودن کلید جدید) -->
     <string name="attendance_select_class_title">انتخاب کلاس برای حضور و غیاب</string>
-    <string name="attendance_class_missing">کلاسی انتخاب نشده است — ابتدا یک کلاس معتبر انتخاب کنید</string>
     <string name="attendance_class_deleted">کلاس حذف شده یا در دسترس نیست</string>
     <string name="attendance_class_without_title">کلاس بدون عنوان</string>
     <string name="attendance_session_not_found">جلسه‌ی مورد نظر یافت نشد</string>
@@ -372,7 +371,6 @@
     <string name="tdash_opt_new">📝 ثبت حضور غیاب جدید</string>
     <string name="tdash_opt_edit">✍️ اصلاح جلسه برگزارشده قبلی</string>
     <string name="tdash_att_title">حضور و غیاب مربی</string>
-    <string name="tdash_pick_class">لطفاً کلاس مورد نظر را از لیست پایین انتخاب کنید</string>
     <string name="tdash_live_now">🔴 در حال برگزاری: %1$s — %2$s دقیقه</string>
     <string name="tdash_go_attendance">رفتن به حضور و غیاب</string>
     <string name="tdash_next">کلاس بعدیت: %1$s، ساعت %2$s</string>

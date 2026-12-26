@@ -8,7 +8,8 @@
             style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" android:text="@string/action_back" />
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:paddingStart="@dimen/spacing_small" android:accessibilityHeading="true" tools:targetApi="p"
+            android:paddingStart="@dimen/spacing_small" android:paddingEnd="@dimen/spacing_small"
+            android:accessibilityHeading="true" tools:targetApi="p"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:text="@string/attendance_select_class_title" />
     </LinearLayout>
     <com.google.android.material.textfield.TextInputLayout android:id="@+id/pickerTeacherField"
