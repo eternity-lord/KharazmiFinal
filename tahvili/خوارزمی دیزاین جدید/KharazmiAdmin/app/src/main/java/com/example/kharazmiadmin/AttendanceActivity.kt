@@ -69,7 +69,6 @@ class AttendanceActivity : BaseActivity() {
 
     private lateinit var apiDetails: InvoiceApi // ✅ استفاده از اینترفیس عمومی
     private lateinit var apiSubmit: AttendanceSubmitApi
-    private lateinit var classApi: ClassApi // FIX(null-class): انتخابگر کلاس در مسیر منو
     private lateinit var rv: RecyclerView
 
     private val attendanceMap = HashMap<Int, String>() // ID -> Status
@@ -93,6 +92,10 @@ class AttendanceActivity : BaseActivity() {
         val className = intent.getStringExtra("TARGET_COURSE_NAME") ?: ""
         mode = intent.getStringExtra("MODE") ?: "NEW_SESSION"
         targetSessionCode = intent.getIntExtra("TARGET_SESSION_CODE", -1)
+        if (mode != "EDIT_SESSION" && classId <= 0) {
+            openClassPicker()
+            return
+        }
 
         tvNetworkStatus = findViewById(R.id.tvNetworkStatus)
         // نمایش صادقانه‌ی وضعیت اتصال واقعی (بدون شبیه‌سازی دستی)
@@ -111,16 +114,11 @@ class AttendanceActivity : BaseActivity() {
         val retrofit = RetrofitClient.getInstance(this)
         apiDetails = retrofit.create(InvoiceApi::class.java)
         apiSubmit = retrofit.create(AttendanceSubmitApi::class.java)
-        classApi = retrofit.create(ClassApi::class.java)
 
         if (mode == "EDIT_SESSION") {
             loadSessionDetailsForEdit()
-        } else if (classId > 0) {
-            fetchStudents()
         } else {
-            // FIX(null-class): مسیر منوی اصلی بدون class ID — هرگز با -1 به سرور نمی‌رویم؛
-            // به‌جای آن انتخابگر کلاس معتبر باز می‌شود.
-            showClassPickerDialog()
+            fetchStudents()
         }
 
         findViewById<MaterialButton>(R.id.btnFinishSession).apply {
@@ -521,7 +519,7 @@ class AttendanceActivity : BaseActivity() {
     private fun fetchStudents() {
         // FIX(null-class): classId=-1/0 هرگز به سرور فرستاده نمی‌شود (جلوگیری از GET /classes/-1/details).
         if (classId <= 0) {
-            showClassPickerDialog()
+            openClassPicker()
             return
         }
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
@@ -590,59 +588,9 @@ class AttendanceActivity : BaseActivity() {
         }
     }
 
-    // FIX(null-class): انتخابگر کلاس — ورود از منوی اصلی بدون کلاس؛ کلاس معتبر قبل از هر درخواست انتخاب می‌شود.
-    private fun showClassPickerDialog() {
-        val loading = redesignAlertDialog(this)
-            .setTitle(R.string.attendance_select_class_title)
-            .setMessage(R.string.attendance_class_missing)
-            .setCancelable(false)
-            .show()
-        lifecycleScope.launch(Dispatchers.IO) {
-            val classes = try {
-                classApi.getAllClasses()
-            } catch (e: Throwable) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                Log.e("AttendanceActivity", "showClassPickerDialog: class list load failed", e)
-                withContext(Dispatchers.Main) {
-                    loading.dismiss()
-                    if (!isFinishing) {
-                        Toast.makeText(this@AttendanceActivity, describeApiError(e), Toast.LENGTH_LONG).show()
-                        finish()
-                    }
-                }
-                return@launch
-            }
-            withContext(Dispatchers.Main) {
-                loading.dismiss()
-                if (isFinishing || isDestroyed) return@withContext
-                if (classes.isEmpty()) {
-                    Toast.makeText(this@AttendanceActivity, getString(R.string.attendance_classes_empty), Toast.LENGTH_LONG).show()
-                    finish()
-                    return@withContext
-                }
-                try {
-                    val labels = classes.map { c -> EnrollmentLabels.classIdentity(this@AttendanceActivity, c.title, c.code, c.teacher_name) }
-                    redesignAlertDialog(this@AttendanceActivity)
-                        .setTitle(R.string.attendance_select_class_title)
-                        .setItems(labels.toTypedArray()) { _, which ->
-                            classId = classes[which].id
-                            showClassIdentity(classes[which].title, classes[which].code, classes[which].teacher_name)
-                            findViewById<TextView>(R.id.tvPageTitle).text = getString(
-                                R.string.attendance_title_class,
-                                classes[which].title.ifBlank { getString(R.string.attendance_class_without_title) }
-                            )
-                            fetchStudents()
-                        }
-                        .setNegativeButton(R.string.btn_dismiss) { _, _ -> if (!isFinishing) finish() }
-                        .show()
-                } catch (e: Exception) {
-                    // تله‌ی نهایی: داده‌ی غیرمنتظره‌ی فهرست کلاس نباید اپ را crash کند.
-                    Log.e("AttendanceActivity", "showClassPickerDialog: rendering class list failed", e)
-                    Toast.makeText(this@AttendanceActivity, getString(R.string.attendance_class_list_error), Toast.LENGTH_LONG).show()
-                    if (!isFinishing) finish()
-                }
-            }
-        }
+    private fun openClassPicker() {
+        startActivity(Intent(this, AttendanceClassPickerActivity::class.java))
+        finish()
     }
 
     private fun promptConfirmSession() {

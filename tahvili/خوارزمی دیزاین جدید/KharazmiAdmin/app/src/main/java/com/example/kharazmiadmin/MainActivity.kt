@@ -174,7 +174,7 @@ class MainActivity : BaseActivity() {
                 R.id.nav_deletion_requests -> startActivity(Intent(this, DeletionRequestsActivity::class.java))
                 R.id.nav_share_config -> startActivity(Intent(this, ShareConfigActivity::class.java))
                 R.id.nav_pending -> startActivity(Intent(this, PendingTeachersActivity::class.java))
-                R.id.nav_attendance -> startActivity(Intent(this, AttendanceActivity::class.java))
+                R.id.nav_attendance -> startActivity(Intent(this, AttendanceClassPickerActivity::class.java))
                 R.id.nav_report -> startActivity(Intent(this, ReportActivity::class.java))
                 R.id.nav_chart -> startActivity(Intent(this, ChartActivity::class.java))
                 R.id.nav_sms -> startActivity(Intent(this, SmsActivity::class.java))

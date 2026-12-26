@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="attendance_picker_teacher_hint">نام معلم</string>
+    <string name="attendance_picker_student_hint">نام یا نام خانوادگی دانش‌آموز</string>
+    <string name="attendance_picker_grade_title">انتخاب پایه</string>
+    <string name="attendance_picker_grade">پایه: %1$s</string>
+    <string name="attendance_picker_all_grades">همهٔ پایه‌ها</string>
+    <string name="attendance_picker_clear">پاک‌کردن فیلترها</string>
+    <string name="attendance_picker_loading">در حال دریافت کلاس‌ها…</string>
+    <string name="attendance_picker_no_match">با این فیلترها کلاسی پیدا نشد.</string>
+    <string name="attendance_picker_results">%1$s کلاس پیدا شد</string>
+    <string name="attendance_picker_teacher">معلم: %1$s</string>
+    <string name="attendance_picker_empty_roster">این کلاس دانش‌آموز فعال ندارد.</string>
+    <string name="attendance_picker_roster">دانش‌آموزان کلاس:</string>
+    <string name="attendance_picker_name">• %1$s</string>
+    <string name="attendance_picker_matching_name">• %1$s (مطابق جست‌وجو)</string>
+    <string name="attendance_picker_open">ورود به حضور و غیاب</string>
+    <string name="attendance_picker_open_named">ورود به حضور و غیاب %1$s، کد %2$s</string>
+    <string name="attendance_picker_old_server">برای جست‌وجوی کلاس، سرور این نسخه باید به‌روز شود.</string>
+</resources>

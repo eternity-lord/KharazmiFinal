@@ -31,6 +31,7 @@ class AllActivitiesClickableTest {
             StudentProfileActivity::class.java,
             TeacherProfileActivity::class.java,
             AttendanceActivity::class.java,
+            AttendanceClassPickerActivity::class.java,
             TransactionManageActivity::class.java,
             AddClassActivity::class.java,
             StudentRegisterActivity::class.java,
@@ -69,6 +70,24 @@ class AllActivitiesClickableTest {
         activities.forEach { activity ->
             val component = ComponentName(context, activity)
             assertEquals(activity.name, context.packageManager.getActivityInfo(component, 0).name)
+        }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun testAttendancePickerIsInternalAndHasSeparateInputAndSelectionControls() {
+        val component = ComponentName(context, AttendanceClassPickerActivity::class.java)
+        assertFalse(context.packageManager.getActivityInfo(component, 0).exported)
+        ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val picker = activity.layoutInflater.inflate(R.layout.activity_attendance_class_picker, null)
+                val card = activity.layoutInflater.inflate(R.layout.item_attendance_picker_class, null)
+                assertEquals(View.GONE, picker.findViewById<View>(R.id.pickerTeacherField).visibility)
+                assertTrue(picker.findViewById<View>(R.id.pickerStudent) is android.widget.EditText)
+                assertTrue(picker.findViewById<View>(R.id.pickerGrade) is android.widget.Button)
+                assertFalse(card.isClickable)
+                assertTrue(card.findViewById<View>(R.id.pickerRowOpen) is android.widget.Button)
+            }
         }
     }
 

@@ -46,7 +46,14 @@ from schemas import (
 # و تست‌ها هم `attendance.finalize_live_session` را صدا می‌زنند؛ پس همهٔ مسیرهای قبلی
 # دست‌نخورده کار می‌کنند. `finalize_live_session` و `_resolve_live_session_for_action`
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
-from services import missed_sessions, session_deletions, session_lookup, session_submission, today_attendance
+from services import (
+    attendance_picker,
+    missed_sessions,
+    session_deletions,
+    session_lookup,
+    session_submission,
+    today_attendance,
+)
 from services.class_rate_corrections import correct_session_teacher_share
 from services.class_teacher_rates import TeacherRate, current_teacher_rate, teacher_rate_for_session
 from services.live_session import (
@@ -879,6 +886,17 @@ def delete_session_endpoint(
     authorization: str | None = Header(None),
 ):
     return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
+
+
+@router.get("/attendance/class-picker")
+def search_attendance_classes(
+    teacher: str = Query("", max_length=100), student: str = Query("", max_length=100),
+    grade: str = Query("", max_length=100), offset: int = Query(0, ge=0), limit: int = Query(12, ge=1, le=24),
+    db: Session = Depends(get_db), actor: User = Depends(get_current_user),
+    authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return attendance_picker.search(db, actor, role, authorization, teacher=teacher, student=student,
+                                    grade=grade, offset=offset, limit=limit)
 
 
 @router.get("/admin/attendance/today")

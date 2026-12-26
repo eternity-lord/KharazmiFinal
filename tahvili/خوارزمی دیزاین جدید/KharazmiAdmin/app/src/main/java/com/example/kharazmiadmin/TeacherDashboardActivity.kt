@@ -133,7 +133,7 @@ class TeacherDashboardActivity : BaseActivity() {
                 .setTitle(getString(R.string.tdash_att_title))
                 .setItems(options) { _, which ->
                     when (which) {
-                        0 -> Toast.makeText(this, getString(R.string.tdash_pick_class), Toast.LENGTH_LONG).show()
+                        0 -> startActivity(Intent(this, AttendanceClassPickerActivity::class.java))
                         1 -> openPastSessions()
                     }
                 }
