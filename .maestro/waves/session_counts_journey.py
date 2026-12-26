@@ -7,8 +7,7 @@ SCROLL = '#sessionCountsScroll'
 
 
 def open_report():
-    # Original's summary is pinned above the scroll region and grows with its data.
-    # Swiping from a fixed display coordinate can miss the dashboard grid altogether.
+    # Use the real scroll region so gestures avoid system bars at every viewport size.
     a.press(a.scroll_find('#menu_session_counts', DASHBOARD, attempts=10, enabled=True))
 
 
@@ -44,7 +43,7 @@ def states_and_branch():
     fault.touch()
     try:
         open_report()
-        a.scroll_find('#sessionCountsMessage=در حال دریافت آمار جلسات…', scroll, attempts=4)
+        find('#sessionCountsInitialLoading=در حال دریافت آمار جلسات…', attempts=3)
         a.scroll_find('#sessionCountsMessage=دریافت آمار جلسات ممکن نشد.', scroll)
         assert not any(predicate('@، ۰ جلسه')(node) for node in dom()), 'Outage looked like a valid zero'
     finally:

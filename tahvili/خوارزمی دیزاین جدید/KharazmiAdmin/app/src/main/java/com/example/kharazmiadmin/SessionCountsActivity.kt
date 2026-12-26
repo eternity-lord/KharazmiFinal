@@ -207,10 +207,12 @@ class SessionCountsActivity : BaseActivity() {
     }
 
     private fun state(message: Int?, busy: Boolean = false, retry: Boolean = false) {
-        view(R.id.sessionCountsProgress).isVisible = busy
+        val initialOverview = busy && entityId == null && summary == null && scroll.scrollY == 0
+        view(R.id.sessionCountsInitialLoading).isVisible = initialOverview
+        view(R.id.sessionCountsProgress).isVisible = busy && !initialOverview
         view(R.id.sessionCountsRetry).isVisible = retry
         text(R.id.sessionCountsMessage).apply {
-            isVisible = message != null
+            isVisible = message != null && !initialOverview
             if (message != null) setText(message) else text = null
         }
     }

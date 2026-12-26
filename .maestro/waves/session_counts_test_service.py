@@ -17,7 +17,7 @@ fault = Path(os.environ['RUNNER_TEMP']) / 'session-counts-unavailable'
 async def app(scope, receive, send):
     if (scope['type'] == 'http' and scope['method'] == 'GET'
             and scope['path'] == '/reports/session-counts' and fault.exists()):
-        await asyncio.sleep(12)  # Give UIAutomator time to observe the loading state.
+        await asyncio.sleep(8)  # Give UIAutomator time to observe the loading state.
         await JSONResponse({'detail': 'Synthetic report outage'}, status_code=503)(scope, receive, send)
         return
     await application(scope, receive, send)

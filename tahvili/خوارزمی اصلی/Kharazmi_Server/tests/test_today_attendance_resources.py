@@ -26,6 +26,13 @@ def test_dashboard_wraps_each_section_in_one_gold_frame():
     assert styles.find('.//style[@name="Widget.Kharazmi.Dashboard.Tile"]/item[@name="strokeWidth"]').text == '0dp'
 
 
+def test_today_summary_cannot_push_dashboard_tiles_out_of_the_scroll_region():
+    layout = ET.parse(APP / 'res/layout/activity_main.xml')
+    scroll = next(node for node in layout.iter() if node.get(ANDROID + 'id') == '@+id/dsDashboardScroll')
+    ids = {node.get(ANDROID + 'id') for node in scroll.iter()}
+    assert {'@+id/cardTodaySummary', '@+id/academicDashboardGrid'} <= ids
+
+
 def test_today_attendance_opens_class_details_without_exposing_the_activity():
     manifest = ET.parse(APP / 'AndroidManifest.xml')
     screen = next(node for node in manifest.iter('activity') if node.get(ANDROID + 'name') == '.TodayAttendanceActivity')
