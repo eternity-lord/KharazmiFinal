@@ -22,7 +22,10 @@ def cases(a):
         assert len(logged_in) == 3  # remembered mobile, remembered password, session token
         a.drawer('تنظیمات')
         find('#tvAppVersion')
-        find('#btnTeacherCredentials')
+        picture = a.record(1)
+        tap('#btnTeacherCredentials')
+        find('#etSearchTeacher')
+        back()
         tap('#btnChangePass')
         find('#etNewPass')
         tap('#button2')
@@ -34,7 +37,6 @@ def cases(a):
         back()
         a.scroll_tap('#btnAbout')
         find('~سیستم مدیریت آموزشگاه خوارزمی')
-        picture = a.record(1)
         tap('#button1')
         query = "SELECT COUNT(*) FROM user_sessions WHERE user_id=801"
         sessions = a.sql(query)
@@ -100,16 +102,33 @@ def cases(a):
 
     def guide():
         a.drawer('خوارزمی‌یار و پشتیبانی')
-        a.field('#guideSearch', 'Fixture11NoSuchTopic')
+        a.field('#guideSearch', 'SMS')
+        a.scroll_find('چطور یادآوری بدهی را با سیم‌کارت گوشی بفرستم؟', '#guideScroll')
+        a.field('#guideSearch', 'Fixture11NoSuchTopic', replace=True)
         find('#guideNoResults')
         assert a.sql('SELECT COUNT(*) FROM conversations') == [(0,)]
         a.login('teacher')
         a.scroll_tap('#btnTeacherGuide', up=False)
+        a.field('#guideSearch', 'SMS')
+        find('#guideNoResults')
+        tap('#guideSearch')
+        shell('input', 'keycombination', 'KEYCODE_CTRL_LEFT', 'KEYCODE_A')
+        shell('input', 'keyevent', 'KEYCODE_DEL')
+        a.close_ime()
         question = 'چطور کلاس زنده را شروع کنم؟'
         a.scroll_tap(question, '#guideScroll')
         find('~پس از شروع')
         support = 'درخواست پشتیبانی برای این سؤال'
-        a.scroll_tap(support, '#guideScroll')
+        fault = a.OUT.parent / 'screens11-contacts-unavailable'
+        fault.touch()
+        try:
+            a.scroll_tap(support, '#guideScroll')
+            find('دریافت فهرست مدیران ممکن نشد.')
+            find('#peopleLoadRetry')
+            assert a.sql('SELECT COUNT(*) FROM conversations') == [(0,)]
+        finally:
+            fault.unlink(missing_ok=True)
+        tap('#peopleLoadRetry')
         tap('~مدیر آزمایشی')
         find('#guideSupportTarget')
         assert find('#guideTransfer').get('checked') == 'false'
@@ -139,13 +158,16 @@ def cases(a):
         tap('پیش‌نمایش تعاملی')
 
         def press(target):
-            a.scroll_tap(target, '#catalogScroll')
+            try:
+                a.press(a.scroll_find(target, '#catalogScroll', attempts=2, enabled=True))
+            except AssertionError:
+                a.scroll_tap(target, '#catalogScroll', up=False)
 
         press('#btnCatalogValidate')
-        find('برای نمونه یک متن وارد کنید.')
+        a.scroll_find('برای نمونه یک متن وارد کنید.', '#catalogScroll')
         press('#btnCatalogLongSample')
         press('#btnCatalogValidate')
-        find('متن آزمایشی معتبر است.')
+        a.scroll_find('متن آزمایشی معتبر است.', '#catalogScroll')
         press('#btnCatalogState')
         tap('نمونهٔ خطا؛ تلاش دوباره را بزنید.')
         a.scroll_tap('#peopleLoadRetry', '#catalogScroll')
@@ -155,7 +177,7 @@ def cases(a):
         tap('#button2')
         press('#btnCatalogDialog')
         tap('#button1')
-        find('پنجرهٔ نمونه تأیید شد.')
+        a.scroll_find('پنجرهٔ نمونه تأیید شد.', '#catalogScroll')
         tap('#btnCatalogSection')
         tap('پیش‌نمایش تعاملی')
         tap('#btnCatalogTheme')
@@ -165,6 +187,9 @@ def cases(a):
         tap('#btnCatalogTheme')
         tap('روشن')
         find('#btnCatalogTheme=نمای رنگ: روشن', attempts=10)
+        tap('#btnCatalogTheme')
+        tap('همانند دستگاه')
+        find('#btnCatalogTheme=نمای رنگ: همانند دستگاه')
         back()
         find('#tvAppVersion')
         return picture

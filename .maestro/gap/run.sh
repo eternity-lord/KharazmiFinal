@@ -14,7 +14,12 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   if [[ -n "${APP_TEST_WAVES:-}" ]]; then
     python "$GITHUB_WORKSPACE/.maestro/waves/seed.py"
   fi
-  exec python -m uvicorn main:app --host 0.0.0.0 --port 18765
+  app=main:app
+  if [[ "${APP_TEST_SCREEN:-}" == screens11-03 ]]; then
+    export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
+    app=guide_test_service:app
+  fi
+  exec python -m uvicorn "$app" --host 0.0.0.0 --port 18765
 ) > "$RUNNER_TEMP/gap-ui-server.log" 2>&1 &
 service=$!
 trap 'kill "$service" 2>/dev/null || true' EXIT
