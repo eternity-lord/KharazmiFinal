@@ -154,33 +154,49 @@ def cases(a):
         tap('#btnCatalogSection')
         tap('۳. دکمه‌ها')
         find('#catalogButtons')
-        tap('#btnCatalogSection')
-        tap('پیش‌نمایش تعاملی')
+        def preview():
+            tap('#btnCatalogSection')
+            tap('پیش‌نمایش تعاملی')
+            find('#catalogPreview')
+
+        def control(target):
+            # Start at this compact sample every time. Large generic swipes can
+            # skip the live result, especially when a long value changes layout.
+            preview()
+            for _ in range(8):
+                nodes = dom()
+                scroll = next(node for node in nodes if predicate('#catalogScroll')(node))
+                x1, y1, x2, y2 = a.bounds(scroll)
+                node = next((node for node in nodes if predicate(target)(node)), None)
+                if node is not None:
+                    _, top, _, bottom = a.bounds(node)
+                    if bottom - top >= 12 and y1 + 8 < (top + bottom) / 2 < y2 - 12:
+                        return node
+                x = str(x1 + (x2-x1)//30)
+                shell('input', 'swipe', x, str(y1+(y2-y1)*66//100), x, str(y1+(y2-y1)*47//100), '620')
+            return find(target, attempts=1)
 
         def press(target):
-            try:
-                a.press(a.scroll_find(target, '#catalogScroll', attempts=2, enabled=True))
-            except AssertionError:
-                a.scroll_tap(target, '#catalogScroll', up=False)
+            a.press(control(target))
 
         press('#btnCatalogValidate')
-        a.scroll_find('برای نمونه یک متن وارد کنید.', '#catalogScroll')
+        control('#tvCatalogResult=برای نمونه یک متن وارد کنید.')
         press('#btnCatalogLongSample')
+        control('#tvCatalogResult=متن بلند در ورودی آزمایشی قرار گرفت.')
         press('#btnCatalogValidate')
-        a.scroll_find('متن آزمایشی معتبر است.', '#catalogScroll')
+        control('#tvCatalogResult=متن آزمایشی معتبر است.')
         press('#btnCatalogState')
         tap('نمونهٔ خطا؛ تلاش دوباره را بزنید.')
-        a.scroll_tap('#peopleLoadRetry', '#catalogScroll')
-        find('نمونهٔ حالت خالی؛ ردیفی برای نمایش نیست.')
+        press('#peopleLoadRetry')
+        control('#peopleLoadMessage=نمونهٔ حالت خالی؛ ردیفی برای نمایش نیست.')
         press('#btnCatalogDialog')
         find('~چیزی ذخیره نمی‌کند')
         tap('#button2')
+        control('#tvCatalogResult=متن آزمایشی معتبر است.')
         press('#btnCatalogDialog')
         tap('#button1')
-        a.scroll_find('پنجرهٔ نمونه تأیید شد.', '#catalogScroll')
-        tap('#btnCatalogSection')
-        tap('پیش‌نمایش تعاملی')
-        tap('#btnCatalogTheme')
+        control('#tvCatalogResult=پنجرهٔ نمونه تأیید شد.')
+        press('#btnCatalogTheme')
         tap('تاریک')
         find('#btnCatalogTheme=نمای رنگ: تاریک', attempts=10)
         picture = a.record(4)
