@@ -44,7 +44,10 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 217
+    assert len(calls) == 219
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "SessionCountsApi"} == {
+        ("GET", "reports/session-counts"), ("GET", "reports/session-counts/details/{group}/{entity_id}"),
+    }
     assert {(c["method"], c["path"]) for c in calls if c["interface"] == "AnalyticalReportsApi"} == {
         ("GET", "analytics/reports/filters"), ("GET", "analytics/reports/{tab}"),
         ("GET", "analytics/reports/{tab}/export"),

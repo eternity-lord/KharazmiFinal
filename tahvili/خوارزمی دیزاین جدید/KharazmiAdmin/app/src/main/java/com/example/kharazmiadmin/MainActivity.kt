@@ -338,6 +338,20 @@ class MainActivity : BaseActivity() {
             openPastSessions()
         }
 
+        findViewById<androidx.gridlayout.widget.GridLayout>(R.id.academicDashboardGrid).apply {
+            val width = resources.configuration.screenWidthDp
+            val font = resources.configuration.fontScale
+            val columns = if (width >= 360 && font <= 1.2f) 2 else 1
+            columnCount = columns
+            val grades = findViewById<View>(R.id.menu_11_grades)
+            val params = grades.layoutParams as androidx.gridlayout.widget.GridLayout.LayoutParams
+            params.columnSpec = androidx.gridlayout.widget.GridLayout.spec(0, columns, 1f)
+            grades.layoutParams = params
+        }
+        findViewById<View>(R.id.menu_session_counts).setOnClickListener {
+            startActivity(Intent(this, SessionCountsActivity::class.java))
+        }
+
         // ۱۳. کلاس‌های در حال برگزاری (زنده)
         findViewById<View>(R.id.menu_13_live).setOnClickListener {
             startActivity(Intent(this, LiveClassesActivity::class.java))
