@@ -4,8 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.AutoCompleteTextView
 import android.widget.Button
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
@@ -33,10 +31,11 @@ class SmsActivity : BaseActivity() {
     private lateinit var history: RecyclerView
     private lateinit var state: PeopleLoadState
     private lateinit var sendStatus: TextView
-    private lateinit var target: AutoCompleteTextView
+    private lateinit var target: Button
     private lateinit var message: TextInputEditText
     private lateinit var review: Button
     private var loadingContacts = false
+    private var targetGroup: String? = null
     private lateinit var groups: Map<String, Int>
     private lateinit var phone: TextInputEditText
     private lateinit var search: TextInputEditText
@@ -67,9 +66,9 @@ class SmsActivity : BaseActivity() {
         }
         if (role == "teacher") tabs.removeTabAt(1)
         if (role == "secretary") tabs.removeTabAt(0)
-        target.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, groups.values.map { getString(it) }))
-        target.setOnItemClickListener { _, _, _, _ -> renderGroup() }
-        if (savedInstanceState == null) groups.values.firstOrNull()?.let { target.setText(getString(it), false) }
+        targetGroup = savedInstanceState?.getString("sms_target_group")?.takeIf { it in groups }
+            ?: groups.keys.firstOrNull()
+        target.setOnClickListener { chooseGroup() }
         renderGroup()
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) { showTab(if (role == "secretary") 1 else tab?.position ?: 0) }
@@ -84,6 +83,7 @@ class SmsActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("sms_target_group", targetGroup)
         outState.putInt("sms_tab", findViewById<TabLayout>(R.id.tabLayoutSms).selectedTabPosition)
         super.onSaveInstanceState(outState)
     }
@@ -93,10 +93,26 @@ class SmsActivity : BaseActivity() {
         renderGroup()
     }
 
-    private fun selectedGroup() = groups.entries.firstOrNull { getString(it.value) == target.text.toString() }?.key
+    private fun selectedGroup() = targetGroup?.takeIf { it in groups }
+
+    private fun chooseGroup() {
+        if (loadingContacts || groups.isEmpty()) return
+        val options = groups.entries.toList()
+        redesignAlertDialog(this)
+            .setTitle(R.string.redesign_sms_choose_group)
+            .setSingleChoiceItems(options.map { getString(it.value) }.toTypedArray(),
+                options.indexOfFirst { it.key == targetGroup }) { dialog, which ->
+                targetGroup = options[which].key
+                dialog.dismiss()
+                renderGroup()
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
 
     private fun renderGroup() {
         val group = selectedGroup()
+        target.setText(group?.let(groups::get) ?: R.string.redesign_sms_choose_group)
         findViewById<View>(R.id.tilPhoneSmsNumber).visibility = if (group == "manual") View.VISIBLE else View.GONE
         findViewById<View>(R.id.tilPhoneSmsSearch).visibility = if (group != "manual") View.VISIBLE else View.GONE
         findViewById<View>(R.id.tilPhoneSmsDate).visibility = if (group == "absences") View.VISIBLE else View.GONE

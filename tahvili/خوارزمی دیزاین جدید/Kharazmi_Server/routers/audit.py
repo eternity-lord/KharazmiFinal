@@ -115,12 +115,12 @@ def get_suspicious_patterns(
             hour = _parse_hour(sl.time)
             if hour is not None and 0 <= hour < 5:
                 suspicious = True
-                reason = f"ساعت ثبت جلسه {sl.time} در بازه غیرمعقول 00:00-05:00 است"
+                reason = f"ساعت ثبت جلسه {sl.time} در بازه غیرمعقول 00:00 تا 05:00 است"
             if not suspicious:
                 hour2 = _parse_hour(sl.start_time)
                 if hour2 is not None and 0 <= hour2 < 5:
                     suspicious = True
-                    reason = f"ساعت شروع {sl.start_time} در بازه غیرمعقول 00:00-05:00 است"
+                    reason = f"ساعت شروع {sl.start_time} در بازه غیرمعقول 00:00 تا 05:00 است"
             # Delayed check with proper midnight handling
             if not suspicious and sl.course_id and sl.course:
                 course = sl.course  # already loaded via joinedload, no extra query

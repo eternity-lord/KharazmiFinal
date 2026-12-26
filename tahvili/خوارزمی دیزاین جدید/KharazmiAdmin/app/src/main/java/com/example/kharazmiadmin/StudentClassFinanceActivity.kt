@@ -24,11 +24,17 @@ class StudentClassFinanceActivity : BaseActivity() {
         val transactionRows = findViewById<LinearLayout>(R.id.classFinanceTransactionRows)
         val content = findViewById<View>(R.id.classFinanceContent)
 
+        val refresh = findViewById<View>(R.id.btnClassFinanceRefresh)
+        var loading = false
         fun load(state: PeopleLoadState) {
+            if (loading) return
+            content.visibility = View.GONE
+            refresh.isEnabled = false
             if (studentId <= 0 || enrollmentId <= 0) {
                 state.show(R.string.redesign_class_finance_invalid, canRetry = false)
                 return
             }
+            loading = true
             state.show(R.string.class_finance_loading, canRetry = false)
             lifecycleScope.launch {
                 try {
@@ -55,8 +61,13 @@ class StudentClassFinanceActivity : BaseActivity() {
                             getString(R.string.redesign_class_finance_amount, String.format(Locale.getDefault(), "%+,d", it))
                         } ?: getString(R.string.redesign_class_finance_amount_unknown)
                         view.findViewById<TextView>(R.id.tvClassFinanceTransactionDetail).text =
-                            listOfNotNull(tx.date, tx.description, tx.payment_method).filter { it.isNotBlank() }
-                                .joinToString(" · ").ifBlank { unknown }
+                            buildList {
+                                add(listOfNotNull(tx.date, tx.description, tx.payment_method)
+                                    .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { unknown })
+                                tx.remaining_receipt_amount?.let {
+                                    add(getString(R.string.class_finance_remaining_receipt, formatAmount(it)))
+                                }
+                            }.joinToString("\n")
                         transactionRows.addView(view)
                     }
                     emptyTransactions.visibility = if (data.transactions.isEmpty()) View.VISIBLE else View.GONE
@@ -66,12 +77,16 @@ class StudentClassFinanceActivity : BaseActivity() {
                     throw cancelled
                 } catch (_: Exception) {
                     state.failed(R.string.class_finance_error)
+                } finally {
+                    loading = false
+                    refresh.isEnabled = true
                 }
             }
         }
 
         lateinit var state: PeopleLoadState
         state = PeopleLoadState(this) { load(state) }
+        refresh.setOnClickListener { load(state) }
         load(state)
     }
 

@@ -76,6 +76,7 @@ class AttendanceActivity : BaseActivity() {
     private val excusedMap = HashMap<Int, Boolean>() // ID -> Excused Status (موجه / غیرموجه)
     private var studentList: List<StudentItem> = listOf()
     private var isFixedTeacherShare = false
+    private var submittingAttendance = false
     private var selectedAbsences: Set<Int> = emptySet()
     private lateinit var tvNetworkStatus: TextView
 
@@ -123,10 +124,8 @@ class AttendanceActivity : BaseActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btnFinishSession).apply {
-            if (mode == "EDIT_SESSION") {
-                setText(R.string.missed_save_attendance)
-                isEnabled = false
-            }
+            if (mode == "EDIT_SESSION") setText(R.string.missed_save_attendance)
+            isEnabled = false
             setOnClickListener { promptConfirmSession() }
         }
 
@@ -543,6 +542,9 @@ class AttendanceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     showClassIdentity(response.course_info?.title ?: intent.getStringExtra("TARGET_COURSE_NAME"),
                         response.course_info?.code, response.teacher_name ?: studentList.firstOrNull()?.teacher_name)
+                    findViewById<MaterialButton>(R.id.btnFinishSession).isEnabled = studentList.isNotEmpty()
+                    if (studentList.isEmpty()) Toast.makeText(this@AttendanceActivity,
+                        R.string.screens_attendance_empty_roster, Toast.LENGTH_LONG).show()
                     rv.adapter = AttendanceAdapter(studentList, attendanceMap, excusedMap)
                 }
             } catch (e: Exception) {
@@ -695,6 +697,10 @@ class AttendanceActivity : BaseActivity() {
     }
 
     private fun executeSessionSubmissionOnServer(data: SessionSubmitData) {
+        if (submittingAttendance) return
+        submittingAttendance = true
+        val finishButton = findViewById<MaterialButton>(R.id.btnFinishSession)
+        finishButton.isEnabled = false
         val submittedNames = studentList.associate { it.student_id to it.student_name }
         val submittedStudentIds = data.items.map { it.student_id }.distinct()
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
@@ -758,6 +764,8 @@ class AttendanceActivity : BaseActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     refreshNetworkStatus()
+                    submittingAttendance = false
+                    finishButton.isEnabled = true
                     Toast.makeText(this@AttendanceActivity, userMessage, Toast.LENGTH_LONG).show()
                 }
             }

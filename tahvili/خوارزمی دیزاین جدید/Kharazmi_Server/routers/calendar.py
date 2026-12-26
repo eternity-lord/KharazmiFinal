@@ -194,8 +194,12 @@ def get_calendar_events(
         if not own:
             raise HTTPException(status_code=401, detail="نشست معتبر نیست؛ لطفاً دوباره وارد شوید")
         student_id = own.id
-        enrolls = db.query(Enrollment).filter(Enrollment.student_id == student_id).all()
-        course_ids = [en.course_id for en in enrolls if en.course]
+        enrolls = db.query(Enrollment).join(Course, Course.id == Enrollment.course_id).filter(
+            Enrollment.student_id == student_id,
+            Enrollment.is_deleted == False,
+            Course.is_deleted == False,
+        ).all()
+        course_ids = [en.course_id for en in enrolls]
         courses = db.query(Course).filter(Course.id.in_(course_ids), Course.is_deleted == False).all()
         for c in courses:
             events.append({

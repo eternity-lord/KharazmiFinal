@@ -142,7 +142,8 @@ data class PendingClassItem(
 
 data class ClassPricingInfo(
     val teacher_session_total: Long? = null, val teacher_session_price: Long? = null,
-    val title: String? = null, val code: String? = null
+    val title: String? = null, val code: String? = null, val is_suspended: Boolean? = null,
+    val is_admin_approved: Boolean? = null
 )
 data class ClassDetailsResponse(
     val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
@@ -644,7 +645,8 @@ data class StudentClassFinanceTransaction(
     val amount: Long?,
     val description: String?,
     val payment_method: String?,
-    val type: String?
+    val type: String?,
+    val remaining_receipt_amount: Long? = null
 )
 
 data class StudentInfo(
@@ -990,6 +992,7 @@ data class LiveRosterStudent(
 data class LiveRosterResponse(
     @SerializedName("live_session_id") val liveSessionId: Int,
     @SerializedName("course_id") val courseId: Int,
+    val status: String? = null,
     @SerializedName("class_title") val classTitle: String = "",
     @SerializedName("course_code") val courseCode: String = "",
     @SerializedName("teacher_name") val teacherName: String = "",

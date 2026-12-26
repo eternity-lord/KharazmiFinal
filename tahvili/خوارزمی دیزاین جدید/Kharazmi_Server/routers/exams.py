@@ -248,9 +248,14 @@ def submit_exam_attempt(
     role: str = Depends(require_permission("grade.read"))
 ):
     session = db.query(models.UserSession).filter(models.UserSession.token == authorization.split()[1]).first()
-    if session.sub_role != "student":
+    if not session or session.sub_role != "student":
         raise HTTPException(status_code=403, detail="فقط دانش‌آموزان مجاز به ثبت پاسخ‌برگ آزمون هستند")
-    attempt = db.query(ExamAttempt).filter(ExamAttempt.id == attempt_id).first()
+    student = get_session_student(db, session)
+    if not student:
+        raise HTTPException(status_code=401, detail="نشست معتبر نیست؛ لطفاً دوباره وارد شوید")
+    attempt = db.query(ExamAttempt).filter(
+        ExamAttempt.id == attempt_id, ExamAttempt.student_id == student.id,
+    ).first()
     if not attempt:
         raise HTTPException(status_code=404, detail="نشست آزمون یافت نشد")
 

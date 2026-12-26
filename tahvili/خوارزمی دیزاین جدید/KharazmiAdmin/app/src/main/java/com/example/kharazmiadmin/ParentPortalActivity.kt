@@ -50,7 +50,7 @@ data class ParentProfileResponse(
     val notifications: List<ParentNotificationItem>
 )
 
-data class ParentStudentInfo(val name: String, val national_code: String, val parent_mobile: String, val profile_image: String?)
+data class ParentStudentInfo(val name: String, val national_code: String, val parent_mobile: String, val profile_image: String?, val id: Int? = null)
 data class ParentWalletInfo(val balance: Long, val total_debt: Long)
 data class ParentGradeItem(val course_name: String, val exam_title: String, val score: Float, val max_score: Float, val date: String, val description: String?)
 data class ParentAttendanceItem(val date: String, val course_title: String, val status: String)
@@ -171,6 +171,13 @@ class ParentPortalActivity : BaseActivity() {
             }
             requestOtp(mobile)
         }
+        etOtp.setOnEditorActionListener { _, action, event ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
+                if (event == null || event.action == android.view.KeyEvent.ACTION_DOWN) btnLoginPortal.performClick()
+                true
+            } else false
+        }
         btnLoginPortal.setOnClickListener {
             val mobile = otpMobile ?: return@setOnClickListener
             val otp = normalizedPortalInput(etOtp.text)
@@ -178,6 +185,8 @@ class ParentPortalActivity : BaseActivity() {
                 etOtp.error = getString(R.string.portal_code_length)
                 return@setOnClickListener
             }
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(etOtp.windowToken, 0)
             verifyOtp(mobile, otp)
         }
         btnSwitchChild.setOnClickListener {

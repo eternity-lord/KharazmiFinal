@@ -239,6 +239,11 @@ class DeletionRequestAdapter(
             val forgive = context.getString(if (item.forgive_session_charges) R.string.common_yes else R.string.common_no)
             context.getString(R.string.delreq_row_stats, t.students, item.snapshot.sessions_total, forgive)
         }
+        // Include the request's class in the accessibility label of repeated row actions.
+        listOf(holder.btnDetails, holder.btnApprove, holder.btnReject).forEach { button ->
+            button.contentDescription = context.getString(R.string.screens_deletion_action_class,
+                button.text, holder.title.text)
+        }
         holder.btnDetails.setOnClickListener { onDetail(item) }
         holder.btnApprove.setOnClickListener { onApprove(item.request_id) }
         holder.btnReject.setOnClickListener { onReject(item.request_id) }

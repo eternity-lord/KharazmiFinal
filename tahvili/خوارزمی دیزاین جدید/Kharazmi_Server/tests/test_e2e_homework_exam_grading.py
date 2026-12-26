@@ -218,6 +218,15 @@ class TestHomeworkFlow(HomeworkExamWorld):
 
 
 class TestExamFlow(HomeworkExamWorld):
+    def test_calendar_uses_active_enrollment_for_student_and_parent(self):
+        for role in ("student", "parent"):
+            active = self.client.get("/calendar/events", headers=hdr(f"tok-{role}"))
+            archived = self.client.get("/calendar/events", headers=hdr(f"tok-{role}2"))
+            self.assertEqual(active.status_code, 200)
+            self.assertTrue(any(row["type"] == "class" for row in active.json()))
+            self.assertEqual(archived.status_code, 200)
+            self.assertEqual(archived.json(), [])
+
     def test_7_exam_creation_attempt_and_automatic_grading(self):
         exam_resp = self.create_exam()
         self.assertEqual(exam_resp.status_code, 200, exam_resp.text)
@@ -264,6 +273,35 @@ class TestExamFlow(HomeworkExamWorld):
                         "دانش‌آموز باید اعلان ثبت نمرهٔ آزمون بگیرد")
         self.assertTrue(any(n.type == "exam" for n in notes),
                         "اعلان «آزمون جدید» هم باید در زمان ساخت آزمون ارسال شده باشد")
+
+    def test_exam_attempt_write_is_limited_to_the_student_who_started_it(self):
+        created = self.create_exam()
+        self.assertEqual(created.status_code, 200, created.text)
+        exam_id = created.json()["exam_id"]
+        question = self.client.post(f"/exams/{exam_id}/questions", json={
+            "question_text": "۲+۲ چند است؟", "type": "multiple_choice", "options": "۳,۴",
+            "correct_answer": "۴", "score_weight": 20.0,
+        }, headers=hdr("tok-teacher"))
+        self.assertEqual(question.status_code, 200, question.text)
+
+        for actor in ("parent", "teacher", "admin"):
+            response = self.client.post(f"/exams/attempts/{exam_id}/start", headers=hdr(f"tok-{actor}"))
+            self.assertEqual(response.status_code, 403, (actor, response.text))
+        started = self.client.post(f"/exams/attempts/{exam_id}/start", headers=hdr("tok-student"))
+        self.assertEqual(started.status_code, 200, started.text)
+        attempt = self.db.query(models.ExamAttempt).filter_by(exam_id=exam_id, student_id=41).one()
+        exam_question = self.db.query(models.ExamQuestion).filter_by(exam_id=exam_id).one()
+        route = f"/exams/attempts/{attempt.id}/submit"
+        payload = {"answers": [{"question_id": exam_question.id, "answer_text": "۴"}]}
+        for actor, expected in (("parent", 403), ("teacher", 403), ("admin", 403), ("student2", 404)):
+            response = self.client.post(route, json=payload, headers=hdr(f"tok-{actor}"))
+            self.assertEqual(response.status_code, expected, (actor, response.text))
+        self.db.refresh(attempt)
+        self.assertIsNone(attempt.submitted_at)
+        saved = self.client.post(route, json=payload, headers=hdr("tok-student"))
+        self.assertEqual(saved.status_code, 200, saved.text)
+        self.db.refresh(attempt)
+        self.assertEqual(attempt.score, 20.0)
 
     def test_8_exam_notification_does_not_leak_to_archived_enrollment(self):
         """O-04 (رفع‌شده): اعلان «آزمون جدید» هم فقط برای ثبت‌نام‌های فعال ارسال می‌شود."""

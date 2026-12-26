@@ -258,13 +258,13 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="@dimen/spacing_tiny"
-                                android:text="@string/rebuild_class_finance"
+                                android:text="@string/cdash_invoice"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginBottom="@dimen/spacing_2xs"
-                                android:text="@string/rebuild_class_finance_desc"
+                                android:text="@string/cdash_invoice_desc"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
                         </LinearLayout>
                     </LinearLayout>

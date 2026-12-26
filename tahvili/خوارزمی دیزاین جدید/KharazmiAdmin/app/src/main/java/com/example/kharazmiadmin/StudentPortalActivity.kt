@@ -102,6 +102,13 @@ class StudentPortalActivity : BaseActivity() {
     }
 
     private fun setupListeners() {
+        findViewById<Button>(R.id.btnPortalLogout).setOnClickListener {
+            if (!busy) redesignAlertDialog(this).setTitle(R.string.set_logout_title)
+                .setMessage(R.string.redesign_settings_logout_scope)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.redesign_settings_logout) { _, _ -> endPortalSession() }
+                .show()
+        }
         etMobile.doAfterTextChanged {
             if (!busy && otpMobile != null && normalizedPortalInput(it) != otpMobile) {
                 resetOtp()
@@ -116,6 +123,13 @@ class StudentPortalActivity : BaseActivity() {
             }
             requestOtp(mobile)
         }
+        etOtp.setOnEditorActionListener { _, action, event ->
+            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER) {
+                if (event == null || event.action == android.view.KeyEvent.ACTION_DOWN) btnLoginPortal.performClick()
+                true
+            } else false
+        }
         btnLoginPortal.setOnClickListener {
             val mobile = otpMobile ?: return@setOnClickListener
             val otp = normalizedPortalInput(etOtp.text)
@@ -123,6 +137,8 @@ class StudentPortalActivity : BaseActivity() {
                 etOtp.error = getString(R.string.portal_code_length)
                 return@setOnClickListener
             }
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(etOtp.windowToken, 0)
             verifyOtp(mobile, otp)
         }
 
@@ -131,6 +147,24 @@ class StudentPortalActivity : BaseActivity() {
             btnViewExams to PortalSection.EXAMS, btnViewInstallments to PortalSection.INSTALLMENTS,
             btnViewNotifications to PortalSection.NOTIFICATIONS).forEach { (button, section) ->
             button.setOnClickListener { activeStudentProfile?.let { showPortalDetails(this, it, section) } }
+        }
+    }
+
+    private fun endPortalSession() = runRequest(onFailure = {}) {
+        try {
+            kotlinx.coroutines.withTimeoutOrNull(3000) {
+                RetrofitClient.getInstance(this@StudentPortalActivity).create(AuthApi::class.java)
+                    .logout(PushTokenRegistration.currentToken(this@StudentPortalActivity))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Local exit still takes effect if the server is unreachable.
+        } finally {
+            SecureLoginStore.clearToken(this)
+            getSharedPreferences("UserCreds", Context.MODE_PRIVATE).edit().remove("USER_SUB_ROLE").apply()
+            returnToLogin()
+            state.ready()
         }
     }
 

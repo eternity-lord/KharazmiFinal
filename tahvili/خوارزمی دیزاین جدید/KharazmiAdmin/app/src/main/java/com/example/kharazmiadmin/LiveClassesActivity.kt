@@ -30,6 +30,7 @@ class LiveClassesActivity : BaseActivity() {
     private lateinit var tvEmpty: TextView
     private lateinit var adapter: LiveClassesAdapter
     private lateinit var stale: View
+    private lateinit var refresh: View
     private var hasFreshResult = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -53,6 +54,8 @@ class LiveClassesActivity : BaseActivity() {
         rv.layoutManager = LinearLayoutManager(this)
         rv.itemAnimator = null // Polling must not animate the list on every status correction.
         stale = findViewById(R.id.tvLiveClassesStale)
+        refresh = findViewById(R.id.btnLiveClassesRefresh)
+        refresh.setOnClickListener { fetchLiveSessions() }
         adapter = LiveClassesAdapter { item ->
             val intent = Intent(this, LiveRosterActivity::class.java)
             intent.putExtra("LIVE_SESSION_ID", item.liveSessionId)
@@ -63,23 +66,22 @@ class LiveClassesActivity : BaseActivity() {
 
         api = RetrofitClient.getInstance(this).create(LiveApi::class.java)
 
-        fetchLiveSessions()
-        handler.post(pollRunnable)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    override fun onStop() {
         handler.removeCallbacks(pollRunnable)
+        super.onStop()
     }
 
-    override fun onResume() {
-        super.onResume()
+    override fun onStart() {
+        super.onStart()
         // رفرش سریع هنگام بازگشت
-        fetchLiveSessions()
+        handler.post(pollRunnable)
     }
 
     private fun fetchLiveSessions() {
         if (!pollInFlight.compareAndSet(false, true)) return
+        refresh.isEnabled = false
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -104,7 +106,10 @@ class LiveClassesActivity : BaseActivity() {
                     tvEmpty.visibility = if (!hasFreshResult || adapter.currentList.isEmpty()) View.VISIBLE else View.GONE
                 }
             } finally {
-                pollInFlight.set(false)
+                withContext(Dispatchers.Main) {
+                    pollInFlight.set(false)
+                    refresh.isEnabled = true
+                }
             }
         }
     }

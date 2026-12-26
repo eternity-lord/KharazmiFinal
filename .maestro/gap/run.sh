@@ -4,7 +4,7 @@ server="$GITHUB_WORKSPACE/$EDITION/Kharazmi_Server"
 export DATABASE_URL="sqlite:///$RUNNER_TEMP/gap-ui-only.sqlite3"
 export KHARAZMI_UPLOAD_ROOT="$RUNNER_TEMP/gap-upload-fixtures"
 export JWT_SECRET_KEY="gap-emulator-$(python -c 'import secrets; print(secrets.token_hex(24))')"
-export FCM_SERVER_KEY='' FCM_SERVICE_ACCOUNT_FILE='' FCM_ENDPOINT=''
+export FCM_SERVER_KEY='' FCM_SERVICE_ACCOUNT_FILE='' FCM_ENDPOINT='' KHARAZMI_UPDATES_ENABLED=0
 mkdir -p "$RUNNER_TEMP/gap-evidence"
 (
   cd "$server"
@@ -14,7 +14,12 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   if [[ -n "${APP_TEST_WAVES:-}" ]]; then
     python "$GITHUB_WORKSPACE/.maestro/waves/seed.py"
   fi
-  exec python -m uvicorn main:app --host 0.0.0.0 --port 18765
+  app=main:app
+  if [[ "${APP_TEST_SCREEN:-}" == screens11-03 ]]; then
+    export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
+    app=guide_test_service:app
+  fi
+  exec python -m uvicorn "$app" --host 0.0.0.0 --port 18765
 ) > "$RUNNER_TEMP/gap-ui-server.log" 2>&1 &
 service=$!
 trap 'kill "$service" 2>/dev/null || true' EXIT

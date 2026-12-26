@@ -1,4 +1,6 @@
 # FIX: Bug 22 - validate identity writes and cross-field score bounds centrally.
+from typing import Annotated
+
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from validation import (
@@ -354,22 +356,27 @@ class FullClassReport(BaseModel):
     students: list[ClassStudentData]
     sessions: list[ClassSessionHistory]
 
+# The Android form already requires non-negative whole toman amounts. Enforce
+# that same rule before any of the 15 attendance bands can be persisted.
+AttendanceShareAmount = Annotated[int, Field(ge=0, le=2**63 - 1)]
+
+
 class ShareConfigModel(BaseModel):
-    count_1: int
-    count_2: int
-    count_3: int
-    count_4: int
-    count_5: int
-    count_6: int
-    count_7: int
-    count_8: int
-    count_9: int
-    count_10: int
-    count_11: int
-    count_12: int
-    count_13: int
-    count_14: int
-    count_15: int
+    count_1: AttendanceShareAmount
+    count_2: AttendanceShareAmount
+    count_3: AttendanceShareAmount
+    count_4: AttendanceShareAmount
+    count_5: AttendanceShareAmount
+    count_6: AttendanceShareAmount
+    count_7: AttendanceShareAmount
+    count_8: AttendanceShareAmount
+    count_9: AttendanceShareAmount
+    count_10: AttendanceShareAmount
+    count_11: AttendanceShareAmount
+    count_12: AttendanceShareAmount
+    count_13: AttendanceShareAmount
+    count_14: AttendanceShareAmount
+    count_15: AttendanceShareAmount
 
 # FIX: Bug 22 - apply the national-code checksum to this write path.
 class StudentUpdate(NationalCodeRequest):

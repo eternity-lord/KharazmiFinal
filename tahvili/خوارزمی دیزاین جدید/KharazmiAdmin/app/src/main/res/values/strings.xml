@@ -427,7 +427,7 @@
     <string name="treg_family_req">نام خانوادگی الزامی است</string>
     <string name="treg_national_req">کد ملی الزامی است</string>
     <string name="treg_mobile_req">لطفاً شماره موبایل را وارد کنید</string>
-    <string name="treg_mobile_bad">شماره موبایل معتبر نیست (حداقل ۱۰ رقم)</string>
+    <string name="treg_mobile_bad">شماره موبایل معتبر نیست؛ مانند ۰۹۱۲۳۴۵۶۷۸۹</string>
     <string name="treg_marital_req">لطفاً وضعیت تاهل را انتخاب کنید</string>
     <string name="treg_gender_req">لطفاً جنسیت را انتخاب کنید</string>
     <string name="treg_card_req">شماره کارت الزامی است</string>
@@ -2415,6 +2415,7 @@
     <string name="phone_sms_reminder_history">سابقهٔ بازکردن پیش‌نویس بدهی</string>
     <string name="phone_sms_history_empty">در این حساب و روی این گوشی، هنوز پیش‌نویس یادآوری بدهی باز نشده است.</string>
     <string name="gap_title">خوارزمی‌گپ</string>
+    <string name="gap_broadcast_read_only">این اطلاعیه فقط برای خواندن است.</string>
     <string name="gap_contact_admin">گفت‌وگو با مدیریت</string>
     <string name="gap_private">گفت‌وگوی خصوصی</string>
     <string name="gap_group">گروه جدید</string>
@@ -2452,4 +2453,23 @@
     <string name="gap_open_file">بازکردن پیوست</string>
     <string name="gap_file_review">فایل «%1$s» برای اعضای همین گفت‌وگو ارسال شود؟ سقف ۵ مگابایت؛ PDF، JPEG یا PNG.</string>
     <string name="gap_file_error">فایل آماده یا تأیید نشد. حجم، نوع فایل و اتصال را بررسی کنید؛ پیش از تلاش دوباره، گفتگو را تازه کنید.</string>
+    <string name="class_finance_refresh">تازه‌سازی مالی همین کلاس</string>
+    <string name="class_finance_remaining_receipt">مبلغ باقی‌ماندهٔ حواله بعد از استرداد: %1$s تومان</string>
+    <string name="redesign_debtors_contact_short">تماس</string>
+    <string name="receipt_registered_title">حواله ثبت شد</string>
+    <string name="receipt_close">بستن</string>
+    <string name="receipt_new_short">حوالهٔ جدید</string>
+    <string name="receipt_save_pdf_short">ذخیرهٔ PDF</string>
+    <string name="receipt_print_short">چاپ</string>
+    <string name="receipt_show_details">نمایش جزئیات حواله</string>
+    <string name="receipt_hide_details">پنهان‌کردن جزئیات حواله</string>
+    <string name="receipt_amount_value">%1$s تومان</string>
+    <string name="receipt_amount_unavailable">مبلغ در دسترس نیست</string>
+    <string name="redesign_chart_values_students">تعداد هنرجویان</string>
+    <string name="redesign_chart_values_attendance">حضور و غیاب</string>
+    <string name="redesign_chart_values_shares">سهم‌های مالی</string>
+    <string name="redesign_chart_values_back">نوع داده</string>
+    <string name="portal_open_calendar">باز کردن تقویم</string>
+    <string name="portal_open_homework">باز کردن تکالیف</string>
+    <string name="portal_open_exams">باز کردن آزمون‌ها</string>
 </resources>

@@ -214,6 +214,14 @@ class ClassDetailActivity : BaseActivity() {
         tvContent = findViewById(R.id.tvClassContent)
         overviewEnrollmentId = savedInstanceState?.getInt("overviewEnrollmentId")?.takeIf { it > 0 }
         findViewById<Button>(R.id.btnOverviewStudent).setOnClickListener { pickOverviewStudent() }
+        findViewById<Button>(R.id.btnOpenClassDashboard).setOnClickListener {
+            val info = reportData?.info ?: return@setOnClickListener
+            startActivity(Intent(this, ClassDashboardActivity::class.java).apply {
+                putExtra("CLASS_ID", classId)
+                putExtra("CLASS_NAME", info.title)
+                putExtra("CLASS_CODE", info.code)
+            })
+        }
 
         // Setup RecyclerView for students
         rvStudents = findViewById(R.id.rvStudents)
@@ -870,6 +878,8 @@ class ClassDetailActivity : BaseActivity() {
     private fun updateUI(tabIndex: Int) {
         val scrollView = findViewById<View>(R.id.scrollViewContent)
         val tabContainer = findViewById<View>(R.id.llStudentTabContainer)
+        findViewById<View>(R.id.btnOpenClassDashboard).visibility =
+            if (tabIndex == 0 && reportData != null) View.VISIBLE else View.GONE
 
         if (tabIndex != 0) {
             findViewById<View>(R.id.tvOverviewStudent).visibility = View.GONE

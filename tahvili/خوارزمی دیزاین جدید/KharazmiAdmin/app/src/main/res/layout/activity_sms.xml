@@ -102,29 +102,12 @@
                             android:text="@string/phone_sms_help"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                            app:boxCornerRadiusTopStart="14dp"
-                            app:boxCornerRadiusTopEnd="14dp"
-                            app:boxCornerRadiusBottomStart="14dp"
-                            app:boxCornerRadiusBottomEnd="14dp"
-                            app:boxStrokeColor="@color/gold_primary"
-                            app:hintTextColor="@color/gold_primary"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/acTarget"
+                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="گیرندگان"
-                            app:startIconDrawable="@drawable/ic_group"
-                        >
-                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                                android:popupBackground="@drawable/bg_redesign_dropdown"
-                                android:id="@+id/acTarget"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none"
-                                android:hint="@string/redesign_sms_choose_group"
-                                android:textColor="@color/text_primary"
-                            />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:text="@string/redesign_sms_choose_group" />
 
                         <Space
                             android:layout_width="match_parent"

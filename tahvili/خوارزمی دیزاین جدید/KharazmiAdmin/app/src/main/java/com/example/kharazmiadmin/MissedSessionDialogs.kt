@@ -141,16 +141,23 @@ internal class MissedSessionDialogs(private val screen: AppCompatActivity) {
     }
 }
 
-internal fun showSessionDayPicker(screen: AppCompatActivity, original: String? = null, selected: (String) -> Unit) {
+internal fun showSessionDayPicker(screen: AppCompatActivity, original: String? = null,
+                                  defaultToYesterday: Boolean = false, selected: (String) -> Unit) {
     val themed = androidx.appcompat.view.ContextThemeWrapper(screen, R.style.ThemeOverlay_Kharazmi_SessionPicker)
     val today = JalaliUtils.todayJalaliString(TimeZone.getTimeZone("Asia/Tehran")).split('/').map { it.toInt() }
+    val defaultDate = if (defaultToYesterday) {
+        val day = Calendar.getInstance(TimeZone.getTimeZone("Asia/Tehran")).apply { add(Calendar.DAY_OF_MONTH, -1) }
+        val (y, m, d) = JalaliUtils.gregorianToJalali(day.get(Calendar.YEAR), day.get(Calendar.MONTH) + 1,
+            day.get(Calendar.DAY_OF_MONTH))
+        listOf(y, m, d)
+    } else today
     val originalDate = JalaliUtils.parseProjectDate(original)
     val initial = originalDate?.let {
         val (year, month, day) = JalaliUtils.gregorianToJalali(
             it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1, it.get(Calendar.DAY_OF_MONTH),
         )
         listOf(year, month, day).takeIf { year in 1300..today[0] }
-    } ?: today
+    } ?: defaultDate
     redesignPersianDatePicker(themed)
         .setBackgroundColor(UiColors.resolve(themed, R.color.ds_bg_surface))
         .setPickerBackgroundColor(UiColors.resolve(themed, R.color.ds_bg_surface_2))

@@ -56,13 +56,16 @@ class TestItem22TeacherLiveClass(unittest.TestCase):
         xml = layout("activity_live_class.xml")
         self.assertIn('android:id="@+id/btnStartLive"', xml)
         self.assertIn('android:id="@+id/btnCancelLive"', xml)
-        self.assertIn("شروع کلاس", xml)
+        start = xml.split('android:id="@+id/btnStartLive"', 1)[1].split("/>", 1)[0]
+        self.assertIn('android:text="@string/rebuild_live_start"', start)
         cancel = xml.split('android:id="@+id/btnCancelLive"', 1)[1].split("/>", 1)[0]
         self.assertIn('android:text="@string/lcls_cancel_button"', cancel)
         from xml.etree import ElementTree
 
         strings = ElementTree.fromstring(layout("../values/strings.xml"))
         self.assertEqual(strings.find("string[@name='lcls_cancel_button']").text, "لغو بدون ثبت")
+        live_strings = ElementTree.fromstring(layout("../values/rebuild_archive_live_wave9.xml"))
+        self.assertEqual(live_strings.find("string[@name='rebuild_live_start']").text, "شروع کلاس")
 
     def test_22c_live_activity_starts_only_from_start_button_and_cancel_is_separate(self):
         src = kt("LiveClassActivity.kt")

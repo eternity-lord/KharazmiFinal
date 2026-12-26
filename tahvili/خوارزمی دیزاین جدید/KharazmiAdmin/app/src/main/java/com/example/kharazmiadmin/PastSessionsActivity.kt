@@ -85,6 +85,26 @@ class PastSessionsActivity : BaseActivity() {
         query.setOnEditorActionListener { _, action, _ ->
             if (action == EditorInfo.IME_ACTION_SEARCH) { search(); true } else false
         }
+        val credentials = getSharedPreferences("UserCreds", MODE_PRIVATE)
+        val isAdmin = credentials.getString("USER_ROLE", null) == "admin" &&
+            credentials.getString("USER_SUB_ROLE", null) == "admin"
+        findViewById<MaterialButton>(R.id.psSessionReport).apply {
+            val courseId = scopedCourseId
+            isVisible = courseId != null || isAdmin
+            if (courseId != null) {
+                setText(R.string.screens_class_session_report)
+                setOnClickListener {
+                    startActivity(Intent(this@PastSessionsActivity, SessionHistoryActivity::class.java).apply {
+                        putExtra("CLASS_ID", courseId)
+                    })
+                }
+            } else if (isAdmin) {
+                setText(R.string.redesign_admin_history_title)
+                setOnClickListener {
+                    startActivity(Intent(this@PastSessionsActivity, AdminSessionHistoryActivity::class.java))
+                }
+            }
+        }
         lastQuery = savedInstanceState?.getString("query").orEmpty()
         query.setText(lastQuery)
         if (scopedCourseId != null) {
@@ -272,7 +292,7 @@ class PastSessionsActivity : BaseActivity() {
                     putExtra("MODE", "EDIT_SESSION")
                     putExtra("TARGET_SESSION_CODE", code)
                 })
-            }
+            }.contentDescription = getString(R.string.screens_past_edit_code, code)
             if (row.can_delete) action(if (direct) R.string.session_delete_action else R.string.session_delete_request_title, tile) {
                 SessionDeletionDialogs(this).confirmSession(row.course_id,
                     SessionDeletionOption(row.session_id, row.session_code, row.date, row.settled, row.pending), direct, null) { refresh() }
@@ -334,7 +354,7 @@ class PastSessionsActivity : BaseActivity() {
         val errorMessage = line("")
         val choose: () -> Unit = {
             errorMessage.text = ""
-            showSessionDayPicker(this, roster?.date) { date ->
+            showSessionDayPicker(this, roster?.date, defaultToYesterday = true) { date ->
                 val active = course ?: return@showSessionDayPicker
                 load({ error -> errorMessage.text = error }, { missed.roster(active.id, date) }) {
                     if (roster?.date != it.date) { members = emptyList(); status.clear() }

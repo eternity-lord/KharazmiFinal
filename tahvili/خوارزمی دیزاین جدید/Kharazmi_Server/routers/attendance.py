@@ -1039,62 +1039,80 @@ def qr_student_check_in(
 # هر دو فقط برای admin/secretary؛ معلم از آن‌ها استفاده نمی‌کند.
 # =========================================================================
 
+def _live_monitor_sessions(db: Session, actor: User):
+    query = db.query(LiveSession, Course).join(Course, Course.id == LiveSession.course_id)
+    query = query.filter(Course.is_deleted.is_not(True))
+    if actor.branch_id is not None:
+        query = query.filter(Course.branch_id == actor.branch_id)
+    return query
+
+
+def _live_monitor_roster(db: Session, live: LiveSession) -> list[dict]:
+    try:
+        snapshot = json.loads(live.live_roster or "{}")
+    except (ValueError, TypeError):
+        snapshot = {}
+    if not isinstance(snapshot, dict):
+        snapshot = {}
+    students = (
+        db.query(Student).join(Enrollment, Enrollment.student_id == Student.id)
+        .filter(Enrollment.course_id == live.course_id, Enrollment.is_deleted.is_(False),
+                Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
+        .order_by(Enrollment.id).all()
+    )
+    rows = []
+    for student in students:
+        entry = snapshot.get(str(student.id))
+        if not isinstance(entry, dict):
+            entry = {}
+        status = entry.get("status")
+        rows.append({
+            "student_id": student.id,
+            "student_name": display_name(student, "نامشخص"),
+            "status": status if status in ("Present", "Late", "Absent") else "UNSET",
+            "excused": status == "Absent" and bool(entry.get("excused")),
+            "student_mobile": student.student_mobile or "",
+            "parent_mobile": student.parent_mobile or "",
+        })
+    return rows
+
+
+def _live_monitor_summary(live: LiveSession, course: Course, teacher: Teacher | None, rows: list[dict]) -> dict:
+    started = live.started_at_ts
+    counts = {"present": 0, "absent": 0, "undetermined": 0}
+    for row in rows:
+        status = row["status"]
+        key = "present" if status in ("Present", "Late") else "absent" if status == "Absent" else "undetermined"
+        counts[key] += 1
+    # Closed sessions display their phase in the Android roster, not a ticking clock.
+    elapsed = max(0, int((time_module.time() - started) / 60)) if started and live.status == "LIVE" else 0
+    return {
+        "live_session_id": live.id,
+        "course_id": course.id,
+        "class_title": course.title or "",
+        "course_code": course.code or "",
+        "teacher_name": display_name(teacher, "نامشخص"),
+        "status": live.status,
+        "start_time": live.start_time,
+        "started_at_ts": int(started) if started is not None else None,
+        "elapsed_minutes": elapsed,
+        "total_enrolled": len(rows),
+        **counts,
+    }
+
+
 @router.get("/admin/live_sessions")
 def get_admin_live_sessions(
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
+    actor: User = Depends(get_current_user),
 ):
     if sub_role not in ("admin", "secretary"):
         raise HTTPException(status_code=403, detail="شما دسترسی لازم برای مشاهده‌ی کلاس‌های زنده را ندارید")
 
-    lives = (
-        db.query(LiveSession)
-        .filter(LiveSession.status == "LIVE")
-        .order_by(LiveSession.id)
-        .all()
-    )
-    now_ts = time_module.time()
-    result = []
-    for live in lives:
-        course = db.query(Course).filter(Course.id == live.course_id).first()
-        teacher = db.query(Teacher).filter(Teacher.id == live.teacher_id).first() if live.teacher_id else None
-
-        # شمارش کل اعضای کلاس برای تعیین «نامشخص»
-        total_enrolled = (
-            # FIX: Bug 13 - exclude archived Enrollment rows from this active view.
-            db.query(Enrollment).filter(Enrollment.is_deleted == False)
-            .filter(Enrollment.course_id == live.course_id)
-            .count()
-        )
-        roster = {}
-        try:
-            roster = json.loads(live.live_roster or "{}") if live.live_roster else {}
-        except Exception:
-            roster = {}
-        present = sum(1 for e in roster.values() if isinstance(e, dict) and str(e.get("status", "")) in ("Present", "Late"))
-        absent = sum(1 for e in roster.values() if isinstance(e, dict) and str(e.get("status", "")) == "Absent")
-        undetermined = max(0, total_enrolled - present - absent)
-
-        started_ts = live.started_at_ts or int(live.started_at_ts or 0)
-        elapsed_min = 0
-        if started_ts:
-            elapsed_min = int((now_ts - started_ts) / 60) if now_ts > started_ts else 0
-
-        result.append({
-            "live_session_id": live.id,
-            "course_id": live.course_id,
-            "class_title": course.title if course else "کلاس حذف شده",
-            "course_code": course.code if course else "",
-            "teacher_name": display_name(teacher, "نامشخص"),
-            "start_time": live.start_time,
-            "started_at_ts": int(live.started_at_ts) if live.started_at_ts is not None else None,
-            "elapsed_minutes": elapsed_min,
-            "total_enrolled": total_enrolled,
-            "present": present,
-            "absent": absent,
-            "undetermined": undetermined,
-        })
-    return result
+    lives = _live_monitor_sessions(db, actor).filter(LiveSession.status == "LIVE").order_by(LiveSession.id).all()
+    return [_live_monitor_summary(live, course, db.get(Teacher, live.teacher_id) if live.teacher_id else None,
+                                  _live_monitor_roster(db, live)) for live, course in lives]
 
 
 @router.get("/admin/live_sessions/{session_id}/roster")
@@ -1102,68 +1120,15 @@ def get_admin_live_session_roster(
     session_id: int,
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
+    actor: User = Depends(get_current_user),
 ):
     if sub_role not in ("admin", "secretary"):
         raise HTTPException(status_code=403, detail="شما دسترسی لازم برای مشاهده‌ی کلاس‌های زنده را ندارید")
 
-    live = db.query(LiveSession).filter(LiveSession.id == session_id).first()
-    if not live:
+    pair = _live_monitor_sessions(db, actor).filter(LiveSession.id == session_id).first()
+    if pair is None:
         raise HTTPException(status_code=404, detail="جلسه‌ی زنده یافت نشد")
-
-    course = db.query(Course).filter(Course.id == live.course_id).first()
-    teacher = db.query(Teacher).filter(Teacher.id == live.teacher_id).first() if live.teacher_id else None
-
-    roster = {}
-    try:
-        roster = json.loads(live.live_roster or "{}") if live.live_roster else {}
-    except Exception:
-        roster = {}
-
-    # لیست کامل اعضای کلاس (ثبت‌نام‌شده)
-    enrollments = (
-        # FIX: Bug 13 - exclude archived Enrollment rows from this active view.
-        db.query(Enrollment).filter(Enrollment.is_deleted == False)
-        .filter(Enrollment.course_id == live.course_id)
-        .order_by(Enrollment.id)
-        .all()
-    )
-
-    students_list = []
-    for en in enrollments:
-        st = db.query(Student).filter(Student.id == en.student_id, Student.is_deleted == False).first()
-        if not st:
-            continue
-        entry = roster.get(str(st.id), {})
-        if isinstance(entry, dict):
-            status = str(entry.get("status", ""))
-            excused = bool(entry.get("excused", False))
-        else:
-            status = ""
-            excused = False
-        students_list.append({
-            "student_id": st.id,
-            "student_name": display_name(st, "نامشخص"),
-            "status": status if status else "UNSET",  # Present/Late/Absent/UNSET
-            "excused": excused,
-            "student_mobile": st.student_mobile or "",
-            "parent_mobile": st.parent_mobile or "",
-        })
-
-    started_ts = live.started_at_ts or 0
-    elapsed_min = int((time_module.time() - started_ts) / 60) if started_ts else 0
-
-    return {
-        "live_session_id": live.id,
-        "course_id": live.course_id,
-        "class_title": course.title if course else "کلاس حذف شده",
-        "course_code": course.code if course else "",
-        "teacher_name": display_name(teacher, "نامشخص"),
-        "start_time": live.start_time,
-        "started_at_ts": int(live.started_at_ts) if live.started_at_ts is not None else None,
-        "elapsed_minutes": max(0, elapsed_min),
-        "total_enrolled": len(students_list),
-        "present": sum(1 for s in students_list if s["status"] in ("Present", "Late")),
-        "absent": sum(1 for s in students_list if s["status"] == "Absent"),
-        "undetermined": sum(1 for s in students_list if s["status"] == "UNSET"),
-        "students": students_list,
-    }
+    live, course = pair
+    rows = _live_monitor_roster(db, live)
+    teacher = db.get(Teacher, live.teacher_id) if live.teacher_id else None
+    return {**_live_monitor_summary(live, course, teacher, rows), "students": rows}

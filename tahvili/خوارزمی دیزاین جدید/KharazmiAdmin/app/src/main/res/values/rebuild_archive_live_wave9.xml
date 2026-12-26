@@ -7,4 +7,12 @@
     <string name="rebuild_live_call_parent">تماس با ولی</string>
     <string name="rebuild_live_record_fee_and_end">ثبت، محاسبهٔ شهریه و پایان</string>
     <string name="rebuild_live_attendance">حضور و غیاب زنده</string>
+    <string name="live_monitor_refresh">تازه‌سازی وضعیت</string>
+    <string name="live_time_budget">سقف کلاس: %1$d دقیقه · باقی‌مانده: %2$d دقیقه</string>
+    <string name="live_time_limit_reached">سقف %1$d دقیقه رسیده است؛ در انتظار بررسی سرور</string>
+    <string name="live_roster_cancelled">کلاس لغو شد؛ حضور و غیاب ثبت نشد</string>
+    <string name="live_roster_pending">کلاس دیگر زنده نیست؛ تعیین سهم معلم باقی مانده است</string>
+    <string name="live_roster_closed">کلاس دیگر زنده نیست؛ نمایش آخرین وضعیت حضور</string>
+    <string name="live_roster_call_short_student">دانش‌آموز</string>
+    <string name="live_roster_call_short_parent">ولی</string>
 </resources>

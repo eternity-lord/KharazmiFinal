@@ -34,6 +34,7 @@ class LiveClassActivity : BaseActivity() {
     private var liveSessionId: Int = -1
     private var startedAtTs: Long = System.currentTimeMillis() / 1000
     private var classTitle: String = ""
+    private var maxMinutes: Int? = null
 
     private lateinit var api: LiveApi
     private lateinit var apiDetails: InvoiceApi
@@ -143,6 +144,7 @@ class LiveClassActivity : BaseActivity() {
                 CacheManager.clearByPrefix(this@LiveClassActivity, "today_summary_teacher_")
                 withContext(Dispatchers.Main) {
                     liveSessionId = response.liveSessionId
+                    maxMinutes = response.maxMinutes?.takeIf { it > 0 }
                     startedAtTs = response.startedAtTs ?: System.currentTimeMillis() / 1000
                     activateLiveUi(newSession = true)
                 }
@@ -165,6 +167,7 @@ class LiveClassActivity : BaseActivity() {
                     if (cur != null) {
                         courseId = cur.courseId
                         liveSessionId = cur.liveSessionId
+                        maxMinutes = cur.maxMinutes?.takeIf { it > 0 }
                         classTitle = cur.classTitle
                         startedAtTs = cur.startedAtTs ?: startedAtTs
                         findViewById<TextView>(R.id.tvLiveTitle).text = getString(R.string.lcls_title_fallback, classTitle.ifEmpty { cur.courseCode })
@@ -233,6 +236,15 @@ class LiveClassActivity : BaseActivity() {
         val mins = elapsedSec / 60
         tvLiveIndicator.text = getString(R.string.lcls_live_row, mins)
         tvStartedAt.text = getString(R.string.lcls_started, elapsedToHm(startedAtTs))
+        findViewById<TextView>(R.id.tvLiveTimeBudget).apply {
+            val limit = maxMinutes
+            visibility = if (limit == null) View.GONE else View.VISIBLE
+            if (limit != null) {
+                val remaining = ((limit * 60L - elapsedSec).coerceAtLeast(0) + 59) / 60
+                text = if (remaining == 0L) getString(R.string.live_time_limit_reached, limit)
+                    else getString(R.string.live_time_budget, limit, remaining)
+            }
+        }
     }
 
     private fun elapsedToHm(ts: Long): String {
@@ -342,6 +354,7 @@ class LiveClassActivity : BaseActivity() {
         rv.visibility = View.GONE
         tvLiveIndicator.text = getString(R.string.teacher_share_live_pending)
         tvStartedAt.text = ""
+        findViewById<View>(R.id.tvLiveTimeBudget).visibility = View.GONE
         btnEndLive.visibility = View.VISIBLE
         btnEndLive.text = getString(R.string.teacher_share_continue)
         btnEndLive.isEnabled = true

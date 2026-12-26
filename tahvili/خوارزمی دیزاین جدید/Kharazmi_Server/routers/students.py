@@ -659,6 +659,7 @@ def get_student_my_profile(authorization: str | None = Header(None), db: Session
 
     return {
         "info": {
+            "id": student.id,
             "name": f"{student.first_name} {student.last_name}",
             "national_code": student.national_code,
             "student_mobile": student.student_mobile,

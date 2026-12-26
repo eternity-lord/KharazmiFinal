@@ -110,8 +110,7 @@ class StudentProfileActivity : BaseActivity() {
 
         tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
-                findViewById<View>(R.id.fabEditProfile).visibility =
-                    if (!isTeacherUser && tab?.position == 0) View.VISIBLE else View.GONE
+                updateEditButtonVisibility(tab?.position)
                 findViewById<View>(R.id.profileScroll).scrollTo(0, 0)
                 when (tab?.position) {
                     0 -> {
@@ -160,6 +159,11 @@ class StudentProfileActivity : BaseActivity() {
                 startActivity(intent)
             }
         }
+    }
+
+    private fun updateEditButtonVisibility(position: Int?) {
+        findViewById<View>(R.id.fabEditProfile).visibility =
+            if (!isTeacherUser && position == 0) View.VISIBLE else View.GONE
     }
 
     override fun onResume() {

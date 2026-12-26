@@ -47,7 +47,9 @@ def run(wave, label, action):
     except Exception as exc:
         stack = traceback.extract_tb(exc.__traceback__)
         failure = str(exc) or (stack[-1].line if stack else type(exc).__name__)
-        line = f'FAIL {wave:02} {label}: {failure}'
+        source = next((row for row in reversed(stack) if Path(row.filename).name.startswith('screens')), None)
+        location = f' [{Path(source.filename).name}:{source.lineno}]' if source else ''
+        line = f'FAIL {wave:02} {label}{location}: {failure}'
         (DIAG / f'{wave:02}.txt').write_text(traceback.format_exc())
         try:
             crash = shell('logcat', '-d', '-b', 'crash', '-v', 'raw').strip()
@@ -92,7 +94,7 @@ def open_login():
     shell('am', 'start', '-n', f'{APP}/.LoginActivity')
 
 
-def login(role):
+def login(role, *, remember=False):
     open_login()
     mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
     tap('#etMobile')
@@ -112,6 +114,9 @@ def login(role):
     time.sleep(.35)
     text(PASSWORD)
     close_ime()
+    if remember:
+        tap('#cbRememberMe')
+        assert find('#cbRememberMe').get('checked') == 'true'
     tap('#btnLogin')
     if role != 'teacher':
         find('#imgHeaderDashboardIcon', 9)
@@ -497,7 +502,7 @@ if __name__ == '__main__':
         'reports': [(9, 'Three analytics tabs and XLSX export', wave9)],
     }
     group = os.environ['APP_TEST_WAVES']
-    if group in {'screens01', 'screens02'}:
+    if group in {'screens01', 'screens02', 'screens03', 'screens04', 'screens05', 'screens06', 'screens07', 'screens08', 'screens09', 'screens10', 'screens11'}:
         import sys
         from importlib import import_module
         screen = int(os.environ['APP_TEST_SCREEN'].removeprefix(f'{group}-'))

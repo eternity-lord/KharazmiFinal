@@ -94,6 +94,8 @@ class DesignSystemActivity : BaseActivity() {
             .setSingleChoiceItems(labels.map { getString(it) }.toTypedArray(), modes.indexOf(previewMode)) { dialog, index ->
                 dialog.dismiss()
                 previewMode = modes[index]
+                // The delegate need not recreate if the chosen theme is already effective.
+                findViewById<Button>(R.id.btnCatalogTheme).text = getString(R.string.redesign_catalog_theme, getString(themeLabel()))
                 delegate.localNightMode = previewMode
             }.setNegativeButton(R.string.btn_dismiss, null).show()
     }
