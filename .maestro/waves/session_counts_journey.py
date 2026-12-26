@@ -2,10 +2,19 @@
 import acceptance as a
 from acceptance_helpers import back, dom, find, predicate, shell, tap
 
+DASHBOARD = '#dsDashboardScroll'
+SCROLL = '#sessionCountsScroll'
+
+
+def open_report():
+    # Original's summary is pinned above the scroll region and grows with its data.
+    # Swiping from a fixed display coordinate can miss the dashboard grid altogether.
+    a.press(a.scroll_find('#menu_session_counts', DASHBOARD, attempts=10, enabled=True))
+
 
 def exercise():
     a.login('admin', compact_form=True)
-    a.scroll_tap('#menu_session_counts')
+    open_report()
     find('@امروز، ۱۴۰۴/۰۲/۰۳، ۱ جلسه', attempts=10)
     find('@این ماه، اردیبهشت ۱۴۰۴، ۲ جلسه')
     find('@امسال، ۱۴۰۴، ۳ جلسه')
@@ -23,18 +32,18 @@ def exercise():
     a.scroll_find('#sessionCountsGroup', '#sessionCountsScroll', up=False)
     # Reopen through the real tile so the evidence shows all three counters from the top.
     back()
-    a.scroll_tap('#menu_session_counts')
+    open_report()
     find('@امسال، ۱۴۰۴، ۳ جلسه')
     return a.record(1)
 
 
 def states_and_branch():
-    scroll = '#sessionCountsScroll'
+    scroll = SCROLL
     a.login('admin', compact_form=True)
     fault = a.OUT.parent / 'session-counts-unavailable'
     fault.touch()
     try:
-        a.scroll_tap('#menu_session_counts')
+        open_report()
         a.scroll_find('#sessionCountsMessage=در حال دریافت آمار جلسات…', scroll, attempts=4)
         a.scroll_find('#sessionCountsMessage=دریافت آمار جلسات ممکن نشد.', scroll)
         assert not any(predicate('@، ۰ جلسه')(node) for node in dom()), 'Outage looked like a valid zero'
@@ -60,9 +69,9 @@ def narrow_rtl():
         shell('settings', 'put', 'system', 'font_scale', '1.2')
         find('#imgHeaderDashboardIcon', attempts=8)
         for tile in ('#menu_11_grades', '#menu_12_sessions', '#menu_session_counts'):
-            x1, _, x2, _ = a.bounds(a.scroll_find(tile, attempts=8))
+            x1, _, x2, _ = a.bounds(a.scroll_find(tile, DASHBOARD, attempts=10))
             assert x2 - x1 > 520, f'Academic tile remained compressed on the narrow screen: {tile}'
-        a.scroll_tap('#menu_session_counts')
+        open_report()
         find('@امروز، ۱۴۰۴/۰۲/۰۳، ۱ جلسه')
         a.scroll_tap('#sessionCountsGroup', '#sessionCountsScroll')
         tap('کلاس‌ها')
