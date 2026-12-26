@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/sessionCountsScroll" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/ds_bg_base" android:fillViewport="true" android:layoutDirection="rtl">
+    android:fillViewport="true" android:layoutDirection="rtl">
     <LinearLayout  android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/spacing_normal" android:focusableInTouchMode="true">
         <com.google.android.material.button.MaterialButton android:id="@+id/btnSessionCountsBack" style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"  android:text="@string/action_back" />
-        <TextView android:id="@+id/sessionCountsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" android:accessibilityHeading="true" android:text="@string/session_counts_title" />
+        <TextView android:id="@+id/sessionCountsTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" android:accessibilityHeading="true" tools:targetApi="p" android:text="@string/session_counts_title" />
         <LinearLayout android:id="@+id/sessionCountsOverview" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" >
             <TextView android:id="@+id/sessionCountsIntro" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:text="@string/session_counts_intro" android:layout_marginBottom="@dimen/spacing_small" />
             <LinearLayout android:id="@+id/sessionCountsPeriods" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" >
@@ -12,7 +12,7 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/sessionCountsBranch" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"  android:visibility="gone" />
             <TextView android:id="@+id/sessionCountsFixedBranch" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" android:visibility="gone" />
             <com.google.android.material.button.MaterialButton android:id="@+id/sessionCountsRefresh" style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" android:text="@string/session_counts_refresh"  />
-            <TextView android:id="@+id/sessionCountsSelected" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" />
+            <TextView android:id="@+id/sessionCountsSelected" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" tools:targetApi="p" />
             <com.google.android.material.button.MaterialButton android:id="@+id/sessionCountsGroup" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"   />
             <TextView android:id="@+id/sessionCountsTeacherNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" android:text="@string/session_counts_grade_teacher_note" android:visibility="gone" />
             <com.google.android.material.textfield.TextInputLayout
@@ -24,7 +24,7 @@
             </com.google.android.material.textfield.TextInputLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/sessionCountsSort" style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"   />
         </LinearLayout>
-        <TextView android:id="@+id/sessionCountsDetailHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" android:visibility="gone" />
+        <TextView android:id="@+id/sessionCountsDetailHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:accessibilityHeading="true" tools:targetApi="p" android:visibility="gone" />
         <ProgressBar android:id="@+id/sessionCountsProgress" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal" android:layout_margin="@dimen/spacing_small" android:visibility="gone" />
         <TextView android:id="@+id/sessionCountsMessage" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:accessibilityLiveRegion="polite" android:layout_marginTop="@dimen/spacing_small" android:visibility="gone" />

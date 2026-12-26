@@ -9,7 +9,7 @@ APP = Path(__file__).resolve().parents[2] / 'KharazmiAdmin/app/src/main'
 def test_dashboard_wraps_each_section_in_one_gold_frame():
     layout = ET.parse(APP / 'res/layout/activity_main.xml')
     dashboard = next(node for node in layout.iter() if node.get(ANDROID + 'id') == '@+id/dashboardGrid')
-    sizes = {'ops': 6, 'tools': 6, 'finance': 3, 'academic': 2, 'admin': 4}
+    sizes = {'ops': 6, 'tools': 6, 'finance': 3, 'academic': 3, 'admin': 4}
     for group, (section, size) in zip(dashboard, sizes.items(), strict=True):
         assert group.get('style') == '@style/Widget.Kharazmi.Dashboard.Group'
         heading, grid = group[0]
@@ -18,6 +18,9 @@ def test_dashboard_wraps_each_section_in_one_gold_frame():
         assert len(grid) == size
         assert all(tile.get('style') == '@style/Widget.Kharazmi.Dashboard.Tile' for tile in grid)
         assert any(tile.get(ANDROID + 'id') == '@+id/menu_today_attendance' for tile in grid) == (section == 'tools')
+        if section == 'academic':
+            ids = [tile.get(ANDROID + 'id') for tile in grid]
+            assert ids.index('@+id/menu_session_counts') == ids.index('@+id/menu_12_sessions') + 1
     styles = ET.parse(APP / 'res/values/dashboard_groups.xml')
     assert styles.find('.//style[@name="Widget.Kharazmi.Dashboard.Group"]/item[@name="strokeColor"]').text == '@color/ds_accent'
     assert styles.find('.//style[@name="Widget.Kharazmi.Dashboard.Tile"]/item[@name="strokeWidth"]').text == '0dp'

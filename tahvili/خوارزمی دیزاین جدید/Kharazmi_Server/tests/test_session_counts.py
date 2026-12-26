@@ -7,7 +7,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from dependencies import get_current_user, get_db
+from dependencies import check_admin_or_secretary_access, get_current_user, get_db
 from models import Attendance, Base, Branch, Course, LiveSession, SessionLog, Student, Teacher, User
 from routers import session_counts
 from today_summary import jalali_to_gregorian
@@ -29,7 +29,8 @@ def sample(monkeypatch):
             yield db
 
     actor = User(id=1, role="admin", branch_id=None)
-    api.dependency_overrides.update({get_db: database, get_current_user: lambda: actor})
+    api.dependency_overrides.update({get_db: database, get_current_user: lambda: actor,
+                                     check_admin_or_secretary_access: lambda: None})
     with Session(engine) as db:
         db.add_all([Branch(id=1, name="مرکز"), Branch(id=2, name="شرق"), Branch(id=3, name="خالی")])
         db.add_all([Teacher(id=11, first_name="مربی", last_name="آزمایشی"), Teacher(id=12, first_name="معلم شرق"),

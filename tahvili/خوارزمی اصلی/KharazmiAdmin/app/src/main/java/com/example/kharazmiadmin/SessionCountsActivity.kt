@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
@@ -174,7 +175,9 @@ class SessionCountsActivity : BaseActivity() {
         val detail = entityId != null
         view(R.id.sessionCountsOverview).isVisible = !detail
         view(R.id.sessionCountsDetailHeading).isVisible = detail
-        text(R.id.sessionCountsTitle).setText(if (detail) R.string.session_counts_detail_title else R.string.session_counts_title)
+        val heading = if (detail) R.string.session_counts_detail_title else R.string.session_counts_title
+        text(R.id.sessionCountsTitle).setText(heading)
+        ViewCompat.setAccessibilityPaneTitle(scroll, getString(heading))
         val selectedPeriod = summary?.periods?.get(periodKeys[period])?.label ?: getString(periodIds[period])
         text(R.id.sessionCountsDetailHeading).text = getString(R.string.session_counts_detail_heading, entityName.orEmpty(), digits(selectedPeriod))
         text(R.id.sessionCountsSelected).text = getString(R.string.session_counts_selected, getString(periodIds[period]))
@@ -278,7 +281,6 @@ class SessionCountsActivity : BaseActivity() {
             detailOffset = 0
             load()
             scroll.scrollTo(0, 0)
-            text(R.id.sessionCountsTitle).sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
         }
     }
 
