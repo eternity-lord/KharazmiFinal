@@ -1,6 +1,13 @@
 name: Session counts on both Android editions
 on:
   workflow_dispatch:
+  push:
+    branches: ['arena/**']
+    paths:
+      - '.github/workflows/session-counts.yml'
+      - '.maestro/waves/session_counts*'
+      - 'tahvili/**/SessionCounts*.kt'
+      - 'tahvili/**/routers/session_counts.py'
 permissions:
   contents: read
 jobs:
