@@ -37,6 +37,7 @@ with SessionLocal() as db:
         from models import Branch
 
         db.get(User, 801).branch_id = None  # Exercise the global admin's branch picker.
+        db.get(Course, 611).title += ' با نام بلند برای بررسی خوانایی گزارش در نمایشگر باریک'
         db.add(Branch(id=612, name='شعبهٔ آزمایشی بدون جلسه', active=True))
         db.get(Student, 621).parent_mobile = None
         for session_id, day in [(671, '1404/02/03'), (672, '1404/02/01'), (673, '1404/01/01')]:

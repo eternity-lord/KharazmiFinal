@@ -1,6 +1,6 @@
 """Same end-to-end UI contract in Original and Redesign."""
 import acceptance as a
-from acceptance_helpers import back, dom, find, predicate, tap
+from acceptance_helpers import back, dom, find, predicate, shell, tap
 
 
 def exercise():
@@ -52,6 +52,29 @@ def states_and_branch():
     return a.record(2)
 
 
+def narrow_rtl():
+    a.login('admin', compact_form=True)
+    try:
+        # 780px at the fixture's density is under 300dp. The three academic tiles must wrap.
+        shell('wm', 'size', '780x1920')
+        shell('settings', 'put', 'system', 'font_scale', '1.2')
+        find('#imgHeaderDashboardIcon', attempts=8)
+        for tile in ('#menu_11_grades', '#menu_12_sessions', '#menu_session_counts'):
+            x1, _, x2, _ = a.bounds(a.scroll_find(tile, attempts=8))
+            assert x2 - x1 > 520, f'Academic tile remained compressed on the narrow screen: {tile}'
+        a.scroll_tap('#menu_session_counts')
+        find('@امروز، ۱۴۰۴/۰۲/۰۳، ۱ جلسه')
+        a.scroll_tap('#sessionCountsGroup', '#sessionCountsScroll')
+        tap('کلاس‌ها')
+        a.scroll_find('@کلاس آزمایشی خوارزمی با نام بلند برای بررسی خوانایی گزارش در نمایشگر باریک',
+                      '#sessionCountsScroll')
+        return a.record(3)
+    finally:
+        shell('settings', 'put', 'system', 'font_scale', '1.0')
+        shell('wm', 'size', '1080x1920')
+
+
 a.run(1, 'Session totals, all three breakdowns and class details', exercise)
 a.run(2, 'Loading, outage and retry, then zero counts and no rows for an empty branch', states_and_branch)
+a.run(3, 'Narrow RTL viewport keeps three dashboard tiles and a long class name accessible', narrow_rtl)
 raise SystemExit(any(row.startswith('FAIL') for row in a.RESULTS))

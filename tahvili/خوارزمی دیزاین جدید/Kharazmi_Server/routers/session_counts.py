@@ -8,7 +8,13 @@ from sqlalchemy import func
 from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import Session
 
-from dependencies import check_admin_or_secretary_access, get_current_user, get_db, resolve_effective_sub_role, safe_person_name
+from dependencies import (
+    check_admin_or_secretary_access,
+    get_current_user,
+    get_db,
+    resolve_effective_sub_role,
+    safe_person_name,
+)
 from models import Attendance, Branch, Course, SessionLog, Student, Teacher, User
 from services.jalali_time import now_tehran
 from today_summary import jalali_date_string, jalali_to_gregorian, parse_project_date
