@@ -1010,6 +1010,7 @@
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                             android:textColor="@color/ds_accent" />
                         <androidx.gridlayout.widget.GridLayout
+                            android:id="@+id/academicDashboardGrid"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             app:alignmentMode="alignMargins"
@@ -1084,6 +1085,43 @@
                                         android:layout_marginTop="@dimen/spacing_xs"
                                         android:gravity="center"
                                         android:text="@string/ds_main_menu_sessions"
+                                        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                        android:textColor="@color/ds_text_primary"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/menu_session_counts"
+                                style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="@dimen/dash_grid_gutter"
+                                app:layout_columnWeight="1"
+                                >
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:minHeight="@dimen/dash_card_min_height"
+                                    android:orientation="vertical"
+                                    android:padding="@dimen/spacing_xs">
+
+                                    <ImageView
+                                        android:layout_width="@dimen/icon_large"
+                                        android:layout_height="@dimen/icon_large"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_session_counts_24"
+                                        app:tint="@color/ds_accent" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_xs"
+                                        android:gravity="center"
+                                        android:text="@string/session_counts_title"
                                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                                         android:textColor="@color/ds_text_primary"
                                         android:textStyle="bold" />

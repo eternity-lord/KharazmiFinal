@@ -51,6 +51,7 @@ from routers import (
     parent,
     people_archive,
     reports,
+    session_counts,
     rate_advice,
     students,
     teachers,
@@ -805,6 +806,7 @@ app.include_router(teachers.router)
 app.include_router(classes.router)
 app.include_router(finance.router)
 app.include_router(reports.router)
+app.include_router(session_counts.router)
 app.include_router(attendance.router)
 app.include_router(parent.router)
 app.include_router(homework.router)

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/sessionCountCard" style="@style/Widget.Kharazmi.DS.Card.Interactive"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small">
+    <LinearLayout  android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/spacing_normal" android:minHeight="@dimen/min_touch_target">
+        <TextView android:id="@+id/sessionRowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"  />
+        <TextView android:id="@+id/sessionRowMeta" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:layout_marginTop="@dimen/spacing_xs" />
+        <TextView android:id="@+id/sessionRowSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" android:layout_marginTop="@dimen/spacing_xs" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -94,7 +94,7 @@ def open_login():
     shell('am', 'start', '-n', f'{APP}/.LoginActivity')
 
 
-def login(role, *, remember=False):
+def login(role, *, remember=False, compact_form=False):
     open_login()
     mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
     tap('#etMobile')
@@ -110,14 +110,21 @@ def login(role, *, remember=False):
         for char in mobile:
             shell('input', 'keyevent', f'KEYCODE_{char}')
         find(f'#etMobile={mobile}', attempts=3)
-    tap('#etPassword')
+    if compact_form:
+        close_ime()  # The original login form can place the password below the open IME.
+        scroll_tap('#etPassword')
+    else:
+        tap('#etPassword')
     time.sleep(.35)
     text(PASSWORD)
     close_ime()
     if remember:
         tap('#cbRememberMe')
         assert find('#cbRememberMe').get('checked') == 'true'
-    tap('#btnLogin')
+    if compact_form:
+        scroll_tap('#btnLogin')
+    else:
+        tap('#btnLogin')
     if role != 'teacher':
         find('#imgHeaderDashboardIcon', 9)
     else:

@@ -99,6 +99,7 @@
             android:name=".TeacherRegisterActivity"
             android:exported="false" />
         <activity android:name=".TodayAttendanceActivity" android:exported="false" android:theme="@style/Theme.Kharazmi.SessionWorkspace" />
+        <activity android:name=".SessionCountsActivity" android:exported="false" android:theme="@style/Theme.Kharazmi.SessionWorkspace" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity android:name=".PastSessionsActivity" android:exported="false" android:theme="@style/Theme.Kharazmi.SessionWorkspace" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name=".AttendanceActivity"

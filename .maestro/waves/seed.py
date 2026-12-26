@@ -33,6 +33,15 @@ with SessionLocal() as db:
     settings = db.query(InstituteSettings).first() or InstituteSettings(id=1)
     settings.footer_text = 'نمونهٔ آزمایشی چاپ'
     db.add(settings)
+    if os.environ.get('APP_TEST_WAVES') == 'session-counts':
+        db.get(Student, 621).parent_mobile = None
+        for session_id, day in [(671, '1404/02/03'), (672, '1404/02/01'), (673, '1404/01/01')]:
+            db.add(SessionLog(id=session_id, session_code=100000+session_id, course_id=611,
+                              date=day, status='Finished'))
+        db.flush()
+        db.add_all([Attendance(session_id=671, student_id=621, status='Present'),
+                    Attendance(session_id=672, student_id=621, status='Absent', excused=True),
+                    Attendance(session_id=673, student_id=621, status='Absent')])
     if os.environ.get('APP_TEST_WAVES') == 'screens01':
         today = jalali_date_string(datetime.now(ZoneInfo('Asia/Tehran')).date())
         db.get(Enrollment, 631).register_date = today
