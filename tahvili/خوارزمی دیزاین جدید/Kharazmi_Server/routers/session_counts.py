@@ -1,10 +1,11 @@
 """Read-only, branch-scoped counts of completed class sessions."""
 from collections import Counter
 from datetime import date
-from typing import Literal
+from typing import Any, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
+from sqlalchemy.orm import Query as OrmQuery
 from sqlalchemy.orm import Session
 
 from dependencies import get_current_user, get_db, resolve_effective_sub_role, safe_person_name
@@ -22,12 +23,14 @@ _CHUNK = 400  # Keep IN parameters below SQLite's lower supported limits.
 
 def _scope(db: Session, user: User, branch_id: int | None) -> tuple[int | None, bool]:
     role = resolve_effective_sub_role(user)
-    if role not in {"admin", "secretary"} or (role == "secretary" and user.branch_id is None):
+    # Legacy SQLAlchemy Column annotations describe the class attribute, not the row value.
+    user_branch = cast(int | None, user.branch_id)
+    if role not in {"admin", "secretary"} or (role == "secretary" and user_branch is None):
         raise HTTPException(403, "دسترسی به آمار جلسات مجاز نیست")
-    if user.branch_id is not None:
-        if branch_id is not None and branch_id != user.branch_id:
+    if user_branch is not None:
+        if branch_id is not None and branch_id != user_branch:
             raise HTTPException(403, "دسترسی به این شعبه مجاز نیست")
-        return user.branch_id, False
+        return user_branch, False
     if branch_id is not None and db.get(Branch, branch_id) is None:
         raise HTTPException(404, "شعبه یافت نشد")
     return branch_id, True
@@ -44,7 +47,7 @@ def _ranges(today: date) -> tuple[dict[Period, date], dict[Period, str]]:
 
 def _sessions(db: Session, branch: int | None, start: date, end: date,
               group: Group | None = None, entity_id: int | None = None):
-    query = (db.query(SessionLog.id, SessionLog.session_code, SessionLog.date, Course.id.label("course_id"),
+    query: OrmQuery[Any] = (db.query(SessionLog.id, SessionLog.session_code, SessionLog.date, Course.id.label("course_id"),
                       Course.title, Course.code, Course.teacher_id, Teacher.first_name, Teacher.last_name)
              .join(Course, Course.id == SessionLog.course_id)
              .outerjoin(Teacher, Teacher.id == Course.teacher_id)
@@ -146,7 +149,7 @@ def session_counts(
     search = _search_key(q)
     rows = [row for row in buckets.values() if search in _search_key(f"{row['name']} {row.get('code') or ''}")]
     rows.sort(key=lambda row: (-row["count"] if sort == "count" else 0, _search_key(row["name"]), row["id"]))
-    choices = db.query(Branch.id, Branch.name).order_by(Branch.name, Branch.id).all() if can_choose else []
+    choices: list[Any] = db.query(Branch.id, Branch.name).order_by(Branch.name, Branch.id).all() if can_choose else []
     fixed = db.get(Branch, branch) if branch is not None and not can_choose else None
     return {"periods": {key: {"label": labels[key], "count": counts[key], "start_date": jalali_date_string(start),
                               "end_date": jalali_date_string(today)} for key, start in starts.items()},

@@ -9,7 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
@@ -199,7 +199,7 @@ class SessionCountsActivity : BaseActivity() {
             card.contentDescription = if (date.isEmpty()) title else getString(R.string.session_counts_period_text, title, date, value)
             card.isSelected = index == period
             card.strokeWidth = (resources.displayMetrics.density * if (index == period) 2 else 1).toInt()
-            card.strokeColor = AppCompatResources.getColorStateList(this, if (index == period) R.color.ds_accent else R.color.ds_border).defaultColor
+            card.strokeColor = ContextCompat.getColor(this, if (index == period) R.color.ds_accent else R.color.ds_border)
         }
     }
 
