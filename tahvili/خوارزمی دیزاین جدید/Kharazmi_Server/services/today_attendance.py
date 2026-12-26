@@ -38,7 +38,7 @@ def _attach_student_counts(db: Session, classes: dict[int, dict]) -> None:
     ids = list(classes)
     # Count only visible courses, in batches below SQLite's older parameter limit.
     for start in range(0, len(ids), 400):
-        counts = (
+        counts: Select = (
             select(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
             .join(Student, Student.id == Enrollment.student_id)
             .where(
