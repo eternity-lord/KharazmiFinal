@@ -1,4 +1,6 @@
 """Settings, institute configuration, help and catalog on synthetic accounts."""
+from xml.etree import ElementTree
+
 from acceptance_helpers import APP, back, dom, find, predicate, shell, tap
 
 
@@ -8,6 +10,16 @@ def cases(a):
 
     def settings():
         a.login('admin', remember=True)
+        assert a.api('/updates/status?channel=redesign')['android'] is None
+
+        def stored_entries():
+            xml = shell('run-as', APP, 'cat', 'shared_prefs/SecureLoginCreds.xml')
+            assert a.PASSWORD not in xml and a.ADMIN not in xml
+            return {node.get('name') for node in ElementTree.fromstring(xml)
+                    if not (node.get('name') or '').startswith('__androidx_security_')}
+
+        logged_in = stored_entries()
+        assert len(logged_in) == 3  # remembered mobile, remembered password, session token
         a.drawer('تنظیمات')
         find('#tvAppVersion')
         find('#btnTeacherCredentials')
@@ -38,7 +50,9 @@ def cases(a):
             dom()
         assert a.sql(query) == [(0,)]
         shell('am', 'start', '-n', f'{APP}/.LoginActivity')
-        find('#etMobile=' + a.ADMIN, attempts=10)
+        find('#etMobile', attempts=10)
+        remembered = stored_entries()
+        assert len(remembered) == 2 and remembered < logged_in
         a.login('secretary')
         a.drawer('تنظیمات')
         find('#btnChangePass')
@@ -134,7 +148,7 @@ def cases(a):
         find('متن آزمایشی معتبر است.')
         press('#btnCatalogState')
         tap('نمونهٔ خطا؛ تلاش دوباره را بزنید.')
-        a.scroll_tap('#btnPeopleRetry', '#catalogScroll')
+        a.scroll_tap('#peopleLoadRetry', '#catalogScroll')
         find('نمونهٔ حالت خالی؛ ردیفی برای نمایش نیست.')
         press('#btnCatalogDialog')
         find('~چیزی ذخیره نمی‌کند')

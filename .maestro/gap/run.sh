@@ -4,7 +4,7 @@ server="$GITHUB_WORKSPACE/$EDITION/Kharazmi_Server"
 export DATABASE_URL="sqlite:///$RUNNER_TEMP/gap-ui-only.sqlite3"
 export KHARAZMI_UPLOAD_ROOT="$RUNNER_TEMP/gap-upload-fixtures"
 export JWT_SECRET_KEY="gap-emulator-$(python -c 'import secrets; print(secrets.token_hex(24))')"
-export FCM_SERVER_KEY='' FCM_SERVICE_ACCOUNT_FILE='' FCM_ENDPOINT=''
+export FCM_SERVER_KEY='' FCM_SERVICE_ACCOUNT_FILE='' FCM_ENDPOINT='' KHARAZMI_UPDATES_ENABLED=0
 mkdir -p "$RUNNER_TEMP/gap-evidence"
 (
   cd "$server"
