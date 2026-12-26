@@ -34,6 +34,10 @@ with SessionLocal() as db:
     settings.footer_text = 'نمونهٔ آزمایشی چاپ'
     db.add(settings)
     if os.environ.get('APP_TEST_WAVES') == 'session-counts':
+        from models import Branch
+
+        db.get(User, 801).branch_id = None  # Exercise the global admin's branch picker.
+        db.add(Branch(id=612, name='شعبهٔ آزمایشی بدون جلسه', active=True))
         db.get(Student, 621).parent_mobile = None
         for session_id, day in [(671, '1404/02/03'), (672, '1404/02/01'), (673, '1404/01/01')]:
             db.add(SessionLog(id=session_id, session_code=100000+session_id, course_id=611,

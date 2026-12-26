@@ -1,6 +1,6 @@
 """Same end-to-end UI contract in Original and Redesign."""
 import acceptance as a
-from acceptance_helpers import back, find, tap
+from acceptance_helpers import back, dom, find, predicate, tap
 
 
 def exercise():
@@ -28,5 +28,30 @@ def exercise():
     return a.record(1)
 
 
+def states_and_branch():
+    scroll = '#sessionCountsScroll'
+    a.login('admin', compact_form=True)
+    fault = a.OUT.parent / 'session-counts-unavailable'
+    fault.touch()
+    try:
+        a.scroll_tap('#menu_session_counts')
+        a.scroll_find('#sessionCountsMessage=در حال دریافت آمار جلسات…', scroll, attempts=4)
+        a.scroll_find('#sessionCountsMessage=دریافت آمار جلسات ممکن نشد.', scroll)
+        assert not any(predicate('@، ۰ جلسه')(node) for node in dom()), 'Outage looked like a valid zero'
+    finally:
+        fault.unlink(missing_ok=True)
+    a.scroll_tap('#sessionCountsRetry', scroll)
+    a.scroll_find('@هنرجو آزمایشی', scroll)
+    a.scroll_tap('#sessionCountsBranch', scroll, up=False)
+    tap('شعبهٔ آزمایشی بدون جلسه')
+    a.scroll_find('#sessionCountsMessage=در این بازه جلسه‌ای برای این تفکیک ثبت نشده است.', scroll)
+    assert not any(predicate('#sessionCountsRetry')(node) or predicate('@هنرجو آزمایشی')(node) for node in dom())
+    a.scroll_find('@امروز، ۱۴۰۴/۰۲/۰۳، ۰ جلسه', scroll, up=False)
+    find('@این ماه، اردیبهشت ۱۴۰۴، ۰ جلسه')
+    find('@امسال، ۱۴۰۴، ۰ جلسه')
+    return a.record(2)
+
+
 a.run(1, 'Session totals, all three breakdowns and class details', exercise)
+a.run(2, 'Loading, outage and retry, then zero counts and no rows for an empty branch', states_and_branch)
 raise SystemExit(any(row.startswith('FAIL') for row in a.RESULTS))
