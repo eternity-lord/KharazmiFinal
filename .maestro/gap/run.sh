@@ -18,6 +18,9 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   if [[ "${APP_TEST_SCREEN:-}" == screens11-03 ]]; then
     export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
     app=guide_test_service:app
+  elif [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
+    export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
+    app=session_counts_test_service:app
   fi
   exec python -m uvicorn "$app" --host 0.0.0.0 --port 18765
 ) > "$RUNNER_TEMP/gap-ui-server.log" 2>&1 &
@@ -52,7 +55,9 @@ PYPNG
 adb shell mkdir -p /sdcard/Download
 adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
-if [[ -n "${APP_TEST_WAVES:-}" ]]; then
+if [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
+  python "$GITHUB_WORKSPACE/.maestro/waves/session_counts_journey.py"
+elif [[ -n "${APP_TEST_WAVES:-}" ]]; then
   # The app points only at the disposable host via the emulator's special host alias.
   # No cloud messaging credentials exist, and the SMS test does not press Send.
   PYTHONPATH="$GITHUB_WORKSPACE/.maestro/gap" python "$GITHUB_WORKSPACE/.maestro/waves/acceptance.py"

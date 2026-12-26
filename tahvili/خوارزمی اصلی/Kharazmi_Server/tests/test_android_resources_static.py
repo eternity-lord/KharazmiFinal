@@ -143,8 +143,10 @@ class TestAndroidStringResources(unittest.TestCase):
         self.assertEqual(offenders, {}, f"نام منبع تکراری در یک فایل (build می‌شکند): {offenders}")
 
     def test_2_every_used_string_key_is_defined(self):
-        """هر R.string.X در Kotlin باید در values/strings.xml تعریف شده باشد."""
-        defined = {name for name, _text in _string_entries(os.path.join(RES_DIR, "values", "strings.xml"))}
+        """Every referenced string must have a base values resource in an XML file."""
+        directory = os.path.join(RES_DIR, "values")
+        defined = {name for file in os.listdir(directory) if file.endswith(".xml")
+                   for name, _text in _string_entries(os.path.join(directory, file))}
         offenders = {}
         for path in _kotlin_files():
             source = _strip_comments(_read(path))
@@ -1081,7 +1083,11 @@ class TestPendingAndroidUpdates(unittest.TestCase):
         self.assertIn("item.title, item.course_code", invoice)
         attendance = _kotlin_source("AttendanceActivity.kt")
         self.assertIn("details.class_title, details.class_code, details.teacher_name", attendance)
-        self.assertIn("c.title, c.code, c.teacher_name", attendance)
+        picker = _kotlin_source("AttendanceClassPickerActivity.kt")
+        self.assertIn("row.title.ifBlank", picker)
+        self.assertIn("bidi.unicodeWrap(row.code.ifBlank", picker)
+        self.assertIn("R.string.attendance_picker_teacher, row.teacher_name", picker)
+        self.assertIn('putExtra("TARGET_COURSE_ID", row.id)', picker)
         self.assertIn("response.course_info?.code, response.teacher_name", attendance)
         live = _kotlin_source("LiveClassActivity.kt")
         self.assertIn("response.course_info?.code, response.teacher_name", live)

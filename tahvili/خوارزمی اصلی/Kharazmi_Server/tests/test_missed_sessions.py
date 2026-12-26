@@ -10,9 +10,9 @@ from test_wallet_finance_audit import make_engine, seed_world
 
 import models
 from dependencies import get_db
-from routers import attendance, auth
+from routers import attendance, auth, session_counts
 from services.class_teacher_rates import RateTimeline, TeacherRate
-from today_summary import parse_project_date
+from today_summary import jalali_to_gregorian, parse_project_date
 
 OWNER = {"Authorization": "Bearer missed-owner-token"}
 OTHER = {"Authorization": "Bearer missed-other-token"}
@@ -53,6 +53,7 @@ def world(tmp_path):
     app = FastAPI()
     app.include_router(attendance.router)
     app.include_router(auth.router)
+    app.include_router(session_counts.router)
     app.dependency_overrides[get_db] = test_db
     with TestClient(app) as client:
         yield client, engine
@@ -174,3 +175,43 @@ def test_failed_posting_rolls_back_the_approval_and_all_rows(world):
         assert db.query(models.Attendance).count() == 0
         assert db.query(models.Transaction).count() == 0
         assert db.get(models.Student, 101).wallet_balance == 0
+
+
+def test_session_report_tracks_review_attendance_edit_and_deletion(world, monkeypatch):
+    client, _ = world
+    report_date = jalali_to_gregorian(1405, 7, 1)
+    monkeypatch.setattr(session_counts, "now_tehran", lambda: datetime.combine(report_date, datetime.min.time()))
+    report = "/reports/session-counts"
+
+    def overview(expected):
+        response = client.get(report, params={"period": "year"}, headers=ADMIN)
+        response.raise_for_status()
+        result = response.json()
+        assert {key: value["count"] for key, value in result["periods"].items()} == {
+            "today": 0, "month": 0, "year": expected,
+        }
+        return result["items"]
+
+    pending = client.post(SEND, json=body(status="Absent"), headers=OWNER)
+    pending.raise_for_status()
+    assert overview(0) == []
+    decision = f"{QUEUE}/{pending.json()['request_id']}"
+    preview = client.get(decision, headers=ADMIN)
+    preview.raise_for_status()
+    approved = client.post(f"{decision}/decision", headers=ADMIN, json={
+        "approve": True, "confirm_tariffs": True, "charges": preview.json()["charges"],
+    })
+    approved.raise_for_status()
+    before, = overview(1)
+    assert (before["count"], before["absent"], before["present"]) == (1, 1, 0)
+    details = client.get(f"{report}/details/student/101", params={"period": "year"}, headers=ADMIN)
+    details.raise_for_status()
+    meeting, = details.json()["items"]
+    assert (meeting["id"], meeting["date"], meeting["attendance_status"]) == (approved.json()["session_id"], DAY, "absent")
+
+    session_url = f"/attendance/session/{meeting['code']}"
+    client.put(session_url, json=body(status="Present"), headers=ADMIN).raise_for_status()
+    after, = overview(1)
+    assert (after["count"], after["absent"], after["present"]) == (1, 0, 1)
+    client.delete(session_url, headers=ADMIN).raise_for_status()
+    assert overview(0) == []

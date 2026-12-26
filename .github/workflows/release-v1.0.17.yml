@@ -1,0 +1,93 @@
+name: Stage Kharazmi Original 1.0.17
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full merge commit SHA to build from main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: stage-kharazmi-1.0.17
+  cancel-in-progress: false
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source commit and original version metadata
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = eternity-lord/KharazmiFinal
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          python3 .github/scripts/write_update_manifest.py 1.0.17 "$RUNNER_TEMP/kharazmi-update.json" \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          python3 - <<'PY'
+          import json
+          import os
+          import runpy
+          from pathlib import Path
+
+          original = Path('tahvili/خوارزمی اصلی')
+          manifest = json.loads((Path(os.environ['RUNNER_TEMP']) / 'kharazmi-update.json').read_text())
+          assert manifest == {'schema': 1, 'version': '1.0.17', 'android': {'original': 16}}
+          server = runpy.run_path(str(original / 'Kharazmi_Server/server_version.py'))
+          assert (server['VERSION'], server['CHANNEL']) == ('1.0.17', 'original')
+          installer = (original / 'scripts/windows/KharazmiServer.iss').read_text(encoding='utf-8-sig').splitlines()
+          assert '#define MyAppVersion "1.0.17"' in installer
+          PY
+
+  android:
+    needs: verify-source
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      edition: original
+      previous_android_run: '51421339566'
+
+  windows:
+    needs: verify-source
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      edition: original
+      previous_windows_run: '49128276623'
+      intermediate_windows_update_run: '51078792397'
+      previous_windows_update_run: '51316704093'
+
+  stage-release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Stage the verified original APK and Windows updater without publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp artifacts/kharazmi-release-apk/app-release.apk release/Kharazmi-1.0.17.apk
+          cp artifacts/KharazmiServer-Update.exe/KharazmiServer-Update.exe release/KharazmiServer-Update.exe
+          test -s release/Kharazmi-1.0.17.apk
+          test -s release/KharazmiServer-Update.exe
+          python3 .github/scripts/write_update_manifest.py 1.0.17 release/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          (cd release && sha256sum *.apk *.exe kharazmi-update.json > SHA256SUMS.txt)
+          gh release create v1.0.17 --target "$GITHUB_SHA" --draft --latest=false \
+            --title 'Kharazmi 1.0.17 — Original' --notes-file .github/releases/v1.0.17.md release/*

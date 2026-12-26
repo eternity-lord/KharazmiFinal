@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" style="@style/Widget.Kharazmi.DS.Card"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal">
+        <TextView android:id="@+id/pickerRowTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:accessibilityHeading="true" tools:targetApi="p" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+        <TextView android:id="@+id/pickerRowMeta" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textDirection="rtl" android:layout_marginTop="@dimen/spacing_xs" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <TextView android:id="@+id/pickerRowTeacher" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerRowOpen"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:layout_marginTop="@dimen/spacing_xs"
+            android:text="@string/attendance_picker_open" />
+        <TextView android:id="@+id/pickerRowRoster" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_small" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
+    android:layoutDirection="rtl" android:padding="@dimen/spacing_small" android:focusableInTouchMode="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerBack"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" android:text="@string/action_back" />
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/spacing_small" android:paddingEnd="@dimen/spacing_small"
+            android:accessibilityHeading="true" tools:targetApi="p"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" android:text="@string/attendance_select_class_title" />
+    </LinearLayout>
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/pickerTeacherField"
+        style="@style/Widget.Kharazmi.DS.Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/attendance_picker_teacher_hint" android:visibility="gone">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/pickerTeacher"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
+            android:maxLength="100" android:maxLines="1" android:inputType="textPersonName" android:imeOptions="actionSearch" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Kharazmi.DS.Input"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_xs"
+        android:hint="@string/attendance_picker_student_hint">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/pickerStudent"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
+            android:maxLength="100" android:maxLines="1" android:inputType="textPersonName" android:imeOptions="actionSearch" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_xs" android:gravity="center_vertical">
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerGrade"
+            style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerClear"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" android:text="@string/attendance_picker_clear" />
+    </LinearLayout>
+    <TextView android:id="@+id/pickerStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite" android:layout_marginTop="@dimen/spacing_xs" android:layout_marginBottom="@dimen/spacing_xs"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/pickerRetry"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target" android:text="@string/session_counts_retry" android:visibility="gone" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/pickerClasses" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" />
+    <LinearLayout android:id="@+id/pickerPages" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center" android:visibility="gone">
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerPrevious"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/session_counts_prev" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/pickerNext"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target" android:text="@string/session_counts_next" />
+    </LinearLayout>
+</LinearLayout>

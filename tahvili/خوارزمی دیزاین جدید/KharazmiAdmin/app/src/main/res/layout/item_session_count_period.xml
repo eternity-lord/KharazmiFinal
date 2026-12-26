@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/sessionCountCard" style="@style/Widget.Kharazmi.DS.Card.Interactive"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:minHeight="@dimen/min_touch_target"
+        android:padding="@dimen/spacing_small" android:importantForAccessibility="noHideDescendants">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/sessionPeriodTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"  />
+            <TextView android:id="@+id/sessionPeriodDate" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"  />
+        </LinearLayout>
+        <TextView android:id="@+id/sessionPeriodCount" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.KpiValue" android:gravity="end" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

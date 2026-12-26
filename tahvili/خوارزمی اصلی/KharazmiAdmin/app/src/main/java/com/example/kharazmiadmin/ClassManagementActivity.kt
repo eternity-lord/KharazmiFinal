@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.chip.Chip
 import kotlinx.coroutines.CancellationException
@@ -235,8 +236,11 @@ class ClassManagementActivity : BaseActivity() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClassViewHolder {
-            val view = LayoutInflater.from(parent.context).inflate(R.layout.item_class_row, parent, false)
-            return ClassViewHolder(view)
+            val card = LayoutInflater.from(parent.context).inflate(R.layout.item_class_row, parent, false) as MaterialCardView
+            // The teacher dashboard shares this layout but not this outline.
+            card.setStrokeColor(ColorStateList.valueOf(card.context.getColor(R.color.ds_accent)))
+            card.strokeWidth = card.resources.getDimensionPixelSize(R.dimen.stroke_emphasis)
+            return ClassViewHolder(card)
         }
 
         override fun onBindViewHolder(holder: ClassViewHolder, position: Int) {

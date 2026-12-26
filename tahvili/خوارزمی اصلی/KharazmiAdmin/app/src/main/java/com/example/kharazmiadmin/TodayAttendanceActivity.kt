@@ -6,11 +6,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
@@ -23,7 +27,19 @@ interface TodayAttendanceApi {
 
 data class TodayAttendanceResponse(val date: String, val teachers: List<TodayAttendanceTeacher>)
 data class TodayAttendanceTeacher(val teacher_name: String, val classes: List<TodayAttendanceClass>)
-data class TodayAttendanceClass(val course_id: Int, val course_title: String, val course_code: String)
+data class TodayAttendanceClass(
+    val course_id: Int,
+    val course_title: String,
+    val course_code: String,
+    val class_gender: String? = null,
+    val student_count: Int? = null,
+) {
+    internal fun genderLabelRes(): Int? = when (class_gender) {
+        "female" -> R.string.today_attendance_female
+        "male" -> R.string.today_attendance_male
+        else -> null
+    }
+}
 
 class TodayAttendanceActivity : BaseActivity() {
     private val api by lazy { RetrofitClient.getInstance(this).create(TodayAttendanceApi::class.java) }
@@ -51,7 +67,7 @@ class TodayAttendanceActivity : BaseActivity() {
                     date.text = getString(R.string.today_attendance_date, result.date)
                     date.isVisible = true
                     val rows = result.teachers.flatMap { group ->
-                        listOf(Row.Teacher(group.teacher_name)) + group.classes.map { Row.ClassEntry(it) }
+                        listOf(Row.Teacher(group.teacher_name, group.classes.size)) + group.classes.map { Row.ClassEntry(it) }
                     }
                     list.adapter = AttendanceAdapter(rows) { course ->
                         startActivity(Intent(this@TodayAttendanceActivity, ClassDetailActivity::class.java).apply {
@@ -82,12 +98,15 @@ class TodayAttendanceActivity : BaseActivity() {
     }
 
     private sealed interface Row {
-        data class Teacher(val name: String) : Row
+        data class Teacher(val name: String, val classCount: Int) : Row
         data class ClassEntry(val course: TodayAttendanceClass) : Row
     }
 
     private class AttendanceAdapter(private val rows: List<Row>, private val open: (TodayAttendanceClass) -> Unit) :
         RecyclerView.Adapter<AttendanceAdapter.Holder>() {
+        private val numbers = NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR"))
+        private val bidi = BidiFormatter.getInstance(true)
+
         class Holder(item: View) : RecyclerView.ViewHolder(item)
 
         override fun getItemCount() = rows.size
@@ -103,12 +122,20 @@ class TodayAttendanceActivity : BaseActivity() {
             val view = holder.itemView
             val context = view.context
             when (val row = rows[position]) {
-                is Row.Teacher -> (view as TextView).text = context.getString(R.string.today_attendance_teacher, row.name)
+                is Row.Teacher -> (view as TextView).text = context.getString(
+                    R.string.today_attendance_teacher, row.name, numbers.format(row.classCount),
+                )
                 is Row.ClassEntry -> {
                     view.findViewById<TextView>(R.id.todayAttendanceClassTitle).text =
                         row.course.course_title.ifBlank { context.getString(R.string.today_attendance_untitled) }
+                    val code = bidi.unicodeWrap(row.course.course_code.ifBlank { "—" }, TextDirectionHeuristicsCompat.LTR)
+                    val metadata = listOfNotNull(
+                        context.getString(R.string.today_attendance_code, code),
+                        row.course.genderLabelRes()?.let { context.getString(it) },
+                        row.course.student_count?.let { context.getString(R.string.today_attendance_people, numbers.format(it)) },
+                    )
                     view.findViewById<TextView>(R.id.todayAttendanceClassCode).text =
-                        context.getString(R.string.today_attendance_code, row.course.course_code.ifBlank { "—" })
+                        metadata.joinToString(context.getString(R.string.today_attendance_meta_separator))
                     view.setOnClickListener { open(row.course) }
                 }
             }
