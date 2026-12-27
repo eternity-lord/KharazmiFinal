@@ -39,7 +39,7 @@ case "${APP_TEST_VIEWPORT:-reference}" in
   reference) size=1080x1920; density=420; font=1.0; rotation=0 ;;
   compact) size=960x1704; density=480; font=1.15; rotation=0 ;;
   tablet) size=1600x2400; density=320; font=1.0; rotation=0 ;;
-  landscape) size=1080x1920; density=420; font=1.0; rotation=1 ;;
+  landscape) size=1920x1080; density=420; font=1.0; rotation=0 ;;
   large-text) size=1080x1920; density=420; font=1.5; rotation=0 ;;
   *) echo 'Unknown App Test viewport' >&2; exit 2 ;;
 esac
@@ -49,7 +49,6 @@ adb shell settings put system font_scale "$font"
 adb shell wm user-rotation lock "$rotation"
 if [[ "${APP_TEST_VIEWPORT:-reference}" != reference ]]; then
   export APP_TEST_EXPECTED_SIZE="$size"
-  if [[ "$rotation" == 1 ]]; then export APP_TEST_EXPECTED_SIZE="${size#*x}x${size%x*}"; fi
   printf 'App Test viewport: %s pixels, %s dpi, font %s\n' "$APP_TEST_EXPECTED_SIZE" "$density" "$font"
 fi
 adb shell settings put secure show_ime_with_hard_keyboard 1
