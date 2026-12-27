@@ -220,7 +220,14 @@ def wave2():
     tap('شمارهٔ دلخواه')
     field('#etPhoneSmsNumber', '09129999622')
     field('#etMessage', 'KharazmiSmsPreview')
-    scroll_tap('#btnSendSms')
+    for _ in range(8):
+        if any(predicate('#btnSendSms')(node) for node in dom()):
+            break
+        close_ime()
+        x1, y1, _, y2 = bounds(find('#llSendSmsContainer'))
+        x = str(x1+12)
+        shell('input', 'swipe', x, str(y1+(y2-y1)*3//4), x, str(y1+(y2-y1)//3), '500')
+    tap('#btnSendSms')
     find('~KharazmiSmsPreview')
     pic = record(2)
     tap('باز کردن پیش‌نویس')
@@ -295,7 +302,18 @@ def profile_tab(label):
 def wave5():
     drawer('داشبورد مدیریت')
     scroll_tap('#btnDashboardDebtors')
-    scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
+    for _ in range(8):
+        action = next((node for node in dom() if predicate('#btnOpenDebtorProfile')(node)
+                       and bounds(node)[3] - bounds(node)[1] >= 30), None)
+        if action is not None:
+            press(action)
+            break
+        x1, y1, x2, y2 = bounds(find('#rvDebtors'))
+        x = str(x1+(x2-x1)//11)
+        middle, step = (y1+y2)//2, max(32, (y2-y1)//12)
+        shell('input', 'swipe', x, str(middle+step), x, str(middle-step), '600')
+    else:
+        raise AssertionError('Debtor profile action not reached inside the result list')
     profile_tab('اقساط')
     scroll_tap('#btnInstallmentManage')
     tap('ویرایش مبلغ و سررسید')
