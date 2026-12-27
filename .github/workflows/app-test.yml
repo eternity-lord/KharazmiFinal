@@ -34,9 +34,9 @@ on:
         type: boolean
         default: false
       focused_subset:
-        description: 'Rerun only class controls and session-history retry'
+        description: 'Choose the focused controls still to be verified'
         type: choice
-        options: ['all', 'remaining']
+        options: ['all', 'remaining', 'bulk']
         default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
@@ -431,7 +431,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: ${{ fromJSON(inputs.focused_subset == 'remaining' && '["classes","history"]' || '["classes","retry","history","past-sessions"]') }}
+        suite: ${{ fromJSON(inputs.focused_subset == 'bulk' && '["bulk"]' || inputs.focused_subset == 'remaining' && '["classes","history"]' || '["classes","retry","history","past-sessions"]') }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
       APP_TEST_WAVES: focused-controls

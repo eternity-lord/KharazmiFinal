@@ -62,7 +62,14 @@ def bulk_suspend():
     persisted(status, [(611, 0), (612, 1), (613, 1)])
     find('#fabAddClass')
     absent('#btnBulkSuspend')
-    a.scroll_find('#btnSuspend=فعال کردن', '#rvClasses', up=False)
+    verify_request(r'POST /admin/classes/suspend_bulk HTTP/[^" ]+" (\d+)', ['200'])
+    # Refresh returns the list to the top; reach the action at the foot of a card.
+    activate = '#btnSuspend=فعال کردن'
+    for _ in range(7):
+        if any(predicate(activate)(node) for node in dom()):
+            return a.record(1)
+        swipe_list('#rvClasses')
+    find(activate, attempts=1)
     return a.record(1)
 
 
@@ -173,8 +180,10 @@ def retry_history():
 
 
 if __name__ == '__main__':
+    bulk = (1, 'Bulk suspend: cancel, then suspend only the two selected classes', bulk_suspend)
     cases = {
-        'classes': [(1, 'Bulk suspend: cancel, then suspend only the two selected classes', bulk_suspend),
+        'bulk': [bulk],
+        'classes': [bulk,
                     (2, 'Add class: validation, submit, correct persisted teacher and fee', add_class)],
         'retry': [(3, 'Remittance retry: recover the same filter after HTTP 503', retry_transaction)],
         'history': [(4, 'Session history retry: recover the scoped result after HTTP 503', retry_history)],
