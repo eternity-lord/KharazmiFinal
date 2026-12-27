@@ -18,62 +18,75 @@
   ],
   "ruff": {
     "version": "0.17.4",
-    "total": 18,
-    "distinct_codes": 2,
+    "total": 42,
+    "distinct_codes": 8,
     "by_code": {
-      "W293": 12,
-      "SIM102": 6
+      "I001": 13,
+      "C408": 7,
+      "SIM102": 7,
+      "W293": 7,
+      "RUF021": 4,
+      "B905": 2,
+      "RUF059": 1,
+      "SIM300": 1
     },
-    "files_with_issues": 4,
+    "files_with_issues": 21,
     "top_files": {
-      "Kharazmi_Server/routers/reports.py": 9,
       "Kharazmi_Server/routers/audit.py": 5,
+      "Kharazmi_Server/routers/finance.py": 4,
+      "Kharazmi_Server/routers/reports.py": 4,
       "Kharazmi_Server/routers/parent.py": 3,
-      "Kharazmi_Server/routers/dunning.py": 1
+      "Kharazmi_Server/services/analytical_reports.py": 3,
+      "tests/route_audit/test_audit_analytical_reports.py": 3,
+      "Kharazmi_Server/main.py": 2,
+      "Kharazmi_Server/routers/dunning.py": 2,
+      "Kharazmi_Server/routers/messages.py": 2,
+      "Kharazmi_Server/routers/rate_advice.py": 2
     }
   },
   "mypy": {
     "version": "2.4.1",
-    "total": 719,
-    "distinct_codes": 14,
+    "total": 711,
+    "distinct_codes": 13,
     "by_code": {
-      "arg-type": 237,
-      "assignment": 203,
-      "var-annotated": 72,
-      "union-attr": 58,
-      "misc": 54,
-      "valid-type": 43,
+      "arg-type": 239,
+      "assignment": 180,
+      "var-annotated": 75,
+      "union-attr": 63,
+      "misc": 55,
+      "valid-type": 46,
       "no-untyped-def": 19,
-      "return-value": 17,
+      "return-value": 18,
       "operator": 5,
       "call-overload": 3,
+      "list-item": 3,
       "type-var": 3,
-      "index": 2,
-      "list-item": 2,
-      "attr-defined": 1
+      "attr-defined": 2
     },
-    "files_with_issues": 44,
+    "files_with_issues": 48,
     "top_files": {
-      "Kharazmi_Server/routers/admin.py": 99,
-      "Kharazmi_Server/models.py": 88,
-      "Kharazmi_Server/financial_calculations.py": 33,
+      "Kharazmi_Server/models.py": 94,
+      "Kharazmi_Server/routers/admin.py": 75,
       "Kharazmi_Server/routers/classes.py": 33,
       "Kharazmi_Server/routers/finance.py": 33,
-      "Kharazmi_Server/routers/attendance.py": 30,
-      "Kharazmi_Server/services/transaction_admin.py": 30,
-      "Kharazmi_Server/services/payments.py": 29,
-      "Kharazmi_Server/routers/exams.py": 25,
+      "Kharazmi_Server/services/transaction_admin.py": 32,
+      "Kharazmi_Server/financial_calculations.py": 31,
+      "Kharazmi_Server/routers/reports.py": 27,
+      "Kharazmi_Server/services/payments.py": 27,
+      "Kharazmi_Server/routers/teachers.py": 26,
       "Kharazmi_Server/routers/homework.py": 25
     },
-    "checked_files": 55
+    "checked_files": 91
   },
   "environment": {
     "requirements": "Kharazmi_Server/requirements.txt",
     "required": [
       "fastapi",
+      "google-auth",
       "httpx",
       "openpyxl",
       "passlib",
+      "pillow",
       "psycopg2-binary",
       "pydantic",
       "python-dotenv",
@@ -86,8 +99,8 @@
     ]
   },
   "totals": {
-    "combined": 737,
-    "distinct_codes": 16
+    "combined": 753,
+    "distinct_codes": 21
   },
-  "source": "A1 RUF015 cleanup"
+  "source": "Measured with full Redesign dependencies, including Google Auth and Pillow"
 }
