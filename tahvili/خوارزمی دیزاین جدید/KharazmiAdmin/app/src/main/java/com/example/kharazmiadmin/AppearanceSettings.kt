@@ -46,8 +46,11 @@ internal data class AppearanceSettings(
 
     fun withFont(context: Context, systemFontScale: Float): Context {
         val targetScale = systemFontScale * (fontPercent / 100f)
-        if (context.resources.configuration.fontScale == targetScale) return context
-        return context.createConfigurationContext(Configuration().apply { fontScale = targetScale })
+        val current = context.resources.configuration
+        if (current.fontScale == targetScale) return context
+        // Preserve this window's display density and bounds. A blank override can
+        // resolve against the base display on a window with overridden density.
+        return context.createConfigurationContext(Configuration(current).apply { fontScale = targetScale })
     }
 
     fun writeTo(bundle: Bundle) = with(bundle) {

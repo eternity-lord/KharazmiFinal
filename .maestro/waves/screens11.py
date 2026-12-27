@@ -292,7 +292,7 @@ def cases(a):
                 choose(control, value)
             top()
             combined = (size(title), size(body))
-            assert combined[0] > baseline[0] and combined[1] > baseline[1], (baseline, combined)
+            assert combined[0] > title_only[0] and combined[1] > baseline[1], (baseline, title_only, combined)
             preview = a.record(5)
             for target, color in ((title, '006054'), (body, '344895'), (card, '744810')):
                 verify_ink(preview, target, color)
