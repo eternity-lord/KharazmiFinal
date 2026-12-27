@@ -368,7 +368,7 @@ def cases(a):
         tap('هفتم')
         find('#pickerGrade=پایه: هفتم')
         find(one)
-        find('~۲ نفر')
+        assert '۲ نفر' in ' '.join(find('#pickerRowMeta').get('text', '').split())
         roster = a.scroll_find('~LookupStudent Fixture (مطابق جست‌وجو)', picker).get('text', '')
         assert 'ScreenStudent Fixture' in roster
         assert 'ScreenStudent Fixture (مطابق جست‌وجو)' not in roster
