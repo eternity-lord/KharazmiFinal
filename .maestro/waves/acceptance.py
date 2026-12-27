@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shlex
 import sqlite3
+import struct
 import time
 import traceback
 import urllib.request
@@ -35,6 +36,10 @@ def record(wave):
     time.sleep(.4)
     png = adb('exec-out', 'screencap', '-p')
     assert png.startswith(b'\x89PNG') and len(png) > 5000
+    if requested := os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        expected_size = tuple(map(int, requested.split('x')))
+        actual_size = struct.unpack('>II', png[16:24])
+        assert actual_size == expected_size, f'Screenshot has {actual_size}, expected {expected_size}'
     return png
 
 
@@ -95,6 +100,7 @@ def open_login():
 
 
 def login(role, *, remember=False, compact_form=False):
+    compact_form = compact_form or bool(os.environ.get('APP_TEST_EXPECTED_SIZE'))
     open_login()
     mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
     tap('#etMobile')
@@ -156,7 +162,13 @@ def press(node):
 
 
 def swipe(up=True, region=None):
-    x1, y1, x2, y2 = bounds(region) if region is not None else (25, 195, 1055, 1740)
+    if region is not None:
+        x1, y1, x2, y2 = bounds(region)
+    elif dimensions := os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        width, height = map(int, dimensions.split('x'))
+        x1, y1, x2, y2 = width//25, height//9, width*24//25, height*9//10
+    else:
+        x1, y1, x2, y2 = 25, 195, 1055, 1740
     x = str((x1+x2)//2)
     high, low = (str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6))
     shell('input', 'swipe', x, low if up else high, x, high if up else low, '340')

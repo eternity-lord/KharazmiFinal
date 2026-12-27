@@ -35,9 +35,23 @@ adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure anr_show_background 0
 adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk"
-adb shell wm size 1080x1920
-adb shell wm density 420
-adb shell settings put system font_scale 1.0
+case "${APP_TEST_VIEWPORT:-reference}" in
+  reference) size=1080x1920; density=420; font=1.0; rotation=0 ;;
+  compact) size=960x1704; density=480; font=1.15; rotation=0 ;;
+  tablet) size=1600x2400; density=320; font=1.0; rotation=0 ;;
+  landscape) size=1080x1920; density=420; font=1.0; rotation=1 ;;
+  large-text) size=1080x1920; density=420; font=1.5; rotation=0 ;;
+  *) echo 'Unknown App Test viewport' >&2; exit 2 ;;
+esac
+adb shell wm size "$size"
+adb shell wm density "$density"
+adb shell settings put system font_scale "$font"
+adb shell wm user-rotation lock "$rotation"
+if [[ "${APP_TEST_VIEWPORT:-reference}" != reference ]]; then
+  export APP_TEST_EXPECTED_SIZE="$size"
+  if [[ "$rotation" == 1 ]]; then export APP_TEST_EXPECTED_SIZE="${size#*x}x${size%x*}"; fi
+  printf 'App Test viewport: %s pixels, %s dpi, font %s\n' "$APP_TEST_EXPECTED_SIZE" "$density" "$font"
+fi
 adb shell settings put secure show_ime_with_hard_keyboard 1
 python - "$RUNNER_TEMP/GapFixture.png" <<'PYPNG'
 import struct
