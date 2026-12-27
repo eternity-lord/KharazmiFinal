@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -42,6 +43,7 @@ internal interface AttendanceClassPickerApi {
         @Query("grade") grade: String,
         @Query("offset") offset: Int,
         @Query("limit") limit: Int,
+        @Query("active_only") activeOnly: Boolean,
     ): AttendancePickerResult
 }
 
@@ -71,6 +73,8 @@ class AttendanceClassPickerActivity : BaseActivity() {
     private var request: Job? = null
     private var generation = 0
     private var suppressChanges = false
+    private var canFilterTeacher: Boolean? = null
+    private var teacherHasResults = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,9 +91,16 @@ class AttendanceClassPickerActivity : BaseActivity() {
         offset = savedInstanceState?.getInt("offset") ?: 0
         teacher.isSaveEnabled = false
         student.isSaveEnabled = false
+        canFilterTeacher = when (getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_ROLE", null)) {
+            "admin", "secretary" -> true
+            "teacher" -> false
+            else -> null
+        }
+        teacherHasResults = savedInstanceState?.getBoolean("teacherHasResults") ?: false
         teacher.setText(savedInstanceState?.getString("teacher"))
         student.setText(savedInstanceState?.getString("student"))
         list.isSaveEnabled = false
+        showPeopleFields()
         showGrade()
         findViewById<View>(R.id.pickerBack).setOnClickListener { finish() }
         findViewById<View>(R.id.pickerClear).setOnClickListener {
@@ -98,6 +109,8 @@ class AttendanceClassPickerActivity : BaseActivity() {
             teacher.text?.clear()
             student.text?.clear()
             suppressChanges = false
+            teacherHasResults = false
+            showPeopleFields()
             grade = ""
             showGrade()
             searchFromStart()
@@ -113,8 +126,17 @@ class AttendanceClassPickerActivity : BaseActivity() {
                     searchFromStart()
                 }.setNegativeButton(R.string.common_cancel, null).show()
         }
+        teacher.doAfterTextChanged {
+            if (suppressChanges) return@doAfterTextChanged
+            teacherHasResults = false
+            suppressChanges = true
+            student.text?.clear()
+            suppressChanges = false
+            showPeopleFields()
+            searchFromStart(debounce = true)
+        }
+        student.doAfterTextChanged { if (!suppressChanges) searchFromStart(debounce = true) }
         listOf(teacher, student).forEach { field ->
-            field.doAfterTextChanged { if (!suppressChanges) searchFromStart(debounce = true) }
             field.setOnEditorActionListener { _, action, _ ->
                 if (action != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
                 hideKeyboard()
@@ -134,6 +156,19 @@ class AttendanceClassPickerActivity : BaseActivity() {
         outState.putString("teacher", teacher.text?.toString())
         outState.putString("student", student.text?.toString())
         outState.putInt("offset", offset)
+        outState.putBoolean("teacherHasResults", teacherHasResults)
+    }
+
+    private fun peopleFilter() = ClassPeopleFilter(
+        canFilterTeacher, teacher.text?.toString(), student.text?.toString(), teacherHasResults,
+    )
+
+    private fun showPeopleFields() {
+        findViewById<TextInputLayout>(R.id.pickerTeacherField).apply {
+            isVisible = canFilterTeacher == true
+            helperText = if (isVisible && !peopleFilter().showStudent) getString(R.string.class_people_teacher_first) else null
+        }
+        findViewById<View>(R.id.pickerStudentField).isVisible = peopleFilter().showStudent
     }
 
     private fun showGrade() {
@@ -171,8 +206,9 @@ class AttendanceClassPickerActivity : BaseActivity() {
     private fun load(debounce: Boolean = false) {
         request?.cancel()
         val version = ++generation
-        val teacherFilter = teacher.text?.toString().orEmpty().trim()
-        val studentFilter = student.text?.toString().orEmpty().trim()
+        val people = peopleFilter()
+        val teacherFilter = people.teacher.orEmpty()
+        val studentFilter = people.student.orEmpty()
         val currentGrade = grade
         val currentOffset = offset
         // Prevent a stale card from being selected while an earlier result is being replaced.
@@ -184,8 +220,16 @@ class AttendanceClassPickerActivity : BaseActivity() {
         request = lifecycleScope.launch {
             try {
                 if (debounce) delay(300)
-                val response = api.search(teacherFilter, studentFilter, currentGrade, currentOffset, PAGE_SIZE)
-                findViewById<View>(R.id.pickerTeacherField).isVisible = response.can_filter_teacher
+                val response = api.search(teacherFilter, studentFilter, currentGrade, currentOffset, PAGE_SIZE, people.activeOnly)
+                if (version != generation) return@launch
+                canFilterTeacher = response.can_filter_teacher
+                if (teacherFilter.isNotEmpty() && response.total > 0) teacherHasResults = true
+                showPeopleFields()
+                val currentPeople = peopleFilter()
+                if (people.teacher != currentPeople.teacher || people.student != currentPeople.student) {
+                    searchFromStart()
+                    return@launch
+                }
                 grades = response.grades
                 gradeButton.isEnabled = grades.isNotEmpty()
                 total = response.total

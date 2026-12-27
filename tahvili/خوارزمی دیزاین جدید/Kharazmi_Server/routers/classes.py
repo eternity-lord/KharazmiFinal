@@ -1,6 +1,6 @@
 import datetime
 import json
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -137,20 +137,28 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
 
 @router.get("/classes/list")
 def get_all_classes(
-    teacher_name: str | None = None,
-    student_name: str | None = None,
+    teacher_name: Annotated[str | None, Query(max_length=100)] = None,
+    student_name: Annotated[str | None, Query(max_length=100)] = None,
     course_name: str | None = None,
     grade_level: str | None = None,
     start_year: str | None = None,
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_or_secretary_access),  # Class catalog and balances: staff only.
     q: Annotated[str | None, Query(max_length=100)] = None,
+    active_only: bool = False,
+    actor: User = Depends(get_current_user),
 ):
     # REFAC(P3b): بدنهٔ دامنه به `services/class_reports.py` رفت؛ این پوسته فقط لایهٔ HTTP است
     # (همان امضا، همان تزریق‌ها، همان پاسخ JSON). نام تابع عمداً این‌جا می‌ماند:
     # تست‌ها و اسکریپت‌ها این handler را مستقیم — گاهی با آرگومان پوزیشنال —
     # صدا می‌زنند، پس `routers.classes.get_all_classes` باید همان قرارداد قبلی را داشته باشد.
-    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year, db, _, q=q)
+    branch_id = None
+    if active_only or (teacher_name or "").strip() or (student_name or "").strip():
+        branch_id = cast(int | None, actor.branch_id)
+        if _ == "secretary" and branch_id is None:
+            raise HTTPException(403, "شعبهٔ حساب مشخص نیست")
+    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year,
+                                        db, _, q=q, active_only=active_only, branch_id=branch_id)
 
 
 @router.get("/classes/{course_id}/details")

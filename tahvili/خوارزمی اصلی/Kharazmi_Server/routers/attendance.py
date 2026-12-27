@@ -892,11 +892,12 @@ def delete_session_endpoint(
 def search_attendance_classes(
     teacher: str = Query("", max_length=100), student: str = Query("", max_length=100),
     grade: str = Query("", max_length=100), offset: int = Query(0, ge=0), limit: int = Query(12, ge=1, le=24),
+    active_only: bool = False,
     db: Session = Depends(get_db), actor: User = Depends(get_current_user),
     authorization: str | None = Header(None), role: str = Depends(check_user_login),
 ):
     return attendance_picker.search(db, actor, role, authorization, teacher=teacher, student=student,
-                                    grade=grade, offset=offset, limit=limit)
+                                    grade=grade, offset=offset, limit=limit, active_only=active_only)
 
 
 @router.get("/admin/attendance/today")

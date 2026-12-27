@@ -682,7 +682,8 @@ data class ClassListItem(
     val unpaid_sessions: Int? = null,
     val sessions_billed: Int? = null,
     // Distinct class meetings, not the legacy sum across enrollments.
-    val unpaid_class_sessions: Int? = null
+    val unpaid_class_sessions: Int? = null,
+    val student_count: Int? = null
 )
 
 // ==========================================

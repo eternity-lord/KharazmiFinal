@@ -33,6 +33,7 @@ from schemas import (
     FullClassReport,
 )
 from services.class_collections import class_collection_summary
+from services.class_people import ACTIVE_CLASSES, ACTIVE_MEMBERS, name_matches, normalize_name, normalized_column
 
 """لایهٔ سرویسِ «گزارش‌های کلاس».
 
@@ -46,19 +47,7 @@ import و صدا می‌زنند).
 """
 
 
-_SEARCH_LETTERS = (("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("\u200c", " "))
-_SEARCH_TRANSLATION = {ord(legacy): canonical for legacy, canonical in _SEARCH_LETTERS}
 _SEARCH_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
-
-
-def _class_search_term(value: str) -> str:
-    return value.translate(_SEARCH_TRANSLATION).strip()
-
-
-def _class_search_column(column):
-    for legacy, canonical in _SEARCH_LETTERS:
-        column = func.replace(column, legacy, canonical)
-    return column
 
 
 def get_all_classes(
@@ -71,11 +60,17 @@ def get_all_classes(
     _: str = Depends(check_admin_or_secretary_access),
     *,
     q: str | None = None,
+    active_only: bool = False,
+    branch_id: int | None = None,
 ):
     """بدنهٔ دامنه‌ایِ `get_all_classes`؛ توضیح HTTP در پوستهٔ روتر است."""
     # پایش فیلترهای چندگانه جستجو (Multi-part advanced search)
-    term = _class_search_term(q or "")
-    courses_query = db.query(Course).filter(Course.is_deleted == False)
+    term = normalize_name(q or "")
+    courses_query = db.query(Course).filter(Course.is_deleted.is_(False))
+    if active_only:
+        courses_query = courses_query.filter(*ACTIVE_CLASSES[1:], Course.is_admin_approved.is_(True))
+    if branch_id is not None:
+        courses_query = courses_query.filter(Course.branch_id == branch_id)
     if term:
         # Search all active members, not the ten display-only names on the card.
         # EXISTS adds each class only once, even if several pupils have the same surname.
@@ -84,33 +79,25 @@ def get_all_classes(
             Enrollment.is_deleted.is_(False),
             Student.id == Enrollment.student_id,
             Student.is_deleted.is_(False),
-            _class_search_column(Student.last_name).icontains(term, autoescape=True),
+            normalized_column(Student.last_name).icontains(term, autoescape=True),
         ).correlate(Course)
         courses_query = courses_query.filter(or_(
-            _class_search_column(Course.title).icontains(term, autoescape=True),
+            normalized_column(Course.title).icontains(term, autoescape=True),
             Course.code.icontains(term.translate(_SEARCH_DIGITS), autoescape=True),
             member_matches,
         ))
 
-    if teacher_name:
-        search_t = f"%{teacher_name}%"
-        courses_query = courses_query.join(Teacher).filter(
-            or_(
-                Teacher.first_name.ilike(search_t),
-                Teacher.last_name.ilike(search_t)
-            )
+    if normalize_name(teacher_name or ""):
+        courses_query = courses_query.join(Teacher, Course.teacher_id == Teacher.id).filter(
+            name_matches(Teacher.first_name, Teacher.last_name, teacher_name or "")
         )
 
-    if student_name:
-        search_s = f"%{student_name}%"
-        # FIX: Bug 13 - class search must not treat archived enrollments as current membership.
-        courses_query = courses_query.join(Enrollment).join(Student).filter(
-            Enrollment.is_deleted == False,
-            or_(
-                Student.first_name.ilike(search_s),
-                Student.last_name.ilike(search_s)
-            )
-        )
+    if normalize_name(student_name or ""):
+        member_matches = exists().where(
+            Enrollment.course_id == Course.id, Student.id == Enrollment.student_id,
+            *ACTIVE_MEMBERS, name_matches(Student.first_name, Student.last_name, student_name or ""),
+        ).correlate(Course)
+        courses_query = courses_query.filter(member_matches)
 
     if course_name:
         courses_query = courses_query.filter(Course.title.ilike(f"%{course_name}%"))
@@ -123,6 +110,13 @@ def get_all_classes(
         courses_query = courses_query.join(Enrollment).filter(Enrollment.is_deleted == False, Enrollment.register_date.like(f"{start_year}%"))
 
     courses = courses_query.order_by(desc(Course.id)).all()
+    counts = dict(
+        db.query(Enrollment.course_id, func.count(Student.id.distinct()))
+        .join(Student, Student.id == Enrollment.student_id)
+        .filter(Enrollment.course_id.in_([course.id for course in courses]), *ACTIVE_MEMBERS)
+        .group_by(Enrollment.course_id)
+        .all()
+    ) if courses else {}
     result = []
 
     for c in courses:
@@ -218,6 +212,7 @@ def get_all_classes(
                 "teacher_id": c.teacher_id,
                 "teacher_name": t_name,
                 "students_preview": student_names,
+                "student_count": counts.get(c.id, 0),
                 "session_count": session_count,
                 "total_debt": total_debt,
                 "debt_to_teacher": debt_to_teacher,

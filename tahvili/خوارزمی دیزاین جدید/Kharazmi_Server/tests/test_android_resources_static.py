@@ -1165,12 +1165,28 @@ class TestClassManagementSearch(unittest.TestCase):
         fetch = _kotlin_function_body(source, "fun fetchClasses(")
         self.assertIn("classSearchJob?.cancel()", fetch)
         self.assertIn("if (debounce) delay(300)", fetch)
-        self.assertIn("api.getAllClasses(query)", fetch)
+        self.assertIn("api.getAllClasses(query, people.teacher, people.student, people.activeOnly)", fetch)
         self.assertLess(fetch.index("ensureActive()"), fetch.index("adapter.updateList(classes)"))
         self.assertIn('@Query("q") query: String? = null', _kotlin_source("ApiInterfaces.kt"))
         tree = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_management.xml"))
         android = "{http://schemas.android.com/apk/res/android}"
         self.assertTrue(any(node.get(android + "hint") == "@string/cmgmt_search_hint" for node in tree.iter()))
+
+
+    def test_people_search_uses_teacher_first_and_preserves_a_separate_pupil_field(self):
+        android = "{http://schemas.android.com/apk/res/android}"
+        for layout, teacher, student in (
+            ("activity_class_management.xml", "classTeacherSearchField", "classStudentSearchField"),
+            ("activity_attendance_class_picker.xml", "pickerTeacherField", "pickerStudentField"),
+        ):
+            with self.subTest(layout=layout):
+                tree = ET.parse(os.path.join(RES_DIR, "layout", layout))
+                fields = {node.get(android + "id"): (i, node) for i, node in enumerate(tree.iter())}
+                self.assertLess(fields[f"@+id/{teacher}"][0], fields[f"@+id/{student}"][0])
+                self.assertEqual(fields[f"@+id/{student}"][1].get(android + "visibility"), "gone")
+        source = _kotlin_source("ClassManagementActivity.kt")
+        self.assertIn("item.student_count?.let", source)
+        self.assertIn("R.string.today_attendance_people", source)
 
 
 def test_transaction_tabs_filter_counts_totals_and_both_exports_together():
