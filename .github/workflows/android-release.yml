@@ -7,6 +7,22 @@ on:
         description: 'Run ID of the previous signed APK to validate in-place upgrades'
         type: string
         required: false
+      publish_version:
+        description: 'Publish an Original Android + Windows release from previously verified artifacts (e.g. 1.0.19)'
+        type: string
+        required: false
+      verified_android_run:
+        description: 'Successful Android signed release run ID for publication'
+        type: string
+        required: false
+      verified_windows_run:
+        description: 'Successful Windows installer release run ID for publication'
+        type: string
+        required: false
+      verified_source_sha:
+        description: 'Full source SHA shared by the two verified builds and used for the release tag'
+        type: string
+        required: false
   workflow_call:
     inputs:
       edition:
@@ -28,7 +44,7 @@ permissions:
 jobs:
   signed-release:
     name: Build and verify signed APK
-    if: github.repository == 'eternity-lord/KharazmiFinal'
+    if: github.repository == 'eternity-lord/KharazmiFinal' && inputs.publish_version == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -159,3 +175,93 @@ jobs:
           path: ${{ inputs.edition == 'redesign' && 'tahvili/خوارزمی دیزاین جدید' || 'tahvili/خوارزمی اصلی' }}/KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-original:
+    name: Publish verified Original Android and Windows artifacts
+    if: github.repository == 'eternity-lord/KharazmiFinal' && github.event_name == 'workflow_dispatch' && inputs.publish_version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: publish-kharazmi-original-${{ inputs.publish_version }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ inputs.publish_version }}
+      SOURCE_SHA: ${{ inputs.verified_source_sha }}
+      ANDROID_RUN: ${{ inputs.verified_android_run }}
+      WINDOWS_RUN: ${{ inputs.verified_windows_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify build provenance and generate the update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ANDROID_RUN" =~ ^[0-9]+$ && "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          verify_run() {
+            local run_path="repos/$GITHUB_REPOSITORY/actions/runs/$1"
+            test "$(gh api "$run_path" --jq '.conclusion')" = success
+            test "$(gh api "$run_path" --jq '.path')" = "$2"
+            test "$(gh api "$run_path" --jq '.head_branch')" = "$GITHUB_REF_NAME"
+            test "$(gh api "$run_path" --jq '.head_sha')" = "$SOURCE_SHA"
+            gh api "$run_path/jobs" > "$RUNNER_TEMP/jobs.json"
+            jq -e --arg name "$3" '[.jobs[].steps[] | select(.name == $name and .conclusion == "success")] | length == 1' "$RUNNER_TEMP/jobs.json"
+          }
+          verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Verify in-place upgrade identity'
+          verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify customer upgrade through the last delivered updater with existing data'
+          original='tahvili/خوارزمی اصلی'
+          git show "$SOURCE_SHA:$original/KharazmiAdmin/app/build.gradle.kts" > "$RUNNER_TEMP/original.gradle.kts"
+          git show "$SOURCE_SHA:$original/Kharazmi_Server/server_version.py" > "$RUNNER_TEMP/server_version.py"
+          git show "$SOURCE_SHA:$original/scripts/windows/KharazmiServer.iss" > "$RUNNER_TEMP/KharazmiServer.iss"
+          grep -Fx "VERSION = \"$VERSION\"" "$RUNNER_TEMP/server_version.py"
+          grep -Fx 'CHANNEL = "original"' "$RUNNER_TEMP/server_version.py"
+          grep -Fx "#define MyAppVersion \"$VERSION\"" "$RUNNER_TEMP/KharazmiServer.iss"
+          test -s ".github/releases/v$VERSION.md"
+          mkdir release
+          python3 .github/scripts/write_update_manifest.py "$VERSION" release/kharazmi-update.json \
+            --original "$RUNNER_TEMP/original.gradle.kts"
+      - name: Retrieve verified Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          run-id: ${{ inputs.verified_android_run }}
+          github-token: ${{ github.token }}
+          path: android-artifact
+      - name: Retrieve verified Windows updater
+        uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          run-id: ${{ inputs.verified_windows_run }}
+          github-token: ${{ github.token }}
+          path: windows-artifact
+      - name: Stage, verify and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          apk="Kharazmi-$VERSION.apk"
+          cp android-artifact/app-release.apk "release/$apk"
+          cp windows-artifact/KharazmiServer-Update.exe release/
+          cd release
+          [[ -s "$apk" && -s KharazmiServer-Update.exe && -s kharazmi-update.json ]]
+          sha256sum "$apk" KharazmiServer-Update.exe kharazmi-update.json > SHA256SUMS.txt
+          gh release create "$tag" --target "$SOURCE_SHA" --draft --latest=false \
+            --title "Kharazmi $VERSION — Original" --notes-file "../.github/releases/$tag.md"
+          gh release upload "$tag" "$apk" KharazmiServer-Update.exe kharazmi-update.json SHA256SUMS.txt
+          api_url="$(gh release view "$tag" --json apiUrl --jq .apiUrl)"
+          gh api "$api_url/assets" > "$RUNNER_TEMP/release-assets.json"
+          for file in "$apk" KharazmiServer-Update.exe kharazmi-update.json SHA256SUMS.txt; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg file "$file" --arg digest "$expected" \
+              'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' "$RUNNER_TEMP/release-assets.json"
+          done
+          gh release edit "$tag" --draft=false --latest
