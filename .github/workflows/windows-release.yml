@@ -3,6 +3,14 @@ name: Windows installer release
 on:
   workflow_dispatch:
     inputs:
+      expected_sha:
+        description: 'Exact commit SHA required for a manual build from an Arena branch (artifacts only)'
+        type: string
+        required: false
+      previous_setup_ref:
+        description: 'Optional historical source SHA to rebuild the production Setup.exe fixture when its artifact has expired'
+        type: string
+        required: false
       previous_windows_run:
         description: 'Run ID of the initial production Setup.exe used to seed the upgrade fixture'
         type: string
@@ -41,7 +49,7 @@ permissions:
 jobs:
   production-tests:
     name: Production tests (Python 3.10)
-    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    if: github.repository == 'eternity-lord/KharazmiFinal' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/arena/') && inputs.expected_sha != '' && inputs.expected_sha == github.sha))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -70,7 +78,7 @@ jobs:
   installer:
     name: Build and verify Windows installer
     needs: production-tests
-    if: github.ref == 'refs/heads/main' && github.repository == 'eternity-lord/KharazmiFinal'
+    if: github.repository == 'eternity-lord/KharazmiFinal' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/arena/') && inputs.expected_sha != '' && inputs.expected_sha == github.sha))
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -157,12 +165,51 @@ jobs:
             throw 'Tracked database checksum changed.'
           }
       - name: Download previous production installer
+        if: inputs.previous_setup_ref == ''
         uses: actions/download-artifact@v4
         with:
           name: KharazmiServer-Setup.exe
           run-id: ${{ inputs.previous_windows_run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/previous-windows
+      - name: Check out the historical production setup source
+        if: inputs.previous_setup_ref != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.previous_setup_ref }}
+          path: previous-setup-source
+          persist-credentials: false
+      - name: Rebuild the expired production Setup fixture
+        if: inputs.previous_setup_ref != ''
+        working-directory: previous-setup-source
+        env:
+          SETUP_SHA: ${{ inputs.previous_setup_ref }}
+        shell: pwsh
+        run: |
+          if ($env:SETUP_SHA -cnotmatch '^[a-f0-9]{40}$' -or (git rev-parse HEAD) -cne $env:SETUP_SHA) {
+            throw 'Historical Setup fixture must come from its exact production source commit.'
+          }
+          if (Test-Path tahvili) { Set-Location 'tahvili/خوارزمی اصلی' }
+          python -m pip install -r Kharazmi_Server/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $packages = @('fastapi','uvicorn','sqlalchemy','psycopg2','pydantic','openpyxl','dotenv','slowapi','passlib','multipart','httpx','requests','reportlab')
+          $collect = @()
+          foreach ($package in $packages) { $collect += @('--collect-all', $package) }
+          python -m PyInstaller --noconfirm --onedir --name KharazmiServer --paths Kharazmi_Server --paths Kharazmi_Server/scripts --paths scripts @collect scripts/windows/bundle_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Get-ChildItem dist/KharazmiServer -Recurse -File | Where-Object { $_.Name -eq 'gaj_db.db' }) {
+            throw 'Historical bundle includes a database.'
+          }
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $source = (Resolve-Path 'scripts\windows\KharazmiService.cs').Path
+          $service = Join-Path (Resolve-Path 'dist').Path 'KharazmiService.exe'
+          & $csc /nologo /target:exe "/out:$service" /reference:System.ServiceProcess.dll $source
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $iscc (Resolve-Path 'scripts\windows\KharazmiServer.iss').Path
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/previous-windows" -Force | Out-Null
+          Copy-Item dist/installer/KharazmiServer-Setup.exe "$env:RUNNER_TEMP/previous-windows/"
       - name: Download previous production updater
         uses: actions/download-artifact@v4
         with:
