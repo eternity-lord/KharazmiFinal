@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:text="ریاضی کنکور"
                 android:textStyle="bold"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:textSize="15sp" />
 
             <TextView
@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:text="📅 تاریخ: 1402/10/01"
                 android:textSize="12sp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_marginTop="2dp" />
         </LinearLayout>
 

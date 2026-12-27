@@ -28,7 +28,7 @@
                 android:paddingTop="@dimen/spacing_small"
                 android:paddingBottom="@dimen/spacing_small"
                 android:text="@string/redesign_attendance_title"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
             />
         </androidx.appcompat.widget.Toolbar>
@@ -68,7 +68,7 @@
                 android:layout_marginBottom="@dimen/spacing_normal"
                 android:gravity="start"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:visibility="gone" />
 
             <!-- C10-B3: offline queue status card (visible only when items are queued) -->
@@ -121,7 +121,7 @@
                     <TextView
                         android:text="@string/redesign_attendance_session_section"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                        android:textColor="@color/ds_text_primary"
+                        android:textColor="?attr/appearanceTitleColor"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                     />
@@ -140,7 +140,7 @@
                             android:layout_height="wrap_content"
                             android:focusable="false"
                             android:fontFeatureSettings="tnum"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                         />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
@@ -149,7 +149,7 @@
             <TextView
                 android:text="@string/redesign_attendance_students_section"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"
                 android:layout_width="wrap_content"

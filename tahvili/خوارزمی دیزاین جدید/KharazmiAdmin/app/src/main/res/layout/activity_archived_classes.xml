@@ -103,7 +103,7 @@
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:textColor="@color/ds_text_primary" />
+                        android:textColor="?attr/appearanceBodyColor" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -120,7 +120,7 @@
                         android:imeOptions="actionSearch"
                         android:inputType="number"
                         android:maxLines="1"
-                        android:textColor="@color/ds_text_primary" />
+                        android:textColor="?attr/appearanceBodyColor" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -137,7 +137,7 @@
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:textColor="@color/ds_text_primary" />
+                        android:textColor="?attr/appearanceBodyColor" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
@@ -204,7 +204,7 @@
             android:padding="@dimen/spacing_large"
             android:text="@string/arch_empty"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-            android:textColor="@color/ds_text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:visibility="gone" />
     </FrameLayout>
 </LinearLayout>

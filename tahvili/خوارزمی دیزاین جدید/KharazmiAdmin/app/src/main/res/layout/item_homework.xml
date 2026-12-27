@@ -19,7 +19,7 @@
             android:id="@+id/tvHwTitle"
             android:text="عنوان تکلیف کلاسی"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/appearanceTitleColor"
             android:textStyle="bold"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>
@@ -32,7 +32,7 @@
             <TextView
                 android:id="@+id/tvHwCourseTitle"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"/>
 
@@ -41,7 +41,7 @@
                 android:text="در انتظار تحویل"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textStyle="bold"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:background="@drawable/chip_background"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
@@ -68,7 +68,7 @@
                 android:layout_marginTop="@dimen/spacing_xs"
                 android:text="نمره: ---"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:fontFeatureSettings="tnum"
                 android:textStyle="bold"
                 android:layout_width="wrap_content"

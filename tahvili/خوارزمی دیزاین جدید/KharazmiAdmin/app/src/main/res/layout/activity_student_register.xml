@@ -23,7 +23,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ثبت نام دانش‌آموز"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                 android:accessibilityHeading="true" />
         </androidx.appcompat.widget.Toolbar>
@@ -93,7 +93,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:maxLines="1" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
@@ -107,7 +107,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:maxLines="1" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
@@ -121,7 +121,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -136,7 +136,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="number"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="10" />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -159,7 +159,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
                                 android:text="آقا"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -180,7 +180,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
                                 android:text="در حال تحصیل"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -195,7 +195,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"
                                 android:focusable="false"
                                 android:clickable="true" />
@@ -230,7 +230,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="phone"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="11" />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -246,7 +246,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="phone"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="11" />
                         </com.google.android.material.textfield.TextInputLayout>
@@ -298,7 +298,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="number"
-                                    android:textColor="@color/text_primary"
+                                    android:textColor="?attr/appearanceBodyColor"
                                     android:fontFeatureSettings="tnum"
                                     android:text="1000000" />
                             </com.google.android.material.textfield.TextInputLayout>
@@ -324,7 +324,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="number"
-                                    android:textColor="@color/text_primary"
+                                    android:textColor="?attr/appearanceBodyColor"
                                     android:fontFeatureSettings="tnum"
                                     android:text="0" />
                             </com.google.android.material.textfield.TextInputLayout>
@@ -344,7 +344,7 @@
                                 android:layout_marginTop="10dp"
                                 android:text="تقسیم به ۲ قسط مساوی (۵۰٪ نقدی و ۵۰٪ سررسید یک ماه بعد)"
                                 android:textSize="13sp"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:checked="false" />
                         </LinearLayout>
                     </LinearLayout>

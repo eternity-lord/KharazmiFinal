@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
+import android.view.View
 import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.textfield.TextInputLayout
 import android.view.LayoutInflater
@@ -63,6 +64,9 @@ class LoginActivity : BaseActivity() {
         setTheme(R.style.Theme_GajAdmin)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
+        findViewById<View>(R.id.btnOpenAppearance).setOnClickListener {
+            startActivity(Intent(this, AppearanceSettingsActivity::class.java))
+        }
 
         // Init Views
         etMobile = findViewById(R.id.etMobile)

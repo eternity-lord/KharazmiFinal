@@ -26,7 +26,7 @@
                 android:id="@+id/etMobile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:fontFeatureSettings="tnum"
                 android:inputType="phone"
                 android:textDirection="ltr" />
@@ -46,7 +46,7 @@
                 android:id="@+id/etOldPass"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:inputType="textPassword"
                 android:saveEnabled="false"
                 android:importantForAutofill="no"/>
@@ -65,7 +65,7 @@
                 android:id="@+id/etNewMobile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:fontFeatureSettings="tnum"
                 android:inputType="phone"
                 android:textDirection="ltr" />

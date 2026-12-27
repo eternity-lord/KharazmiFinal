@@ -1,4 +1,5 @@
 """Group 03: isolated Android journeys for staff and teacher accounts."""
+import os
 import time
 
 from acceptance_helpers import back, dom, find, predicate, shell, tap
@@ -69,7 +70,16 @@ def cases(a):
         a.login('admin')
         profile()
         find('#tvStudentCount=1', attempts=10)
-        find('#tvClassCount=1')
+        count = '#tvClassCount=1'
+        if os.environ.get('APP_TEST_EXPECTED_SIZE'):
+            for _ in range(12):
+                if any(predicate(count)(node) for node in dom()):
+                    break
+                x1, y1, x2, y2 = a.bounds(find('#teacherProfileScroll'))
+                x = str(x1 + max(12, (x2-x1)//20))
+                low, high = str(y1+(y2-y1)*58//100), str(y1+(y2-y1)*45//100)
+                shell('input', 'swipe', x, low, x, high, '620')
+        find(count)
         try:
             find('#tvClassName='+a.COURSE, attempts=4)
         except AssertionError:
@@ -99,8 +109,8 @@ def cases(a):
         png = a.record(2)
         tap('#btnSubmitSettlement'); tap('#button1')
         persisted('SELECT total_amount, session_count FROM settlements WHERE teacher_id=901', [(180000, 1)])
-        find('#btnClose', attempts=12)
-        tap('#btnClose')
+        find('تسویه‌حساب معلم ثبت شد', attempts=12)
+        a.scroll_tap('#btnClose', '#receiptScroll')
         a.scroll_find('#tvSettledAmount', '#teacherProfileScroll', attempts=11)
         return png
 

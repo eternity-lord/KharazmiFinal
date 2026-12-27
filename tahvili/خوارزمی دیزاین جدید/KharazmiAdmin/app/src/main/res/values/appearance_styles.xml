@@ -1,0 +1,71 @@
+<resources>
+    <attr name="appearanceTitleColor" format="color|reference" />
+    <attr name="appearancePageSize" format="dimension|reference" />
+    <attr name="appearanceSectionSize" format="dimension|reference" />
+    <attr name="appearanceBodyColor" format="color|reference" />
+    <attr name="appearanceSecondaryColor" format="color|reference" />
+    <attr name="appearanceLegacyColor" format="color|reference" />
+    <attr name="appearanceLegacySecondary" format="color|reference" />
+    <attr name="appearanceCardStroke" format="color|reference" />
+    <attr name="appearanceQuietStroke" format="color|reference" />
+    <attr name="appearanceCardWidth" format="dimension|reference" />
+
+    <style name="Appearance.TitleSize90" parent="">
+        <item name="appearancePageSize">18sp</item>
+        <item name="appearanceSectionSize">14.4sp</item>
+    </style>
+    <style name="Appearance.TitleSize110" parent="">
+        <item name="appearancePageSize">22sp</item>
+        <item name="appearanceSectionSize">17.6sp</item>
+    </style>
+    <style name="Appearance.TitleSize120" parent="">
+        <item name="appearancePageSize">24sp</item>
+        <item name="appearanceSectionSize">19.2sp</item>
+    </style>
+    <style name="Appearance.TitleSize130" parent="">
+        <item name="appearancePageSize">26sp</item>
+        <item name="appearanceSectionSize">20.8sp</item>
+    </style>
+    <style name="Appearance.TitleAmber" parent="">
+        <item name="appearanceTitleColor">@color/appearance_amber_ink</item>
+    </style>
+    <style name="Appearance.BodyAmber" parent="">
+        <item name="appearanceBodyColor">@color/appearance_amber_ink</item>
+        <item name="appearanceSecondaryColor">@color/appearance_amber_ink</item>
+        <item name="appearanceLegacyColor">@color/appearance_amber_ink</item>
+        <item name="appearanceLegacySecondary">@color/appearance_amber_ink</item>
+    </style>
+    <style name="Appearance.BorderAmber" parent="">
+        <item name="appearanceCardStroke">@color/appearance_stroke_amber</item>
+        <item name="appearanceQuietStroke">@color/appearance_amber_ink</item>
+        <item name="appearanceCardWidth">@dimen/stroke_emphasis</item>
+    </style>
+    <style name="Appearance.TitleTeal" parent="">
+        <item name="appearanceTitleColor">@color/appearance_teal_ink</item>
+    </style>
+    <style name="Appearance.BodyTeal" parent="">
+        <item name="appearanceBodyColor">@color/appearance_teal_ink</item>
+        <item name="appearanceSecondaryColor">@color/appearance_teal_ink</item>
+        <item name="appearanceLegacyColor">@color/appearance_teal_ink</item>
+        <item name="appearanceLegacySecondary">@color/appearance_teal_ink</item>
+    </style>
+    <style name="Appearance.BorderTeal" parent="">
+        <item name="appearanceCardStroke">@color/appearance_stroke_teal</item>
+        <item name="appearanceQuietStroke">@color/appearance_teal_ink</item>
+        <item name="appearanceCardWidth">@dimen/stroke_emphasis</item>
+    </style>
+    <style name="Appearance.TitleIndigo" parent="">
+        <item name="appearanceTitleColor">@color/appearance_indigo_ink</item>
+    </style>
+    <style name="Appearance.BodyIndigo" parent="">
+        <item name="appearanceBodyColor">@color/appearance_indigo_ink</item>
+        <item name="appearanceSecondaryColor">@color/appearance_indigo_ink</item>
+        <item name="appearanceLegacyColor">@color/appearance_indigo_ink</item>
+        <item name="appearanceLegacySecondary">@color/appearance_indigo_ink</item>
+    </style>
+    <style name="Appearance.BorderIndigo" parent="">
+        <item name="appearanceCardStroke">@color/appearance_stroke_indigo</item>
+        <item name="appearanceQuietStroke">@color/appearance_indigo_ink</item>
+        <item name="appearanceCardWidth">@dimen/stroke_emphasis</item>
+    </style>
+</resources>

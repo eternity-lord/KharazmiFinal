@@ -69,7 +69,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="..."
-                    android:textColor="@color/ds_text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                     android:fontFeatureSettings="tnum"
                     android:layout_marginTop="4dp"
@@ -257,7 +257,7 @@
                             android:layout_marginTop="4dp"
                             android:text="فقط اعداد خام — تفسیر با مدیر"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                            android:textColor="@color/text_secondary" />
+                            android:textColor="?attr/appearanceSecondaryColor" />
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="0.5dp"
@@ -303,7 +303,7 @@
                             android:layout_marginTop="8dp"
                             android:text="بازه: ---"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/appearanceSecondaryColor"
                             android:fontFeatureSettings="tnum" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -475,7 +475,7 @@
                     android:padding="@dimen/spacing_large"
                     android:text="در حال دریافت تاریخچه ارتباطات..."
                     android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:accessibilityLiveRegion="polite" />
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvTeacherCommunicationHistory"

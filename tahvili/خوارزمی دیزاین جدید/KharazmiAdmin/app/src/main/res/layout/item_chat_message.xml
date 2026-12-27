@@ -43,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:text="متن پیام کلاسی یا خصوصی"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/text_primary" />
+                android:textColor="?attr/appearanceBodyColor" />
 
             <!-- FIX: Keep timestamps readable on both dark Gold bubble surfaces. -->
             <TextView
@@ -55,7 +55,7 @@
                 android:text="۱۶:۳۰"
                 android:fontFeatureSettings="tnum"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_secondary" />
+                android:textColor="?attr/appearanceSecondaryColor" />
 
             <com.google.android.material.button.MaterialButton android:id="@+id/btnGapOpenFile"
                 style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content"

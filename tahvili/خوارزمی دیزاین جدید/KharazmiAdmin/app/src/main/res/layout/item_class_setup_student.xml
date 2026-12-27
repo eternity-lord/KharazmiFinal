@@ -37,7 +37,7 @@
                 tools:text="بدهی: ۰"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:layout_marginTop="@dimen/spacing_tiny"
-                android:textColor="@color/text_secondary" />
+                android:textColor="?attr/appearanceSecondaryColor" />
         </LinearLayout>
 
         <ImageButton

@@ -33,7 +33,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 tools:text="علی محمدی"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:textStyle="bold"
                 android:textSize="16sp"
                 android:clickable="true"
@@ -58,7 +58,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             tools:text="شناسه: 123"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:textSize="14sp"
             android:layout_marginBottom="4dp"/>
 
@@ -75,7 +75,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 tools:text="✅ پرداخت: 1,500,000 تومان"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:textSize="14sp"/>
 
             <TextView
@@ -85,7 +85,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 tools:text="بدهی به معلم: 300,000 تومان\nبدهی به آموزشگاه: 200,000 تومان"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:textSize="14sp"
                 android:gravity="end"/>
         </LinearLayout>

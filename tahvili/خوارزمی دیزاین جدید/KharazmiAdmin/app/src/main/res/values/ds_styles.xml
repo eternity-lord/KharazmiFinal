@@ -15,17 +15,17 @@
 
     <!-- عنوان صفحه -->
     <style name="TextAppearance.Kharazmi.DS.PageTitle" parent="TextAppearance.MaterialComponents.Headline6">
-        <item name="android:textSize">@dimen/font_size_page_title</item>
+        <item name="android:textSize">?attr/appearancePageSize</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/ds_text_primary</item>
+        <item name="android:textColor">?attr/appearanceTitleColor</item>
         <item name="android:fontFamily">@font/app_font</item>
     </style>
 
     <!-- عنوان بخش -->
     <style name="TextAppearance.Kharazmi.DS.SectionTitle" parent="TextAppearance.MaterialComponents.Subtitle1">
-        <item name="android:textSize">@dimen/font_size_section_title</item>
+        <item name="android:textSize">?attr/appearanceSectionSize</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/ds_text_primary</item>
+        <item name="android:textColor">?attr/appearanceTitleColor</item>
         <item name="android:fontFamily">@font/app_font</item>
     </style>
 
@@ -33,7 +33,7 @@
     <style name="TextAppearance.Kharazmi.DS.Body" parent="TextAppearance.MaterialComponents.Body1">
         <item name="android:textSize">@dimen/font_size_body</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:textColor">@color/ds_text_primary</item>
+        <item name="android:textColor">?attr/appearanceBodyColor</item>
         <item name="android:fontFamily">@font/app_font</item>
         <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
@@ -42,7 +42,7 @@
     <style name="TextAppearance.Kharazmi.DS.Caption" parent="TextAppearance.MaterialComponents.Caption">
         <item name="android:textSize">@dimen/font_size_caption</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:textColor">@color/ds_text_secondary</item>
+        <item name="android:textColor">?attr/appearanceSecondaryColor</item>
         <item name="android:fontFamily">@font/app_font</item>
         <item name="android:lineSpacingMultiplier">1.25</item>
     </style>
@@ -71,14 +71,14 @@
     <style name="TextAppearance.Kharazmi.DS.Status" parent="TextAppearance.MaterialComponents.Caption">
         <item name="android:textSize">@dimen/font_size_status</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/ds_text_secondary</item>
+        <item name="android:textColor">?attr/appearanceSecondaryColor</item>
         <item name="android:fontFamily">@font/app_font</item>
     </style>
 
     <!-- برچسب کوچک -->
     <style name="TextAppearance.Kharazmi.DS.Label" parent="TextAppearance.MaterialComponents.Caption">
         <item name="android:textSize">@dimen/font_size_label</item>
-        <item name="android:textColor">@color/ds_text_secondary</item>
+        <item name="android:textColor">?attr/appearanceSecondaryColor</item>
         <item name="android:fontFamily">@font/app_font</item>
     </style>
 
@@ -162,8 +162,8 @@
         <item name="cardCornerRadius">@dimen/corner_radius_card</item>
         <item name="cardElevation">@dimen/elevation_card</item>
         <item name="cardBackgroundColor">@color/ds_bg_surface</item>
-        <item name="strokeColor">@color/ds_card_stroke</item>
-        <item name="strokeWidth">@dimen/stroke_hairline</item>
+        <item name="strokeColor">?attr/appearanceCardStroke</item>
+        <item name="strokeWidth">?attr/appearanceCardWidth</item>
     </style>
 
     <!-- کارت سطح ۲ (درون کارت دیگر / دیالوگ) -->
@@ -315,7 +315,7 @@
 
     <style name="Widget.Kharazmi.DS.Pill.Neutral" parent="Widget.Kharazmi.DS.Pill">
         <item name="android:background">@drawable/bg_ds_pill_neutral</item>
-        <item name="android:textColor">@color/ds_text_secondary</item>
+        <item name="android:textColor">?attr/appearanceSecondaryColor</item>
     </style>
 
     <!-- جداکننده عمودی نازک داخل KPI -->

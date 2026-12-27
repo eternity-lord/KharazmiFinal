@@ -33,6 +33,26 @@ with SessionLocal() as db:
     settings = db.query(InstituteSettings).first() or InstituteSettings(id=1)
     settings.footer_text = 'نمونهٔ آزمایشی چاپ'
     db.add(settings)
+    if os.environ.get('APP_TEST_WAVES') == 'focused-controls':
+        db.get(Teacher, 902).first_name, db.get(Teacher, 902).last_name = 'FocusTeacher', 'Fixture'
+        db.add_all([
+            Course(id=612, title='FocusBulkOne', code='WAVETEST612', branch_id=branch,
+                   teacher_id=902, teacher_session_price=120_000, is_admin_approved=True,
+                   days_of_week='شنبه', class_time='09:00'),
+            Course(id=613, title='FocusBulkTwo', code='WAVETEST613', branch_id=branch,
+                   teacher_id=902, teacher_session_price=125_000, is_admin_approved=True,
+                   days_of_week='دوشنبه', class_time='09:00'),
+            SessionLog(id=671, session_code=50571, course_id=611, date=jalali_date_string(yesterday),
+                       attendee_count=1, cost_per_student=100_000, final_teacher_cost=100_000),
+            SessionLog(id=672, session_code=50572, course_id=612, date=jalali_date_string(yesterday),
+                       attendee_count=1, cost_per_student=50_000, final_teacher_cost=50_000),
+            Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=70_000, date=jalali_date_string(yesterday), type='deposit',
+                        target_wallet='institute', remittance_number=700661, description='FocusRetryPayment'),
+            Transaction(id=662, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=40_000, date=jalali_date_string(yesterday), type='deposit',
+                        target_wallet='institute', remittance_number=700662, description='FocusUnrelatedPayment'),
+        ])
     if os.environ.get('APP_TEST_WAVES') == 'session-counts':
         from models import Branch
 
@@ -246,7 +266,7 @@ with SessionLocal() as db:
             db.add(InstituteShare(count_1=25_000, count_2=40_000))
         today = datetime.now(ZoneInfo('Asia/Tehran')).date()
         screen = os.environ.get('APP_TEST_SCREEN')
-        if screen == 'screens05-02':
+        if screen in ('screens05-02', 'screens05-07'):
             db.get(Student, 621).first_name, db.get(Student, 621).last_name = 'LookupStudent', 'Fixture'
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
@@ -263,6 +283,10 @@ with SessionLocal() as db:
                     last_name='Fixture', student_mobile='09129999626'),
         ])
         db.flush()
+        if screen == 'screens05-07':
+            teacher = db.get(Teacher, 901)
+            teacher.first_name, teacher.last_name = 'PickerTutor', 'Fixture'
+            db.add(Enrollment(id=634, student_id=622, course_id=611, branch_id=branch))
         db.add_all([
             Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
             Enrollment(id=633, student_id=622, course_id=615, branch_id=branch,

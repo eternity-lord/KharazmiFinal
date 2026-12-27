@@ -350,6 +350,53 @@ def cases(a):
         persisted('SELECT id, is_deleted FROM transactions WHERE id IN (661,662) ORDER BY id', [(661,1),(662,0)])
         return png
 
+    def attendance_picker():
+        picker = '#pickerClasses'
+        one = '#pickerStatus=۱ کلاس پیدا شد'
+        empty = '#pickerStatus=با این فیلترها کلاسی پیدا نشد.'
+        original_sessions = a.sql('SELECT count(*) FROM session_logs')
+        a.login('admin')
+        a.drawer('#nav_attendance')
+        find('#pickerTeacher')
+        find('#pickerGrade', enabled=True)
+        a.field('#pickerStudent', 'LookupStudent')
+        find('#pickerStatus=۲ کلاس پیدا شد')
+        a.field('#pickerTeacher', 'PickerTutor')
+        find(one)
+        find('#pickerRowTitle='+a.COURSE)
+        tap('#pickerGrade')
+        tap('هفتم')
+        find('#pickerGrade=پایه: هفتم')
+        find(one)
+        assert '۲ نفر' in ' '.join(find('#pickerRowMeta').get('text', '').split())
+        roster = a.scroll_find('~LookupStudent Fixture (مطابق جست‌وجو)', picker).get('text', '')
+        assert 'ScreenStudent Fixture' in roster
+        assert 'ScreenStudent Fixture (مطابق جست‌وجو)' not in roster
+        png = a.record(7)
+        a.scroll_tap('#pickerRowOpen', picker)
+        find('~'+base_code)
+        find('#btnFinishSession')
+        back()
+        find(one)
+        a.field('#pickerStudent', 'PickerNoMatch', replace=True)
+        find(empty)
+        absent('#pickerRowOpen')
+        tap('#pickerClear')
+        find('#pickerGrade=پایه: همهٔ پایه‌ها')
+        find('#pickerRowTitle')
+        absent('#pickerRowRoster')
+        a.login('teacher')
+        a.scroll_tap('#cardAttendance')
+        tap('~ثبت حضور غیاب جدید')
+        find('#pickerGrade', enabled=True)
+        absent('#pickerTeacher')
+        a.field('#pickerStudent', 'LookupStudent')
+        find(one)
+        find('#pickerRowTitle='+a.COURSE)
+        absent('#pickerRowTitle=Screen05Today')
+        assert a.sql('SELECT count(*) FROM session_logs') == original_sessions
+        return png
+
     return [
         (1, 'Today attendance date, matching class, cancel and edit readback', today),
         (2, 'Past session search and missed-session validation, request and approval', past_sessions),
@@ -357,4 +404,5 @@ def cases(a):
         (4, 'Scoped session history ordering and status, with class edit route', history),
         (5, 'Admin history filters, role, XLSX and reopening', admin_history),
         (6, 'Class and session deletion cancel, decisions and wallet restoration', deletion_queue),
+        (7, 'Attendance picker filters, complete roster, role scope and no side effects', attendance_picker),
     ]

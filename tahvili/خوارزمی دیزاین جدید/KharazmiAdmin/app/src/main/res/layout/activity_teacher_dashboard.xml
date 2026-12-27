@@ -412,7 +412,7 @@
                                 android:text="ثبت حواله"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.Body"
                                 android:textStyle="bold"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:gravity="start" />
                             <TextView
                                 android:layout_width="match_parent"

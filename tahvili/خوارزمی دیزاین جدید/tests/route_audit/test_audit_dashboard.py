@@ -28,7 +28,7 @@ def test_dashboard_kpis_have_independent_seed_values_and_push_is_local(client, a
     }
     push = client.get("/dashboard/push_status", headers=auth_headers["admin"])
     assert push.status_code == 200
-    assert push.json() == {"fcm_configured": False, "device_token_count": 0}
+    assert push.json() == {"fcm_configured": False, "device_token_count": 0, "provider": "disabled"}
     assert "private_key" not in push.text and "api_key" not in push.text
 
 

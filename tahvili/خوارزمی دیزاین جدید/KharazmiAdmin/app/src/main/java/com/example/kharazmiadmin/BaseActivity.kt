@@ -2,7 +2,6 @@ package com.example.kharazmiadmin
 
 import android.content.Intent
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -10,7 +9,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 // FIX M30: بیس مشترک همه‌ی اکتیویتی‌ها — هاست دیالوگ «نشست منقضی شد» در onResume.
-open class BaseActivity : AppCompatActivity() {
+open class BaseActivity : AppearanceActivity() {
 
     private var updatePolling: Job? = null
     private var sessionDialog: AlertDialog? = null

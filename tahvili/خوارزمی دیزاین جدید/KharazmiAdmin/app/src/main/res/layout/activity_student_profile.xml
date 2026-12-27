@@ -168,7 +168,7 @@
                             android:gravity="center_vertical"
                             android:text="@string/ds_value_placeholder"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.KpiValue"
-                            android:textColor="@color/ds_text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                             android:fontFeatureSettings="tnum" />
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -292,7 +292,7 @@
                             android:padding="@dimen/spacing_normal"
                             android:text="@string/installment_no_installments"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textColor="@color/ds_text_secondary"
+                            android:textColor="?attr/appearanceSecondaryColor"
                             android:visibility="gone" />
                         <androidx.recyclerview.widget.RecyclerView
                             android:id="@+id/rvInstallments"
@@ -384,7 +384,7 @@
                     android:padding="@dimen/spacing_large"
                     android:text="@string/profile_comm_loading"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                    android:textColor="@color/ds_text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:accessibilityLiveRegion="polite" />
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvStudentCommunicationHistory"
@@ -416,7 +416,7 @@
                     android:padding="@dimen/spacing_large"
                     android:text="@string/timeline_loading"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                    android:textColor="@color/ds_text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:accessibilityLiveRegion="polite" />
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvStudentTimeline"

@@ -9,8 +9,8 @@
     app:cardCornerRadius="@dimen/spacing_normal"
     app:cardElevation="4dp"
     app:cardBackgroundColor="@color/gold_bg_elevated"
-    app:strokeColor="@color/ds_card_stroke"
-    app:strokeWidth="@dimen/stroke_hairline"
+    app:strokeColor="?attr/appearanceCardStroke"
+    app:strokeWidth="?attr/appearanceCardWidth"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -51,7 +51,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     tools:text="استاد احمدی"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/appearanceBodyColor"
                     android:textStyle="bold"
                     android:textSize="18sp"/>
 
@@ -60,7 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     tools:text="📱 09123456789"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:textSize="14sp"
                     android:layout_marginTop="4dp"/>
 
@@ -85,7 +85,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             tools:text="کد ملی: 1234567890"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:textSize="14sp"
             android:layout_marginBottom="@dimen/spacing_normal"
             android:drawableStart="@android:drawable/ic_lock_idle_lock"

@@ -8,6 +8,7 @@
         <!-- FIX: Do not transfer encrypted or legacy credentials to another device. -->
         <exclude domain="sharedpref" path="SecureLoginCreds.xml"/>
         <exclude domain="sharedpref" path="UserCreds.xml"/>
+        <exclude domain="sharedpref" path="RedesignAppearance.xml"/>
         <!-- TODO: Use <include> and <exclude> to control what is backed up.
         <include .../>
         <exclude .../>
@@ -23,5 +24,6 @@
     <device-transfer>
         <exclude domain="sharedpref" path="SecureLoginCreds.xml"/>
         <exclude domain="sharedpref" path="UserCreds.xml"/>
+        <exclude domain="sharedpref" path="RedesignAppearance.xml"/>
     </device-transfer>
 </data-extraction-rules>

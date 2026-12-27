@@ -61,7 +61,7 @@
             android:id="@+id/tvNotifBody"
             android:text="متن بدنه اعلان به صورت خلاصه در ردیف..."
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:layout_marginTop="@dimen/spacing_small"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"/>

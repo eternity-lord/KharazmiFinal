@@ -9,7 +9,7 @@
     app:cardCornerRadius="12dp"
     app:cardElevation="2dp"
     app:strokeWidth="2dp"
-    app:strokeColor="@color/gold_border_subtle">
+    app:strokeColor="?attr/appearanceQuietStroke">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -40,7 +40,7 @@
                 android:layout_marginStart="8dp"
                 android:text="نام دانش‌آموز"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -80,7 +80,7 @@
                 android:layout_height="wrap_content"
                 android:text="سررسید: ۱۴۰۳/۰۶/۲۲"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_secondary" />
+                android:textColor="?attr/appearanceSecondaryColor" />
 
             <TextView
                 android:id="@+id/tvParentMobile"
@@ -89,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:text="📱 ۰۹۱۲..."
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:fontFeatureSettings="tnum" />
         </LinearLayout>
 
@@ -106,7 +106,7 @@
             android:layout_marginTop="8dp"
             android:text="متن پیشنهادی پیامک..."
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:lineSpacingExtra="4dp"
             android:background="@color/gold_bg_subtle"
             android:padding="8dp" />

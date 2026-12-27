@@ -38,7 +38,7 @@
                 android:id="@+id/tvName"
                 android:text="نام و نام خانوادگی"
                 android:textStyle="bold"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:textSize="16sp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
@@ -47,7 +47,7 @@
                 android:id="@+id/tvCode"
                 android:text="کد ملی: 1234567890"
                 android:textSize="12sp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_marginTop="4dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>

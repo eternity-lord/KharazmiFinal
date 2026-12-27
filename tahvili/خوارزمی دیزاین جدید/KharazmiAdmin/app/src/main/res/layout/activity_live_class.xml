@@ -27,7 +27,7 @@
                 android:paddingTop="@dimen/spacing_small"
                 android:paddingBottom="@dimen/spacing_small"
                 android:text="@string/rebuild_live_class"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -50,7 +50,7 @@
                 android:layout_marginBottom="@dimen/spacing_normal"
                 android:gravity="start"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Body1"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:visibility="gone" />
 
             <!-- 🔴 در حال برگزاری — تایمر -->
@@ -95,7 +95,7 @@
                         android:layout_marginTop="@dimen/spacing_xs"
                         android:gravity="center"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                        android:textColor="@color/ds_text_primary"
+                        android:textColor="?attr/appearanceBodyColor"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -1,8 +1,12 @@
 """Native finance journeys with synthetic receipts and no outbound messages."""
+import io
 import shlex
+import zipfile
 import time
 
-from acceptance_helpers import api, back, dom, find, predicate, shell, tap
+from openpyxl import load_workbook
+
+from acceptance_helpers import APP, api, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -214,10 +218,69 @@ def cases(a):
         assert a.sql('SELECT teacher_session_price FROM courses WHERE id=611') == [(100000,)]
         return pic
 
+    def transaction_actions():
+        a.login('admin')
+        a.scroll_tap('#menu_remittance_management')
+        a.field('#etTransactionSearch', 'FinanceOtherClass')
+        find('~FinanceOtherClass')
+        receipt_sql = 'SELECT amount, remittance_number, enrollment_id FROM transactions WHERE id=663'
+        wallet_sql = 'SELECT wallet_institute FROM students WHERE id=621'
+        original_wallet = a.sql(wallet_sql)
+        a.scroll_tap('#btnEdit', '#rvReport')
+        find('#etTransactionAmount=70000')
+        a.field('#etTransactionAmount', '82000', replace=True)
+        tap('#button2')
+        assert a.sql(receipt_sql) == [(70000, 700663, 632)]
+        assert a.sql(wallet_sql) == original_wallet
+        a.scroll_tap('#btnEdit', '#rvReport')
+        a.field('#etTransactionAmount', '82000', replace=True)
+        tap('#button1')
+        wait_sql(receipt_sql, [(82000, 700663, 632)])
+        wait_sql(wallet_sql, [(original_wallet[0][0] + 12000,)])
+        a.scroll_find('#tvReceiptAmount=82,000 تومان', '#receiptScroll')
+        a.scroll_find('~700663', '#receiptScroll', up=False)
+        a.scroll_tap('#btnClose', '#receiptScroll')
+        a.scroll_tap('#btnPrint', '#rvReport')
+        a.scroll_find('#tvReceiptAmount=82,000 تومان', '#receiptScroll')
+        a.scroll_find('~700663', '#receiptScroll', up=False)
+        a.scroll_tap('#btnClose', '#receiptScroll')
+        tap('#btnExportExcel')
+        files = f'/sdcard/Android/data/{APP}/files'
+        for _ in range(30):
+            paths = shell('ls', '-1', files + '/transactions_payments_*.xlsx', '2>/dev/null', '||', 'true').splitlines()
+            if paths and paths[0].startswith(files + '/'):
+                payload = a.adb('exec-out', 'cat', shlex.quote(paths[0]))
+                if zipfile.is_zipfile(io.BytesIO(payload)):
+                    break
+            time.sleep(.5)
+        else:
+            raise AssertionError('The Export Excel action did not save a complete workbook')
+        workbook = load_workbook(io.BytesIO(payload), read_only=True)
+        try:
+            rows = list(workbook.active.values)[1:]
+            assert len(rows) == 1, 'Excel export did not preserve the search filter'
+            assert (rows[0][0], rows[0][3], rows[0][-1]) == (663, 82000, 'FinanceOtherClass')
+        finally:
+            workbook.close()
+        if not visible('#btnExportPdf'):
+            back()
+        tap('#btnExportPdf')
+        for _ in range(10):
+            if any('printspooler' in node.get('package', '') for node in dom()):
+                break
+        else:
+            raise AssertionError('The PDF export did not open the Android print preview')
+        capture = a.record(8)
+        back()
+        assert a.sql(receipt_sql) == [(82000, 700663, 632)]
+        assert a.sql(wallet_sql) == [(original_wallet[0][0] + 12000,)]
+        return capture
+
     return [(1, 'Class finance, class isolation and refresh', finance),
             (2, 'Invoice review cancel, post, and native receipt PDF', invoice),
             (3, 'Transaction filter and confirmed wallet reversal', transactions),
             (4, 'Debtors filter, profile and unsent reminder', debtors),
             (5, 'Overdue drafts, selected recipients and cancellation', dunning),
             (6, 'Share amounts review, cancel, save and reload', share),
-            (7, 'Rate publication, teacher display and unchanged ledger', rate)]
+            (7, 'Rate publication, teacher display and unchanged ledger', rate),
+            (8, 'Receipt edit cancel and save, reprint, filtered Excel and Android PDF preview', transaction_actions)]

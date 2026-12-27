@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shlex
 import sqlite3
+import struct
 import time
 import traceback
 import urllib.request
@@ -35,6 +36,10 @@ def record(wave):
     time.sleep(.4)
     png = adb('exec-out', 'screencap', '-p')
     assert png.startswith(b'\x89PNG') and len(png) > 5000
+    if requested := os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        expected_size = tuple(map(int, requested.split('x')))
+        actual_size = struct.unpack('>II', png[16:24])
+        assert actual_size == expected_size, f'Screenshot has {actual_size}, expected {expected_size}'
     return png
 
 
@@ -95,6 +100,7 @@ def open_login():
 
 
 def login(role, *, remember=False, compact_form=False):
+    compact_form = compact_form or bool(os.environ.get('APP_TEST_EXPECTED_SIZE'))
     open_login()
     mobile = {'admin': ADMIN, 'secretary': '09129999802', 'teacher': TEACHER}[role]
     tap('#etMobile')
@@ -112,7 +118,13 @@ def login(role, *, remember=False, compact_form=False):
         find(f'#etMobile={mobile}', attempts=3)
     if compact_form:
         close_ime()  # The original login form can place the password below the open IME.
-        scroll_tap('#etPassword')
+        if os.environ.get('APP_TEST_EXPECTED_SIZE'):
+            try:
+                press(scroll_find('#etPassword', attempts=8, enabled=True))
+            except AssertionError:
+                press(scroll_find('#etPassword', up=False, attempts=8, enabled=True))
+        else:
+            scroll_tap('#etPassword')
     else:
         tap('#etPassword')
     time.sleep(.35)
@@ -156,10 +168,21 @@ def press(node):
 
 
 def swipe(up=True, region=None):
-    x1, y1, x2, y2 = bounds(region) if region is not None else (25, 195, 1055, 1740)
+    if region is not None:
+        x1, y1, x2, y2 = bounds(region)
+    elif dimensions := os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        width, height = map(int, dimensions.split('x'))
+        x1, y1, x2, y2 = width//25, height//9, width*24//25, height*9//10
+    else:
+        x1, y1, x2, y2 = 25, 195, 1055, 1740
     x = str((x1+x2)//2)
-    high, low = (str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6))
-    shell('input', 'swipe', x, low if up else high, x, high if up else low, '340')
+    if os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        high, low = str(y1 + (y2-y1)*39//100), str(y1 + (y2-y1)*66//100)
+        duration = '550'
+    else:
+        high, low = str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6)
+        duration = '340'
+    shell('input', 'swipe', x, low if up else high, x, high if up else low, duration)
 
 
 def scroll_find(target, container=None, up=True, attempts=6, enabled=False):
@@ -220,7 +243,14 @@ def wave2():
     tap('شمارهٔ دلخواه')
     field('#etPhoneSmsNumber', '09129999622')
     field('#etMessage', 'KharazmiSmsPreview')
-    scroll_tap('#btnSendSms')
+    for _ in range(8):
+        if any(predicate('#btnSendSms')(node) for node in dom()):
+            break
+        close_ime()
+        x1, y1, _, y2 = bounds(find('#llSendSmsContainer'))
+        x = str(x1+12)
+        shell('input', 'swipe', x, str(y1+(y2-y1)*3//4), x, str(y1+(y2-y1)//3), '500')
+    tap('#btnSendSms')
     find('~KharazmiSmsPreview')
     pic = record(2)
     tap('باز کردن پیش‌نویس')
@@ -295,7 +325,18 @@ def profile_tab(label):
 def wave5():
     drawer('داشبورد مدیریت')
     scroll_tap('#btnDashboardDebtors')
-    scroll_tap('#btnOpenDebtorProfile', '#rvDebtors')
+    for _ in range(8):
+        action = next((node for node in dom() if predicate('#btnOpenDebtorProfile')(node)
+                       and bounds(node)[3] - bounds(node)[1] >= 30), None)
+        if action is not None:
+            press(action)
+            break
+        x1, y1, x2, y2 = bounds(find('#rvDebtors'))
+        x = str(x1+(x2-x1)//11)
+        middle, step = (y1+y2)//2, max(32, (y2-y1)//12)
+        shell('input', 'swipe', x, str(middle+step), x, str(middle-step), '600')
+    else:
+        raise AssertionError('Debtor profile action not reached inside the result list')
     profile_tab('اقساط')
     scroll_tap('#btnInstallmentManage')
     tap('ویرایش مبلغ و سررسید')

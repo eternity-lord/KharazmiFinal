@@ -18,6 +18,9 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   if [[ "${APP_TEST_SCREEN:-}" == screens11-03 ]]; then
     export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
     app=guide_test_service:app
+  elif [[ "${APP_TEST_WAVES:-}" == focused-controls ]]; then
+    export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
+    app=focused_test_service:app
   elif [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
     export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
     app=session_counts_test_service:app
@@ -35,9 +38,21 @@ adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure anr_show_background 0
 adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk"
-adb shell wm size 1080x1920
-adb shell wm density 420
-adb shell settings put system font_scale 1.0
+case "${APP_TEST_VIEWPORT:-reference}" in
+  reference) size=1080x1920; density=420; font=1.0; rotation=0 ;;
+  compact) size=960x1704; density=480; font=1.0; rotation=0 ;;
+  tablet) size=1600x2400; density=320; font=1.0; rotation=0 ;;
+  landscape) size=1920x1080; density=420; font=1.0; rotation=0 ;;
+  *) echo 'Unknown App Test viewport' >&2; exit 2 ;;
+esac
+adb shell wm size "$size"
+adb shell wm density "$density"
+adb shell settings put system font_scale "$font"
+adb shell wm user-rotation lock "$rotation"
+if [[ "${APP_TEST_VIEWPORT:-reference}" != reference ]]; then
+  export APP_TEST_EXPECTED_SIZE="$size"
+  printf 'App Test viewport: %s pixels, %s dpi, font %s\n' "$APP_TEST_EXPECTED_SIZE" "$density" "$font"
+fi
 adb shell settings put secure show_ime_with_hard_keyboard 1
 python - "$RUNNER_TEMP/GapFixture.png" <<'PYPNG'
 import struct
@@ -57,6 +72,12 @@ adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
 if [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
   python "$GITHUB_WORKSPACE/.maestro/waves/session_counts_journey.py"
+elif [[ "${APP_TEST_WAVES:-}" == focused-controls ]]; then
+  if [[ "$APP_TEST_FOCUS_CASE" == past-sessions ]]; then
+    bash "$GITHUB_WORKSPACE/.maestro/waves/focused_past_sessions.sh"
+  else
+    python "$GITHUB_WORKSPACE/.maestro/waves/focused_controls.py"
+  fi
 elif [[ -n "${APP_TEST_WAVES:-}" ]]; then
   # The app points only at the disposable host via the emulator's special host alias.
   # No cloud messaging credentials exist, and the SMS test does not press Send.

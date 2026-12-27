@@ -5,7 +5,6 @@ import android.text.InputType
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
@@ -14,7 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 
-class RateAdviceActivity : AppCompatActivity() {
+class RateAdviceActivity : AppearanceActivity() {
     private lateinit var api: RateAdviceApi
     private lateinit var state: PeopleLoadState
     private lateinit var form: View

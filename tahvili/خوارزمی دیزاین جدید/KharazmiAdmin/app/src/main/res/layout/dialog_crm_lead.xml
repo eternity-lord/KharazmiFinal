@@ -12,7 +12,7 @@
                     android:id="@+id/etLeadName"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary"/>
+                    android:textColor="?attr/appearanceBodyColor"/>
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -27,7 +27,7 @@
                     android:layout_height="wrap_content"
                     android:inputType="phone"
                     android:fontFeatureSettings="tnum"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="?attr/appearanceBodyColor" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
@@ -40,7 +40,7 @@
                     android:id="@+id/etLeadCourse"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary" />
+                    android:textColor="?attr/appearanceBodyColor" />
             </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 </ScrollView>

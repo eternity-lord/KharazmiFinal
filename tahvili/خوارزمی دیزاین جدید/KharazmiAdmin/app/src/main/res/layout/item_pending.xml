@@ -51,7 +51,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     tools:text="نام معلم"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/appearanceTitleColor"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
 
                 <TextView
@@ -60,7 +60,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_tiny"
                     tools:text="0912…"
-                    android:textColor="@color/text_secondary" />
+                    android:textColor="?attr/appearanceSecondaryColor" />
 
                 <!-- FIX(teacher-approval): شعبه‌ی درخواست (رکورد بدون انتساب → «بدون شعبه») -->
                 <TextView
@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_2xs"
                     android:text="@string/ptch_no_branch"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
             </LinearLayout>
         </LinearLayout>

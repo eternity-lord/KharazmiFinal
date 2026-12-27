@@ -1,4 +1,5 @@
 """Educational journeys against the disposable emulator fixture only."""
+import os
 import re
 import time
 
@@ -22,12 +23,15 @@ def cases(a):
                 if match is not None:
                     return match
                 region = next((n for n in nodes if n.get('scrollable') == 'true' and n.get('package') == APP), None)
-                if region is None:
+                if region is None and not os.environ.get('APP_TEST_EXPECTED_SIZE'):
                     break
                 witness = tuple((n.get('text'), n.get('bounds')) for n in nodes if n.get('text'))
                 if witness == previous:
                     break
                 previous = witness
+                if region is None:
+                    a.swipe(down)
+                    continue
                 x1, y1, x2, y2 = a.bounds(region)
                 x, middle, step = str((x1+x2)//2), (y1+y2)//2, (y2-y1)//7
                 start, end = (middle+step, middle-step) if down else (middle-step, middle+step)
@@ -254,12 +258,22 @@ def cases(a):
         assert not has('~کلاس دوم آزمایشی')
         (date, score, maximum), = a.sql('SELECT date,score,max_score FROM grades WHERE id=671')
         (bill_due,), = a.sql('SELECT due_date FROM installments WHERE id=641')
-        reveal('~Fixture09Baseline')
-        events = [n.get('text', '') for n in dom() if predicate('#tvEventTitle')(n)]
-        assert a.COURSE in events[0], events
         labels = sorted((('سررسید قسط شهریه', bill_due), ('Fixture09Baseline', date)), key=lambda item: item[1])
-        assert [next(i for i, title in enumerate(events) if label in title) for label, _ in labels] == sorted(
-            i for i, title in enumerate(events) if any(label in title for label, _ in labels)), events
+        events = []
+        for _ in range(9):
+            nodes = dom()
+            for node in nodes:
+                title = node.get('text', '')
+                if predicate('#tvEventTitle')(node) and title and title not in events:
+                    events.append(title)
+            if all(any(label in title for title in events) for label, _ in labels):
+                break
+            viewport = next((node for node in nodes if predicate('#rvEvents')(node)), None)
+            a.swipe(True, viewport)
+        assert events and a.COURSE in events[0], events
+        assert all(any(label in title for title in events) for label, _ in labels), events
+        positions = [next(i for i, title in enumerate(events) if label in title) for label, _ in labels]
+        assert positions == sorted(positions), events
         press('~Fixture09Baseline')
         find('~'+date)
         find(f'~{score} از {maximum}')
