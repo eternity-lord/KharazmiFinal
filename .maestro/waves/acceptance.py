@@ -118,7 +118,13 @@ def login(role, *, remember=False, compact_form=False):
         find(f'#etMobile={mobile}', attempts=3)
     if compact_form:
         close_ime()  # The original login form can place the password below the open IME.
-        scroll_tap('#etPassword')
+        if os.environ.get('APP_TEST_EXPECTED_SIZE'):
+            try:
+                press(scroll_find('#etPassword', attempts=8, enabled=True))
+            except AssertionError:
+                press(scroll_find('#etPassword', up=False, attempts=8, enabled=True))
+        else:
+            scroll_tap('#etPassword')
     else:
         tap('#etPassword')
     time.sleep(.35)
@@ -170,8 +176,13 @@ def swipe(up=True, region=None):
     else:
         x1, y1, x2, y2 = 25, 195, 1055, 1740
     x = str((x1+x2)//2)
-    high, low = (str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6))
-    shell('input', 'swipe', x, low if up else high, x, high if up else low, '340')
+    if os.environ.get('APP_TEST_EXPECTED_SIZE'):
+        high, low = str(y1 + (y2-y1)*39//100), str(y1 + (y2-y1)*66//100)
+        duration = '550'
+    else:
+        high, low = str(y1 + (y2-y1)//6), str(y2 - (y2-y1)//6)
+        duration = '340'
+    shell('input', 'swipe', x, low if up else high, x, high if up else low, duration)
 
 
 def scroll_find(target, container=None, up=True, attempts=6, enabled=False):

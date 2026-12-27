@@ -1,4 +1,5 @@
 """Educational journeys against the disposable emulator fixture only."""
+import os
 import re
 import time
 
@@ -22,12 +23,15 @@ def cases(a):
                 if match is not None:
                     return match
                 region = next((n for n in nodes if n.get('scrollable') == 'true' and n.get('package') == APP), None)
-                if region is None:
+                if region is None and not os.environ.get('APP_TEST_EXPECTED_SIZE'):
                     break
                 witness = tuple((n.get('text'), n.get('bounds')) for n in nodes if n.get('text'))
                 if witness == previous:
                     break
                 previous = witness
+                if region is None:
+                    a.swipe(down)
+                    continue
                 x1, y1, x2, y2 = a.bounds(region)
                 x, middle, step = str((x1+x2)//2), (y1+y2)//2, (y2-y1)//7
                 start, end = (middle+step, middle-step) if down else (middle-step, middle+step)
