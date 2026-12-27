@@ -1,12 +1,13 @@
 """Shared criteria for finding classes by staff and current pupil names."""
 from sqlalchemy import and_, func
+from sqlalchemy.sql.elements import ColumnElement
 
 from models import Course, Enrollment, Student
 
 NAME_LETTERS = (("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("\u200c", " "))
 _NAME_TRANSLATION = str.maketrans(dict(NAME_LETTERS))
 ACTIVE_CLASSES = (Course.is_deleted.is_(False), Course.is_suspended.is_not(True), Course.is_paused.is_not(True))
-ACTIVE_MEMBERS = (Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
+ACTIVE_MEMBERS: tuple[ColumnElement[bool], ...] = (Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
 
 
 def normalize_name(value: str) -> str:
