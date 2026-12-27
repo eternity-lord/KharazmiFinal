@@ -1,11 +1,13 @@
 package com.example.kharazmiadmin
 
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.view.ContextThemeWrapper
+import com.google.android.material.card.MaterialCardView
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -85,7 +87,31 @@ class AppearanceSettingsActivity : AppearanceActivity() {
         val sample = findViewById<FrameLayout>(R.id.appearancePreview)
         val previewContext = ContextThemeWrapper(draft.withFont(this, systemFontScale), R.style.Theme_GajAdmin)
         draft.applyPalette(previewContext.theme)
+        val preview = LayoutInflater.from(previewContext)
+            .inflate(R.layout.layout_appearance_preview, sample, false) as MaterialCardView
+        // Apply draft tokens explicitly: the activity's inflater factory can reuse the host
+        // theme for widgets, while this one card must render the unsaved configuration.
+        val tokens = previewContext.obtainStyledAttributes(intArrayOf(
+            R.attr.appearancePageSize, R.attr.appearanceTitleColor, R.attr.appearanceBodyColor,
+            R.attr.appearanceCardWidth, R.attr.appearanceCardStroke,
+        ))
+        try {
+            val res = previewContext.resources
+            preview.findViewById<TextView>(R.id.appearancePreviewTitle).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, tokens.getDimensionPixelSize(0,
+                    res.getDimensionPixelSize(R.dimen.font_size_page_title)).toFloat())
+                setTextColor(tokens.getColorStateList(1) ?: textColors)
+            }
+            preview.findViewById<TextView>(R.id.appearancePreviewBody).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimensionPixelSize(R.dimen.font_size_body).toFloat())
+                setTextColor(tokens.getColorStateList(2) ?: textColors)
+            }
+            preview.strokeWidth = tokens.getDimensionPixelSize(3, preview.strokeWidth)
+            tokens.getColorStateList(4)?.let { preview.setStrokeColor(it) }
+        } finally {
+            tokens.recycle()
+        }
         sample.removeAllViews()
-        LayoutInflater.from(this).cloneInContext(previewContext).inflate(R.layout.layout_appearance_preview, sample, true)
+        sample.addView(preview)
     }
 }

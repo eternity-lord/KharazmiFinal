@@ -243,7 +243,13 @@ def cases(a):
 
         def choose(target, value):
             press(target)
-            tap('~' + value.rstrip('٪'))
+            label = value.rstrip('٪')
+            tap('~' + label)
+            selected = find(target).get('text', '')
+            assert label in selected, (target, value, selected)
+
+        def top():
+            a.scroll_find('#appearanceBack', scroll, up=False)
 
         def size(node):
             _, top, _, bottom = a.bounds(find(node))
@@ -268,7 +274,9 @@ def cases(a):
             default_labels()
             assert not prefs()
             choose(title_size, '۱۲۰٪')
-            assert size(title) > baseline[0] and size(body) == baseline[1]
+            top()
+            title_only = (size(title), size(body))
+            assert title_only[0] > baseline[0] and title_only[1] == baseline[1], (baseline, title_only)
             choose('#appearanceTitleColor', 'سبزآبی')
             choose(body_size, '۱۱۰٪')
             choose('#appearanceBodyColor', 'نیلی')
@@ -282,8 +290,9 @@ def cases(a):
                                    (body_size, '۱۱۰٪'), ('#appearanceBodyColor', 'نیلی'),
                                    ('#appearanceBorder', 'کهربایی')):
                 choose(control, value)
-            a.scroll_find(title, scroll, up=False)
-            assert size(title) > baseline[0] and size(body) > baseline[1]
+            top()
+            combined = (size(title), size(body))
+            assert combined[0] > baseline[0] and combined[1] > baseline[1], (baseline, combined)
             preview = a.record(5)
             for target, color in ((title, '006054'), (body, '344895'), (card, '744810')):
                 verify_ink(preview, target, color)
@@ -293,7 +302,7 @@ def cases(a):
             verify_ink(a.record(5), 'تنظیمات', '006054')
             assert prefs() == saved
             from_settings()
-            assert '۱۲۰' in find(title_size).get('text', '')
+            assert '۱۲۰' in a.scroll_find(title_size, scroll).get('text', '')
 
             shell('am', 'force-stop', APP)
             shell('cmd', 'uimode', 'night', 'yes')
@@ -309,8 +318,9 @@ def cases(a):
             press('#appearanceBack', up=False)
             open_entry()
             press('#appearanceReset')
-            a.scroll_find(title, scroll, up=False)
-            assert (size(title), size(body)) == baseline
+            top()
+            reset = (size(title), size(body))
+            assert reset == baseline, (baseline, reset)
             default_labels()
             press('#appearanceSave')
             a.scroll_find('#etMobile', up=False)
