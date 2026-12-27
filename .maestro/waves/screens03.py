@@ -69,7 +69,7 @@ def cases(a):
         a.login('admin')
         profile()
         find('#tvStudentCount=1', attempts=10)
-        find('#tvClassCount=1')
+        a.scroll_find('#tvClassCount=1', '#teacherProfileScroll')
         try:
             find('#tvClassName='+a.COURSE, attempts=4)
         except AssertionError:
