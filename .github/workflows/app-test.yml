@@ -29,6 +29,10 @@ on:
         type: choice
         options: ['all', '01', '02', '03', '04', '05', '06', '07', '08', '09']
         default: all
+      focused_controls:
+        description: 'Only redesign class controls, retry controls and the two PastSessions device tests'
+        type: boolean
+        default: false
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
         type: boolean
@@ -47,7 +51,7 @@ permissions:
 
 jobs:
   test:
-    if: inputs.evidence_runs == '' && inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
+    if: inputs.evidence_runs == '' && inputs.diagnostics_run == '' && inputs.waves_acceptance != true && inputs.gap_acceptance != true && inputs.focused_controls != true && !contains(github.event.head_commit.message, '[gap-ui-approved]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -413,3 +417,63 @@ jobs:
       - name: Mirror synthetic PNGs for restricted artifact networks
         continue-on-error: true
         run: python3 "$GITHUB_WORKSPACE/.maestro/waves/export_evidence.py"
+
+  focused-controls:
+    name: Focused redesign (${{ matrix.suite }})
+    if: inputs.focused_controls == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [classes, retry, past-sessions]
+    env:
+      EDITION: tahvili/خوارزمی دیزاین جدید
+      APP_TEST_WAVES: focused-controls
+      APP_TEST_FOCUS_CASE: ${{ matrix.suite }}
+      APP_TEST_VIEWPORT: reference
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+      - name: Prepare debug app and fixtures
+        run: |
+          python -m pip install -r "$EDITION/Kharazmi_Server/requirements.txt"
+          cd "$EDITION/KharazmiAdmin"
+          tasks=(:app:assembleDebug)
+          if [[ "$APP_TEST_FOCUS_CASE" == past-sessions ]]; then tasks+=(:app:assembleDebugAndroidTest); fi
+          ./gradlew --no-daemon --console=plain "${tasks[@]}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run only the selected portrait tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash "$GITHUB_WORKSPACE/.maestro/gap/run.sh"
+      - name: Report focused test results
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/gap-evidence/"{waves-results,past-sessions}.txt; do
+            if [[ -f "$f" ]]; then cat "$f" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focused-redesign-${{ matrix.suite }}
+          path: ${{ runner.temp }}/gap-evidence/
+          if-no-files-found: warn

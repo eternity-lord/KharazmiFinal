@@ -33,6 +33,24 @@ with SessionLocal() as db:
     settings = db.query(InstituteSettings).first() or InstituteSettings(id=1)
     settings.footer_text = 'نمونهٔ آزمایشی چاپ'
     db.add(settings)
+    if os.environ.get('APP_TEST_WAVES') == 'focused-controls':
+        db.get(Teacher, 902).first_name, db.get(Teacher, 902).last_name = 'FocusTeacher', 'Fixture'
+        db.add_all([
+            Course(id=612, title='FocusBulkOne', code='WAVETEST612', branch_id=branch,
+                   teacher_id=902, teacher_session_price=120_000, is_admin_approved=True),
+            Course(id=613, title='FocusBulkTwo', code='WAVETEST613', branch_id=branch,
+                   teacher_id=902, teacher_session_price=125_000, is_admin_approved=True),
+            SessionLog(id=671, session_code=50571, course_id=611, date=jalali_date_string(yesterday),
+                       attendee_count=1, cost_per_student=100_000, final_teacher_cost=100_000),
+            SessionLog(id=672, session_code=50572, course_id=612, date=jalali_date_string(yesterday),
+                       attendee_count=1, cost_per_student=50_000, final_teacher_cost=50_000),
+            Transaction(id=661, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=70_000, date=jalali_date_string(yesterday), type='deposit',
+                        target_wallet='institute', remittance_number=700661, description='FocusRetryPayment'),
+            Transaction(id=662, branch_id=branch, student_id=621, enrollment_id=631, course_id=611,
+                        amount=40_000, date=jalali_date_string(yesterday), type='deposit',
+                        target_wallet='institute', remittance_number=700662, description='FocusUnrelatedPayment'),
+        ])
     if os.environ.get('APP_TEST_WAVES') == 'session-counts':
         from models import Branch
 

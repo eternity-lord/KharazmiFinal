@@ -18,6 +18,9 @@ mkdir -p "$RUNNER_TEMP/gap-evidence"
   if [[ "${APP_TEST_SCREEN:-}" == screens11-03 ]]; then
     export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
     app=guide_test_service:app
+  elif [[ "${APP_TEST_WAVES:-}" == focused-controls ]]; then
+    export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
+    app=focused_test_service:app
   elif [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
     export PYTHONPATH="$server:$GITHUB_WORKSPACE/.maestro/waves"
     app=session_counts_test_service:app
@@ -69,6 +72,12 @@ adb push "$RUNNER_TEMP/GapFixture.png" /sdcard/Download/GapFixture.png
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/GapFixture.png
 if [[ "${APP_TEST_WAVES:-}" == session-counts ]]; then
   python "$GITHUB_WORKSPACE/.maestro/waves/session_counts_journey.py"
+elif [[ "${APP_TEST_WAVES:-}" == focused-controls ]]; then
+  if [[ "$APP_TEST_FOCUS_CASE" == past-sessions ]]; then
+    bash "$GITHUB_WORKSPACE/.maestro/waves/focused_past_sessions.sh"
+  else
+    python "$GITHUB_WORKSPACE/.maestro/waves/focused_controls.py"
+  fi
 elif [[ -n "${APP_TEST_WAVES:-}" ]]; then
   # The app points only at the disposable host via the emulator's special host alias.
   # No cloud messaging credentials exist, and the SMS test does not press Send.
