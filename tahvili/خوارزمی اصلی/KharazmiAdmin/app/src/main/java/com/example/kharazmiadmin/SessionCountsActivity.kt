@@ -40,7 +40,7 @@ class SessionCountsActivity : BaseActivity() {
     private lateinit var scroll: NestedScrollView
     private lateinit var list: LinearLayout
     private var period = 0
-    private var group = 0
+    private var group = groupKeys.indexOf("teacher")
     private var sort = 0
     private var branchId: Int? = null
     private var overviewOffset = 0
@@ -58,7 +58,7 @@ class SessionCountsActivity : BaseActivity() {
         list = findViewById(R.id.sessionCountsList)
         search = findViewById(R.id.sessionCountsSearch)
         period = savedInstanceState?.getInt("period") ?: 0
-        group = savedInstanceState?.getInt("group") ?: 0
+        group = savedInstanceState?.getInt("group", group) ?: group
         sort = savedInstanceState?.getInt("sort") ?: 0
         branchId = savedInstanceState?.getInt("branch")?.takeIf { it > 0 }
         overviewOffset = savedInstanceState?.getInt("overviewOffset") ?: 0
