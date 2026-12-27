@@ -92,7 +92,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -105,7 +105,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -118,7 +118,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="textPersonName"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -135,7 +135,7 @@
                                 android:inputType="number"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="10"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -151,7 +151,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"
                                 android:focusable="false"
                                 android:clickable="true"
@@ -207,7 +207,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="phone"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
@@ -229,7 +229,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
                                 android:text="متاهل"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -250,7 +250,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
                                 android:text="آقا"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -310,7 +310,7 @@
                                 android:layout_height="wrap_content"
                                 android:inputType="none"
                                 android:text="رسمی"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Kharazmi.DS.Input"
@@ -329,7 +329,7 @@
                                 android:inputType="number"
                                 android:fontFeatureSettings="tnum"
                                 android:maxLength="16"
-                                android:textColor="@color/text_primary" />
+                                android:textColor="?attr/appearanceBodyColor" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

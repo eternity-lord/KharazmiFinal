@@ -26,7 +26,7 @@
                 android:layout_height="wrap_content"
                 tools:text="نام دانش‌آموز"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textStyle="bold" />
 
             <TextView
@@ -35,7 +35,7 @@
                 android:layout_height="wrap_content"
                 tools:text="کلاس‌ها: ریاضی، فیزیک"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_marginTop="@dimen/spacing_tiny" />
 
             <LinearLayout
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     tools:text="دانش‌آموز: 09121111111"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:fontFeatureSettings="tnum"
                     android:layout_marginTop="@dimen/spacing_2xs" />
             </LinearLayout>

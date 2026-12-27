@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:text="1404/09/06"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-                android:textColor="@color/text_secondary"/>
+                android:textColor="?attr/appearanceSecondaryColor"/>
         </LinearLayout>
 
         <TextView
@@ -40,7 +40,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="متن پیام..."
-            android:textColor="@color/text_primary"
+            android:textColor="?attr/appearanceBodyColor"
             android:layout_marginTop="@dimen/spacing_small"/>
 
         <TextView
@@ -50,7 +50,7 @@
             android:layout_height="wrap_content"
             android:text="@string/ds_value_placeholder"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:layout_marginTop="@dimen/spacing_small"/>
 
     </LinearLayout>

@@ -10,7 +10,7 @@
     app:cardCornerRadius="12dp"
     app:cardElevation="2dp"
     app:strokeWidth="2dp"
-    app:strokeColor="@color/gold_border_subtle">
+    app:strokeColor="?attr/appearanceQuietStroke">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -25,7 +25,7 @@
             android:layout_height="wrap_content"
             android:text="عنوان هشدار"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-            android:textColor="@color/text_primary" />
+            android:textColor="?attr/appearanceTitleColor" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,7 +40,7 @@
                 android:text="suspicious_attendance"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                 android:textStyle="bold"
-                android:textColor="@color/text_primary" />
+                android:textColor="?attr/appearanceBodyColor" />
 
             <TextView
                 android:id="@+id/tvAlertSeverity"
@@ -62,7 +62,7 @@
             android:layout_marginTop="6dp"
             android:text="توضیحات هشدار"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:lineSpacingExtra="4dp" />
 
         <View
@@ -78,7 +78,7 @@
             android:layout_marginTop="6dp"
             android:text="موجودیت: نام"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/appearanceSecondaryColor" />
 
         <TextView
             android:id="@+id/tvAlertDetected"
@@ -87,7 +87,7 @@
             android:layout_marginTop="2dp"
             android:text="شناسایی: 2024-01-01"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:fontFeatureSettings="tnum" />
 
         <com.google.android.material.button.MaterialButton

@@ -7,6 +7,10 @@
         <TextView style="@style/Widget.Kharazmi.DS.SectionHeader" android:accessibilityHeading="true"
             android:text="@string/teacher_self_title" />
         <include layout="@layout/layout_people_load_state" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenAppearance"
+                    style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/appearance_title" />
+
         <LinearLayout android:id="@+id/selfTeacherDetails" android:visibility="gone"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <ImageView android:id="@+id/selfTeacherPhoto" android:layout_width="112dp" android:layout_height="112dp"

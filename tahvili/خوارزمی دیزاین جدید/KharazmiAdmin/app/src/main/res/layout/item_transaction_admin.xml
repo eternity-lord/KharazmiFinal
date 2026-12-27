@@ -149,7 +149,7 @@
                 android:text="@string/ds_txn_edit"
                 android:textSize="@dimen/font_size_label"
                 android:contentDescription="@string/ds_txn_edit"
-                android:textColor="@color/ds_text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 app:icon="@drawable/ic_ds_edit_24"
                 app:iconSize="@dimen/icon_small"
                 app:iconGravity="textStart"

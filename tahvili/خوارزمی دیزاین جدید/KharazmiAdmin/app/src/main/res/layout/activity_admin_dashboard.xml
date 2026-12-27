@@ -20,7 +20,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/dashboard_title"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
                 android:accessibilityHeading="true" />
         </androidx.appcompat.widget.Toolbar>
@@ -261,7 +261,7 @@
                     android:layout_marginTop="12dp"
                     app:cardCornerRadius="16dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
+                    app:strokeColor="?attr/appearanceQuietStroke">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -278,7 +278,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/dashboard_critical_subtitle"
                             android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                            android:textColor="@color/text_secondary"
+                            android:textColor="?attr/appearanceSecondaryColor"
                             android:layout_marginTop="2dp" />
                         <TextView
                             android:id="@+id/tvDashboardCriticalEmpty"
@@ -305,7 +305,7 @@
                     android:layout_marginTop="12dp"
                     app:cardCornerRadius="16dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
+                    app:strokeColor="?attr/appearanceQuietStroke">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -358,7 +358,7 @@
                     android:layout_marginTop="12dp"
                     app:cardCornerRadius="16dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
+                    app:strokeColor="?attr/appearanceQuietStroke">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -388,7 +388,7 @@
                     android:layout_marginTop="12dp"
                     app:cardCornerRadius="16dp"
                     app:strokeWidth="1dp"
-                    app:strokeColor="@color/gold_border_subtle">
+                    app:strokeColor="?attr/appearanceQuietStroke">
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

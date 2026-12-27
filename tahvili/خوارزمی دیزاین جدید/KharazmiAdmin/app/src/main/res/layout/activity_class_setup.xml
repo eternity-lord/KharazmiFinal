@@ -32,7 +32,7 @@
             <TextView
                 android:text="@string/redesign_roster_title"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:layout_marginHorizontal="@dimen/spacing_small"
                 android:layout_marginBottom="@dimen/spacing_small"
                 android:layout_width="wrap_content"

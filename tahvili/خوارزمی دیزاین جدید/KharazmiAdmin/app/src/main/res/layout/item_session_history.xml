@@ -85,7 +85,7 @@
             <TextView
                 android:text="@string/redesign_history_cost_label"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"/>
             <TextView

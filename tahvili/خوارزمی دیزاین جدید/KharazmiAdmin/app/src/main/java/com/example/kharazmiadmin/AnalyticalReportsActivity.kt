@@ -6,7 +6,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -19,7 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-class AnalyticalReportsActivity : AppCompatActivity() {
+class AnalyticalReportsActivity : AppearanceActivity() {
     class ExportState : ViewModel() { var bytes: ByteArray? = null }
 
     private lateinit var exportState: ExportState

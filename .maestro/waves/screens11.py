@@ -1,7 +1,10 @@
 """Settings, institute configuration, help and catalog on synthetic accounts."""
+from io import BytesIO
 from xml.etree import ElementTree
 
-from acceptance_helpers import APP, back, dom, find, predicate, shell, tap
+from PIL import Image
+
+from acceptance_helpers import APP, OUT, back, dom, find, predicate, shell, tap
 
 
 def cases(a):
@@ -210,7 +213,115 @@ def cases(a):
         find('#tvAppVersion')
         return picture
 
+    def appearance():
+        scroll = '#appearanceScroll'
+        title, body, card = ('#appearancePreviewTitle', '#appearancePreviewBody', '#appearancePreviewCard')
+        title_size, body_size = '#appearanceTitleSize', '#appearanceBodySize'
+        saved = {'fontPercentage': '110', 'titlePercentage': '120', 'titlePalette': 'TEAL',
+                 'textPalette': 'INDIGO', 'cardPalette': 'AMBER'}
+        defaults = {'fontPercentage': '100', 'titlePercentage': '100', 'titlePalette': 'DEFAULT',
+                    'textPalette': 'DEFAULT', 'cardPalette': 'DEFAULT'}
+
+        def prefs():
+            result = shell('run-as', APP, 'sh', '-c', "'test ! -f shared_prefs/RedesignAppearance.xml || cat shared_prefs/RedesignAppearance.xml'")
+            return {node.get('name'): node.get('value') or node.text
+                    for node in ElementTree.fromstring(result)} if result.strip() else {}
+
+        def from_settings():
+            open_entry()
+            find(title)
+
+        def open_entry():
+            control = '#btnOpenAppearance'
+            try:
+                a.press(a.scroll_find(control, attempts=5, enabled=True))
+            except AssertionError:
+                a.scroll_tap(control, up=False)
+
+        def press(target, up=True):
+            a.scroll_tap(target, scroll, up=up)
+
+        def choose(target, value):
+            press(target)
+            tap('~' + value.rstrip('٪'))
+
+        def size(node):
+            _, top, _, bottom = a.bounds(find(node))
+            return bottom - top
+
+        def default_labels():
+            for control in (title_size, body_size):
+                assert '۱۰۰' in a.scroll_find(control, scroll).get('text', '')
+
+        def verify_ink(png, target, expected):
+            with Image.open(BytesIO(png)) as frame:
+                region = frame.convert('RGB').crop(a.bounds(find(target)))
+            rgb = tuple(bytes.fromhex(expected))
+            assert sum(pixel == rgb for pixel in region.getdata()) >= 10, (target, expected)
+
+        shell('cmd', 'uimode', 'night', 'no')
+        try:
+            a.login('admin')
+            a.drawer('تنظیمات')
+            from_settings()
+            baseline = (size(title), size(body))
+            default_labels()
+            assert not prefs()
+            choose(title_size, '۱۲۰٪')
+            assert size(title) > baseline[0] and size(body) == baseline[1]
+            choose('#appearanceTitleColor', 'سبزآبی')
+            choose(body_size, '۱۱۰٪')
+            choose('#appearanceBodyColor', 'نیلی')
+            choose('#appearanceBorder', 'کهربایی')
+            press('#appearanceBack', up=False)
+            assert not prefs()
+            from_settings()
+            default_labels()
+
+            for control, value in ((title_size, '۱۲۰٪'), ('#appearanceTitleColor', 'سبزآبی'),
+                                   (body_size, '۱۱۰٪'), ('#appearanceBodyColor', 'نیلی'),
+                                   ('#appearanceBorder', 'کهربایی')):
+                choose(control, value)
+            a.scroll_find(title, scroll, up=False)
+            assert size(title) > baseline[0] and size(body) > baseline[1]
+            preview = a.record(5)
+            for target, color in ((title, '006054'), (body, '344895'), (card, '744810')):
+                verify_ink(preview, target, color)
+            assert not prefs()
+            press('#appearanceSave')
+            a.scroll_find('تنظیمات', up=False)
+            verify_ink(a.record(5), 'تنظیمات', '006054')
+            assert prefs() == saved
+            from_settings()
+            assert '۱۲۰' in find(title_size).get('text', '')
+
+            shell('am', 'force-stop', APP)
+            shell('cmd', 'uimode', 'night', 'yes')
+            shell('am', 'start', '-n', f'{APP}/.LoginActivity')
+            open_entry()
+            find(title)
+            assert prefs() == saved
+            night = a.record(5)
+            for target, color in ((title, '8EE5D0'), (body, 'BCCAFF'), (card, 'FFD487')):
+                verify_ink(night, target, color)
+            press('#appearanceReset')
+            assert prefs() == saved
+            press('#appearanceBack', up=False)
+            open_entry()
+            press('#appearanceReset')
+            a.scroll_find(title, scroll, up=False)
+            assert (size(title), size(body)) == baseline
+            default_labels()
+            press('#appearanceSave')
+            a.scroll_find('#etMobile', up=False)
+            assert prefs() == defaults
+            (OUT / 'verified' / '05-light.png').write_bytes(preview)
+            return night
+        finally:
+            shell('cmd', 'uimode', 'night', 'auto')
+
     return [(1, 'Settings: account cancel, about, remember, logout, role destinations', settings),
             (2, 'Institute: five section links, preview and section-only save', institute),
             (3, 'Guide: search, role navigation, cancel and unsent support draft', guide),
-            (4, 'Catalog: typography, buttons, validation, sample states and theme', catalog)]
+            (4, 'Catalog: typography, buttons, validation, sample states and theme', catalog),
+            (5, 'Appearance: live sizes and colors, discard, save, restart, night and reset', appearance)]

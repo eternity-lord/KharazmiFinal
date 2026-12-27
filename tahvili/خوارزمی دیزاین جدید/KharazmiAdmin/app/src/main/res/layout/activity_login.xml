@@ -48,7 +48,7 @@
                         android:inputType="phone"
                         android:textDirection="ltr"
                         android:maxLines="1"
-                        android:textColor="@color/ds_text_primary"
+                        android:textColor="?attr/appearanceBodyColor"
                         android:textColorHint="@color/ds_text_disabled" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -70,7 +70,7 @@
                         android:autofillHints="password"
                         android:inputType="textPassword"
                         android:maxLines="1"
-                        android:textColor="@color/ds_text_primary"
+                        android:textColor="?attr/appearanceBodyColor"
                         android:textColorHint="@color/ds_text_disabled" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -86,7 +86,7 @@
                     android:minHeight="@dimen/min_touch_target"
                     android:text="@string/ds_login_remember_me"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                    android:textColor="@color/ds_text_secondary" />
+                    android:textColor="?attr/appearanceSecondaryColor" />
 
                 <com.example.kharazmiadmin.GoldButton
                     android:id="@+id/btnLogin"
@@ -124,6 +124,10 @@
                 android:text="@string/login_teacher_register" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:textColor="@color/ds_accent" android:textStyle="bold" />
         </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenAppearance"
+                    style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/appearance_title" />
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ds_login_version" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" android:gravity="center" android:layout_marginTop="@dimen/spacing_normal" />
     </LinearLayout>

@@ -9,6 +9,7 @@
     <!-- FIX: Credential stores must not be backed up without their device-bound Keystore keys. -->
     <exclude domain="sharedpref" path="SecureLoginCreds.xml"/>
     <exclude domain="sharedpref" path="UserCreds.xml"/>
+    <exclude domain="sharedpref" path="RedesignAppearance.xml"/>
     <!--
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>

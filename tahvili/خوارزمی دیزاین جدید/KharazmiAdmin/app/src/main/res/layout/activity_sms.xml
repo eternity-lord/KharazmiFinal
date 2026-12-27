@@ -24,7 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="پنل پیامک خوارزمی"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
             />
         </androidx.appcompat.widget.Toolbar>
@@ -177,7 +177,7 @@
                                 android:maxLines="8"
                                 android:inputType="textMultiLine"
                                 android:gravity="top|start"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                             />
                         </com.google.android.material.textfield.TextInputLayout>
 

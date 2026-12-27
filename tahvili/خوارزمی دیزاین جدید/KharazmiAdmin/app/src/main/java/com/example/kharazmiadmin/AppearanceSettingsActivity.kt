@@ -1,0 +1,91 @@
+package com.example.kharazmiadmin
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.appcompat.view.ContextThemeWrapper
+import java.text.NumberFormat
+import java.util.Locale
+
+class AppearanceSettingsActivity : AppearanceActivity() {
+    private lateinit var draft: AppearanceSettings
+    private val percent = NumberFormat.getPercentInstance(Locale.forLanguageTag("fa-IR"))
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_appearance_settings)
+        draft = if (savedInstanceState == null) AppearanceSettings.read(this) else AppearanceSettings.read(savedInstanceState)
+        findViewById<View>(R.id.appearanceBack).setOnClickListener { finish() }
+        findViewById<View>(R.id.appearanceTitleSize).setOnClickListener {
+            pickSize(R.string.appearance_title_size, draft.titlePercent) { draft.copy(titlePercent = it) }
+        }
+        findViewById<View>(R.id.appearanceTitleColor).setOnClickListener {
+            pickPalette(R.string.appearance_title_color, draft.titleColor) { draft.copy(titleColor = it) }
+        }
+        findViewById<View>(R.id.appearanceBodySize).setOnClickListener {
+            pickSize(R.string.appearance_body_size, draft.fontPercent) { draft.copy(fontPercent = it) }
+        }
+        findViewById<View>(R.id.appearanceBodyColor).setOnClickListener {
+            pickPalette(R.string.appearance_body_color, draft.bodyColor) { draft.copy(bodyColor = it) }
+        }
+        findViewById<View>(R.id.appearanceBorder).setOnClickListener {
+            pickPalette(R.string.appearance_border, draft.border) { draft.copy(border = it) }
+        }
+        findViewById<View>(R.id.appearanceReset).setOnClickListener {
+            draft = AppearanceSettings()
+            render()
+        }
+        findViewById<View>(R.id.appearanceSave).setOnClickListener {
+            draft.save(this)
+            finish()
+        }
+        render()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        draft.writeTo(outState)
+    }
+
+    private fun pickSize(title: Int, selected: Int, apply: (Int) -> AppearanceSettings) {
+        val sizes = AppearanceSettings.sizes
+        choose(title, sizes.map(::formatSize), sizes.indexOf(selected)) { apply(sizes[it]) }
+    }
+
+    private fun pickPalette(title: Int, selected: AppearancePalette, apply: (AppearancePalette) -> AppearanceSettings) {
+        val options = AppearancePalette.entries
+        choose(title, options.map { getString(it.label) }, selected.ordinal) { apply(options[it]) }
+    }
+
+    private fun choose(title: Int, labels: List<String>, selected: Int, apply: (Int) -> AppearanceSettings) {
+        redesignAlertDialog(this).setTitle(title)
+            .setSingleChoiceItems(labels.toTypedArray(), selected) { dialog, item ->
+                draft = apply(item)
+                dialog.dismiss()
+                render()
+            }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun formatSize(size: Int): String = percent.format(size / 100.0)
+
+    private fun label(view: Int, title: Int, value: String) {
+        findViewById<TextView>(view).text = getString(R.string.appearance_option_value, getString(title), value)
+    }
+
+    private fun render() {
+        label(R.id.appearanceTitleSize, R.string.appearance_title_size, formatSize(draft.titlePercent))
+        label(R.id.appearanceTitleColor, R.string.appearance_title_color, getString(draft.titleColor.label))
+        label(R.id.appearanceBodySize, R.string.appearance_body_size, formatSize(draft.fontPercent))
+        label(R.id.appearanceBodyColor, R.string.appearance_body_color, getString(draft.bodyColor.label))
+        label(R.id.appearanceBorder, R.string.appearance_border, getString(draft.border.label))
+        val sample = findViewById<FrameLayout>(R.id.appearancePreview)
+        val previewContext = ContextThemeWrapper(draft.withFont(this, systemFontScale), R.style.Theme_GajAdmin)
+        draft.applyPalette(previewContext.theme)
+        sample.removeAllViews()
+        LayoutInflater.from(this).cloneInContext(previewContext).inflate(R.layout.layout_appearance_preview, sample, true)
+    }
+}

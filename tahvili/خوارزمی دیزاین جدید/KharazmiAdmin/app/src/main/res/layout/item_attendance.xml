@@ -23,7 +23,7 @@
             android:gravity="center_vertical"
             android:textStyle="bold"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-            android:textColor="@color/text_primary"/>
+            android:textColor="?attr/appearanceTitleColor"/>
 
         <View
             android:layout_width="match_parent"
@@ -47,7 +47,7 @@
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:buttonTint="@color/status_success"
                 android:paddingEnd="@dimen/spacing_xs"/>
 
@@ -59,7 +59,7 @@
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:buttonTint="@color/status_danger"
                 android:paddingEnd="@dimen/spacing_xs"/>
 
@@ -71,7 +71,7 @@
                 android:minHeight="@dimen/min_touch_target"
                 android:textStyle="bold"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:buttonTint="@color/status_warning"
                 android:paddingEnd="@dimen/spacing_xs"/>
         </RadioGroup>
@@ -93,7 +93,7 @@
                 android:minHeight="@dimen/min_touch_target"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                 android:checked="true"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:buttonTint="@color/status_danger"
                 android:paddingEnd="@dimen/spacing_xs"/>
 
@@ -104,7 +104,7 @@
                 android:text="@string/redesign_attendance_excused"
                 android:minHeight="@dimen/min_touch_target"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:buttonTint="@color/status_info"
                 android:paddingEnd="@dimen/spacing_xs"/>
         </RadioGroup>

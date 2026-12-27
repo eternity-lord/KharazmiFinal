@@ -16,7 +16,7 @@
             android:minHeight="@dimen/min_touch_target"
             android:paddingStart="@dimen/spacing_snug"
             android:paddingEnd="@dimen/spacing_snug"
-            android:textColor="@color/ds_text_primary"
+            android:textColor="?attr/appearanceBodyColor"
             android:textColorHint="@color/ds_text_disabled"
             android:textDirection="ltr" />
     </LinearLayout>

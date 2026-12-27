@@ -40,6 +40,10 @@
                     android:gravity="start|center_vertical" android:text="@string/ds_cat_title"  />
 
                 <TextView android:id="@+id/tvAppVersion" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenAppearance"
+                    style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical" android:text="@string/appearance_title" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

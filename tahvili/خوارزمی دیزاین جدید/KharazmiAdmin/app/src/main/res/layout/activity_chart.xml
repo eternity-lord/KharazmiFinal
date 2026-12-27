@@ -21,7 +21,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="آمار نموداری"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -134,7 +134,7 @@
                         <TextView
                             android:text="@string/redesign_chart_income_title"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceTitleColor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"/>
@@ -168,7 +168,7 @@
                         <TextView
                             android:text="تفکیک دانش‌آموزان"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceTitleColor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"/>
@@ -203,7 +203,7 @@
                             android:id="@+id/tvAttendanceChartTitle"
                             android:text="روند حضور و غیاب کل دانش‌آموزان"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceTitleColor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"/>
@@ -239,7 +239,7 @@
                         <TextView
                             android:text="سهم وصولی معلم در برابر آموزشگاه"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceTitleColor"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"/>
@@ -286,7 +286,7 @@
                         android:layout_marginTop="4dp"
                         android:text="@string/redesign_chart_funnel_scope"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Caption"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="?attr/appearanceSecondaryColor" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -367,7 +367,7 @@
                         android:gravity="center"
                         android:text="میانگین زمان تبدیل: ---"
                         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                        android:textColor="@color/text_primary"
+                        android:textColor="?attr/appearanceBodyColor"
                         android:textStyle="bold" />
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnChartFunnelRetry"

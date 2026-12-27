@@ -69,6 +69,6 @@
             android:layout_marginTop="8dp"
             android:text="@string/installment_due_hint"
             android:textSize="11sp"
-            android:textColor="@color/text_secondary" />
+            android:textColor="?attr/appearanceSecondaryColor" />
     </LinearLayout>
 </ScrollView>

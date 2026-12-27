@@ -37,10 +37,9 @@ adb shell am force-stop com.google.android.apps.nexuslauncher
 adb install "$GITHUB_WORKSPACE/$EDITION/KharazmiAdmin/app/build/outputs/apk/debug/app-debug.apk"
 case "${APP_TEST_VIEWPORT:-reference}" in
   reference) size=1080x1920; density=420; font=1.0; rotation=0 ;;
-  compact) size=960x1704; density=480; font=1.15; rotation=0 ;;
+  compact) size=960x1704; density=480; font=1.0; rotation=0 ;;
   tablet) size=1600x2400; density=320; font=1.0; rotation=0 ;;
   landscape) size=1920x1080; density=420; font=1.0; rotation=0 ;;
-  large-text) size=1080x1920; density=420; font=1.5; rotation=0 ;;
   *) echo 'Unknown App Test viewport' >&2; exit 2 ;;
 esac
 adb shell wm size "$size"

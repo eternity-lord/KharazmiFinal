@@ -124,7 +124,7 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:inputType="text"
-                                    android:textColor="@color/ds_text_primary"/>
+                                    android:textColor="?attr/appearanceBodyColor"/>
                             </com.google.android.material.textfield.TextInputLayout>
 
                             <TextView
@@ -460,7 +460,7 @@
                                     android:layout_height="wrap_content"
                                     android:inputType="number"
                                     android:maxLength="4"
-                                    android:textColor="@color/ds_text_primary"
+                                    android:textColor="?attr/appearanceBodyColor"
                                     android:fontFeatureSettings="tnum"/>
                             </com.google.android.material.textfield.TextInputLayout>
 
@@ -627,7 +627,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="text"
-                                android:textColor="@color/ds_text_primary"/>
+                                android:textColor="?attr/appearanceBodyColor"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <!-- شفاف‌سازی مسیر: خلاصه و تأیید نهایی پیش از صدور رسید -->

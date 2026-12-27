@@ -27,7 +27,7 @@
                 android:paddingTop="@dimen/spacing_small"
                 android:paddingBottom="@dimen/spacing_small"
                 android:text="جزئیات زنده کلاس"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -51,7 +51,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.Kharazmi.SectionTitle"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textStyle="bold" />
 
             <TextView
@@ -69,7 +69,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-                android:textColor="@color/text_primary"
+                android:textColor="?attr/appearanceBodyColor"
                 android:fontFeatureSettings="tnum"
                 android:layout_marginTop="6dp" />
         </LinearLayout>
@@ -105,7 +105,7 @@
         android:text="@string/redesign_live_loading"
         android:accessibilityLiveRegion="polite"
         android:textAppearance="@style/TextAppearance.Kharazmi.Body"
-        android:textColor="@color/text_secondary"
+        android:textColor="?attr/appearanceSecondaryColor"
         android:gravity="center"
         android:padding="@dimen/spacing_large"
         android:visibility="visible" />

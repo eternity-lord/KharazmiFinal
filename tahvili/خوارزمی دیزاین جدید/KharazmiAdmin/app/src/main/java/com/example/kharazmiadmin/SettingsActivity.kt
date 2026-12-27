@@ -22,6 +22,9 @@ class SettingsActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
+        findViewById<View>(R.id.btnOpenAppearance).setOnClickListener {
+            startActivity(Intent(this, AppearanceSettingsActivity::class.java))
+        }
         state = PeopleLoadState(this) {}
         val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val admin = prefs.getString("USER_SUB_ROLE", null) == "admin"

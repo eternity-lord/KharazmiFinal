@@ -21,7 +21,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="ثبت نمره جدید"
-                android:textColor="@color/ds_text_primary"
+                android:textColor="?attr/appearanceTitleColor"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"/>
         </androidx.appcompat.widget.Toolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -87,7 +87,7 @@
                             android:id="@+id/etExamTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/text_primary"/>
+                            android:textColor="?attr/appearanceBodyColor"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Full-width score fields -->
@@ -110,7 +110,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="numberDecimal"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
@@ -126,7 +126,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="20"
                                 android:inputType="numberDecimal"
-                                android:textColor="@color/text_primary"
+                                android:textColor="?attr/appearanceBodyColor"
                                 android:fontFeatureSettings="tnum"/>
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
@@ -144,7 +144,7 @@
                             android:minLines="3"
                             android:gravity="top|start"
                             android:inputType="textMultiLine"
-                            android:textColor="@color/text_primary"/>
+                            android:textColor="?attr/appearanceBodyColor"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                 </LinearLayout>

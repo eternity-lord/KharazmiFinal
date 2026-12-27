@@ -12,7 +12,7 @@
         android:gravity="start"
         android:lineSpacingExtra="3dp"
         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-        android:textColor="@color/text_primary"
+        android:textColor="?attr/appearanceBodyColor"
         android:visibility="gone" />
 
     <!-- Print Remittance Button -->

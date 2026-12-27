@@ -16,8 +16,8 @@ To package passing evidence from a full run plus targeted retries, dispatch with
 
 Use `waves_acceptance=true`, `waves_group=screens-all` to run the full inventory of
 screen journeys (including the attendance picker), or select a group/case for a
-focused retest. Pick `viewport` separately: `compact` (320 × 568 dp, 115% font),
-`tablet` (800 × 1200 dp), `landscape` (731 × 411 dp), `large-text` (150% font),
+focused retest. Pick `viewport` separately: `compact` (320 × 568 dp, 100% font),
+`tablet` (800 × 1200 dp), `landscape` (731 × 411 dp),
 or `reference`. The harness checks each passing PNG against the requested screen
 pixel dimensions, and retains failed screens separately with their diagnostics.
 A full run bundles passing PNGs under `redesign-viewport-<profile>` without

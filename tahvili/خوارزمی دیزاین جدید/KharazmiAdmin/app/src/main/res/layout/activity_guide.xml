@@ -10,7 +10,7 @@
         <TextView style="@style/Widget.Kharazmi.DS.SectionHeader"
             android:accessibilityHeading="true" android:text="@string/guide_title" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/ds_text_secondary" android:text="@string/guide_intro" />
+            android:textColor="?attr/appearanceSecondaryColor" android:text="@string/guide_intro" />
         <com.google.android.material.button.MaterialButton android:id="@+id/guideSupport"
             style="@style/Widget.Kharazmi.DS.Button.Primary" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
@@ -29,7 +29,7 @@
             style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target" />
         <TextView android:id="@+id/guideNoResults" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textColor="@color/ds_text_secondary" android:text="@string/guide_no_results"
+            android:textColor="?attr/appearanceSecondaryColor" android:text="@string/guide_no_results"
             android:accessibilityLiveRegion="polite" android:visibility="gone" />
         <LinearLayout android:id="@+id/guideQuestions" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" />

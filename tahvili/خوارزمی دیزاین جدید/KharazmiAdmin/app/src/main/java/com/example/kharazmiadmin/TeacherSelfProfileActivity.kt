@@ -1,5 +1,6 @@
 package com.example.kharazmiadmin
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -8,7 +9,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -23,7 +23,7 @@ import okhttp3.RequestBody
 import java.io.ByteArrayOutputStream
 import java.util.Calendar
 
-class TeacherSelfProfileActivity : AppCompatActivity() {
+class TeacherSelfProfileActivity : AppearanceActivity() {
     private lateinit var api: TeacherSelfProfileApi
     private lateinit var state: PeopleLoadState
     private lateinit var photo: ImageView
@@ -43,6 +43,9 @@ class TeacherSelfProfileActivity : AppCompatActivity() {
             return
         }
         setContentView(R.layout.activity_teacher_self_profile)
+        findViewById<View>(R.id.btnOpenAppearance).setOnClickListener {
+            startActivity(Intent(this, AppearanceSettingsActivity::class.java))
+        }
         api = RetrofitClient.getInstance(this).create(TeacherSelfProfileApi::class.java)
         state = PeopleLoadState(this) { loadProfile() }
         photo = findViewById(R.id.selfTeacherPhoto)

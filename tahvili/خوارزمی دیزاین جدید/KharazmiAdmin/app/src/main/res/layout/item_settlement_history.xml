@@ -36,7 +36,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textSize="12sp"
-                android:textColor="@color/text_secondary" />
+                android:textColor="?attr/appearanceSecondaryColor" />
 
             <TextView
                 android:fontFeatureSettings="tnum"
@@ -45,7 +45,7 @@
                 android:layout_height="wrap_content"
                 android:text="📅 تاریخ تسویه: 1402/10/01"
                 android:textSize="12sp"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:layout_marginTop="2dp" />
         </LinearLayout>
 
@@ -56,7 +56,7 @@
             android:layout_height="wrap_content"
             android:text="۴ جلسه"
             android:textStyle="normal"
-            android:textColor="@color/text_secondary"
+            android:textColor="?attr/appearanceSecondaryColor"
             android:textSize="13sp" />
 
         <LinearLayout

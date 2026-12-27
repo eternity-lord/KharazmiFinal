@@ -1,0 +1,19 @@
+<resources>
+    <string name="appearance_title">شخصی‌سازی ظاهر</string>
+    <string name="appearance_description">ظاهر برنامه در همین دستگاه تغییر می‌کند. رنگ هشدارها، مبالغ و وضعیت‌ها ثابت می‌ماند.</string>
+    <string name="appearance_title_size">اندازهٔ عنوان‌ها</string>
+    <string name="appearance_title_color">رنگ عنوان‌ها</string>
+    <string name="appearance_body_size">اندازهٔ کلی قلم</string>
+    <string name="appearance_body_color">رنگ متن عمومی</string>
+    <string name="appearance_border">قالب کادر کارت‌ها</string>
+    <string name="appearance_default">پیش‌فرض</string>
+    <string name="appearance_amber">کهربایی</string>
+    <string name="appearance_teal">سبزآبی</string>
+    <string name="appearance_indigo">نیلی</string>
+    <string name="appearance_preview_heading">پیش‌نمایش ظاهر</string>
+    <string name="appearance_preview_body">نمونهٔ متن عمومی و کادر کارت</string>
+    <string name="appearance_option_value">%1$s: %2$s</string>
+    <string name="appearance_apply">ذخیرهٔ ظاهر</string>
+    <string name="appearance_reset">بازگرداندن پیش‌فرض‌ها</string>
+    <string name="appearance_back">بازگشت بدون ذخیره</string>
+</resources>

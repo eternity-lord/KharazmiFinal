@@ -151,7 +151,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none"
-                            android:textColor="@color/ds_text_primary"/>
+                            android:textColor="?attr/appearanceBodyColor"/>
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- سال و ماه شمسی -->
@@ -177,7 +177,7 @@
                                 android:gravity="center"
                                 android:textAlignment="gravity"
                                 android:inputType="none"
-                                android:textColor="@color/ds_text_primary"/>
+                                android:textColor="?attr/appearanceBodyColor"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
@@ -195,7 +195,7 @@
                                 android:gravity="center"
                                 android:textAlignment="gravity"
                                 android:inputType="none"
-                                android:textColor="@color/ds_text_primary"/>
+                                android:textColor="?attr/appearanceBodyColor"/>
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
@@ -228,7 +228,7 @@
                         android:layout_marginTop="@dimen/spacing_small"
                         android:paddingHorizontal="@dimen/spacing_small"
                         android:paddingVertical="@dimen/spacing_xs"
-                        android:textColor="@color/ds_text_secondary"
+                        android:textColor="?attr/appearanceSecondaryColor"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -367,7 +367,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                android:textColor="@color/ds_text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:visibility="gone"/>
 
             <!-- O-10: خط هشدار پرداخت‌های بی‌تاریخ (فقط وقتی وجود دارد نمایان می‌شود) -->
@@ -526,7 +526,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="text"
-                                android:textColor="@color/ds_text_primary"/>
+                                android:textColor="?attr/appearanceBodyColor"/>
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.button.MaterialButton

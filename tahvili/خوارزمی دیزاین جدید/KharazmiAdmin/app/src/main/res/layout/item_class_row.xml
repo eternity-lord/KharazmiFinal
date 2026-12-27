@@ -53,7 +53,7 @@
                     android:layout_height="wrap_content"
                     tools:text="ریاضی کنکور"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
-                    android:textColor="@color/text_primary"
+                    android:textColor="?attr/appearanceTitleColor"
                     android:textStyle="bold"
                 />
 
@@ -63,7 +63,7 @@
                     android:layout_height="wrap_content"
                     tools:text="(3406)"
                     android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:layout_marginTop="@dimen/spacing_tiny"
                 />
 
@@ -73,7 +73,7 @@
                     android:layout_height="wrap_content"
                     tools:text="مدرس: استاد احمدی"
                     android:textAppearance="@style/TextAppearance.GajAdmin.Body2"
-                    android:textColor="@color/text_secondary"
+                    android:textColor="?attr/appearanceSecondaryColor"
                     android:layout_marginTop="4dp"
                 />
             </LinearLayout>
@@ -147,7 +147,7 @@
                 android:layout_height="wrap_content"
                 android:text="دانش‌آموزان:"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:textStyle="bold"
                 android:layout_marginBottom="@dimen/spacing_small"
             />
@@ -158,7 +158,7 @@
                 android:layout_height="wrap_content"
                 android:text="در حال بارگذاری..."
                 android:textAppearance="@style/TextAppearance.GajAdmin.Body2"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
             />
         </LinearLayout>
 
@@ -183,7 +183,7 @@
                 android:layout_height="wrap_content"
                 android:text="وضعیت مالی:"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:textStyle="bold"
                 android:layout_marginBottom="@dimen/spacing_small"
             />
@@ -242,7 +242,7 @@
                 android:layout_marginTop="@dimen/spacing_small"
                 android:gravity="center"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:visibility="gone"
                 tools:text="📚 بدهی بابت ۱ جلسهٔ ثبت‌شدهٔ همین کلاس"
                 tools:visibility="visible" />
@@ -265,7 +265,7 @@
                 android:layout_height="wrap_content"
                 android:text="۱۰ دانش‌آموز برتر:"
                 android:textAppearance="@style/TextAppearance.GajAdmin.Caption"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
                 android:textStyle="bold"
                 android:layout_marginBottom="@dimen/spacing_small"
             />
@@ -276,7 +276,7 @@
                 android:layout_height="wrap_content"
                 android:text="در حال بارگذاری..."
                 android:textAppearance="@style/TextAppearance.GajAdmin.Body2"
-                android:textColor="@color/text_secondary"
+                android:textColor="?attr/appearanceSecondaryColor"
             />
         </LinearLayout>
 

@@ -37,6 +37,6 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/btnClose"
             style="@style/Widget.Kharazmi.DS.Button.Ghost"
             android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-            android:textColor="@color/text_primary" android:text="@string/receipt_close" />
+            android:textColor="?attr/appearanceBodyColor" android:text="@string/receipt_close" />
     </LinearLayout>
 </LinearLayout>

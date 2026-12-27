@@ -621,7 +621,7 @@
                             android:layout_height="wrap_content"
                             android:inputType="text"
                             android:maxLines="1"
-                            android:textColor="@color/ds_text_primary" />
+                            android:textColor="?attr/appearanceBodyColor" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -639,7 +639,7 @@
                             android:layout_height="wrap_content"
                             android:inputType="phone"
                             android:maxLines="1"
-                            android:textColor="@color/ds_text_primary" />
+                            android:textColor="?attr/appearanceBodyColor" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -656,7 +656,7 @@
                             android:inputType="text"
                             android:maxLines="1"
                             android:text="۱۲۳۴۵"
-                            android:textColor="@color/ds_text_primary" />
+                            android:textColor="?attr/appearanceBodyColor" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -676,7 +676,7 @@
                             android:inputType="phone"
                             android:maxLines="1"
                             android:text="۰۹۱۲"
-                            android:textColor="@color/ds_text_primary" />
+                            android:textColor="?attr/appearanceBodyColor" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
@@ -694,7 +694,7 @@
                             android:inputType="text"
                             android:maxLines="1"
                             android:text="—"
-                            android:textColor="@color/ds_text_secondary" />
+                            android:textColor="?attr/appearanceSecondaryColor" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

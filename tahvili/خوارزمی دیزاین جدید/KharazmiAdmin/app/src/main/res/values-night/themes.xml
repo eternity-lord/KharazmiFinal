@@ -4,6 +4,16 @@
 
     <!-- Theme base definition for Dark Mode -->
     <style name="Theme.GajAdmin" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="appearanceTitleColor">@color/ds_text_primary</item>
+        <item name="appearancePageSize">@dimen/font_size_page_title</item>
+        <item name="appearanceSectionSize">@dimen/font_size_section_title</item>
+        <item name="appearanceBodyColor">@color/ds_text_primary</item>
+        <item name="appearanceSecondaryColor">@color/ds_text_secondary</item>
+        <item name="appearanceLegacyColor">@color/gaj_text_primary</item>
+        <item name="appearanceLegacySecondary">@color/gaj_text_secondary</item>
+        <item name="appearanceCardStroke">@color/ds_card_stroke</item>
+        <item name="appearanceQuietStroke">@color/gold_border_subtle</item>
+        <item name="appearanceCardWidth">@dimen/stroke_hairline</item>
         <!-- Brand Colors -->
         <item name="colorPrimary">@color/gaj_primary</item>
         <item name="colorPrimaryVariant">@color/gaj_primary_dark</item>
@@ -15,13 +25,13 @@
         <item name="android:windowBackground">@color/ds_bg_base</item>
         <item name="android:statusBarColor">@color/gaj_primary_dark</item>
         <item name="colorSurface">@color/ds_bg_surface</item>
-        <item name="colorOnSurface">@color/ds_text_primary</item>
-        <item name="android:textColorPrimary">@color/gaj_text_primary</item>
-        <item name="android:textColorSecondary">@color/gaj_text_secondary</item>
+        <item name="colorOnSurface">?attr/appearanceBodyColor</item>
+        <item name="android:textColorPrimary">?attr/appearanceLegacyColor</item>
+        <item name="android:textColorSecondary">?attr/appearanceLegacySecondary</item>
         <item name="android:textColorTertiary">@color/gaj_text_hint</item>
         <item name="android:textColorHint">@color/gaj_text_hint</item>
         <item name="colorBackground">@color/ds_bg_base</item>
-        <item name="colorOnBackground">@color/gaj_text_primary</item>
+        <item name="colorOnBackground">?attr/appearanceLegacyColor</item>
         <item name="colorError">@color/gaj_error</item>
         <item name="colorOnError">@color/text_on_gold</item>
         <item name="colorOutline">@color/ds_border</item>

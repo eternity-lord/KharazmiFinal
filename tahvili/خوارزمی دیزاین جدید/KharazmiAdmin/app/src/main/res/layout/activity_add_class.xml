@@ -59,7 +59,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="text"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                         />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -93,7 +93,7 @@
                             android:layout_height="wrap_content"
                             android:inputType="none"
                             android:text="دوازدهم"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                         />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -117,7 +117,7 @@
                             android:layout_height="wrap_content"
                             android:inputType="none"
                             android:text="تقویتی"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                         />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
@@ -160,7 +160,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                             android:textStyle="bold"
                             android:fontFeatureSettings="tnum"
                         />
@@ -179,7 +179,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="number"
-                            android:textColor="@color/text_primary"
+                            android:textColor="?attr/appearanceBodyColor"
                             android:textStyle="bold"
                             android:fontFeatureSettings="tnum"
                         />
