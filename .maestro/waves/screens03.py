@@ -109,8 +109,8 @@ def cases(a):
         png = a.record(2)
         tap('#btnSubmitSettlement'); tap('#button1')
         persisted('SELECT total_amount, session_count FROM settlements WHERE teacher_id=901', [(180000, 1)])
-        find('#btnClose', attempts=12)
-        tap('#btnClose')
+        find('تسویه‌حساب معلم ثبت شد', attempts=12)
+        a.scroll_tap('#btnClose', '#receiptScroll')
         a.scroll_find('#tvSettledAmount', '#teacherProfileScroll', attempts=11)
         return png
 
