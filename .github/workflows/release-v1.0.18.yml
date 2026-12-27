@@ -1,0 +1,76 @@
+name: Publish Kharazmi Original Android 1.0.18
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Full merge commit SHA to build from main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-kharazmi-1.0.18
+  cancel-in-progress: false
+
+jobs:
+  verify-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source commit and original version metadata
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = eternity-lord/KharazmiFinal
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          python3 .github/scripts/write_update_manifest.py 1.0.18 "$RUNNER_TEMP/kharazmi-update.json" \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads((Path(os.environ['RUNNER_TEMP']) / 'kharazmi-update.json').read_text())
+          assert manifest == {'schema': 1, 'version': '1.0.18', 'android': {'original': 17}}
+          PY
+
+  android:
+    needs: verify-source
+    uses: ./.github/workflows/android-release.yml
+    secrets: inherit
+    with:
+      edition: original
+      previous_android_run: '51968821516'
+
+  publish:
+    needs: android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          path: release
+      - name: Publish the verified original Android update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv release/app-release.apk release/Kharazmi-1.0.18.apk
+          test -s release/Kharazmi-1.0.18.apk
+          python3 .github/scripts/write_update_manifest.py 1.0.18 release/kharazmi-update.json \
+            --original 'tahvili/خوارزمی اصلی/KharazmiAdmin/app/build.gradle.kts'
+          (cd release && sha256sum Kharazmi-1.0.18.apk kharazmi-update.json > SHA256SUMS.txt)
+          gh release create v1.0.18 --target "$GITHUB_SHA" --latest \
+            --title 'Kharazmi 1.0.18 — Original Android' --notes-file .github/releases/v1.0.18.md release/*
