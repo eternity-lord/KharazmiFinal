@@ -96,11 +96,9 @@ internal data class AppearanceSettings(
 /** Applies appearance before inflation without changing the device's accessibility font scale. */
 open class AppearanceActivity : AppCompatActivity() {
     private lateinit var appliedAppearance: AppearanceSettings
-    protected var systemFontScale: Float = 1f
-        private set
 
     override fun attachBaseContext(newBase: Context) {
-        systemFontScale = newBase.resources.configuration.fontScale
+        val systemFontScale = newBase.resources.configuration.fontScale
         appliedAppearance = AppearanceSettings.read(newBase)
         super.attachBaseContext(appliedAppearance.withFont(newBase, systemFontScale))
     }

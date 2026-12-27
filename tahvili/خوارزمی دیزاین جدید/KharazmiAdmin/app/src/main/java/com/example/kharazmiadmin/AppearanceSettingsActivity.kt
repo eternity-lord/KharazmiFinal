@@ -13,12 +13,15 @@ import java.util.Locale
 
 class AppearanceSettingsActivity : AppearanceActivity() {
     private lateinit var draft: AppearanceSettings
+    private var initialFontPercent = 100
     private val percent = NumberFormat.getPercentInstance(Locale.forLanguageTag("fa-IR"))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_appearance_settings)
-        draft = if (savedInstanceState == null) AppearanceSettings.read(this) else AppearanceSettings.read(savedInstanceState)
+        val persisted = AppearanceSettings.read(this)
+        initialFontPercent = persisted.fontPercent
+        draft = if (savedInstanceState == null) persisted else AppearanceSettings.read(savedInstanceState)
         findViewById<View>(R.id.appearanceBack).setOnClickListener { finish() }
         findViewById<View>(R.id.appearanceTitleSize).setOnClickListener {
             pickSize(R.string.appearance_title_size, draft.titlePercent) { draft.copy(titlePercent = it) }
@@ -85,7 +88,11 @@ class AppearanceSettingsActivity : AppearanceActivity() {
         label(R.id.appearanceBodyColor, R.string.appearance_body_color, getString(draft.bodyColor.label))
         label(R.id.appearanceBorder, R.string.appearance_border, getString(draft.border.label))
         val sample = findViewById<FrameLayout>(R.id.appearancePreview)
-        val previewContext = ContextThemeWrapper(draft.withFont(this, systemFontScale), R.style.Theme_GajAdmin)
+        // Keep the preview in the host window's density. Size only the preview text
+        // relative to what the host already renders, so the draft does not create a
+        // second display configuration or affect the editing controls.
+        val previewContext = ContextThemeWrapper(this, R.style.Theme_GajAdmin)
+        val relativeFont = draft.fontPercent.toFloat() / initialFontPercent
         draft.applyPalette(previewContext.theme)
         val preview = LayoutInflater.from(previewContext)
             .inflate(R.layout.layout_appearance_preview, sample, false) as MaterialCardView
@@ -99,11 +106,11 @@ class AppearanceSettingsActivity : AppearanceActivity() {
             val res = previewContext.resources
             preview.findViewById<TextView>(R.id.appearancePreviewTitle).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, tokens.getDimensionPixelSize(0,
-                    res.getDimensionPixelSize(R.dimen.font_size_page_title)).toFloat())
+                    res.getDimensionPixelSize(R.dimen.font_size_page_title)) * relativeFont)
                 setTextColor(tokens.getColorStateList(1) ?: textColors)
             }
             preview.findViewById<TextView>(R.id.appearancePreviewBody).apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimensionPixelSize(R.dimen.font_size_body).toFloat())
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimensionPixelSize(R.dimen.font_size_body) * relativeFont)
                 setTextColor(tokens.getColorStateList(2) ?: textColors)
             }
             preview.strokeWidth = tokens.getDimensionPixelSize(3, preview.strokeWidth)
