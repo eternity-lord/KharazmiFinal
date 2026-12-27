@@ -246,7 +246,7 @@ with SessionLocal() as db:
             db.add(InstituteShare(count_1=25_000, count_2=40_000))
         today = datetime.now(ZoneInfo('Asia/Tehran')).date()
         screen = os.environ.get('APP_TEST_SCREEN')
-        if screen == 'screens05-02':
+        if screen in ('screens05-02', 'screens05-07'):
             db.get(Student, 621).first_name, db.get(Student, 621).last_name = 'LookupStudent', 'Fixture'
         db.add(User(id=802, username='09129999802', password=hash_password('GapDemo1405'),
                     role='admin', sub_role='secretary', branch_id=branch, full_name='منشی آزمایشی'))
@@ -263,6 +263,10 @@ with SessionLocal() as db:
                     last_name='Fixture', student_mobile='09129999626'),
         ])
         db.flush()
+        if screen == 'screens05-07':
+            teacher = db.get(Teacher, 901)
+            teacher.first_name, teacher.last_name = 'PickerTutor', 'Fixture'
+            db.add(Enrollment(id=634, student_id=622, course_id=611, branch_id=branch))
         db.add_all([
             Enrollment(id=632, student_id=621, course_id=612, branch_id=branch),
             Enrollment(id=633, student_id=622, course_id=615, branch_id=branch,
