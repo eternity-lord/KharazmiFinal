@@ -9,6 +9,8 @@
     app:cardCornerRadius="@dimen/spacing_normal"
     app:cardElevation="4dp"
     app:cardBackgroundColor="@color/gold_bg_elevated"
+    app:strokeColor="@color/ds_accent"
+    app:strokeWidth="@dimen/stroke_emphasis"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
