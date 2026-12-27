@@ -36,7 +36,7 @@ def bulk_suspend():
     status = 'SELECT id, is_suspended FROM courses WHERE id IN (611,612,613) ORDER BY id'
     before = [(611, 0), (612, 0), (613, 0)]
     assert a.sql(status) == before
-    node = find('#tvClassTitle=FocusBulkOne')
+    node = find('#tvClassTitle=FocusBulkTwo')
     x1, y1, x2, y2 = a.bounds(node)
     x, y = str((x1+x2)//2), str((y1+y2)//2)
     shell('input', 'swipe', x, y, x, y, '850')
@@ -48,12 +48,13 @@ def bulk_suspend():
         if unchecked is not None:
             a.press(unchecked)
             break
-        a.swipe(region=find('#rvClasses'))
+        swipe_list('#rvClasses')
     else:
         raise AssertionError('Second class checkbox was not reachable')
     tap('#btnBulkSuspend')
     find('تأیید تعلیق گروهی')
-    find('~2 کلاس')
+    message = find('#message').get('text', '').translate(str.maketrans('۲٢', '22'))
+    assert '2 کلاس' in message, message
     tap('#button2')
     assert a.sql(status) == before
     tap('#btnBulkSuspend')
@@ -82,15 +83,37 @@ def add_class():
     a.scroll_find('#etTeacherPrice')
     a.field('#etTeacherPrice', '145000')
     a.scroll_tap('#btnSubmitClass')
-    find('#tvHeaderTitle=راه‌اندازی کلاس: '+title)
+    verify_request(r'POST /classes/create\?override=false HTTP/[^" ]+" (\d+)', ['200'])
     persisted(query, [(902, 145000, 0)])
+    find('#tvHeaderTitle=راه‌اندازی کلاس: '+title)
     return a.record(2)
 
 
-def verify_retry_log(pattern):
-    log = (ROOT / 'gap-ui-server.log').read_text()
-    statuses = re.findall(pattern, log)
-    assert statuses == ['503', '200'], statuses
+def verify_request(pattern, expected):
+    for _ in range(12):
+        statuses = re.findall(pattern, (ROOT / 'gap-ui-server.log').read_text())
+        if statuses == expected:
+            return
+        sleep(.35)
+    raise AssertionError(f'HTTP status sequence for {pattern}: expected {expected}, got {statuses}')
+
+
+def swipe_list(container):
+    left, top, right, bottom = a.bounds(find(container))
+    x = str(left + (right-left)*9//10)
+    shell('input', 'swipe', x, str(top+(bottom-top)*70//100), x, str(top+(bottom-top)*50//100), '450')
+
+
+def history_entry():
+    target = '#btnEditAttendanceSession'
+    for _ in range(9):
+        node = next((n for n in dom() if predicate(target)(n)), None)
+        if node is not None:
+            a.press(node)
+            return
+        shell('input', 'swipe', '520', '1140', '520', '820', '425')
+    tap(target)
+
 
 
 def retry_transaction():
@@ -117,7 +140,7 @@ def retry_transaction():
     find('~700661')
     absent('~FocusUnrelatedPayment')
     absent('#btnTransactionRetry')
-    verify_retry_log(r'GET /admin/transactions/list\?search=FocusRetryPayment HTTP/[^\" ]+\" (\d+)')
+    verify_request(r'GET /admin/transactions/list\?search=FocusRetryPayment HTTP/[^\" ]+\" (\d+)', ['503', '200'])
     assert (a.sql(receipt), a.sql(wallet)) == before
     return a.record(3)
 
@@ -127,10 +150,12 @@ def retry_history():
     sessions = 'SELECT session_code, course_id, attendee_count FROM session_logs ORDER BY id'
     before = a.sql(sessions)
     assert before == [(50571, 611, 1), (50572, 612, 1)]
+    shell('input', 'keyevent', 'KEYCODE_WAKEUP')
+    shell('wm', 'dismiss-keyguard')
     classes('WAVETEST611')
     tap('#tvClassTitle='+a.COURSE)
     find('#btnOpenClassDashboard')
-    a.scroll_tap('#btnEditAttendanceSession')
+    history_entry()
     marker.touch()
     try:
         tap('#psSessionReport')
@@ -142,7 +167,7 @@ def retry_history():
     find('#tvHistorySessionCode=کد جلسه: 50571')
     absent('~50572')
     absent('#sessionHistoryRetry')
-    verify_retry_log(r'POST /attendance/get_history HTTP/[^\" ]+\" (\d+)')
+    verify_request(r'POST /attendance/get_history HTTP/[^\" ]+\" (\d+)', ['503', '200'])
     assert a.sql(sessions) == before
     return a.record(4)
 
@@ -151,8 +176,8 @@ if __name__ == '__main__':
     cases = {
         'classes': [(1, 'Bulk suspend: cancel, then suspend only the two selected classes', bulk_suspend),
                     (2, 'Add class: validation, submit, correct persisted teacher and fee', add_class)],
-        'retry': [(3, 'Remittance retry: recover the same filter after HTTP 503', retry_transaction),
-                  (4, 'Session history retry: recover the scoped result after HTTP 503', retry_history)],
+        'retry': [(3, 'Remittance retry: recover the same filter after HTTP 503', retry_transaction)],
+        'history': [(4, 'Session history retry: recover the scoped result after HTTP 503', retry_history)],
     }
     for number, label, test in cases[os.environ['APP_TEST_FOCUS_CASE']]:
         a.run(number, label, test)

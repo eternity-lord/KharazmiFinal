@@ -33,6 +33,11 @@ on:
         description: 'Only redesign class controls, retry controls and the two PastSessions device tests'
         type: boolean
         default: false
+      focused_subset:
+        description: 'Rerun only class controls and session-history retry'
+        type: choice
+        options: ['all', 'remaining']
+        default: all
       gap_acceptance:
         description: 'Run synthetic admin and teacher Kharazmi Gap acceptance'
         type: boolean
@@ -426,7 +431,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [classes, retry, past-sessions]
+        suite: ${{ fromJSON(inputs.focused_subset == 'remaining' && '["classes","history"]' || '["classes","retry","history","past-sessions"]') }}
     env:
       EDITION: tahvili/خوارزمی دیزاین جدید
       APP_TEST_WAVES: focused-controls
@@ -470,6 +475,12 @@ jobs:
         run: |
           for f in "$RUNNER_TEMP/gap-evidence/"{waves-results,past-sessions}.txt; do
             if [[ -f "$f" ]]; then cat "$f" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          done
+          for f in "$RUNNER_TEMP/gap-evidence/diagnostics/"[0-9][0-9].txt; do
+            if [[ -f "$f" ]]; then
+              location=$(grep -E 'focused_controls.py", line [0-9]+' "$f" | tail -1 || true)
+              printf '::notice title=Focused test location::%s\n' "$location"
+            fi
           done
       - uses: actions/upload-artifact@v4
         if: always()

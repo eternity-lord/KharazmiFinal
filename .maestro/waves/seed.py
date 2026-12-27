@@ -37,9 +37,11 @@ with SessionLocal() as db:
         db.get(Teacher, 902).first_name, db.get(Teacher, 902).last_name = 'FocusTeacher', 'Fixture'
         db.add_all([
             Course(id=612, title='FocusBulkOne', code='WAVETEST612', branch_id=branch,
-                   teacher_id=902, teacher_session_price=120_000, is_admin_approved=True),
+                   teacher_id=902, teacher_session_price=120_000, is_admin_approved=True,
+                   days_of_week='شنبه', class_time='09:00'),
             Course(id=613, title='FocusBulkTwo', code='WAVETEST613', branch_id=branch,
-                   teacher_id=902, teacher_session_price=125_000, is_admin_approved=True),
+                   teacher_id=902, teacher_session_price=125_000, is_admin_approved=True,
+                   days_of_week='دوشنبه', class_time='09:00'),
             SessionLog(id=671, session_code=50571, course_id=611, date=jalali_date_string(yesterday),
                        attendee_count=1, cost_per_student=100_000, final_teacher_cost=100_000),
             SessionLog(id=672, session_code=50572, course_id=612, date=jalali_date_string(yesterday),
