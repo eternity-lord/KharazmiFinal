@@ -1,4 +1,5 @@
 """Use the real production install/upgrade chain in a clean Windows CI VM, with synthetic data only."""
+import argparse
 import hashlib
 import json
 import os
@@ -100,7 +101,11 @@ def verify_new_schema(database: Path) -> None:
 def main() -> None:
     if os.name != 'nt' or os.environ.get('GITHUB_ACTIONS') != 'true':
         raise RuntimeError('This test needs a clean Windows GitHub Actions runner')
-    setup, *previous_updates, update = (Path(value).resolve(strict=True) for value in sys.argv[1:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--previous-redesign-update', type=Path)
+    parser.add_argument('installers', nargs='+', type=Path)
+    release = parser.parse_args()
+    setup, *previous_updates, update = (path.resolve(strict=True) for path in release.installers)
     if not previous_updates:
         raise RuntimeError('Provide at least one previous production updater')
     data = Path(os.environ['PROGRAMDATA']) / 'KharazmiServer'
@@ -122,6 +127,9 @@ def main() -> None:
             for previous_update in previous_updates:
                 verify_update(previous_update, data, config_hash, args)
             assert_server_version('1.0.19')
+            if release.previous_redesign_update is not None:
+                verify_update(release.previous_redesign_update.resolve(strict=True), data, config_hash, args)
+                assert_server_version('1.0.20')
             seed_ledger(database)
             ledger_before = ledger_snapshot(database)
             if any(row is None for row in ledger_before):
