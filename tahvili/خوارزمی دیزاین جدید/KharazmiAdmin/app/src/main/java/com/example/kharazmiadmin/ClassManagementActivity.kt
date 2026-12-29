@@ -35,6 +35,15 @@ import android.content.res.ColorStateList
 
 class ClassManagementActivity : BaseActivity() {
 
+    companion object {
+        private const val EXTRA_ATTENDANCE_ENTRY = "class_list_attendance_entry"
+
+        fun forAttendance(context: Context): Intent = Intent(context, ClassManagementActivity::class.java)
+            .putExtra(EXTRA_ATTENDANCE_ENTRY, true)
+    }
+
+    private val attendanceEntry by lazy { intent.getBooleanExtra(EXTRA_ATTENDANCE_ENTRY, false) }
+
     private lateinit var rvClasses: RecyclerView
     private lateinit var adapter: ClassAdapter
     private lateinit var classSearch: TextInputEditText
@@ -73,11 +82,15 @@ class ClassManagementActivity : BaseActivity() {
         adapter = ClassAdapter(emptyList())
         rvClasses.adapter = adapter
 
-        // Add Button
-        fabAddClass.setOnClickListener {
-            val intent = Intent(this, AddClassActivity::class.java).putExtra("IS_ADMIN_MODE", userRole == "admin")
-            startActivity(intent)
+        if (attendanceEntry) {
+            findViewById<TextView>(R.id.tvClassManagementTitle).setText(R.string.ds_main_menu_class_attendance)
+        } else {
+            fabAddClass.setOnClickListener {
+                val intent = Intent(this, AddClassActivity::class.java).putExtra("IS_ADMIN_MODE", userRole == "admin")
+                startActivity(intent)
+            }
         }
+        renderAddClassButton()
 
         classSearchStatus = findViewById(R.id.tvClassSearchStatus)
         classSearch = findViewById(R.id.etSearchClass)
@@ -220,7 +233,11 @@ class ClassManagementActivity : BaseActivity() {
         isMultiSelectMode = false
         selectedClassIds.clear()
         llClassBulkContainer.visibility = View.GONE
-        fabAddClass.visibility = View.VISIBLE
+        renderAddClassButton()
+    }
+
+    private fun renderAddClassButton() {
+        fabAddClass.isVisible = !attendanceEntry && !isMultiSelectMode
     }
 
     private fun showBulkSuspendConfirmationDialog() {
@@ -452,7 +469,7 @@ class ClassManagementActivity : BaseActivity() {
                     isMultiSelectMode = true
                     selectedClassIds.add(item.id)
                     
-                    fabAddClass.visibility = View.GONE
+                    renderAddClassButton()
                     llClassBulkContainer.visibility = View.VISIBLE
                     btnBulkSuspend.text = getString(R.string.cmgmt_bulk_btn_one)
                     

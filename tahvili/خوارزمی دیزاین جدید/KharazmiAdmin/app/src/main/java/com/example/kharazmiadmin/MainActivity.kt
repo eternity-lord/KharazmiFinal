@@ -280,7 +280,7 @@ class MainActivity : BaseActivity() {
                 startActivity(Intent(this, AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) })
             }
             classAttendance.setOnClickListener {
-                startActivity(Intent(this, ClassManagementActivity::class.java))
+                startActivity(ClassManagementActivity.forAttendance(this))
             }
         }
 

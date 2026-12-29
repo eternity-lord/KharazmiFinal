@@ -1134,7 +1134,11 @@ class TestPendingAndroidUpdates(unittest.TestCase):
         main = _kotlin_source("MainActivity.kt").split("val registerClass =", 1)[1].split("R.id.menu_5_management", 1)[0]
         self.assertIn('if (subRole == "admin")', main)
         self.assertIn('AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) }', main)
-        self.assertIn("ClassManagementActivity::class.java", main)
+        attendance = main.split("classAttendance.setOnClickListener", 1)[1].split("findViewById<View>(R.id.menu_class_management)", 1)[0]
+        self.assertIn("ClassManagementActivity.forAttendance(this)", attendance)
+        normal = main.split("findViewById<View>(R.id.menu_class_management)", 1)[1].split("findViewById<View>(R.id.menu_people_archive)", 1)[0]
+        self.assertIn("ClassManagementActivity::class.java", normal)
+        self.assertNotIn("forAttendance", normal)
 
 
 class TestPeopleArchiveResources(unittest.TestCase):
