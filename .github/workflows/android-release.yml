@@ -421,6 +421,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          stage='stage APK'
+          trap 'echo "::error::Redesign publication failed during $stage (line $LINENO)."' ERR
           tag="v$VERSION-redesign"
           apk="Kharazmi-Redesign-$VERSION.apk"
           exe="KharazmiServer-Redesign-Update.exe"
@@ -435,9 +437,17 @@ jobs:
           for file in "${assets[@]}"; do [[ -s "$file" ]]; done
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           assets+=(SHA256SUMS.txt)
+          stage='create draft'
           gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --latest=false \
-            --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md"
+            --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md" \
+            2> "$RUNNER_TEMP/redesign-release-create-error.txt" || {
+              error="$(tr '\r\n' '  ' < "$RUNNER_TEMP/redesign-release-create-error.txt")"
+              echo "::error::Could not create the draft release: ${error:0:600}"
+              exit 1
+            }
+          stage='upload verified files'
           gh release upload "$tag" "${assets[@]}"
+          stage='check uploaded digests'
           api_url="$(gh release view "$tag" --json apiUrl --jq .apiUrl)"
           gh api "$api_url/assets" > "$RUNNER_TEMP/redesign-release-assets.json"
           for file in "${assets[@]}"; do
@@ -445,4 +455,5 @@ jobs:
             jq -e --arg file "$file" --arg digest "$expected" \
               'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' "$RUNNER_TEMP/redesign-release-assets.json"
           done
+          stage='publish prerelease'
           gh release edit "$tag" --draft=false --prerelease --latest=false
