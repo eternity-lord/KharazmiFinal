@@ -876,6 +876,10 @@
     <string name="cmgmt_no_students">(هنوز دانش‌آموزی ثبت نشده)</string>
     <string name="cmgmt_activate">فعال کردن</string>
     <string name="cmgmt_suspend">تعلیق</string>
+    <string name="cmgmt_suspended">تعلیق شده است</string>
+    <string name="cmgmt_confirm_suspend">از تعلیق این کلاس مطمئن هستید؟</string>
+    <string name="cmgmt_confirm_activate">از فعال کردن دوبارهٔ این کلاس مطمئن هستید؟</string>
+    <string name="cmgmt_suspend_details">نام کلاس: %1$s\nکد کلاس: %2$s\nنام معلم: %3$s\nتعداد دانش‌آموزان: %4$s</string>
     <string name="cmgmt_suspend_error">خطا در تعلیق کلاس</string>
     <string name="cmgmt_bulk_btn_one">تعلیق کلاس‌های انتخاب‌شده (۱ کلاس)</string>
     <string name="iset_physical_address_hint">آذربایجان غربی، خیابان سینما</string>

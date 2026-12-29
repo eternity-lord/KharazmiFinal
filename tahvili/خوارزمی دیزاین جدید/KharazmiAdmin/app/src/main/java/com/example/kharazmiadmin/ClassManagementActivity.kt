@@ -12,11 +12,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.CheckBox
+import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.textfield.TextInputEditText
@@ -277,7 +281,13 @@ class ClassManagementActivity : BaseActivity() {
     }
 
     // --- List Adapter ---
-    inner class ClassAdapter(private var classes: List<ClassListItem>) : RecyclerView.Adapter<ClassAdapter.ClassViewHolder>() {
+    inner class ClassAdapter(
+        private var classes: List<ClassListItem>,
+        private val toggleSuspension: suspend (Int) -> SuspendResponse = { id ->
+            RetrofitClient.getInstance(this@ClassManagementActivity).create(ClassApi::class.java).suspendClassAdmin(id)
+        },
+    ) : RecyclerView.Adapter<ClassAdapter.ClassViewHolder>() {
+        private val pendingSuspensions = HashSet<Int>()
 
         fun updateList(newList: List<ClassListItem>) {
             classes = newList
@@ -296,10 +306,62 @@ class ClassManagementActivity : BaseActivity() {
             val tvInstituteDebt: TextView = view.findViewById(R.id.tvInstituteDebt)
             val tvDebtNote: TextView = view.findViewById(R.id.tvDebtSessionsNote)
             val btnRegisterInvoice: Button = view.findViewById(R.id.btnRegisterInvoice)
-            val btnSuspend: Button = view.findViewById(R.id.btnSuspend)
+            val btnSuspend: MaterialButton = view.findViewById(R.id.btnSuspend)
             val llTopStudents: LinearLayout = view.findViewById(R.id.ll_top_students)
             val tvTopStudents: TextView = view.findViewById(R.id.tvTopStudents)
             val cbSelectClass: CheckBox = view.findViewById(R.id.cbSelectClass)
+        }
+
+        private fun updateSuspensionRow(id: Int, confirmed: Boolean? = null) {
+            val position = classes.indexOfFirst { it.id == id }
+            if (position < 0) return
+            if (confirmed != null) {
+                classes = classes.toMutableList().apply {
+                    this[position] = this[position].copy(is_suspended = confirmed)
+                }
+            }
+            notifyItemChanged(position)
+        }
+
+        private fun confirmSuspension(item: ClassListItem) {
+            if (item.id in pendingSuspensions) return
+            val unknown = getString(R.string.cmgmt_unknown)
+            val code = item.code.takeIf { it.isNotBlank() }?.let {
+                BidiFormatter.getInstance(true).unicodeWrap(it, TextDirectionHeuristicsCompat.LTR)
+            } ?: unknown
+            val teacher = item.teacher_name?.takeIf { it.isNotBlank() } ?: unknown
+            val count = item.student_count?.takeIf { it >= 0 }?.let { numbers.format(it) } ?: unknown
+            val dialog = redesignAlertDialog(this@ClassManagementActivity)
+                .setTitle(if (item.is_suspended) R.string.cmgmt_confirm_activate else R.string.cmgmt_confirm_suspend)
+                .setMessage(getString(R.string.cmgmt_suspend_details, item.title, code, teacher, count))
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(if (item.is_suspended) R.string.cmgmt_activate else R.string.cmgmt_suspend) { _, _ ->
+                    submitSuspension(item)
+                }
+                .show()
+            dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+
+        private fun submitSuspension(item: ClassListItem) {
+            if (!isAdminUser || isMultiSelectMode || !classes.any { it.id == item.id && it.is_suspended == item.is_suspended } ||
+                !pendingSuspensions.add(item.id)) return
+            updateSuspensionRow(item.id)
+            lifecycleScope.launch {
+                var confirmed: Boolean? = null
+                try {
+                    val response = toggleSuspension(item.id)
+                    confirmed = response.is_suspended
+                    Toast.makeText(this@ClassManagementActivity, response.message, Toast.LENGTH_SHORT).show()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    Toast.makeText(this@ClassManagementActivity, R.string.cmgmt_suspend_error, Toast.LENGTH_SHORT).show()
+                } finally {
+                    pendingSuspensions.remove(item.id)
+                    // Keep the updated row visible in the current search, even in an active-only search.
+                    updateSuspensionRow(item.id, confirmed)
+                }
+            }
         }
 
         private fun searchAndOpenStudentProfile(studentName: String, context: android.content.Context) {
@@ -407,41 +469,21 @@ class ClassManagementActivity : BaseActivity() {
                 holder.tvDebtNote, item.unpaid_class_sessions, item.sessions_billed, item.debt_to_teacher, item.debt_to_institute
             )
 
-            // دکمه تعلیق تکی
-            if (isAdminUser && !isMultiSelectMode) {
-                holder.btnSuspend.visibility = View.VISIBLE
-                if (item.is_suspended) {
-                    holder.itemView.alpha = 0.5f
-                    holder.btnSuspend.backgroundTintList = ColorStateList.valueOf(UiColors.resolve(holder.itemView.context, R.color.status_success))
-                    holder.btnSuspend.text = getString(R.string.cmgmt_activate)
+            holder.itemView.alpha = if (item.is_suspended && !isAdminUser) 0.5f else 1.0f
+            holder.btnSuspend.apply {
+                setText(if (item.is_suspended) R.string.cmgmt_suspended else R.string.cmgmt_suspend)
+                val buttonText = AppCompatResources.getColorStateList(context,
+                    if (item.is_suspended) R.color.ds_button_danger_text else R.color.text_on_gold)
+                setTextColor(buttonText)
+                iconTint = buttonText
+                backgroundTintList = if (item.is_suspended) {
+                    AppCompatResources.getColorStateList(context, R.color.ds_button_danger_bg)
                 } else {
-                    holder.itemView.alpha = 1.0f
-                    holder.btnSuspend.backgroundTintList = ColorStateList.valueOf(UiColors.resolve(holder.itemView.context, R.color.status_warning))
-                    holder.btnSuspend.text = getString(R.string.cmgmt_suspend)
+                    ColorStateList.valueOf(UiColors.resolve(context, R.color.status_warning))
                 }
-
-                holder.btnSuspend.setOnClickListener {
-                    val retrofit = RetrofitClient.getInstance(holder.itemView.context)
-                    val api = retrofit.create(ClassApi::class.java)
-                    // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-                    lifecycleScope.launch(Dispatchers.Main) {
-                        try {
-                            val response = withContext(Dispatchers.IO) { api.suspendClassAdmin(item.id) }
-                            Toast.makeText(holder.itemView.context, response.message, Toast.LENGTH_SHORT).show()
-                            fetchClasses()
-                        } catch (e: Exception) {
-                            // FIX: Bug 19 - cancellation is not a network/UI error.
-                            if (e is kotlinx.coroutines.CancellationException) throw e
-                            Toast.makeText(holder.itemView.context, getString(R.string.cmgmt_suspend_error), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            } else {
-                if (item.is_suspended) {
-                    holder.itemView.alpha = 0.5f
-                } else {
-                    holder.itemView.alpha = 1.0f
-                }
+                isEnabled = isAdminUser && !isMultiSelectMode && item.id !in pendingSuspensions
+                if (isAdminUser && !isMultiSelectMode) setOnClickListener { confirmSuspension(item) }
+                else setOnClickListener(null)
             }
 
             holder.btnRegisterInvoice.setOnClickListener {
@@ -465,7 +507,7 @@ class ClassManagementActivity : BaseActivity() {
 
             // کلیک طولانی (Long Click) برای فعال‌سازی حالت انتخاب چندتایی (تعلیق گروهی کلاس‌ها)
             holder.itemView.setOnLongClickListener {
-                if (isAdminUser && !isMultiSelectMode) {
+                if (isAdminUser && !isMultiSelectMode && pendingSuspensions.isEmpty()) {
                     isMultiSelectMode = true
                     selectedClassIds.add(item.id)
                     
