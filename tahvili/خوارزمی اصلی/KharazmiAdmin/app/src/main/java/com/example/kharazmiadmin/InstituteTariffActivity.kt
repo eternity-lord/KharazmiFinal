@@ -5,11 +5,11 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.print.PrintAttributes
 import android.print.PrintManager
-import android.text.TextUtils
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.text.htmlEncode
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
@@ -109,17 +109,17 @@ class InstituteTariffActivity : BaseActivity() {
         print.isEnabled = false
         val title = getString(R.string.institute_tariff_title)
         val cells = displayRows.joinToString("") { (count, amount) ->
-            "<tr><td>${TextUtils.htmlEncode(count)}</td><td>${TextUtils.htmlEncode(amount)}</td></tr>"
+            "<tr><td>${count.htmlEncode()}</td><td>${amount.htmlEncode()}</td></tr>"
         }
         val html = """
             <!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8">
             <style>
             body{font-family:sans-serif;margin:16mm;color:#111} table{width:100%;border-collapse:collapse}
             th,td{border:1px solid #666;text-align:center;padding:5px} tr{break-inside:avoid}
-            </style></head><body><h1>${TextUtils.htmlEncode(title)}</h1>
-            <p>${TextUtils.htmlEncode(getString(R.string.institute_tariff_intro))}</p>
-            <table><thead><tr><th>${TextUtils.htmlEncode(getString(R.string.institute_tariff_count))}</th>
-            <th>${TextUtils.htmlEncode(getString(R.string.institute_tariff_amount))}</th></tr></thead>
+            </style></head><body><h1>${title.htmlEncode()}</h1>
+            <p>${getString(R.string.institute_tariff_intro).htmlEncode()}</p>
+            <table><thead><tr><th>${getString(R.string.institute_tariff_count).htmlEncode()}</th>
+            <th>${getString(R.string.institute_tariff_amount).htmlEncode()}</th></tr></thead>
             <tbody>$cells</tbody></table></body></html>
         """.trimIndent()
         printView?.destroy()

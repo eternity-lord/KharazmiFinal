@@ -1326,7 +1326,9 @@
                                     app:layout_columnWeight="1"
                                     >
 
+                                    <!-- Keep the separately sized dashboard icon aligned with the neighboring tiles. -->
                                     <LinearLayout
+                                        tools:ignore="UseCompoundDrawables"
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
                                         android:gravity="center"
