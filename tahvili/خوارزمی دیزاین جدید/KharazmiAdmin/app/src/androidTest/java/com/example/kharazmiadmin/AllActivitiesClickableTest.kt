@@ -3,7 +3,9 @@ package com.example.kharazmiadmin
 import android.content.ComponentName
 import android.content.Intent
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.RadioButton
+import androidx.gridlayout.widget.GridLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -109,6 +111,30 @@ class AllActivitiesClickableTest {
                 }
                 assertTrue(activity.findViewById<View>(R.id.btnFetchFinancialSummary).isClickable)
                 assertTrue(activity.findViewById<View>(R.id.btnSearchStudentStatement).isClickable)
+            }
+        }
+    }
+
+    @Test
+    fun testHomeShortcutsUseThreeEqualColumnsAcrossFiveGroups() {
+        ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val dashboard = activity.layoutInflater.inflate(R.layout.activity_main, null)
+                val sections = dashboard.findViewById<LinearLayout>(R.id.dashboardGrid)
+                val expectedCounts = listOf(6, 6, 3, 3, 6)
+                assertEquals(expectedCounts.size, sections.childCount)
+                expectedCounts.forEachIndexed { position, count ->
+                    val frame = sections.getChildAt(position) as com.google.android.material.card.MaterialCardView
+                    val content = frame.getChildAt(0) as LinearLayout
+                    val cards = content.getChildAt(1) as GridLayout
+                    assertEquals(3, cards.columnCount)
+                    assertEquals(count, cards.childCount)
+                    repeat(count) { index ->
+                        val card = cards.getChildAt(index)
+                        assertEquals(0, card.layoutParams.width)
+                        assertTrue(card.isClickable)
+                    }
+                }
             }
         }
     }

@@ -1150,7 +1150,7 @@ class TestRedesignContract(unittest.TestCase):
         grid = view(scroll, 'dashboardGrid')
         self.assertEqual(len(grid), 5)
         for group in grid:
-            self.assertEqual(group[0][1].get('{http://schemas.android.com/apk/res-auto}columnCount'), '1')
+            self.assertEqual(group[0][1].get('{http://schemas.android.com/apk/res-auto}columnCount'), '3')
         for id_ in ('menu_class_registration', 'menu_class_attendance', 'menu_people_archive', 'menu_today_attendance'):
             self.assertEqual(view(grid, id_).get(ANDROID + 'visibility'), 'gone')
         self.assertTrue(view(home, 'nav_view').tag.endswith('NavigationView'))
@@ -1173,6 +1173,20 @@ class TestRedesignContract(unittest.TestCase):
         for id_ in ('cardKpiRevenue', 'cardKpiOverdue', 'cardKpiStudents', 'cardKpiAlerts'):
             self.assertEqual(view(refresh, id_).get(ANDROID + 'layout_width'), 'match_parent')
         self.assertTrue(view(refresh, 'rvDashboardCritical').tag.endswith('RecyclerView'))
+
+    def test_admin_shortcut_cards_match_original_edition(self):
+        original = ROOT.parent.parent / 'خوارزمی اصلی' / 'KharazmiAdmin/app/src/main'
+
+        def signature(node):
+            return node.tag, node.attrib, (node.text or '').strip(), tuple(signature(child) for child in node)
+
+        def shortcuts(main):
+            tree = ET.parse(main / 'res/layout/activity_main.xml')
+            return next(view for view in tree.iter() if view.get(ANDROID + 'id') == '@+id/dashboardGrid')
+
+        self.assertEqual(signature(shortcuts(MAIN)), signature(shortcuts(original)))
+        style = 'res/values/dashboard_groups.xml'
+        self.assertEqual(signature(ET.parse(MAIN / style).getroot()), signature(ET.parse(original / style).getroot()))
 
     def test_student_step_motion_is_optional_and_does_not_gate_registration(self):
         source = (MAIN / 'java/com/example/kharazmiadmin/StudentRegisterActivity.kt').read_text(encoding='utf-8')
