@@ -242,6 +242,8 @@ class TeacherDashboardActivity : BaseActivity() {
                     pendingApprovalItems = pending_classes
                     val card = findViewById<MaterialCardView>(R.id.cardPendingApproval)
                     val text = findViewById<TextView>(R.id.tvPendingApproval)
+                    findViewById<TextView>(R.id.pendingApprovalBadge).showCountBadge(pending_classes.size.toLong(),
+                        card, R.string.approval_badge_description)
                     card.visibility = if (pending_classes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
                     text.text = pending_classes.joinToString("\n") {
                         val reason = it.rejection_reason?.let { value -> " — رد: $value" } ?: " — در انتظار تأیید"

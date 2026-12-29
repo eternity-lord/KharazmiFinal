@@ -21,11 +21,14 @@ internal fun unreadBadgeLabel(count: Long?): String? = count?.takeIf { it > 0 }?
     NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR")).format(it)
 }
 
-internal fun TextView.showUnreadBadge(count: Long?, anchor: View? = null) {
+internal fun TextView.showUnreadBadge(count: Long?, anchor: View? = null) =
+    showCountBadge(count, anchor, R.string.unread_badge_description)
+
+internal fun TextView.showCountBadge(count: Long?, anchor: View?, @androidx.annotation.StringRes description: Int) {
     val label = unreadBadgeLabel(count)
     text = label.orEmpty()
     visibility = if (label == null) View.GONE else View.VISIBLE
-    ViewCompat.setStateDescription(anchor ?: this, label?.let { context.getString(R.string.unread_badge_description, it) })
+    ViewCompat.setStateDescription(anchor ?: this, label?.let { context.getString(description, it) })
 }
 
 // A missing count from an older server isn't a zero. Only sum a complete inbox response.

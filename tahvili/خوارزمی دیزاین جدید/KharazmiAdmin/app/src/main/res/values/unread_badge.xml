@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="unread_badge_description">%1$s خوانده‌نشده</string>
+    <string name="active_alert_badge_description">%1$s هشدار فعال</string>
+    <string name="approval_badge_description">%1$s کلاس نیازمند پیگیری</string>
     <style name="Widget.Kharazmi.UnreadBadge" parent="@android:style/Widget.TextView">
         <item name="android:visibility">gone</item>
         <item name="android:minWidth">24dp</item>

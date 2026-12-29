@@ -245,6 +245,9 @@
                                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                                     android:textColor="@color/ds_warning_on_container"
                                     android:textStyle="bold" />
+                                <TextView android:id="@+id/lateClassAlertBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                    android:layout_marginEnd="@dimen/spacing_xs" />
                                 <ImageView
                                     android:layout_width="@dimen/icon_small"
                                     android:layout_height="@dimen/icon_small"
@@ -306,15 +309,21 @@
                                             android:gravity="start"
                                             android:layout_weight="1" />
                                     </LinearLayout>
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btnInstallmentAlerts"
-                                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/ds_main_details_cta"
-                                        android:textColor="@color/ds_warning_on_container"
-                                        app:strokeColor="@color/ds_warning"
-                                        android:layout_marginTop="@dimen/spacing_small" />
+                                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_small"
+                                        android:orientation="horizontal" android:gravity="center_vertical">
+                                        <com.google.android.material.button.MaterialButton
+                                            android:id="@+id/btnInstallmentAlerts"
+                                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                            android:layout_width="0dp" android:layout_weight="1"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/ds_main_details_cta"
+                                            android:textColor="@color/ds_warning_on_container"
+                                            app:strokeColor="@color/ds_warning" />
+                                        <TextView android:id="@+id/installmentAlertBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                            android:layout_marginStart="@dimen/spacing_xs" />
+                                    </LinearLayout>
                                 </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
                             <com.google.android.material.card.MaterialCardView
@@ -356,15 +365,21 @@
                                             android:gravity="start"
                                             android:layout_weight="1" />
                                     </LinearLayout>
-                                    <com.google.android.material.button.MaterialButton
-                                        android:id="@+id/btnTeacherSettlementAlerts"
-                                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                                        android:layout_width="match_parent"
-                                        android:layout_height="wrap_content"
-                                        android:text="@string/ds_main_details_cta"
-                                        android:textColor="@color/ds_info_on_container"
-                                        app:strokeColor="@color/ds_info"
-                                        android:layout_marginTop="@dimen/spacing_small" />
+                                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                                        android:layout_marginTop="@dimen/spacing_small"
+                                        android:orientation="horizontal" android:gravity="center_vertical">
+                                        <com.google.android.material.button.MaterialButton
+                                            android:id="@+id/btnTeacherSettlementAlerts"
+                                            style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                                            android:layout_width="0dp" android:layout_weight="1"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/ds_main_details_cta"
+                                            android:textColor="@color/ds_info_on_container"
+                                            app:strokeColor="@color/ds_info" />
+                                        <TextView android:id="@+id/teacherSettlementAlertBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                            android:layout_marginStart="@dimen/spacing_xs" />
+                                    </LinearLayout>
                                 </LinearLayout>
                             </com.google.android.material.card.MaterialCardView>
                         </LinearLayout>

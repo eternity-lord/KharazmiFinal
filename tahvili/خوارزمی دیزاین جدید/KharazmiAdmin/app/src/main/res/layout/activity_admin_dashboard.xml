@@ -233,16 +233,9 @@
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Label"
                                 android:layout_marginTop="4dp"
                                 android:gravity="start" />
-                            <TextView
-                                android:id="@+id/tvKpiAlertsValue"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="—"
-                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                                android:layout_marginTop="6dp"
-                                android:fontFeatureSettings="tnum"
-                                android:textStyle="bold"
-                                android:gravity="start" />
+                            <TextView android:id="@+id/tvKpiAlertsValue" style="@style/Widget.Kharazmi.UnreadBadge"
+                                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_xs" />
                             <TextView
                                 android:id="@+id/tvKpiAlertsSub"
                                 android:layout_width="match_parent"

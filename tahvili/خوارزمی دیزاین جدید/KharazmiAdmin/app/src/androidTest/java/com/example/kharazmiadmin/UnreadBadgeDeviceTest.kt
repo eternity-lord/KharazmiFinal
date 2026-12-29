@@ -60,4 +60,35 @@ class UnreadBadgeDeviceTest {
             }
         }
     }
+
+    @Test fun dashboardAlertsUseSeparateActiveAlertLabels() {
+        ActivityScenario.launch(LoginActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val home = activity.layoutInflater.inflate(R.layout.activity_main, null)
+                val finance = activity.layoutInflater.inflate(R.layout.activity_admin_dashboard, null)
+                val teacher = activity.layoutInflater.inflate(R.layout.activity_teacher_dashboard, null)
+                val badges = listOf(
+                    Triple(home, R.id.lateClassAlertBadge, R.id.layoutLateClassAlert),
+                    Triple(home, R.id.installmentAlertBadge, R.id.btnInstallmentAlerts),
+                    Triple(home, R.id.teacherSettlementAlertBadge, R.id.btnTeacherSettlementAlerts),
+                    Triple(finance, R.id.tvKpiAlertsValue, R.id.cardKpiAlerts),
+                    Triple(teacher, R.id.pendingApprovalBadge, R.id.cardPendingApproval),
+                )
+                for ((root, badgeId, actionId) in badges) {
+                    val badge = root.findViewById<TextView>(badgeId)
+                    val action = root.findViewById<View>(actionId)
+                    assertEquals(View.GONE, badge.visibility)
+                    val label = if (badgeId == R.id.pendingApprovalBadge) R.string.approval_badge_description
+                        else R.string.active_alert_badge_description
+                    badge.showCountBadge(3L, action, label)
+                    assertEquals(View.VISIBLE, badge.visibility)
+                    assertEquals("۳", badge.text.toString())
+                    assertEquals(activity.getString(label, "۳"), ViewCompat.getStateDescription(action))
+                    badge.showCountBadge(0L, action, label)
+                    assertEquals(View.GONE, badge.visibility)
+                }
+            }
+        }
+    }
+
 }

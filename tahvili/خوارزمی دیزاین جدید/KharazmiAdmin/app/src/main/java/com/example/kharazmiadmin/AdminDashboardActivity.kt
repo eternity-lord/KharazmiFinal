@@ -359,7 +359,8 @@ class AdminDashboardActivity : BaseActivity() {
         tvKpiStudentsValue.text = formatNumber(kpis.activeStudentsCount.toLong())
         tvKpiStudentsSub.text = getString(R.string.dashboard_students_sub)
 
-        tvKpiAlertsValue.text = kpis.suspiciousAlertsCount.toString()
+        tvKpiAlertsValue.showCountBadge(kpis.suspiciousAlertsCount.toLong(), findViewById<View>(R.id.cardKpiAlerts),
+            R.string.active_alert_badge_description)
         // Show dunning pending as sub if needed
         tvKpiAlertsSub.text = if (kpis.dunningPendingCount > 0) {
             "${getString(R.string.dashboard_alerts_sub)} • ${getString(R.string.dashboard_dunning_pending)}: ${kpis.dunningPendingCount}"

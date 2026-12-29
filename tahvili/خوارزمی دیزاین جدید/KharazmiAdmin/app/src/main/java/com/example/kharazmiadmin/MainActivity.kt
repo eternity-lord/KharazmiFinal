@@ -476,6 +476,8 @@ class MainActivity : BaseActivity() {
         currentLateClasses = summary.lateClasses
         val lateContainer = findViewById<View>(R.id.layoutLateClassAlert)
         val lateText = findViewById<TextView>(R.id.tvLateClassAlert)
+        findViewById<TextView>(R.id.lateClassAlertBadge).showCountBadge(currentLateClasses.size.toLong(),
+            lateContainer, R.string.active_alert_badge_description)
         if (currentLateClasses.isEmpty()) {
             lateContainer.visibility = View.GONE
             lateContainer.setOnClickListener(null)
@@ -519,6 +521,13 @@ class MainActivity : BaseActivity() {
             currentInstallmentAlerts.isEmpty() && currentTeacherSettlementAlerts.isEmpty()
         ) View.GONE else View.VISIBLE
 
+        val installmentDetails = findViewById<View>(R.id.btnInstallmentAlerts)
+        val settlementDetails = findViewById<View>(R.id.btnTeacherSettlementAlerts)
+        findViewById<TextView>(R.id.installmentAlertBadge).showCountBadge(installmentGroup?.count?.toLong(),
+            installmentDetails, R.string.active_alert_badge_description)
+        findViewById<TextView>(R.id.teacherSettlementAlertBadge).showCountBadge(teacherGroup?.count?.toLong(),
+            settlementDetails, R.string.active_alert_badge_description)
+
         if (currentInstallmentAlerts.isNotEmpty() && installmentGroup != null) {
             val oldest = currentInstallmentAlerts.first()
             val delay = if (oldest.daysOverdue == 0) {
@@ -529,7 +538,7 @@ class MainActivity : BaseActivity() {
             findViewById<TextView>(R.id.tvInstallmentAlertSummary).text =
                 getString(R.string.main_inst_group, installmentGroup.count, formatMoney(installmentGroup.totalAmount)) +
                     getString(R.string.main_oldest_student, oldest.studentName, delay)
-            findViewById<View>(R.id.btnInstallmentAlerts).setOnClickListener {
+            installmentDetails.setOnClickListener {
                 showInstallmentAlerts()
             }
         }
@@ -540,7 +549,7 @@ class MainActivity : BaseActivity() {
             findViewById<TextView>(R.id.tvTeacherSettlementAlertSummary).text =
                 getString(R.string.main_teacher_group, teacherGroup.count, formatMoney(teacherGroup.totalAmount)) +
                     getString(R.string.main_oldest_teacher, oldest.teacherName, oldest.oldestDaysUnsettled, threshold)
-            findViewById<View>(R.id.btnTeacherSettlementAlerts).setOnClickListener {
+            settlementDetails.setOnClickListener {
                 showTeacherSettlementAlerts()
             }
         }
