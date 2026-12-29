@@ -32,8 +32,8 @@ android {
         applicationId = "com.example.kharazmiadmin"
         minSdk = 24
         targetSdk = 34
-        versionCode = 19
-        versionName = "1.0.20"
+        versionCode = 20
+        versionName = "1.0.21"
 
         buildConfigField("String", "UPDATE_CHANNEL", buildConfigString("redesign"))
 
