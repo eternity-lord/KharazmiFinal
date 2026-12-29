@@ -48,6 +48,7 @@ from routers import (
     homework,
     messages,
     parent,
+    password_recovery,
     people_archive,
     reports,
     session_counts,
@@ -790,6 +791,7 @@ except Exception:
 # هرگز بارگذاری نمی‌شد. با ترتیب زیر (admin قبل از teachers) هیچ مسیری سایه نمی‌شود.
 app.include_router(release_updates.router)
 app.include_router(auth.router)
+app.include_router(password_recovery.router)
 app.include_router(students.router)
 app.include_router(admin.router)
 app.include_router(people_archive.router)

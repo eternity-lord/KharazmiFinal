@@ -1355,6 +1355,48 @@
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </com.google.android.material.card.MaterialCardView>
+
+                                <com.google.android.material.card.MaterialCardView
+                                    android:id="@+id/menu_password_recovery"
+                                    style="@style/Widget.Kharazmi.Dashboard.Tile"
+                                    android:visibility="gone"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_margin="@dimen/dash_grid_gutter"
+                                    app:layout_columnWeight="1"
+                                    >
+
+                                    <!-- Keep the separately sized dashboard icon aligned with the neighboring tiles. -->
+                                    <LinearLayout
+                                        tools:ignore="UseCompoundDrawables"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center"
+                                        android:minHeight="@dimen/dash_card_min_height"
+                                        android:orientation="vertical"
+                                        android:padding="@dimen/spacing_xs">
+
+                                        <ImageView
+                                            android:layout_width="@dimen/icon_large"
+                                            android:layout_height="@dimen/icon_large"
+                                            android:importantForAccessibility="no"
+                                            android:src="@android:drawable/ic_lock_lock"
+                                            app:tint="@color/ds_accent" />
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginTop="@dimen/spacing_xs"
+                                            android:gravity="center"
+                                            android:text="@string/recovery_queue_title"
+                                            android:textAlignment="center"
+                                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                                            android:textColor="@color/ds_text_primary"
+                                            android:textStyle="bold" />
+                                    </LinearLayout>
+                                </com.google.android.material.card.MaterialCardView>
                             </androidx.gridlayout.widget.GridLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>

@@ -88,6 +88,10 @@
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                     android:textColor="?attr/appearanceSecondaryColor" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/loginPasswordRecovery" style="@style/Widget.Kharazmi.DS.Button.Ghost"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/recovery_link"  />
+
                 <com.example.kharazmiadmin.GoldButton
                     android:id="@+id/btnLogin"
                     style="@style/Widget.Kharazmi.DS.Button.Primary"

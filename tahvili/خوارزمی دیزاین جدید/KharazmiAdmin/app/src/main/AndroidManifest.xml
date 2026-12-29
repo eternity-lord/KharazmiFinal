@@ -178,6 +178,8 @@
         <activity
             android:name=".PendingTeachersActivity"
             android:exported="false" />
+        <activity android:name=".PasswordRecoveryActivity" android:exported="false" />
+        <activity android:name=".PasswordRecoveryQueueActivity" android:exported="false" />
         <activity
             android:name=".InstituteTariffActivity"
             android:exported="false"

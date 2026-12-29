@@ -75,6 +75,9 @@ class LoginActivity : BaseActivity() {
         etPass = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
         cbRemember = findViewById(R.id.cbRememberMe)
+        findViewById<Button>(R.id.loginPasswordRecovery).setOnClickListener {
+            startActivity(Intent(this, PasswordRecoveryActivity::class.java))
+        }
         btnSettings = findViewById(R.id.btnIpSettings)
         tvRegisterLink = findViewById(R.id.tvRegisterLink)
 

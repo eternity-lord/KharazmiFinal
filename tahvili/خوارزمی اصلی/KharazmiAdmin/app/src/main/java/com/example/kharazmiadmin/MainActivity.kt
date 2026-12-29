@@ -108,6 +108,10 @@ class MainActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         dashboardSubRole = subRole
+        findViewById<View>(R.id.menu_password_recovery).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, PasswordRecoveryQueueActivity::class.java)) }
+        }
         findViewById<View>(R.id.menu_institute_tariff).apply {
             visibility = if (subRole == "admin") View.VISIBLE else View.GONE
             setOnClickListener { startActivity(Intent(this@MainActivity, InstituteTariffActivity::class.java)) }
