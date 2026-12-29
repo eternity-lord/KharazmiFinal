@@ -211,6 +211,8 @@ def test_admin_share_and_pricing_updates_restore_seed(client, auth_headers, db):
     response = client.put("/admin/pricing_table", json=update_pricing, headers=headers)
     assert response.status_code == 200
     assert client.get("/admin/pricing_table", headers=headers).json()[0]["count_3"] == 333
+    db.refresh(share)
+    db.refresh(pricing)
     for key, value in original_share.items():
         setattr(share, key, value)
     for key, value in original_pricing.items():
