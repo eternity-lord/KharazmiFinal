@@ -147,3 +147,29 @@ def test_class_overview_does_not_convert_contract_to_sessions(banner_api):
     assert first["debt_to_institute"] == 90_000
     assert first["unpaid_institute_sessions"] is None
     assert first["unpaid_teacher_sessions"] == 0
+
+
+def test_receipt_uses_each_students_present_sessions_including_late_not_total_meetings(banner_api):
+    client, _ = banner_api
+
+    def roster_counts():
+        response = client.get("/classes/1/students_full")
+        response.raise_for_status()
+        return {row["student_id"]: (row["present_count"], row["total_sessions"])
+                for row in response.json()["students"]}
+
+    assert roster_counts() == {101: (0, 0), 102: (0, 0)}
+    sessions = []
+    for day, statuses in enumerate((("Present", "Absent"), ("Late", "Absent"), ("Absent", "Present")), 10):
+        response = client.post("/attendance/submit_session", json={
+            "course_id": 1,
+            "date": f"1405/06/{day}",
+            "items": [{"student_id": student_id, "status": status}
+                      for student_id, status in zip((101, 102), statuses)],
+        })
+        response.raise_for_status()
+        sessions.append(response.json()["session_id"])
+    assert roster_counts() == {101: (2, 3), 102: (1, 3)}
+
+    client.post(f"/attendance/classes/1/sessions/{sessions[1]}/delete").raise_for_status()
+    assert roster_counts() == {101: (1, 2), 102: (1, 2)}

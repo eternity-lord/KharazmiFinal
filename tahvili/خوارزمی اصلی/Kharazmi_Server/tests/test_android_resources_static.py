@@ -1248,6 +1248,11 @@ def test_attendance_document_renders_submitted_students_and_class_count_in_all_o
     assert "showAttendancePrintDialog(res, submittedStudentIds, submittedNames)" in submit
     assert "studentsFull.students.associate { it.student_id to it.student_name }" in document
     assert "getString(R.string.attendance_doc_roster_count, rosterNames.size)" in document
+    assert 'R.string.attendance_doc_session_count,' in document
+    assert 'studentsFull.students.maxOfOrNull { it.present_count } ?: 0' in document
+    assert 'classStudentCount,\n                        classSessionCount,' in document
+    assert document.index('${classStudentCount.htmlEncode()}') < document.index('${classSessionCount.htmlEncode()}')
+    assert '+ details +' in document.split('receiptPdf.bind', 1)[1]
     assert "submittedStudentIds.mapIndexed" in document
     assert "submittedNames[id]?.takeIf" in document
     assert 'text = (details + listOf("") + sessionRoster).joinToString' in document
@@ -1261,6 +1266,7 @@ def test_attendance_and_payment_documents_have_distinct_user_facing_names():
     strings = ET.parse(os.path.join(RES_DIR, "values", "strings.xml"))
     values = {item.get("name"): item.text for item in strings.iter("string")}
     assert values["receipt_attendance_success"] == "سند حضور و غیاب"
+    assert values["attendance_doc_session_count"] == "تعداد جلسات: %1$d"
     assert values["attendance_html_title"] == values["attendance_pdf_title"] == "سند حضور و غیاب"
     assert values["attendance_print_receipt"] == "چاپ سند جلسه"
     assert values["receipt_print"] == "چاپ حواله"

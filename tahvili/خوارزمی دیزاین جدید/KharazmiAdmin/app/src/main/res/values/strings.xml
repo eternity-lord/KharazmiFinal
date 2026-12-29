@@ -149,6 +149,7 @@
     <string name="attendance_pdf_debt">کل بدهی (معلم/آموزشگاه): %1$s / %2$s</string>
     <string name="attendance_pdf_paid">کل واریزی (معلم/آموزشگاه): %1$s / %2$s</string>
     <string name="attendance_doc_roster_count">تعداد دانش‌آموزان کلاس: %1$d نفر</string>
+    <string name="attendance_doc_session_count">تعداد جلسات: %1$d</string>
     <string name="attendance_doc_session_students">دانش‌آموزان ثبت‌شده در این جلسه:</string>
     <string name="attendance_doc_student_row">%1$d. %2$s</string>
     <string name="attendance_doc_unknown_name">نام ثبت نشده</string>

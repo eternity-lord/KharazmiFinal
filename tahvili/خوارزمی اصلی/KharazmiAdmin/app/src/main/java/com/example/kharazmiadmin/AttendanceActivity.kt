@@ -747,6 +747,10 @@ class AttendanceActivity : BaseActivity() {
 
                     val rosterNames = studentsFull.students.associate { it.student_id to it.student_name }
                     val classStudentCount = getString(R.string.attendance_doc_roster_count, rosterNames.size)
+                    val classSessionCount = getString(
+                        R.string.attendance_doc_session_count,
+                        studentsFull.students.maxOfOrNull { it.present_count } ?: 0,
+                    )
                     val sessionStudentHeading = getString(R.string.attendance_doc_session_students)
                     val sessionStudentRows = submittedStudentIds.mapIndexed { index, id ->
                         val name = submittedNames[id]?.takeIf { it.isNotBlank() }
@@ -808,6 +812,7 @@ class AttendanceActivity : BaseActivity() {
                                 <div class="row"><span class="label">${getString(R.string.attendance_lbl_paid)}</span> ${String.format("%,d", totalPaidTeacher)} / ${String.format("%,d", totalPaidInstitute)} ${getString(R.string.attendance_toman)}</div>
                                 
                                 <div class="row label">${classStudentCount.htmlEncode()}</div>
+                                <div class="row label">${classSessionCount.htmlEncode()}</div>
                                 <div class="session-roster">$sessionRosterHtml</div>
                                 <div class="row label">${getString(R.string.attendance_pdf_list).htmlEncode()}</div>
                                 <table>
@@ -884,6 +889,7 @@ class AttendanceActivity : BaseActivity() {
                     val details = listOf(
                         getString(R.string.attendance_pdf_teacher, teacherName, classCode),
                         classStudentCount,
+                        classSessionCount,
                         getString(R.string.attendance_pdf_debt, String.format(java.util.Locale.getDefault(), "%,d", totalDebtTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalDebtInstitute)),
                         getString(R.string.attendance_pdf_paid, String.format(java.util.Locale.getDefault(), "%,d", totalPaidTeacher), String.format(java.util.Locale.getDefault(), "%,d", totalPaidInstitute)),
                     )
