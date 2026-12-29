@@ -437,14 +437,19 @@ jobs:
           for file in "${assets[@]}"; do [[ -s "$file" ]]; done
           sha256sum "${assets[@]}" > SHA256SUMS.txt
           assets+=(SHA256SUMS.txt)
-          stage='create draft'
-          gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --latest=false \
-            --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md" \
-            2> "$RUNNER_TEMP/redesign-release-create-error.txt" || {
-              error="$(tr '\r\n' '  ' < "$RUNNER_TEMP/redesign-release-create-error.txt")"
-              echo "::error::Could not create the draft release: ${error:0:600}"
-              exit 1
-            }
+          stage='create or validate draft'
+          if draft="$(gh release view "$tag" --json isDraft,isPrerelease,targetCommitish,assets 2>/dev/null)"; then
+            jq -e --arg source "$SOURCE_SHA" \
+              '.isDraft and .isPrerelease and .targetCommitish == $source and (.assets | length == 0)' <<< "$draft"
+          else
+            gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --latest=false \
+              --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md" \
+              2> "$RUNNER_TEMP/redesign-release-create-error.txt" || {
+                error="$(tr '\r\n' '  ' < "$RUNNER_TEMP/redesign-release-create-error.txt")"
+                echo "::error::Could not create the draft release: ${error:0:600}"
+                exit 1
+              }
+          fi
           stage='upload verified files'
           gh release upload "$tag" "${assets[@]}"
           stage='check uploaded digests'
