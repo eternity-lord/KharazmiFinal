@@ -465,6 +465,23 @@ def get_share_config(db: Session = Depends(get_db), _: str = Depends(check_admin
     return config
 
 
+class InstituteTariffRow(BaseModel):
+    student_count: int
+    amount: int
+
+
+@router.get("/config/share/tariff")
+def get_institute_tariff(db: Session = Depends(get_db), role: str = Depends(check_user_login)) -> list[InstituteTariffRow]:
+    """Published per-session institute amounts; this route never creates or updates settings."""
+    if role not in ("admin", "teacher"):
+        raise HTTPException(status_code=403, detail="دسترسی به تعرفهٔ آموزشگاه مجاز نیست")
+    config = db.query(InstituteShare).first()
+    if config is None:
+        raise HTTPException(status_code=404, detail="تعرفهٔ آموزشگاه هنوز تنظیم نشده است")
+    return [InstituteTariffRow(student_count=count, amount=getattr(config, f"count_{count}") or 0)
+            for count in range(1, 16)]
+
+
 @router.post("/config/share/update")
 def update_share_config(data: ShareConfigModel, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
     config = db.query(InstituteShare).first()

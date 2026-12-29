@@ -104,9 +104,8 @@
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Session Time Card wrapper -->
-            <!-- FIX: Use the declared Widget.Kharazmi.DS.Card style; remove repeated suffixes. -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kharazmi.DS.Card"
+                style="@style/Widget.Kharazmi.DS.Card.GoldOutline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_normal"

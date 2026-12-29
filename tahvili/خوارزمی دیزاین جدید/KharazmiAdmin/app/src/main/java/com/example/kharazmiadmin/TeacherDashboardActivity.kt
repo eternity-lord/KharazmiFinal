@@ -106,8 +106,17 @@ class TeacherDashboardActivity : BaseActivity() {
         findViewById<View>(R.id.btnTeacherGuide).setOnClickListener {
             startActivity(Intent(this, GuideActivity::class.java))
         }
-        findViewById<View>(R.id.btnTeacherGap).setOnClickListener {
+        val gapButton = findViewById<View>(R.id.btnTeacherGap)
+        val gapBadge = findViewById<TextView>(R.id.unreadEntryBadge)
+        observeUnreadCount(load = ::loadGapUnread) { gapBadge.showUnreadBadge(it, gapButton) }
+        gapButton.setOnClickListener {
             startActivity(Intent(this, MessageActivity::class.java))
+        }
+        val notifications = findViewById<View>(R.id.btnTeacherNotifications)
+        val noticeBadge = findViewById<TextView>(R.id.teacherNotificationBadge)
+        observeUnreadCount(load = ::loadNotificationUnread) { noticeBadge.showUnreadBadge(it, notifications) }
+        notifications.setOnClickListener {
+            startActivity(Intent(this, NotificationCenterActivity::class.java))
         }
         findViewById<View>(R.id.btnTeacherPhoneSms).setOnClickListener {
             startActivity(Intent(this, SmsActivity::class.java))
@@ -198,6 +207,9 @@ class TeacherDashboardActivity : BaseActivity() {
         }
 
         // تنظیم لیست
+        findViewById<View>(R.id.cardInstituteTariff).setOnClickListener {
+            startActivity(Intent(this, InstituteTariffActivity::class.java))
+        }
         rv = findViewById(R.id.rvMyClasses)
         rv.layoutManager = LinearLayoutManager(this)
 
@@ -230,6 +242,8 @@ class TeacherDashboardActivity : BaseActivity() {
                     pendingApprovalItems = pending_classes
                     val card = findViewById<MaterialCardView>(R.id.cardPendingApproval)
                     val text = findViewById<TextView>(R.id.tvPendingApproval)
+                    findViewById<TextView>(R.id.pendingApprovalBadge).showCountBadge(pending_classes.size.toLong(),
+                        card, R.string.approval_badge_description)
                     card.visibility = if (pending_classes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
                     text.text = pending_classes.joinToString("\n") {
                         val reason = it.rejection_reason?.let { value -> " — رد: $value" } ?: " — در انتظار تأیید"

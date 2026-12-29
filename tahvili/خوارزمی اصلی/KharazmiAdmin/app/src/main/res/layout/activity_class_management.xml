@@ -52,6 +52,53 @@
             >
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/classTeacherSearchField"
+                    style="@style/Widget.Kharazmi.Input.Gold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:hint="@string/attendance_picker_teacher_hint"
+                    app:startIconDrawable="@drawable/ic_search_24"
+                    app:startIconTint="@color/gold_primary"
+                    app:endIconMode="clear_text">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etClassSearchTeacher"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary"
+                        android:inputType="textPersonName"
+                        android:imeOptions="actionSearch"
+                        android:importantForAutofill="no"
+                        android:maxLength="100"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/classStudentSearchField"
+                    style="@style/Widget.Kharazmi.Input.Gold"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:hint="@string/attendance_picker_student_hint"
+                    android:visibility="gone"
+                    app:startIconDrawable="@drawable/ic_search_24"
+                    app:startIconTint="@color/gold_primary"
+                    app:endIconMode="clear_text">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etClassSearchStudent"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary"
+                        android:inputType="textPersonName"
+                        android:imeOptions="actionSearch"
+                        android:importantForAutofill="no"
+                        android:maxLength="100"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.Kharazmi.Input.Gold"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

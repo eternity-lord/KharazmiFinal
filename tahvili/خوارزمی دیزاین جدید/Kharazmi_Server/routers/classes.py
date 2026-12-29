@@ -1,6 +1,6 @@
 import datetime
 import json
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -24,6 +24,7 @@ from dependencies import (
 from financial_calculations import (
     MAX_TEACHER_SESSION_PRICE,
     calculate_enrollment_debt_breakdown,
+    compute_session_shares,
 )
 from models import (
     ActivityLog,
@@ -53,7 +54,7 @@ from services.class_lifecycle import (
     _build_class_deletion_snapshot,
     _record_class_decision,
 )
-from services.class_teacher_rates import TeacherRate, change_course_teacher_rate
+from services.class_teacher_rates import TeacherRate, change_course_teacher_rate, current_teacher_rate
 from services.scheduling import (
     approval_schedule_conflicts,
     check_scheduling_conflicts,
@@ -137,24 +138,33 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
 
 @router.get("/classes/list")
 def get_all_classes(
-    teacher_name: str | None = None,
-    student_name: str | None = None,
+    teacher_name: Annotated[str | None, Query(max_length=100)] = None,
+    student_name: Annotated[str | None, Query(max_length=100)] = None,
     course_name: str | None = None,
     grade_level: str | None = None,
     start_year: str | None = None,
     db: Session = Depends(get_db),
     _: str = Depends(check_admin_or_secretary_access),  # Class catalog and balances: staff only.
     q: Annotated[str | None, Query(max_length=100)] = None,
+    active_only: bool = False,
+    actor: User = Depends(get_current_user),
 ):
     # REFAC(P3b): بدنهٔ دامنه به `services/class_reports.py` رفت؛ این پوسته فقط لایهٔ HTTP است
     # (همان امضا، همان تزریق‌ها، همان پاسخ JSON). نام تابع عمداً این‌جا می‌ماند:
     # تست‌ها و اسکریپت‌ها این handler را مستقیم — گاهی با آرگومان پوزیشنال —
     # صدا می‌زنند، پس `routers.classes.get_all_classes` باید همان قرارداد قبلی را داشته باشد.
-    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year, db, _, q=q)
+    branch_id = None
+    if active_only or (teacher_name or "").strip() or (student_name or "").strip():
+        branch_id = cast(int | None, actor.branch_id)
+        if _ == "secretary" and branch_id is None:
+            raise HTTPException(403, "شعبهٔ حساب مشخص نیست")
+    return class_reports.get_all_classes(teacher_name, student_name, course_name, grade_level, start_year,
+                                        db, _, q=q, active_only=active_only, branch_id=branch_id)
 
 
 @router.get("/classes/{course_id}/details")
-def get_class_details(course_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None), sub_role: str = Depends(check_user_login)):
+def get_class_details(course_id: int, db: Session = Depends(get_db), authorization: str | None = Header(None),
+                      sub_role: str = Depends(check_user_login), include_setup_preview: bool = False):
     # FIX (E2E-B5): کلاس آرشیوی مثل ناموجود است — 404 به‌جای برگرداندن دیتای آرشیوشده (الگوی add_enrollment).
     course = db.query(Course).filter(Course.id == course_id, Course.is_deleted == False).first()
     if not course:
@@ -171,10 +181,13 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
     # FIX: Bug 13 - exclude archived Enrollment rows from this active view.
     enrollments = db.query(Enrollment).filter(Enrollment.is_deleted == False).filter(Enrollment.course_id == course_id).all()
     students_list = []
+    setup_student_ids: set[int] = set()
     for enroll in enrollments:
         st = db.query(Student).filter(Student.id == enroll.student_id, Student.is_deleted == False).first()
         if not st:
             continue
+        if include_setup_preview and not st.is_suspended:
+            setup_student_ids.add(cast(int, st.id))
         final_tuition, discount_amt = get_enrollment_tuition_and_discount(enroll)
         breakdown = calculate_enrollment_debt_breakdown(db, enroll)
         students_list.append(
@@ -201,8 +214,18 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
                 "discount_amount": discount_amt
             }
         )
-    return {"course_info": course, "students": students_list, "teacher_name": class_teacher_name,
-            "teacher_rate_editor_available": sub_role in ("admin", "teacher") and not course.is_suspended}
+    result = {"course_info": course, "students": students_list, "teacher_name": class_teacher_name,
+              "teacher_rate_editor_available": sub_role in ("admin", "teacher") and not course.is_suspended}
+    if include_setup_preview:
+        # Quote one session assuming all current, distinct pupils attend. No ledger writes.
+        rate = current_teacher_rate(course)
+        shares = compute_session_shares(
+            db, course, len(setup_student_ids), 0, fixed_teacher_total=rate.fixed_total,
+            teacher_unit_price=rate.per_student, present_ids=sorted(setup_student_ids), absent_ids=[],
+        )
+        result["setup_preview"] = {"student_count": len(setup_student_ids),
+                                   "teacher_share": shares["T_total"], "institute_share": shares["I_total"]}
+    return result
 
 
 @router.post("/classes/{course_id}/suspend")

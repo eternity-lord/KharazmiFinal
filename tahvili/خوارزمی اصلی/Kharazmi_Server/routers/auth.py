@@ -99,7 +99,8 @@ def login_user(request: Request, req: LoginRequest, db: Session = Depends(get_db
 
     # 2. بررسی معلم
     # FIX H20-ESC: canonical + fallback خام (موقت تا بچ۳)؛ خالی ماندن _login_keys ناممکن است (_raw همیشه هست).
-    teacher = db.query(Teacher).filter(Teacher.mobile.in_(_login_keys), Teacher.is_deleted == False).first()
+    # Keep login and password-recovery approval serialized on row-locking databases.
+    teacher = db.query(Teacher).filter(Teacher.mobile.in_(_login_keys), Teacher.is_deleted == False).with_for_update().first()
     if teacher:
         if not verify_password(req.password, teacher.password):
             db.add(LoginAttempt(mobile=_throttle_mobile, ip=(request.client.host if request.client else None)))  # FIX H14: ثبت تلاش ناموفق

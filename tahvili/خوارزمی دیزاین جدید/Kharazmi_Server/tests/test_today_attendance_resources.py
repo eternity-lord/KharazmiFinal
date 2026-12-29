@@ -9,7 +9,7 @@ APP = Path(__file__).resolve().parents[2] / 'KharazmiAdmin/app/src/main'
 def test_dashboard_wraps_each_section_in_one_gold_frame():
     layout = ET.parse(APP / 'res/layout/activity_main.xml')
     dashboard = next(node for node in layout.iter() if node.get(ANDROID + 'id') == '@+id/dashboardGrid')
-    sizes = {'ops': 6, 'tools': 6, 'finance': 3, 'academic': 3, 'admin': 4}
+    sizes = {'ops': 6, 'tools': 6, 'finance': 3, 'academic': 3, 'admin': 6}
     for group, (section, size) in zip(dashboard, sizes.items(), strict=True):
         assert group.get('style') == '@style/Widget.Kharazmi.Dashboard.Group'
         heading, grid = group[0]
@@ -18,6 +18,7 @@ def test_dashboard_wraps_each_section_in_one_gold_frame():
         assert len(grid) == size
         assert all(tile.get('style') == '@style/Widget.Kharazmi.Dashboard.Tile' for tile in grid)
         assert any(tile.get(ANDROID + 'id') == '@+id/menu_today_attendance' for tile in grid) == (section == 'tools')
+        assert any(tile.get(ANDROID + 'id') == '@+id/menu_password_recovery' for tile in grid) == (section == 'admin')
         if section == 'academic':
             ids = [tile.get(ANDROID + 'id') for tile in grid]
             assert ids.index('@+id/menu_session_counts') == ids.index('@+id/menu_12_sessions') + 1
@@ -36,3 +37,24 @@ def test_today_attendance_opens_class_details_without_exposing_the_activity():
     assert 'R.id.menu_today_attendance' in dashboard and 'TodayAttendanceActivity::class.java' in dashboard
     assert '@GET("admin/attendance/today")' in feature
     assert 'ClassDetailActivity::class.java' in feature and 'putExtra("CLASS_ID", course.course_id)' in feature
+
+
+def test_teacher_recovery_has_a_login_link_and_private_password_fields():
+    login = ET.parse(APP / 'res/layout/activity_login.xml')
+    for parent in login.iter():
+        ids = [node.get(ANDROID + 'id') for node in parent]
+        if '@+id/cbRememberMe' in ids:
+            assert ids.index('@+id/loginPasswordRecovery') == ids.index('@+id/cbRememberMe') + 1
+            break
+    else:
+        raise AssertionError('Missing remember-me checkbox')
+    recovery = ET.parse(APP / 'res/layout/activity_password_recovery.xml')
+    fields = {node.get(ANDROID + 'id'): node for node in recovery.iter()}
+    for name in ('recoveryPassword', 'recoveryConfirm'):
+        field = fields['@+id/' + name]
+        assert field.get(ANDROID + 'inputType') == 'textPassword'
+        assert field.get(ANDROID + 'saveEnabled') == 'false'
+    manifest = ET.parse(APP / 'AndroidManifest.xml')
+    activities = {node.get(ANDROID + 'name'): node for node in manifest.iter('activity')}
+    for name in ('.PasswordRecoveryActivity', '.PasswordRecoveryQueueActivity'):
+        assert activities[name].get(ANDROID + 'exported') == 'false'

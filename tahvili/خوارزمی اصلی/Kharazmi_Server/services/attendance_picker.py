@@ -2,33 +2,20 @@
 from typing import cast
 
 from fastapi import HTTPException
-from sqlalchemy import and_, func, literal, select
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from dependencies import get_logged_in_teacher, safe_person_name
 from models import Course, Enrollment, Student, Teacher, User
-
-_LETTERS = (("ي", "ی"), ("ى", "ی"), ("ك", "ک"), ("\u200c", " "))
-_TRANSLATION = str.maketrans(dict(_LETTERS))
-_MEMBERS = (Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
-
-
-def _normalized(column):
-    for source, target in _LETTERS:
-        column = func.replace(column, source, target)
-    return func.trim(column)
-
-
-def _name_filter(first, last, value: str):
-    name = _normalized(func.coalesce(first, "") + " " + func.coalesce(last, ""))
-    # Put every token on the same person's name. '%' and '_' are literal characters.
-    return and_(*(name.icontains(word, autoescape=True) for word in value.translate(_TRANSLATION).split()))
+from services.class_people import ACTIVE_CLASSES, ACTIVE_MEMBERS, name_matches, normalize_name, normalized_column
 
 
 def search(db: Session, actor: User, role: str, authorization: str | None, *,
-           teacher: str, student: str, grade: str, offset: int, limit: int) -> dict:
-    scope = [Course.is_deleted.is_(False), Course.is_suspended.is_not(True), Course.is_paused.is_not(True)]
+           teacher: str, student: str, grade: str, offset: int, limit: int, active_only: bool = False) -> dict:
+    scope = list(ACTIVE_CLASSES)
+    if active_only:
+        scope.append(Course.is_admin_approved.is_(True))
     can_filter_teacher = role in {"admin", "secretary"}
     if role == "teacher":
         owner = get_logged_in_teacher(db, authorization)
@@ -46,26 +33,26 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
     else:
         raise HTTPException(403, "دسترسی به انتخاب کلاس مجاز نیست")
 
-    grade_key = grade.translate(_TRANSLATION).strip()
-    teacher = teacher.translate(_TRANSLATION).strip()
-    student = student.translate(_TRANSLATION).strip()
+    grade_key = normalize_name(grade)
+    teacher = normalize_name(teacher)
+    student = normalize_name(student)
     show_rosters = bool(teacher or student or grade_key)
-    scoped_grades: Select = select(_normalized(Course.grade_level)).where(*scope).distinct()
+    scoped_grades: Select = select(func.trim(normalized_column(Course.grade_level))).where(*scope).distinct()
     grades = sorted(value for value in db.scalars(scoped_grades) if value)
     classes: Select = (
-        select(Course.id, Course.title, Course.code, _normalized(Course.grade_level).label("grade"),
+        select(Course.id, Course.title, Course.code, func.trim(normalized_column(Course.grade_level)).label("grade"),
                Teacher.first_name, Teacher.last_name)
         .outerjoin(Teacher, Course.teacher_id == Teacher.id)
         .where(*scope)
     )
     if grade_key:
-        classes = classes.where(_normalized(Course.grade_level) == grade_key)
+        classes = classes.where(func.trim(normalized_column(Course.grade_level)) == grade_key)
     if teacher:
-        classes = classes.where(_name_filter(Teacher.first_name, Teacher.last_name, teacher))
-    matched = _name_filter(Student.first_name, Student.last_name, student) if student else literal(False)
+        classes = classes.where(name_matches(Teacher.first_name, Teacher.last_name, teacher))
+    matched = name_matches(Student.first_name, Student.last_name, student) if student else literal(False)
     if student:
         hits = (select(1).select_from(Enrollment).join(Student, Student.id == Enrollment.student_id)
-                .where(Enrollment.course_id == Course.id, *_MEMBERS, matched).correlate(Course))
+                .where(Enrollment.course_id == Course.id, *ACTIVE_MEMBERS, matched).correlate(Course))
         classes = classes.where(hits.exists())
     total = db.scalar(select(func.count()).select_from(classes.subquery())) or 0
     rows = db.execute(classes.order_by(Course.id.desc()).offset(offset).limit(limit)).all()
@@ -74,7 +61,7 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
                         "student_count": 0, "students": [] if show_rosters else None} for row in rows}
     if entries:
         members: Select = (select(Enrollment.course_id).join(Student, Student.id == Enrollment.student_id)
-                           .where(Enrollment.course_id.in_(list(entries)), *_MEMBERS))
+                           .where(Enrollment.course_id.in_(list(entries)), *ACTIVE_MEMBERS))
         if show_rosters:
             roster = (members.add_columns(Student.id, Student.first_name, Student.last_name, matched.label("matches"))
                       .distinct().order_by(Student.last_name, Student.first_name, Student.id))

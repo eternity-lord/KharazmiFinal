@@ -149,6 +149,7 @@
     <string name="attendance_pdf_debt">کل بدهی (معلم/آموزشگاه): %1$s / %2$s</string>
     <string name="attendance_pdf_paid">کل واریزی (معلم/آموزشگاه): %1$s / %2$s</string>
     <string name="attendance_doc_roster_count">تعداد دانش‌آموزان کلاس: %1$d نفر</string>
+    <string name="attendance_doc_session_count">تعداد جلسات: %1$d</string>
     <string name="attendance_doc_session_students">دانش‌آموزان ثبت‌شده در این جلسه:</string>
     <string name="attendance_doc_student_row">%1$d. %2$s</string>
     <string name="attendance_doc_unknown_name">نام ثبت نشده</string>
@@ -546,6 +547,14 @@
     <string name="csetup_header">راه‌اندازی کلاس: %1$s</string>
     <string name="csetup_empty_title">کلاس بدون دانش‌آموز</string>
     <string name="csetup_empty_msg">برای ثبت نهایی باید حداقل یک دانش‌آموز اضافه کنید. در غیر این صورت می‌توانید دکمه بازگشت را بزنید تا کلاس در بخش کلاس‌های ناقص ذخیره شود.</string>
+    <string name="csetup_preview_title">پیش‌نمایش مبلغ جلسه</string>
+    <string name="csetup_preview_basis">مبلغ یک جلسه با حضور هر %1$s دانش‌آموز کلاس:</string>
+    <string name="csetup_preview_teacher">سهم معلم: %1$s تومان</string>
+    <string name="csetup_preview_institute">سهم آموزشگاه: %1$s تومان</string>
+    <string name="csetup_preview_continue">ادامه</string>
+    <string name="csetup_preview_loading">در حال محاسبهٔ مبلغ جلسه…</string>
+    <string name="csetup_preview_error">پیش‌نمایش مبلغ جلسه در دسترس نیست</string>
+    <string name="csetup_preview_no_active_students">برای تشکیل کلاس دست‌کم یک دانش‌آموز فعال لازم است.</string>
     <string name="csetup_confirm_title">تأیید تشکیل کلاس</string>
     <string name="csetup_confirm_msg">آیا از تشکیل و اضافه کردن کلاس اطمینان کامل دارید؟</string>
     <string name="csetup_grade_unknown">نامشخص</string>

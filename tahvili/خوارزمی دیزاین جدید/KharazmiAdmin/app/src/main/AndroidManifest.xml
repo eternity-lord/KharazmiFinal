@@ -73,7 +73,8 @@
             android:exported="false" />
         <activity
             android:name=".ClassManagementActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
         <activity
             android:name=".AddClassActivity"
             android:exported="false" />
@@ -177,6 +178,12 @@
         <activity
             android:name=".PendingTeachersActivity"
             android:exported="false" />
+        <activity android:name=".PasswordRecoveryActivity" android:exported="false" />
+        <activity android:name=".PasswordRecoveryQueueActivity" android:exported="false" />
+        <activity
+            android:name=".InstituteTariffActivity"
+            android:exported="false"
+            android:label="@string/institute_tariff_title" />
         <activity
             android:name=".ShareConfigActivity"
             android:exported="false"

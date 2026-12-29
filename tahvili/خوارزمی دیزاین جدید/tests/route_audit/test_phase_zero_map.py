@@ -44,7 +44,15 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 220
+    assert len(calls) == 224
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "PasswordRecoveryApi"} == {
+        ("POST", "auth/teacher-password-recovery"),
+        ("GET", "admin/teacher-password-recovery"),
+        ("POST", "admin/teacher-password-recovery/{request_id}"),
+    }
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "InstituteTariffApi"} == {
+        ("GET", "config/share/tariff"),
+    }
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "AttendanceClassPickerApi"} == {
         ("GET", "attendance/class-picker"),
     }

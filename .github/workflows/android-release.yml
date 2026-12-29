@@ -3,8 +3,33 @@ name: Android signed release
 on:
   workflow_dispatch:
     inputs:
+      edition:
+        description: Product edition to build or publish
+        type: choice
+        options: [original, redesign]
+        default: original
       previous_android_run:
         description: 'Run ID of the previous signed APK to validate in-place upgrades'
+        type: string
+        required: false
+      publish_version:
+        description: 'Publish verified builds (Redesign is a manual-only prerelease)'
+        type: string
+        required: false
+      redesign_android_only:
+        description: 'Publish only the Redesign APK when the shipped server and updater are unchanged'
+        type: boolean
+        default: false
+      verified_android_run:
+        description: 'Successful Android signed release run ID for publication'
+        type: string
+        required: false
+      verified_windows_run:
+        description: 'Successful Windows installer release run ID for publication'
+        type: string
+        required: false
+      verified_source_sha:
+        description: 'Full source SHA of the verified build(s) and target of the release tag'
         type: string
         required: false
   workflow_call:
@@ -28,7 +53,7 @@ permissions:
 jobs:
   signed-release:
     name: Build and verify signed APK
-    if: github.repository == 'eternity-lord/KharazmiFinal'
+    if: github.repository == 'eternity-lord/KharazmiFinal' && inputs.publish_version == ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -152,6 +177,63 @@ jobs:
           sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
           python3 scripts/verify_android_upgrade.py "$sdk_tools" "$RUNNER_TEMP/previous-android/app-release.apk" \
             KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+      - name: Verify delivered Original 1.0.19 APK for the redesign pilot
+        if: inputs.edition == 'redesign' && inputs.previous_android_run != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'd01c1e6936384e0178838cb46ceb11c70d2417643b38f28aa3322ba7e594ffc3' \
+            "$RUNNER_TEMP/previous-android/app-release.apk" | sha256sum --check --strict
+      - name: Download and verify the delivered Redesign 1.0.20 APK
+        if: inputs.edition == 'redesign'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/previous-redesign"
+          previous="$RUNNER_TEMP/previous-redesign/app-release.apk"
+          curl --fail --silent --show-error --location --retry 3 \
+            --proto '=https' --proto-redir '=https' -o "$previous" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.0.20-redesign/Kharazmi-Redesign-1.0.20.apk"
+          printf '%s  %s\n' 'e0b3de7b73523f11f15580108a8f4dfeef06e905033e5754855e1f0eb4886afc' \
+            "$previous" | sha256sum --check --strict
+      - name: Verify upgrade from the previous redesign APK
+        if: inputs.edition == 'redesign'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
+          python3 scripts/verify_android_upgrade.py "$sdk_tools" "$RUNNER_TEMP/previous-redesign/app-release.apk" \
+            KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+      - name: Enable hardware acceleration for the signed upgrade test
+        if: inputs.edition == 'redesign' && inputs.previous_android_run != ''
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install signed redesign over Original 1.0.19 on an emulator
+        if: inputs.edition == 'redesign' && inputs.previous_android_run != ''
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SIGNED_APK: ${{ github.workspace }}/tahvili/خوارزمی دیزاین جدید/KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: >-
+            adb install "$RUNNER_TEMP/previous-android/app-release.apk" && adb install -r "$SIGNED_APK" &&
+            adb uninstall com.example.kharazmiadmin && adb install "$RUNNER_TEMP/previous-redesign/app-release.apk" &&
+            adb install -r "$SIGNED_APK"
+      - name: Report verified APK metadata and checksum
+        if: inputs.edition == 'redesign'
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='KharazmiAdmin/app/build/outputs/apk/release/app-release.apk'
+          sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
+          badging="$("$sdk_tools/aapt" dump badging "$apk")"
+          printf '%s\n' "$badging" | sed -n '1p'
+          sha256sum "$apk"
       - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
@@ -159,3 +241,224 @@ jobs:
           path: ${{ inputs.edition == 'redesign' && 'tahvili/خوارزمی دیزاین جدید' || 'tahvili/خوارزمی اصلی' }}/KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+
+  publish-original:
+    name: Publish verified Original Android and Windows artifacts
+    if: github.repository == 'eternity-lord/KharazmiFinal' && github.event_name == 'workflow_dispatch' && inputs.publish_version != '' && inputs.edition != 'redesign'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: publish-kharazmi-original-${{ inputs.publish_version }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ inputs.publish_version }}
+      SOURCE_SHA: ${{ inputs.verified_source_sha }}
+      ANDROID_RUN: ${{ inputs.verified_android_run }}
+      WINDOWS_RUN: ${{ inputs.verified_windows_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify build provenance and generate the update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ANDROID_RUN" =~ ^[0-9]+$ && "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+          verify_run() {
+            local run_path="repos/$GITHUB_REPOSITORY/actions/runs/$1"
+            test "$(gh api "$run_path" --jq '.conclusion')" = success
+            test "$(gh api "$run_path" --jq '.path')" = "$2"
+            test "$(gh api "$run_path" --jq '.head_branch')" = "$GITHUB_REF_NAME"
+            test "$(gh api "$run_path" --jq '.head_sha')" = "$SOURCE_SHA"
+            gh api "$run_path/jobs" > "$RUNNER_TEMP/jobs.json"
+            jq -e --arg name "$3" '[.jobs[].steps[] | select(.name == $name and .conclusion == "success")] | length == 1' "$RUNNER_TEMP/jobs.json"
+          }
+          verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Verify in-place upgrade identity'
+          verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify customer upgrade through the last delivered updater with existing data'
+          original='tahvili/خوارزمی اصلی'
+          git show "$SOURCE_SHA:$original/KharazmiAdmin/app/build.gradle.kts" > "$RUNNER_TEMP/original.gradle.kts"
+          git show "$SOURCE_SHA:$original/Kharazmi_Server/server_version.py" > "$RUNNER_TEMP/server_version.py"
+          git show "$SOURCE_SHA:$original/scripts/windows/KharazmiServer.iss" > "$RUNNER_TEMP/KharazmiServer.iss"
+          grep -Fx "VERSION = \"$VERSION\"" "$RUNNER_TEMP/server_version.py"
+          grep -Fx 'CHANNEL = "original"' "$RUNNER_TEMP/server_version.py"
+          grep -Fx "#define MyAppVersion \"$VERSION\"" "$RUNNER_TEMP/KharazmiServer.iss"
+          test -s ".github/releases/v$VERSION.md"
+          mkdir release
+          python3 .github/scripts/write_update_manifest.py "$VERSION" release/kharazmi-update.json \
+            --original "$RUNNER_TEMP/original.gradle.kts"
+      - name: Retrieve verified Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-release-apk
+          run-id: ${{ inputs.verified_android_run }}
+          github-token: ${{ github.token }}
+          path: android-artifact
+      - name: Retrieve verified Windows updater
+        uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Update.exe
+          run-id: ${{ inputs.verified_windows_run }}
+          github-token: ${{ github.token }}
+          path: windows-artifact
+      - name: Stage, verify and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          apk="Kharazmi-$VERSION.apk"
+          cp android-artifact/app-release.apk "release/$apk"
+          cp windows-artifact/KharazmiServer-Update.exe release/
+          cd release
+          [[ -s "$apk" && -s KharazmiServer-Update.exe && -s kharazmi-update.json ]]
+          sha256sum "$apk" KharazmiServer-Update.exe kharazmi-update.json > SHA256SUMS.txt
+          gh release create "$tag" --target "$SOURCE_SHA" --draft --latest=false \
+            --title "Kharazmi $VERSION — Original" --notes-file "../.github/releases/$tag.md"
+          gh release upload "$tag" "$apk" KharazmiServer-Update.exe kharazmi-update.json SHA256SUMS.txt
+          api_url="$(gh release view "$tag" --json apiUrl --jq .apiUrl)"
+          gh api "$api_url/assets" > "$RUNNER_TEMP/release-assets.json"
+          for file in "$apk" KharazmiServer-Update.exe kharazmi-update.json SHA256SUMS.txt; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg file "$file" --arg digest "$expected" \
+              'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' "$RUNNER_TEMP/release-assets.json"
+          done
+          gh release edit "$tag" --draft=false --latest
+
+  publish-redesign:
+    name: Publish verified redesign customer pilot (manual installation only)
+    if: github.repository == 'eternity-lord/KharazmiFinal' && github.event_name == 'workflow_dispatch' && inputs.edition == 'redesign' && inputs.publish_version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: publish-kharazmi-redesign-${{ inputs.publish_version }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ inputs.publish_version }}
+      SOURCE_SHA: ${{ inputs.verified_source_sha }}
+      ANDROID_RUN: ${{ inputs.verified_android_run }}
+      WINDOWS_RUN: ${{ inputs.verified_windows_run }}
+      ANDROID_ONLY: ${{ inputs.redesign_android_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify APK provenance and the server compatibility gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ANDROID_RUN" =~ ^[0-9]+$ ]]
+          redesign='tahvili/خوارزمی دیزاین جدید'
+          if [[ "$ANDROID_ONLY" == true ]]; then
+            [[ -z "$WINDOWS_RUN" ]]
+            git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+            git diff --quiet "$SOURCE_SHA" "$GITHUB_SHA" -- "$redesign/KharazmiAdmin"
+            delivered=cc6c8ea8f56802403745c6d8b93053cf4e90e157
+            test "$(git rev-parse 'v1.0.20-redesign^{commit}')" = "$delivered"
+            git diff --quiet "$delivered" "$SOURCE_SHA" -- "$redesign/Kharazmi_Server" "$redesign/scripts/windows" \
+              ":(exclude)$redesign/Kharazmi_Server/tests/**"
+          else
+            [[ "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
+            test "$SOURCE_SHA" = "$GITHUB_SHA"
+            grep -Fx "VERSION = \"$VERSION\"" "$redesign/Kharazmi_Server/server_version.py"
+            grep -Fx "#define MyAppVersion \"$VERSION\"" "$redesign/scripts/windows/KharazmiServer.iss"
+          fi
+          grep -Fx 'CHANNEL = "redesign"' "$redesign/Kharazmi_Server/server_version.py"
+          grep -Eq "^[[:space:]]+versionName = \"$VERSION\"$" "$redesign/KharazmiAdmin/app/build.gradle.kts"
+          test -s ".github/releases/v$VERSION-redesign.md"
+          verify_run() {
+            local run_path="repos/$GITHUB_REPOSITORY/actions/runs/$1"
+            local workflow="$2"
+            shift 2
+            gh api "$run_path" | jq -e --arg source "$SOURCE_SHA" --arg branch "$GITHUB_REF_NAME" --arg path "$workflow" \
+              '.conclusion == "success" and .head_sha == $source and .head_branch == $branch and .path == $path'
+            gh api "$run_path/jobs" > "$RUNNER_TEMP/redesign-jobs.json"
+            for step in "$@"; do
+              jq -e --arg step "$step" '[.jobs[].steps[] | select(.name == $step and .conclusion == "success")] | length == 1' "$RUNNER_TEMP/redesign-jobs.json"
+            done
+          }
+          verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Verify in-place upgrade identity' \
+            'Verify delivered Original 1.0.19 APK for the redesign pilot' 'Verify upgrade from the previous redesign APK' \
+            'Install signed redesign over Original 1.0.19 on an emulator'
+          if [[ "$ANDROID_ONLY" == true ]]; then
+            verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Download and verify the delivered Redesign 1.0.20 APK' \
+              'Report verified APK metadata and checksum' 'Upload verified APK'
+          else
+            verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify delivered 1.0.19 updater for the redesign pilot' \
+              'Verify customer upgrade through the last delivered updater with existing data'
+          fi
+      - name: Retrieve verified redesign APK
+        uses: actions/download-artifact@v4
+        with:
+          name: kharazmi-redesign-release-apk
+          run-id: ${{ inputs.verified_android_run }}
+          github-token: ${{ github.token }}
+          path: android-artifact
+      - name: Retrieve verified redesign updater
+        if: ${{ !inputs.redesign_android_only }}
+        uses: actions/download-artifact@v4
+        with:
+          name: KharazmiServer-Redesign-Update.exe
+          run-id: ${{ inputs.verified_windows_run }}
+          github-token: ${{ github.token }}
+          path: windows-artifact
+      - name: Publish manual-only prerelease after checking uploaded hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage='stage APK'
+          trap 'echo "::error::Redesign publication failed during $stage (line $LINENO)."' ERR
+          tag="v$VERSION-redesign"
+          apk="Kharazmi-Redesign-$VERSION.apk"
+          exe="KharazmiServer-Redesign-Update.exe"
+          mkdir release
+          cp android-artifact/app-release.apk "release/$apk"
+          assets=("$apk")
+          if [[ "$ANDROID_ONLY" != true ]]; then
+            cp windows-artifact/KharazmiServer-Update.exe "release/$exe"
+            assets+=("$exe")
+          fi
+          cd release
+          for file in "${assets[@]}"; do [[ -s "$file" ]]; done
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          assets+=(SHA256SUMS.txt)
+          stage='create or validate draft'
+          if draft="$(gh release view "$tag" --json isDraft,isPrerelease,targetCommitish,assets 2>/dev/null)"; then
+            jq -e --arg source "$SOURCE_SHA" \
+              '.isDraft and .isPrerelease and .targetCommitish == $source and (.assets | length == 0)' <<< "$draft"
+          else
+            gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --latest=false \
+              --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md" \
+              2> "$RUNNER_TEMP/redesign-release-create-error.txt" || {
+                error="$(tr '\r\n' '  ' < "$RUNNER_TEMP/redesign-release-create-error.txt")"
+                echo "::error::Could not create the draft release: ${error:0:600}"
+                exit 1
+              }
+          fi
+          stage='upload verified files'
+          gh release upload "$tag" "${assets[@]}"
+          stage='check uploaded digests'
+          api_url="$(gh release view "$tag" --json apiUrl --jq .apiUrl)"
+          gh api "$api_url/assets" > "$RUNNER_TEMP/redesign-release-assets.json"
+          for file in "${assets[@]}"; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg file "$file" --arg digest "$expected" \
+              'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' "$RUNNER_TEMP/redesign-release-assets.json"
+          done
+          stage='publish prerelease'
+          gh release edit "$tag" --draft=false --prerelease --latest=false

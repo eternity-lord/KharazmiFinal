@@ -84,6 +84,19 @@ class User(Base):
     branch_id = Column(Integer, ForeignKey("branches.id"), nullable=True)
 
 
+# The shared SQLAlchemy base is created dynamically by declarative_base().
+class TeacherPasswordRecovery(Base):  # type: ignore[misc, valid-type]
+    __tablename__ = "teacher_password_recoveries"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    teacher_id: Mapped[int] = mapped_column(ForeignKey("teachers.id", ondelete="CASCADE"), index=True)
+    reference_digest: Mapped[str] = mapped_column(String(64))
+    pending_password: Mapped[str | None] = mapped_column(String)
+    original_password_digest: Mapped[str] = mapped_column(String(64))
+    mobile_snapshot: Mapped[str] = mapped_column(String(11))
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime, index=True)
+
+
 class UserSession(Base):
     __tablename__ = "user_sessions"
     id = Column(Integer, primary_key=True, index=True)

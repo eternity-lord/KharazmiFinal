@@ -144,9 +144,19 @@ class StudentPortalActivity : BaseActivity() {
 
         listOf(btnViewClasses to PortalSection.CLASSES, btnViewAttendance to PortalSection.ATTENDANCE,
             btnViewGrades to PortalSection.GRADES, btnViewHomework to PortalSection.HOMEWORK,
-            btnViewExams to PortalSection.EXAMS, btnViewInstallments to PortalSection.INSTALLMENTS,
-            btnViewNotifications to PortalSection.NOTIFICATIONS).forEach { (button, section) ->
+            btnViewExams to PortalSection.EXAMS, btnViewInstallments to PortalSection.INSTALLMENTS).forEach { (button, section) ->
             button.setOnClickListener { activeStudentProfile?.let { showPortalDetails(this, it, section) } }
+        }
+        fun hasPortalSession(): Boolean = authenticatedHere && activeStudentProfile != null &&
+            getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", null) == "student"
+        val badge = findViewById<TextView>(R.id.unreadEntryBadge)
+        observeUnreadCount(eligible = ::hasPortalSession, load = ::loadNotificationUnread) {
+            badge.showUnreadBadge(it, btnViewNotifications)
+        }
+        btnViewNotifications.setOnClickListener {
+            if (!busy && hasPortalSession() && SecureLoginStore.getToken(this).isNotBlank()) {
+                startActivity(android.content.Intent(this, NotificationCenterActivity::class.java))
+            }
         }
     }
 
@@ -176,6 +186,7 @@ class StudentPortalActivity : BaseActivity() {
     }
 
     private fun returnToLogin() {
+        findViewById<TextView>(R.id.unreadEntryBadge).showUnreadBadge(null, btnViewNotifications)
         authenticatedHere = false
         activeStudentProfile = null
         resetOtp()

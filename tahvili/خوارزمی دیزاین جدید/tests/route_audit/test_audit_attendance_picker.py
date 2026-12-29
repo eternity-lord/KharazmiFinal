@@ -77,6 +77,47 @@ def test_picker_combines_filters_without_leaking_other_classes(client, auth_head
     own = get('teacher', grade='نهم')
     assert not own['can_filter_teacher'] and [item['id'] for item in own['classes']] == [871]
     assert 'یازدهم' not in get('secretary')['grades']
+    # The new guided mode excludes pending/suspended classes as well as paused,
+    # archived, out-of-branch and other-teacher matches. It counts the full roster,
+    # not just the pupil who matched or the ten names on a management card.
+    db.add(models.Teacher(id=879, first_name='سارا', last_name='حسینی', branch_id=871))
+    db.flush()
+    db.add_all([
+        models.Course(id=877, title='کلاس منتظر تأیید', code='00877', branch_id=871,
+                      teacher_id=owner_id, is_admin_approved=False),
+        models.Course(id=878, title='کلاس معلق', code='00878', branch_id=871,
+                      teacher_id=owner_id, is_admin_approved=True, is_suspended=True),
+        models.Course(id=879, title='کلاس معلم دیگر', code='00879', branch_id=871,
+                      teacher_id=879, is_admin_approved=True),
+    ])
+    db.add_all(models.Student(id=ident, first_name='دانش‌آموز', last_name=f'نمونه {ident}')
+               for ident in range(881, 892))
+    db.flush()
+    db.add_all(models.Enrollment(course_id=ident, student_id=871) for ident in (877, 878, 879))
+    db.add_all(models.Enrollment(course_id=871, student_id=ident) for ident in range(881, 892))
+    db.commit()
+
+    guided = get(teacher='کيان موسوی', student='نگار محمدی', active_only=True)['classes']
+    assert {row['id']: row['student_count'] for row in guided} == {871: 13, 872: 1}
+    assert get('teacher', student='نگار محمدی', active_only=True)['total'] == 2
+
+    def management(role='admin', **params):
+        response = client.get('/classes/list', headers=auth_headers[role], params=params)
+        response.raise_for_status()
+        return response.json()
+
+    filters = {'teacher_name': 'کيان موسوی', 'student_name': 'نگار محمدی', 'active_only': True}
+    for role in ('admin', 'secretary'):
+        results = management(role, **filters)
+        assert {row['id']: row['student_count'] for row in results} == {871: 13, 872: 1}
+        assert len(next(row for row in results if row['id'] == 871)['students_preview']) == 10
+    for role in ('teacher', 'student', 'parent'):
+        assert client.get('/classes/list', headers=auth_headers[role], params=filters).status_code == 403
+    assert management(teacher_name='کیان موسوی', student_name='نگار رضایی', active_only=True) == []
+    assert management(teacher_name='کیان موسوی', student_name='%_', active_only=True) == []
+    assert [row['id'] for row in management(q='00878')] == [878]  # legacy management still finds suspended classes
+
     db.get(models.User, actor('secretary').user_id).branch_id = None
     db.commit()
     assert client.get(PATH, headers=auth_headers['secretary']).status_code == 403
+    assert client.get('/classes/list', headers=auth_headers['secretary'], params=filters).status_code == 403

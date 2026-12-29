@@ -168,6 +168,8 @@ class NotificationCenterActivity : BaseActivity() {
             null
         }
         items = list
+        // The full list is also authoritative if the separate count request failed.
+        if (unread == null) unread = list.count { it.is_read != true }
         render()
         val id = requestedNotice
         requestedNotice = null
@@ -198,7 +200,7 @@ class NotificationCenterActivity : BaseActivity() {
     private fun updateRead(id: Int?) = runWork(R.string.notif_status_error) {
         if (id == null) api.markAllRead() else api.markRead(id)
         items = items?.map { if (id == null || it.id == id) it.copy(is_read = true) else it }
-        unread = if (id == null) 0 else null
+        unread = items?.count { it.is_read != true }
         render()
         // A failed readback must never trigger another write.
         try {
@@ -214,7 +216,8 @@ class NotificationCenterActivity : BaseActivity() {
         val source = items ?: return
         count.text = unread?.let { getString(R.string.redesign_notif_count, it) }
             ?: getString(R.string.redesign_notif_count_unknown)
-        count.visibility = View.VISIBLE
+        count.visibility = if ((unread ?: 0) > 0) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.notificationCountBadge).showUnreadBadge(unread?.toLong(), markAll)
         filter.text = getString(R.string.notif_filter_on, getString(filters[selectedFilter]))
         val rows = source.filter { item ->
             when (selectedFilter) {
@@ -246,7 +249,8 @@ class NotificationCenterActivity : BaseActivity() {
             .setMessage(listOf(getString(notificationReadLabel(item.is_read)), item.created_at.orEmpty(), item.body.orEmpty())
                 .filter { it.isNotBlank() }.joinToString("\n\n"))
             .setPositiveButton(R.string.btn_dismiss, null)
-        item.conversation_id?.takeIf { it > 0 }?.let { chatId ->
+        val role = getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_SUB_ROLE", null)
+        item.conversation_id?.takeIf { it > 0 && role in listOf("admin", "teacher") }?.let { chatId ->
             dialog.setNegativeButton(R.string.gap_title) { _, _ ->
                 startActivity(Intent(this, MessageActivity::class.java).putExtra(MessageActivity.EXTRA_CHAT_ID, chatId))
             }
@@ -279,7 +283,7 @@ class NotificationAdapter(
         val date: TextView = v.findViewById(R.id.tvNotifDate)
         val status: TextView = v.findViewById(R.id.tvNotifReadStatus)
         val body: TextView = v.findViewById(R.id.tvNotifBody)
-        val unread: View = v.findViewById(R.id.vUnreadIndicator)
+        val unread: TextView = v.findViewById(R.id.vUnreadIndicator)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
@@ -298,12 +302,8 @@ class NotificationAdapter(
         holder.body.text = item.body.orEmpty()
         holder.body.visibility = if (item.body.isNullOrBlank()) View.GONE else View.VISIBLE
 
-        // کنترل دیداری نشانگر اعلان‌های خوانده نشده (is_read=NULL ⇒ خوانده‌نشده)
-        if (item.is_read == true) {
-            holder.unread.visibility = View.GONE
-        } else {
-            holder.unread.visibility = View.VISIBLE
-        }
+        // The existing row status already announces read/unread to accessibility services.
+        holder.unread.showUnreadBadge(if (item.is_read == true) null else 1L)
 
         holder.itemView.setOnClickListener { onClick(item) }
     }

@@ -108,6 +108,14 @@ class MainActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         dashboardSubRole = subRole
+        findViewById<View>(R.id.menu_password_recovery).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, PasswordRecoveryQueueActivity::class.java)) }
+        }
+        findViewById<View>(R.id.menu_institute_tariff).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, InstituteTariffActivity::class.java)) }
+        }
         // Match the drawer to its destination guards instead of advertising dead ends.
         listOf(R.id.nav_admin_dashboard, R.id.nav_institute_settings, R.id.nav_audit_radar,
             R.id.nav_dunning, R.id.nav_analytical_reports, R.id.nav_rate_advice,
@@ -165,6 +173,19 @@ class MainActivity : BaseActivity() {
         findViewById<ImageView>(R.id.imgHeaderDashboardIcon).setOnClickListener {
             drawerLayout.openDrawer(GravityCompat.START)
         }
+
+        fun observeDrawerBadge(id: Int, load: suspend (retrofit2.Retrofit) -> Long?) {
+            val item = navView.menu.findItem(id)
+            val badge = item.actionView as TextView
+            observeUnreadCount(eligible = { item.isVisible }, load = load) { count ->
+                badge.showUnreadBadge(count)
+                val description = unreadBadgeLabel(count)?.let { getString(R.string.unread_badge_description, it) }
+                androidx.core.view.MenuItemCompat.setContentDescription(item,
+                    description?.let { "${item.title}، $it" })
+            }
+        }
+        observeDrawerBadge(R.id.nav_notifications, ::loadNotificationUnread)
+        observeDrawerBadge(R.id.nav_gap, ::loadGapUnread)
 
         navView.setNavigationItemSelectedListener { menuItem ->
             drawerLayout.closeDrawer(GravityCompat.START)
@@ -259,7 +280,7 @@ class MainActivity : BaseActivity() {
                 startActivity(Intent(this, AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) })
             }
             classAttendance.setOnClickListener {
-                startActivity(Intent(this, ClassManagementActivity::class.java))
+                startActivity(ClassManagementActivity.forAttendance(this))
             }
         }
 
@@ -341,12 +362,11 @@ class MainActivity : BaseActivity() {
         findViewById<androidx.gridlayout.widget.GridLayout>(R.id.academicDashboardGrid).apply {
             val width = resources.configuration.screenWidthDp
             val font = resources.configuration.fontScale
-            val columns = if (width >= 360 && font <= 1.2f) 2 else 1
-            columnCount = columns
-            val grades = findViewById<View>(R.id.menu_11_grades)
-            val params = grades.layoutParams as androidx.gridlayout.widget.GridLayout.LayoutParams
-            params.columnSpec = androidx.gridlayout.widget.GridLayout.spec(0, columns, 1f)
-            grades.layoutParams = params
+            columnCount = when {
+                width >= 360 && font <= 1.2f -> 3
+                width >= 300 && font <= 1.5f -> 2
+                else -> 1
+            }
         }
         findViewById<View>(R.id.menu_session_counts).setOnClickListener {
             startActivity(Intent(this, SessionCountsActivity::class.java))
@@ -456,6 +476,8 @@ class MainActivity : BaseActivity() {
         currentLateClasses = summary.lateClasses
         val lateContainer = findViewById<View>(R.id.layoutLateClassAlert)
         val lateText = findViewById<TextView>(R.id.tvLateClassAlert)
+        findViewById<TextView>(R.id.lateClassAlertBadge).showCountBadge(currentLateClasses.size.toLong(),
+            lateContainer, R.string.active_alert_badge_description)
         if (currentLateClasses.isEmpty()) {
             lateContainer.visibility = View.GONE
             lateContainer.setOnClickListener(null)
@@ -499,6 +521,13 @@ class MainActivity : BaseActivity() {
             currentInstallmentAlerts.isEmpty() && currentTeacherSettlementAlerts.isEmpty()
         ) View.GONE else View.VISIBLE
 
+        val installmentDetails = findViewById<View>(R.id.btnInstallmentAlerts)
+        val settlementDetails = findViewById<View>(R.id.btnTeacherSettlementAlerts)
+        findViewById<TextView>(R.id.installmentAlertBadge).showCountBadge(installmentGroup?.count?.toLong(),
+            installmentDetails, R.string.active_alert_badge_description)
+        findViewById<TextView>(R.id.teacherSettlementAlertBadge).showCountBadge(teacherGroup?.count?.toLong(),
+            settlementDetails, R.string.active_alert_badge_description)
+
         if (currentInstallmentAlerts.isNotEmpty() && installmentGroup != null) {
             val oldest = currentInstallmentAlerts.first()
             val delay = if (oldest.daysOverdue == 0) {
@@ -509,7 +538,7 @@ class MainActivity : BaseActivity() {
             findViewById<TextView>(R.id.tvInstallmentAlertSummary).text =
                 getString(R.string.main_inst_group, installmentGroup.count, formatMoney(installmentGroup.totalAmount)) +
                     getString(R.string.main_oldest_student, oldest.studentName, delay)
-            findViewById<View>(R.id.btnInstallmentAlerts).setOnClickListener {
+            installmentDetails.setOnClickListener {
                 showInstallmentAlerts()
             }
         }
@@ -520,7 +549,7 @@ class MainActivity : BaseActivity() {
             findViewById<TextView>(R.id.tvTeacherSettlementAlertSummary).text =
                 getString(R.string.main_teacher_group, teacherGroup.count, formatMoney(teacherGroup.totalAmount)) +
                     getString(R.string.main_oldest_teacher, oldest.teacherName, oldest.oldestDaysUnsettled, threshold)
-            findViewById<View>(R.id.btnTeacherSettlementAlerts).setOnClickListener {
+            settlementDetails.setOnClickListener {
                 showTeacherSettlementAlerts()
             }
         }
@@ -697,7 +726,7 @@ class MainActivity : BaseActivity() {
             R.id.menu_5_management, R.id.menu_6_reports, R.id.menu_7_sms, R.id.menu_8_settings,
             R.id.menu_today_attendance,
             R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_remittance_management, R.id.menu_11_grades, R.id.menu_12_sessions,
-            R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard
+            R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard, R.id.menu_institute_tariff
         )
         menuIds.forEachIndexed { index, id ->
             val view = findViewById<View>(id) ?: return@forEachIndexed

@@ -101,6 +101,7 @@ class MessageActivity : BaseActivity() {
     private var currentUserId = -1
     private var active: ConversationItem? = null
     private var readJob: Job? = null
+    private var readReceipt: Job? = null
     private var writing = false
     private var broadcastEditorOpen = false
     private var syncEpoch = 0
@@ -146,7 +147,10 @@ class MessageActivity : BaseActivity() {
         findViewById<View>(R.id.btnGapClearReply).setOnClickListener {
             active?.let { replyDrafts.remove(it.id); renderReply() }
         }
-        findViewById<View>(R.id.btnGapNotifications).setOnClickListener {
+        val notifications = findViewById<View>(R.id.btnGapNotifications)
+        val noticeBadge = findViewById<TextView>(R.id.unreadEntryBadge)
+        observeUnreadCount(load = ::loadNotificationUnread) { noticeBadge.showUnreadBadge(it, notifications) }
+        notifications.setOnClickListener {
             startActivity(android.content.Intent(this, NotificationCenterActivity::class.java))
         }
         flipper = findViewById(R.id.messageFlipper)
@@ -285,6 +289,8 @@ class MessageActivity : BaseActivity() {
         readJob = lifecycleScope.launch(start = CoroutineStart.LAZY) {
             try {
                 if (id == null) {
+                    // Returning from a chat must fetch counts after its last read receipt lands.
+                    readReceipt?.join()
                     val rows = api.getConversations()
                     ensureActive()
                     conversations = rows
@@ -337,7 +343,9 @@ class MessageActivity : BaseActivity() {
         if (rows.isNotEmpty()) history.scrollToPosition(if (followEnd) rows.lastIndex else position.coerceIn(rows.indices))
         if (!followEnd || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         val latest = rows.lastOrNull()?.id ?: return
-        lifecycleScope.launch {
+        val previousReceipt = readReceipt
+        readReceipt = lifecycleScope.launch {
+            previousReceipt?.join()
             try { api.updateState(id, GapStateRequest(read_through = latest)) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { /* The next visible refresh can try again. */ }
@@ -665,9 +673,7 @@ class ConversationAdapter(
         holder.pinAction.setOnClickListener { onLongClick(item) }
         holder.mute.setText(if (item.is_muted == true) R.string.gap_unmute else R.string.gap_mute)
         holder.mute.setOnClickListener { onMuteClick(item) }
-        val unread = item.unread_count ?: 0
-        holder.status.visibility = if (unread > 0) View.VISIBLE else View.GONE
-        holder.status.text = ctx.getString(R.string.gap_unread, unread)
+        holder.status.showUnreadBadge(item.unread_count?.toLong(), holder.title)
     }
 
     override fun getItemCount() = items.size

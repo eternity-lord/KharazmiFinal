@@ -1134,7 +1134,11 @@ class TestPendingAndroidUpdates(unittest.TestCase):
         main = _kotlin_source("MainActivity.kt").split("val registerClass =", 1)[1].split("R.id.menu_5_management", 1)[0]
         self.assertIn('if (subRole == "admin")', main)
         self.assertIn('AddClassActivity::class.java).apply { putExtra("IS_ADMIN_MODE", true) }', main)
-        self.assertIn("ClassManagementActivity::class.java", main)
+        attendance = main.split("classAttendance.setOnClickListener", 1)[1].split("findViewById<View>(R.id.menu_class_management)", 1)[0]
+        self.assertIn("ClassManagementActivity.forAttendance(this)", attendance)
+        normal = main.split("findViewById<View>(R.id.menu_class_management)", 1)[1].split("findViewById<View>(R.id.menu_people_archive)", 1)[0]
+        self.assertIn("ClassManagementActivity::class.java", normal)
+        self.assertNotIn("forAttendance", normal)
 
 
 class TestPeopleArchiveResources(unittest.TestCase):
@@ -1165,12 +1169,28 @@ class TestClassManagementSearch(unittest.TestCase):
         fetch = _kotlin_function_body(source, "fun fetchClasses(")
         self.assertIn("classSearchJob?.cancel()", fetch)
         self.assertIn("if (debounce) delay(300)", fetch)
-        self.assertIn("api.getAllClasses(query)", fetch)
+        self.assertIn("api.getAllClasses(query, people.teacher, people.student, people.activeOnly)", fetch)
         self.assertLess(fetch.index("ensureActive()"), fetch.index("adapter.updateList(classes)"))
         self.assertIn('@Query("q") query: String? = null', _kotlin_source("ApiInterfaces.kt"))
         tree = ET.parse(os.path.join(RES_DIR, "layout", "activity_class_management.xml"))
         android = "{http://schemas.android.com/apk/res/android}"
         self.assertTrue(any(node.get(android + "hint") == "@string/cmgmt_search_hint" for node in tree.iter()))
+
+
+    def test_people_search_uses_teacher_first_and_preserves_a_separate_pupil_field(self):
+        android = "{http://schemas.android.com/apk/res/android}"
+        for layout, teacher, student in (
+            ("activity_class_management.xml", "classTeacherSearchField", "classStudentSearchField"),
+            ("activity_attendance_class_picker.xml", "pickerTeacherField", "pickerStudentField"),
+        ):
+            with self.subTest(layout=layout):
+                tree = ET.parse(os.path.join(RES_DIR, "layout", layout))
+                fields = {node.get(android + "id"): (i, node) for i, node in enumerate(tree.iter())}
+                self.assertLess(fields[f"@+id/{teacher}"][0], fields[f"@+id/{student}"][0])
+                self.assertEqual(fields[f"@+id/{student}"][1].get(android + "visibility"), "gone")
+        source = _kotlin_source("ClassManagementActivity.kt")
+        self.assertIn("item.student_count?.let", source)
+        self.assertIn("R.string.today_attendance_people", source)
 
 
 def test_transaction_tabs_filter_counts_totals_and_both_exports_together():
@@ -1240,6 +1260,11 @@ def test_attendance_document_renders_submitted_students_and_class_count_in_all_o
     assert "showAttendancePrintDialog(res, submittedStudentIds, submittedNames)" in submit
     assert "studentsFull.students.associate { it.student_id to it.student_name }" in document
     assert "getString(R.string.attendance_doc_roster_count, rosterNames.size)" in document
+    assert 'R.string.attendance_doc_session_count,' in document
+    assert 'studentsFull.students.maxOfOrNull { it.present_count } ?: 0' in document
+    assert 'classStudentCount,\n                        classSessionCount,' in document
+    assert document.index('${classStudentCount.htmlEncode()}') < document.index('${classSessionCount.htmlEncode()}')
+    assert '+ details +' in document.split('receiptPdf.bind', 1)[1]
     assert "submittedStudentIds.mapIndexed" in document
     assert "submittedNames[id]?.takeIf" in document
     assert 'text = (details + listOf("") + sessionRoster).joinToString' in document
@@ -1249,10 +1274,52 @@ def test_attendance_document_renders_submitted_students_and_class_count_in_all_o
     assert document.index('override fun onPageFinished') < document.index('createPrintDocumentAdapter')
 
 
+
+
+def test_institute_tariff_tiles_share_the_internal_read_only_print_screen():
+    main = _kotlin_source("MainActivity.kt")
+    teacher = _kotlin_source("TeacherDashboardActivity.kt")
+    assert 'visibility = if (subRole == "admin")' in main.split('R.id.menu_institute_tariff', 1)[1]
+    assert 'InstituteTariffActivity::class.java' in main and 'InstituteTariffActivity::class.java' in teacher
+    activity = _kotlin_source("InstituteTariffActivity.kt")
+    assert '@GET("config/share/tariff")' in activity and '@POST(' not in activity
+    assert 'displayRows.forEach' in activity and 'displayRows.joinToString' in activity
+    assert 'row.student_count == 15' in activity
+    assert activity.index('onPageFinished') < activity.index('createPrintDocumentAdapter')
+    android = "{http://schemas.android.com/apk/res/android}"
+    manifest = ET.parse(os.path.join(os.path.dirname(RES_DIR), "AndroidManifest.xml"))
+    target = next(node for node in manifest.iter("activity")
+                  if node.get(android + "name") == ".InstituteTariffActivity")
+    assert target.get(android + "exported") == "false"
+    for layout, tile in (("activity_main.xml", "menu_institute_tariff"),
+                         ("activity_teacher_dashboard.xml", "cardInstituteTariff")):
+        view = ET.parse(os.path.join(RES_DIR, "layout", layout))
+        card = next(node for node in view.iter() if node.get(android + "id") == f"@+id/{tile}")
+        assert any(node.get(android + "text") == "@string/institute_tariff_title" for node in card.iter())
+
+
+def test_teacher_sees_setup_amounts_before_the_existing_yes_no_dialog():
+    activity = _kotlin_source("ClassSetupActivity.kt")
+    start = _kotlin_function_body(activity, "private fun finalizeClassFlow(")
+    preview = _kotlin_function_body(activity, "private fun showPricePreview(")
+    confirm = _kotlin_function_body(activity, "private fun showClassConfirmation(")
+    summary = _kotlin_function_body(activity, "private fun showClassSummaryPage(")
+    assert 'if (role != "teacher")' in start and 'includeSetupPreview = true' in start
+    assert start.index('if (preview == null)') < start.index('showPricePreview(preview)')
+    assert start.index('preview.student_count == 0') < start.index('showPricePreview(preview)')
+    assert all(field in preview for field in ('preview.student_count', 'preview.teacher_share', 'preview.institute_share'))
+    assert 'R.string.csetup_preview_continue) { _, _ -> showClassConfirmation(preview) }' in preview
+    assert 'setNegativeButton(R.string.common_cancel, null)' in preview
+    assert 'R.string.common_yes)) { _, _ -> showClassSummaryPage(preview) }' in confirm
+    assert 'setNegativeButton(getString(R.string.common_no), null)' in confirm
+    assert 'preview?.teacher_share' in summary and 'preview?.institute_share' in summary
+
+
 def test_attendance_and_payment_documents_have_distinct_user_facing_names():
     strings = ET.parse(os.path.join(RES_DIR, "values", "strings.xml"))
     values = {item.get("name"): item.text for item in strings.iter("string")}
     assert values["receipt_attendance_success"] == "سند حضور و غیاب"
+    assert values["attendance_doc_session_count"] == "تعداد جلسات: %1$d"
     assert values["attendance_html_title"] == values["attendance_pdf_title"] == "سند حضور و غیاب"
     assert values["attendance_print_receipt"] == "چاپ سند جلسه"
     assert values["receipt_print"] == "چاپ حواله"

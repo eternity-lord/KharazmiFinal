@@ -43,6 +43,66 @@ def test_class_list_details_and_students_have_values(client, auth_headers):
     assert report.json()["info"]["total_revenue"] == 300_000
 
 
+def test_teacher_setup_share_preview_prices_current_active_roster_without_writes(client, auth_headers, db):
+    import models
+
+    course = db.get(models.Course, 5)  # Pending class owned by the seeded teacher.
+    fields = ("teacher_session_price", "teacher_session_total", "rule_prepay_teacher", "rule_prepay_institute")
+    previous = {name: getattr(course, name) for name in fields}
+    path = "/classes/5/details"
+    teacher = auth_headers["teacher"]
+    params = {"include_setup_preview": True}
+    new_ids = []
+
+    def enroll(student_id, archived=False):
+        row = models.Enrollment(course_id=5, student_id=student_id, branch_id=course.branch_id, is_deleted=archived)
+        db.add(row)
+        db.flush()
+        new_ids.append(row.id)
+        db.commit()
+
+    def preview():
+        response = client.get(path, headers=teacher, params=params)
+        assert response.status_code == 200, response.text
+        data = response.json()["setup_preview"]
+        return data["student_count"], data["teacher_share"], data["institute_share"]
+
+    def ledger():
+        return (db.query(models.Transaction).count(), db.query(models.SessionLog).count())
+
+    try:
+        course.teacher_session_price = 260_000
+        course.teacher_session_total = None
+        course.rule_prepay_teacher = course.rule_prepay_institute = False
+        db.commit()
+        before = ledger()
+        ordinary = client.get(path, headers=teacher)
+        assert ordinary.status_code == 200 and "setup_preview" not in ordinary.json()
+        assert client.get("/classes/3/details", headers=teacher, params=params).status_code == 403
+        assert client.get(path, headers=auth_headers["student"], params=params).status_code == 403
+        assert preview() == (0, 0, 0)
+        for student_id in (1, 2, 3):  # Only 1 is active; 2 is suspended, 3 deleted.
+            enroll(student_id)
+        enroll(6, archived=True)
+        assert preview() == (1, 260_000, 10_000)
+        enroll(4)
+        assert preview() == (2, 520_000, 20_000)
+        course.teacher_session_total = 640_000
+        db.commit()
+        assert preview() == (2, 640_000, 20_000)
+        course.rule_prepay_institute = True
+        db.commit()
+        assert preview() == (2, 640_000, 0)
+        assert ledger() == before and not course.is_admin_approved
+    finally:
+        db.rollback()
+        if new_ids:
+            db.query(models.Enrollment).filter(models.Enrollment.id.in_(new_ids)).delete(synchronize_session=False)
+        for name, value in previous.items():
+            setattr(course, name, value)
+        db.commit()
+
+
 def test_class_list_search_matches_surnames_and_retains_staff_permissions(client, auth_headers):
     params = {"q": "تست 1"}  # Seed student 1's surname, not a course title.
     headers = auth_headers["admin"]

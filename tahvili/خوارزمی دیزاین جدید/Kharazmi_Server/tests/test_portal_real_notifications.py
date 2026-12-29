@@ -254,3 +254,30 @@ class TestParentPortalNotifications(PortalNotificationsWorld):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPortalNotificationCenter(PortalNotificationsWorld):
+    def test_portal_sessions_use_the_same_scoped_inbox_and_read_status(self):
+        from dependencies import create_jwt_token
+
+        for role, owner, other, profile, base in [
+            ("student", 10, 11, self.student_portal, 900),
+            ("parent", 20, 21, self.parent_portal, 910),
+        ]:
+            with self.subTest(role=role):
+                token = create_jwt_token(owner, role)
+                self.db.add(models.UserSession(token=token, user_id=owner, sub_role=role,
+                                               created_at=datetime.datetime.now()))
+                self.db.commit()
+                self.add_notification(base, owner, role, "جدید", "متن")
+                self.add_notification(base + 1, owner, role, "دیده‌شده", "متن", is_read=True)
+                self.add_notification(base + 2, other, role, "حساب دیگر", "متن")
+                headers = hdr(token)
+                inbox = self.client.get("/notifications", headers=headers)
+                assert inbox.status_code == 200, inbox.text
+                assert {item["id"] for item in inbox.json()} == {item["id"] for item in profile(token)["notifications"]} == {base, base + 1}
+                assert self.client.get("/notifications/unread_count", headers=headers).json() == {"unread": 1, "total": 2}
+                assert self.client.post(f"/notifications/{base + 2}/read", headers=headers).status_code == 404
+                assert self.client.post(f"/notifications/{base}/read", headers=headers).status_code == 200
+                assert self.client.get("/notifications/unread_count", headers=headers).json() == {"unread": 0, "total": 2}
+                assert self.db.get(models.Notification, base + 2).is_read is False

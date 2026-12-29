@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="institute_tariff_title">مبلغ آموزشگاه</string>
+    <string name="institute_tariff_intro">مبلغ کل سهم آموزشگاه برای یک جلسه، بر اساس تعداد دانش‌آموزان حاضر.</string>
+    <string name="institute_tariff_count">تعداد دانش‌آموزان</string>
+    <string name="institute_tariff_amount">مبلغ هر جلسه (تومان)</string>
+    <string name="institute_tariff_last_count">%1$s نفر و بیشتر</string>
+    <string name="institute_tariff_print">چاپ تعرفه</string>
+    <string name="institute_tariff_loading">در حال دریافت تعرفهٔ آموزشگاه…</string>
+    <string name="institute_tariff_empty">تعرفهٔ آموزشگاه هنوز تنظیم نشده است.</string>
+    <string name="institute_tariff_error">دریافت تعرفهٔ آموزشگاه انجام نشد.</string>
+    <string name="institute_tariff_retry">تلاش دوباره</string>
+</resources>

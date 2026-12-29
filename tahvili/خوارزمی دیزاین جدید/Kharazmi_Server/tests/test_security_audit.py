@@ -60,6 +60,9 @@ def test_enforce_endpoint_security():
             if path in PUBLIC_WHITELIST:
                 continue
 
+            # Pre-login proposals do not disclose account identity or change credentials.
+            if path == "/auth/teacher-password-recovery" and route.methods == {"POST"}:
+                continue
             # Pre-login Android clients read only the snapshot of public release metadata.
             # Any new method on this route still needs the regular authentication checks.
             if path == "/updates/status" and route.methods == {"GET"}:

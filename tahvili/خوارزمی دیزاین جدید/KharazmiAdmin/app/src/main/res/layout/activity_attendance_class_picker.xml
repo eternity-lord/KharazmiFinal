@@ -19,9 +19,9 @@
             android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
             android:maxLength="100" android:maxLines="1" android:inputType="textPersonName" android:imeOptions="actionSearch" />
     </com.google.android.material.textfield.TextInputLayout>
-    <com.google.android.material.textfield.TextInputLayout style="@style/Widget.Kharazmi.DS.Input"
+    <com.google.android.material.textfield.TextInputLayout android:id="@+id/pickerStudentField" style="@style/Widget.Kharazmi.DS.Input"
         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_xs"
-        android:hint="@string/attendance_picker_student_hint">
+        android:hint="@string/attendance_picker_student_hint" android:visibility="gone">
         <com.google.android.material.textfield.TextInputEditText android:id="@+id/pickerStudent"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/min_touch_target"
             android:maxLength="100" android:maxLines="1" android:inputType="textPersonName" android:imeOptions="actionSearch" />

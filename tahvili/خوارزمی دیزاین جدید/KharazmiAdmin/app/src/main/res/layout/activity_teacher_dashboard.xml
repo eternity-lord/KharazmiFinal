@@ -104,11 +104,28 @@
                         android:text="وضعیت امروز"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:accessibilityHeading="true" />
-                    <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
+                    <LinearLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
+                        <TextView android:id="@+id/unreadEntryBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTeacherNotifications" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target" android:text="@string/nav_notifications" />
+                        <TextView android:id="@+id/teacherNotificationBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs" />
+                    </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTeacherGuide" style="@style/Widget.Kharazmi.DS.Button.Secondary"
@@ -224,14 +241,20 @@
                 android:visibility="gone"
                 android:clickable="true"
                 android:focusable="true">
-                <TextView
-                    android:id="@+id/tvPendingApproval"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:padding="@dimen/spacing_normal"
-                    android:text="pending_classes"
-                    android:textStyle="bold"
-                    android:textColor="@color/gold_primary" />
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView
+                        android:id="@+id/tvPendingApproval"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="pending_classes"
+                        android:textStyle="bold"
+                        android:textColor="@color/gold_primary" />
+                    <TextView android:id="@+id/pendingApprovalBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/spacing_xs" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardStartLive"
@@ -508,6 +531,41 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:text="گزارش مالی"
+                            android:textAlignment="center"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:textStyle="bold"
+                            android:layout_weight="1"
+                            android:gravity="start" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardInstituteTariff"
+                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_gravity="fill_horizontal"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:minHeight="@dimen/min_touch_target">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="@dimen/spacing_normal">
+                        <ImageView
+                            android:layout_width="@dimen/icon_large"
+                            android:layout_height="@dimen/icon_large"
+                            android:src="@drawable/ic_ds_payments_24"
+                            app:tint="@color/gold_primary"
+                            android:layout_marginEnd="@dimen/spacing_normal"
+                            android:importantForAccessibility="no" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/institute_tariff_title"
                             android:textAlignment="center"
                             android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
                             android:textStyle="bold"

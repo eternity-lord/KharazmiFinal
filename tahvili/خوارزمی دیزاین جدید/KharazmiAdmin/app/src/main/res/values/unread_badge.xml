@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unread_badge_description">%1$s خوانده‌نشده</string>
+    <string name="active_alert_badge_description">%1$s هشدار فعال</string>
+    <string name="approval_badge_description">%1$s کلاس نیازمند پیگیری</string>
+    <style name="Widget.Kharazmi.UnreadBadge" parent="@android:style/Widget.TextView">
+        <item name="android:visibility">gone</item>
+        <item name="android:minWidth">24dp</item>
+        <item name="android:minHeight">24dp</item>
+        <item name="android:paddingStart">5dp</item>
+        <item name="android:paddingEnd">5dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:background">@drawable/bg_unread_badge</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+</resources>

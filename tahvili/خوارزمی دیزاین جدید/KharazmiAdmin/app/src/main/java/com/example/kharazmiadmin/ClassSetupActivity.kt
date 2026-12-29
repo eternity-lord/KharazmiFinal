@@ -111,10 +111,59 @@ class ClassSetupActivity : BaseActivity() {
             return
         }
 
+        val role = getSharedPreferences("UserCreds", MODE_PRIVATE).getString("USER_ROLE", null)
+        if (role != "teacher") {
+            showClassConfirmation()
+            return
+        }
+
+        val finalizeButton = findViewById<Button>(R.id.btnFinalizeClass)
+        if (!finalizeButton.isEnabled) return
+        finalizeButton.isEnabled = false
+        val originalLabel = finalizeButton.text
+        finalizeButton.setText(R.string.csetup_preview_loading)
+        lifecycleScope.launch {
+            try {
+                val preview = listApi.getClassDetails(classId, includeSetupPreview = true).setup_preview
+                if (preview == null) {
+                    Toast.makeText(this@ClassSetupActivity, R.string.csetup_preview_error, Toast.LENGTH_LONG).show()
+                } else if (preview.student_count == 0) {
+                    Toast.makeText(this@ClassSetupActivity, R.string.csetup_preview_no_active_students, Toast.LENGTH_LONG).show()
+                } else {
+                    showPricePreview(preview)
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                val message = enrollmentError(error, getString(R.string.csetup_preview_error))
+                Toast.makeText(this@ClassSetupActivity, message, Toast.LENGTH_LONG).show()
+            } finally {
+                finalizeButton.text = originalLabel
+                finalizeButton.isEnabled = true
+            }
+        }
+    }
+
+    private fun showPricePreview(preview: ClassSetupPricePreview) {
+        val numbers = java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR"))
+        val message = listOf(
+            getString(R.string.csetup_preview_basis, numbers.format(preview.student_count)),
+            getString(R.string.csetup_preview_teacher, numbers.format(preview.teacher_share)),
+            getString(R.string.csetup_preview_institute, numbers.format(preview.institute_share)),
+        ).joinToString("\n")
+        redesignAlertDialog(this)
+            .setTitle(R.string.csetup_preview_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.csetup_preview_continue) { _, _ -> showClassConfirmation(preview) }
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+    }
+
+    private fun showClassConfirmation(preview: ClassSetupPricePreview? = null) {
         val confirmDialog = redesignAlertDialog(this)
             .setTitle(getString(R.string.csetup_confirm_title))
             .setMessage(getString(R.string.csetup_confirm_msg))
-            .setPositiveButton(getString(R.string.common_yes)) { _, _ -> showClassSummaryPage() }
+            .setPositiveButton(getString(R.string.common_yes)) { _, _ -> showClassSummaryPage(preview) }
             .setNegativeButton(getString(R.string.common_no), null)
             .create()
 
@@ -124,7 +173,7 @@ class ClassSetupActivity : BaseActivity() {
         confirmDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(UiColors.resolve(this@ClassSetupActivity, R.color.status_danger))
     }
 
-    private fun showClassSummaryPage() {
+    private fun showClassSummaryPage(preview: ClassSetupPricePreview?) {
         val retrofit = RetrofitClient.getInstance(this)
         val detailsApi = retrofit.create(ClassDetailApi::class.java)
 
@@ -141,8 +190,8 @@ class ClassSetupActivity : BaseActivity() {
                     val totalStudents = studentsFull.students.size
                     val studentNames = studentsFull.students.joinToString("، ") { it.student_name }
                     
-                    val teacherPrice = studentsFull.students.firstOrNull()?.total_tuition ?: 0L
-                    val instituteShare = fullReport.info.total_revenue // سهم حدودی آموزشگاه
+                    val teacherPrice = preview?.teacher_share ?: studentsFull.students.firstOrNull()?.total_tuition ?: 0L
+                    val instituteShare = preview?.institute_share ?: fullReport.info.total_revenue
 
                     val summaryMessage = """
                         |${getString(R.string.csetup_sum_teacher, teacherName)}

@@ -180,6 +180,17 @@
         <item name="android:minHeight">@dimen/min_touch_target</item>
     </style>
 
+    <!-- حاشیهٔ طلایی مخصوص کارت‌های عادی حضور و غیاب، نه کارت‌های وضعیت. -->
+    <style name="Widget.Kharazmi.DS.Card.GoldOutline" parent="Widget.Kharazmi.DS.Card">
+        <item name="strokeColor">@color/ds_accent</item>
+        <item name="strokeWidth">@dimen/stroke_emphasis</item>
+    </style>
+
+    <style name="Widget.Kharazmi.DS.Card.Interactive.GoldOutline" parent="Widget.Kharazmi.DS.Card.Interactive">
+        <item name="strokeColor">@color/ds_accent</item>
+        <item name="strokeWidth">@dimen/stroke_emphasis</item>
+    </style>
+
     <!-- کارت وضعیت: موفق -->
     <style name="Widget.Kharazmi.DS.Card.Status.Success" parent="Widget.Kharazmi.DS.Card">
         <item name="cardBackgroundColor">@color/ds_success_container</item>
