@@ -294,8 +294,9 @@ class ClassManagementActivity : BaseActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClassViewHolder {
             val card = LayoutInflater.from(parent.context).inflate(R.layout.item_class_row, parent, false) as MaterialCardView
-            // The teacher dashboard shares this layout but not this outline.
-            card.strokeWidth = 0
+            // Restore the class-management outline without altering the shared teacher dashboard row.
+            card.setStrokeColor(ColorStateList.valueOf(UiColors.resolve(card.context, R.color.ds_accent)))
+            card.strokeWidth = card.resources.getDimensionPixelSize(R.dimen.stroke_emphasis)
             return ClassViewHolder(card)
         }
 
