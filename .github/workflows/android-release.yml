@@ -13,9 +13,13 @@ on:
         type: string
         required: false
       publish_version:
-        description: 'Publish Android + Windows artifacts from verified builds (redesign is a manual-only prerelease)'
+        description: 'Publish verified builds (Redesign is a manual-only prerelease)'
         type: string
         required: false
+      redesign_android_only:
+        description: 'Publish only the Redesign APK when the shipped server and updater are unchanged'
+        type: boolean
+        default: false
       verified_android_run:
         description: 'Successful Android signed release run ID for publication'
         type: string
@@ -25,7 +29,7 @@ on:
         type: string
         required: false
       verified_source_sha:
-        description: 'Full source SHA shared by the two verified builds and used for the release tag'
+        description: 'Full source SHA of the verified build(s) and target of the release tag'
         type: string
         required: false
   workflow_call:
@@ -343,11 +347,12 @@ jobs:
       SOURCE_SHA: ${{ inputs.verified_source_sha }}
       ANDROID_RUN: ${{ inputs.verified_android_run }}
       WINDOWS_RUN: ${{ inputs.verified_windows_run }}
+      ANDROID_ONLY: ${{ inputs.redesign_android_only }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify both builds and the exact Windows upgrade gate
+      - name: Verify APK provenance and the server compatibility gate
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -355,12 +360,23 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ "$ANDROID_RUN" =~ ^[0-9]+$ && "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
-          test "$SOURCE_SHA" = "$GITHUB_SHA"
+          [[ "$ANDROID_RUN" =~ ^[0-9]+$ ]]
           redesign='tahvili/خوارزمی دیزاین جدید'
-          grep -Fx "VERSION = \"$VERSION\"" "$redesign/Kharazmi_Server/server_version.py"
+          if [[ "$ANDROID_ONLY" == true ]]; then
+            [[ -z "$WINDOWS_RUN" ]]
+            git merge-base --is-ancestor "$SOURCE_SHA" "$GITHUB_SHA"
+            git diff --quiet "$SOURCE_SHA" "$GITHUB_SHA" -- "$redesign/KharazmiAdmin"
+            delivered=cc6c8ea8f56802403745c6d8b93053cf4e90e157
+            test "$(git rev-parse 'v1.0.20-redesign^{commit}')" = "$delivered"
+            git diff --quiet "$delivered" "$SOURCE_SHA" -- "$redesign/Kharazmi_Server" "$redesign/scripts/windows" \
+              ":(exclude)$redesign/Kharazmi_Server/tests/**"
+          else
+            [[ "$WINDOWS_RUN" =~ ^[0-9]+$ ]]
+            test "$SOURCE_SHA" = "$GITHUB_SHA"
+            grep -Fx "VERSION = \"$VERSION\"" "$redesign/Kharazmi_Server/server_version.py"
+            grep -Fx "#define MyAppVersion \"$VERSION\"" "$redesign/scripts/windows/KharazmiServer.iss"
+          fi
           grep -Fx 'CHANNEL = "redesign"' "$redesign/Kharazmi_Server/server_version.py"
-          grep -Fx "#define MyAppVersion \"$VERSION\"" "$redesign/scripts/windows/KharazmiServer.iss"
           grep -Eq "^[[:space:]]+versionName = \"$VERSION\"$" "$redesign/KharazmiAdmin/app/build.gradle.kts"
           test -s ".github/releases/v$VERSION-redesign.md"
           verify_run() {
@@ -377,8 +393,13 @@ jobs:
           verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Verify in-place upgrade identity' \
             'Verify delivered Original 1.0.19 APK for the redesign pilot' 'Verify upgrade from the previous redesign APK' \
             'Install signed redesign over Original 1.0.19 on an emulator'
-          verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify delivered 1.0.19 updater for the redesign pilot' \
-            'Verify customer upgrade through the last delivered updater with existing data'
+          if [[ "$ANDROID_ONLY" == true ]]; then
+            verify_run "$ANDROID_RUN" .github/workflows/android-release.yml 'Download and verify the delivered Redesign 1.0.20 APK' \
+              'Report verified APK metadata and checksum' 'Upload verified APK'
+          else
+            verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify delivered 1.0.19 updater for the redesign pilot' \
+              'Verify customer upgrade through the last delivered updater with existing data'
+          fi
       - name: Retrieve verified redesign APK
         uses: actions/download-artifact@v4
         with:
@@ -387,6 +408,7 @@ jobs:
           github-token: ${{ github.token }}
           path: android-artifact
       - name: Retrieve verified redesign updater
+        if: ${{ !inputs.redesign_android_only }}
         uses: actions/download-artifact@v4
         with:
           name: KharazmiServer-Redesign-Update.exe
@@ -404,16 +426,21 @@ jobs:
           exe="KharazmiServer-Redesign-Update.exe"
           mkdir release
           cp android-artifact/app-release.apk "release/$apk"
-          cp windows-artifact/KharazmiServer-Update.exe "release/$exe"
+          assets=("$apk")
+          if [[ "$ANDROID_ONLY" != true ]]; then
+            cp windows-artifact/KharazmiServer-Update.exe "release/$exe"
+            assets+=("$exe")
+          fi
           cd release
-          [[ -s "$apk" && -s "$exe" ]]
-          sha256sum "$apk" "$exe" > SHA256SUMS.txt
+          for file in "${assets[@]}"; do [[ -s "$file" ]]; done
+          sha256sum "${assets[@]}" > SHA256SUMS.txt
+          assets+=(SHA256SUMS.txt)
           gh release create "$tag" --target "$SOURCE_SHA" --draft --prerelease --latest=false \
             --title "Kharazmi $VERSION — Redesign pilot" --notes-file "../.github/releases/$tag.md"
-          gh release upload "$tag" "$apk" "$exe" SHA256SUMS.txt
+          gh release upload "$tag" "${assets[@]}"
           api_url="$(gh release view "$tag" --json apiUrl --jq .apiUrl)"
           gh api "$api_url/assets" > "$RUNNER_TEMP/redesign-release-assets.json"
-          for file in "$apk" "$exe" SHA256SUMS.txt; do
+          for file in "${assets[@]}"; do
             expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
             jq -e --arg file "$file" --arg digest "$expected" \
               'any(.[]; .name == $file and .state == "uploaded" and .digest == $digest)' "$RUNNER_TEMP/redesign-release-assets.json"
