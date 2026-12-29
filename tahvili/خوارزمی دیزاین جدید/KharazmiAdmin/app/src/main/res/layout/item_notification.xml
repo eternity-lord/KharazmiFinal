@@ -21,15 +21,9 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
-            <!-- Read/Unread circle status indicator -->
-            <View
-                android:id="@+id/vUnreadIndicator"
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:background="@drawable/shape_circle_primary"
-                android:backgroundTint="?attr/colorSecondary"
-                android:layout_marginEnd="@dimen/spacing_small"
-                android:importantForAccessibility="no" />
+            <TextView android:id="@+id/vUnreadIndicator" style="@style/Widget.Kharazmi.UnreadBadge"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/spacing_small" />
 
             <TextView
                 android:id="@+id/tvNotifTitle"

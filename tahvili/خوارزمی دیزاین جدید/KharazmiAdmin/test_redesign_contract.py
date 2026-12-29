@@ -631,8 +631,12 @@ class TestRedesignContract(unittest.TestCase):
                 self.assertIn('SecureLoginStore.saveToken(this, token)', code)
                 self.assertIn('if (busy) return', code)
                 self.assertRegex(code, r'active(?:Child|Student)Profile\?\.let \{ showPortalDetails')
+                self.assertIn('btnViewNotifications.setOnClickListener', code)
+                self.assertIn('NotificationCenterActivity::class.java', code)
+                self.assertIn('eligible = ::hasPortalSession, load = ::loadNotificationUnread', code)
         detail = next((MAIN / 'java').rglob('PortalDetails.kt')).read_text(encoding='utf-8')
-        self.assertEqual(7, len(re.findall(r'PortalSection\.[A-Z]+ ->', detail)))
+        section_rows = detail.split('when (section)', 2)[1]
+        self.assertEqual(6, len(re.findall(r'PortalSection\.[A-Z]+ ->', section_rows)))
         self.assertIn('profile.info.name', detail)
         self.assertNotIn('.setItems(', detail)  # details are read-only
 

@@ -106,8 +106,17 @@ class TeacherDashboardActivity : BaseActivity() {
         findViewById<View>(R.id.btnTeacherGuide).setOnClickListener {
             startActivity(Intent(this, GuideActivity::class.java))
         }
-        findViewById<View>(R.id.btnTeacherGap).setOnClickListener {
+        val gapButton = findViewById<View>(R.id.btnTeacherGap)
+        val gapBadge = findViewById<TextView>(R.id.unreadEntryBadge)
+        observeUnreadCount(load = ::loadGapUnread) { gapBadge.showUnreadBadge(it, gapButton) }
+        gapButton.setOnClickListener {
             startActivity(Intent(this, MessageActivity::class.java))
+        }
+        val notifications = findViewById<View>(R.id.btnTeacherNotifications)
+        val noticeBadge = findViewById<TextView>(R.id.teacherNotificationBadge)
+        observeUnreadCount(load = ::loadNotificationUnread) { noticeBadge.showUnreadBadge(it, notifications) }
+        notifications.setOnClickListener {
+            startActivity(Intent(this, NotificationCenterActivity::class.java))
         }
         findViewById<View>(R.id.btnTeacherPhoneSms).setOnClickListener {
             startActivity(Intent(this, SmsActivity::class.java))

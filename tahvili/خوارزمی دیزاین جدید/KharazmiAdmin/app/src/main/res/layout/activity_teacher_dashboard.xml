@@ -104,11 +104,28 @@
                         android:text="وضعیت امروز"
                         android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                         android:accessibilityHeading="true" />
-                    <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Secondary"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
+                    <LinearLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTeacherGap" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target" android:text="@string/gap_title" />
+                        <TextView android:id="@+id/unreadEntryBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small"
+                        android:orientation="horizontal" android:gravity="center_vertical">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTeacherNotifications" style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_touch_target" android:text="@string/nav_notifications" />
+                        <TextView android:id="@+id/teacherNotificationBadge" style="@style/Widget.Kharazmi.UnreadBadge"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_xs" />
+                    </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnTeacherGuide" style="@style/Widget.Kharazmi.DS.Button.Secondary"

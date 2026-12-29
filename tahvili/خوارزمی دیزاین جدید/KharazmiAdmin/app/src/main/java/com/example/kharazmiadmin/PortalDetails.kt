@@ -12,8 +12,7 @@ internal enum class PortalSection(val title: Int, val empty: Int) {
     GRADES(R.string.redesign_portal_section_grades, R.string.portal_empty_grades),
     HOMEWORK(R.string.redesign_portal_section_homework, R.string.portal_empty_homework),
     EXAMS(R.string.redesign_portal_section_exams, R.string.portal_empty_exams),
-    INSTALLMENTS(R.string.redesign_portal_section_installments, R.string.portal_empty_installments),
-    NOTIFICATIONS(R.string.redesign_portal_section_notifications, R.string.portal_empty_notices)
+    INSTALLMENTS(R.string.redesign_portal_section_installments, R.string.portal_empty_installments)
 }
 
 internal fun normalizedPortalInput(value: CharSequence?): String = value?.trim()?.map {
@@ -58,9 +57,6 @@ internal fun showPortalDetails(context: Context, profile: ParentProfileResponse,
                         label(R.string.redesign_portal_due, it.due_date), label(R.string.redesign_portal_status, it.status),
                         if (it.is_paid) label(R.string.redesign_portal_paid, it.paid_at) else "").trimEnd()
                 }
-            }
-            PortalSection.NOTIFICATIONS -> profile.notifications.map {
-                row(missing(it.title), label(R.string.redesign_portal_date, it.date), missing(it.body))
             }
         }
     }

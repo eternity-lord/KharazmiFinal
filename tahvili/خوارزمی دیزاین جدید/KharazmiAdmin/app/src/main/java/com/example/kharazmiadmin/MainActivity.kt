@@ -174,6 +174,19 @@ class MainActivity : BaseActivity() {
             drawerLayout.openDrawer(GravityCompat.START)
         }
 
+        fun observeDrawerBadge(id: Int, load: suspend (retrofit2.Retrofit) -> Long?) {
+            val item = navView.menu.findItem(id)
+            val badge = item.actionView as TextView
+            observeUnreadCount(eligible = { item.isVisible }, load = load) { count ->
+                badge.showUnreadBadge(count)
+                val description = unreadBadgeLabel(count)?.let { getString(R.string.unread_badge_description, it) }
+                androidx.core.view.MenuItemCompat.setContentDescription(item,
+                    description?.let { "${item.title}، $it" })
+            }
+        }
+        observeDrawerBadge(R.id.nav_notifications, ::loadNotificationUnread)
+        observeDrawerBadge(R.id.nav_gap, ::loadGapUnread)
+
         navView.setNavigationItemSelectedListener { menuItem ->
             drawerLayout.closeDrawer(GravityCompat.START)
             when (menuItem.itemId) {
