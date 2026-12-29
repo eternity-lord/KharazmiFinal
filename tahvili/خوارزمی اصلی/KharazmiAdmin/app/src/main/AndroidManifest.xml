@@ -168,6 +168,10 @@
             android:name=".PendingTeachersActivity"
             android:exported="false" />
         <activity
+            android:name=".InstituteTariffActivity"
+            android:exported="false"
+            android:label="@string/institute_tariff_title" />
+        <activity
             android:name=".ShareConfigActivity"
             android:exported="false"
             android:label="تنظیم تعرفه" />

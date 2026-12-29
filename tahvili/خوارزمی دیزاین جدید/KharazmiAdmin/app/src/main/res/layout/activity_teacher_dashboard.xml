@@ -515,6 +515,41 @@
                             android:gravity="start" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardInstituteTariff"
+                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:layout_gravity="fill_horizontal"
+                    android:layout_marginBottom="@dimen/spacing_small"
+                    android:minHeight="@dimen/min_touch_target">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="@dimen/spacing_normal">
+                        <ImageView
+                            android:layout_width="@dimen/icon_large"
+                            android:layout_height="@dimen/icon_large"
+                            android:src="@drawable/ic_ds_payments_24"
+                            app:tint="@color/gold_primary"
+                            android:layout_marginEnd="@dimen/spacing_normal"
+                            android:importantForAccessibility="no" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/institute_tariff_title"
+                            android:textAlignment="center"
+                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                            android:textStyle="bold"
+                            android:layout_weight="1"
+                            android:gravity="start" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
             <View
                 android:layout_width="match_parent"

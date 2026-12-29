@@ -198,6 +198,9 @@ class TeacherDashboardActivity : BaseActivity() {
         }
 
         // تنظیم لیست
+        findViewById<View>(R.id.cardInstituteTariff).setOnClickListener {
+            startActivity(Intent(this, InstituteTariffActivity::class.java))
+        }
         rv = findViewById(R.id.rvMyClasses)
         rv.layoutManager = LinearLayoutManager(this)
 

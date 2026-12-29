@@ -1271,6 +1271,29 @@ def test_attendance_document_renders_submitted_students_and_class_count_in_all_o
 
 
 
+
+def test_institute_tariff_tiles_share_the_internal_read_only_print_screen():
+    main = _kotlin_source("MainActivity.kt")
+    teacher = _kotlin_source("TeacherDashboardActivity.kt")
+    assert 'visibility = if (subRole == "admin")' in main.split('R.id.menu_institute_tariff', 1)[1]
+    assert 'InstituteTariffActivity::class.java' in main and 'InstituteTariffActivity::class.java' in teacher
+    activity = _kotlin_source("InstituteTariffActivity.kt")
+    assert '@GET("config/share/tariff")' in activity and '@POST(' not in activity
+    assert 'displayRows.forEach' in activity and 'displayRows.joinToString' in activity
+    assert 'row.student_count == 15' in activity
+    assert activity.index('onPageFinished') < activity.index('createPrintDocumentAdapter')
+    android = "{http://schemas.android.com/apk/res/android}"
+    manifest = ET.parse(os.path.join(os.path.dirname(RES_DIR), "AndroidManifest.xml"))
+    target = next(node for node in manifest.iter("activity")
+                  if node.get(android + "name") == ".InstituteTariffActivity")
+    assert target.get(android + "exported") == "false"
+    for layout, tile in (("activity_main.xml", "menu_institute_tariff"),
+                         ("activity_teacher_dashboard.xml", "cardInstituteTariff")):
+        view = ET.parse(os.path.join(RES_DIR, "layout", layout))
+        card = next(node for node in view.iter() if node.get(android + "id") == f"@+id/{tile}")
+        assert any(node.get(android + "text") == "@string/institute_tariff_title" for node in card.iter())
+
+
 def test_teacher_sees_setup_amounts_before_the_existing_yes_no_dialog():
     activity = _kotlin_source("ClassSetupActivity.kt")
     start = _kotlin_function_body(activity, "private fun finalizeClassFlow(")

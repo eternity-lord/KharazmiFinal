@@ -43,6 +43,7 @@ ROUTE_IDS = [
     'DELETE' + ' ' + '/admin/transactions/{id}',
     'PUT' + ' ' + '/admin/transactions/{id}',
     'GET' + ' ' + '/config/share',
+    'GET' + ' ' + '/config/share/tariff',
     'POST' + ' ' + '/config/share/update',
     'GET' + ' ' + '/dashboard/stats',
     'GET' + ' ' + '/sms/history',
@@ -168,6 +169,29 @@ def test_admin_sms_is_local_log_only_and_masks_numeric_payload(client, auth_head
     assert db.query(models.SmsLog).count() == before + 1
     db.delete(created)
     db.commit()
+
+
+
+def test_institute_tariff_reflects_admin_amounts_and_is_read_only_for_teacher(client, auth_headers):
+    admin, teacher = auth_headers["admin"], auth_headers["teacher"]
+    path = "/config/share/tariff"
+    previous = client.get("/config/share", headers=admin).json()
+    payload = {f"count_{i}": previous[f"count_{i}"] for i in range(1, 16)}
+    updated = {**payload, "count_1": 0, "count_2": 25_678, "count_15": 970_000}
+    assert client.get(path).status_code == 401
+    for role in ("secretary", "student", "parent"):
+        assert client.get(path, headers=auth_headers[role]).status_code == 403
+    assert client.get("/config/share", headers=teacher).status_code == 403
+    assert client.post("/config/share/update", headers=teacher, json=updated).status_code == 403
+    assert client.get("/config/share", headers=admin).json() == previous
+    try:
+        client.post("/config/share/update", headers=admin, json=updated).raise_for_status()
+        expected = [{"student_count": i, "amount": updated[f"count_{i}"]} for i in range(1, 16)]
+        for headers in (admin, teacher):
+            response = client.get(path, headers=headers)
+            assert response.status_code == 200 and response.json() == expected
+    finally:
+        client.post("/config/share/update", headers=admin, json=payload).raise_for_status()
 
 
 def test_admin_share_and_pricing_updates_restore_seed(client, auth_headers, db):

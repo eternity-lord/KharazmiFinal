@@ -108,6 +108,10 @@ class MainActivity : BaseActivity() {
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         dashboardSubRole = subRole
+        findViewById<View>(R.id.menu_institute_tariff).apply {
+            visibility = if (subRole == "admin") View.VISIBLE else View.GONE
+            setOnClickListener { startActivity(Intent(this@MainActivity, InstituteTariffActivity::class.java)) }
+        }
         // Match the drawer to its destination guards instead of advertising dead ends.
         listOf(R.id.nav_admin_dashboard, R.id.nav_institute_settings, R.id.nav_audit_radar,
             R.id.nav_dunning, R.id.nav_analytical_reports, R.id.nav_rate_advice,
@@ -697,7 +701,7 @@ class MainActivity : BaseActivity() {
             R.id.menu_5_management, R.id.menu_6_reports, R.id.menu_7_sms, R.id.menu_8_settings,
             R.id.menu_today_attendance,
             R.id.menu_9_quick_invoice, R.id.menu_10_statement, R.id.menu_remittance_management, R.id.menu_11_grades, R.id.menu_12_sessions,
-            R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard
+            R.id.menu_13_live, R.id.menu_14_audit, R.id.menu_15_dunning, R.id.menu_16_dashboard, R.id.menu_institute_tariff
         )
         menuIds.forEachIndexed { index, id ->
             val view = findViewById<View>(id) ?: return@forEachIndexed
