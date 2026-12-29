@@ -1,5 +1,6 @@
 """Use the real production install/upgrade chain in a clean Windows CI VM, with synthetic data only."""
 import hashlib
+import json
 import os
 import sqlite3
 import sys
@@ -9,6 +10,9 @@ from contextlib import closing
 from pathlib import Path
 
 from smoke_installer import SERVICE, run
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'Kharazmi_Server'))
+from server_version import VERSION
 
 FIXTURE = (937001, 'Upgrade Fixture', 'Synthetic', 350_000, 100_000)
 
@@ -46,6 +50,43 @@ def verify_update(update: Path, data: Path, config_hash: bytes, args: tuple[str,
     assert_service_healthy()
 
 
+def seed_ledger(database: Path) -> None:
+    """Add pre-existing tuition and attendance history before the candidate upgrade."""
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("INSERT INTO branches (id, name, active) VALUES (937002, 'Upgrade branch', 1)")
+        connection.execute("INSERT INTO teachers (id, first_name, branch_id) VALUES (937002, 'Upgrade teacher', 937002)")
+        connection.execute("INSERT INTO courses (id, title, code, teacher_id, branch_id, is_deleted) "
+                           "VALUES (937002, 'Upgrade class', '937002', 937002, 937002, 0)")
+        connection.execute("INSERT INTO enrollments (id, course_id, student_id, branch_id, total_tuition) "
+                           "VALUES (937002, 937002, 937001, 937002, 450000)")
+        connection.execute("INSERT INTO session_logs (id, course_id, date, session_code, attendee_count, "
+                           "final_teacher_cost, final_institute_share, status) "
+                           "VALUES (937002, 937002, '1405/06/15', 937002, 1, 350000, 100000, 'Finished')")
+        connection.execute("INSERT INTO attendances (id, session_id, student_id, status, is_billed) "
+                           "VALUES (937002, 937002, 937001, 'Present', 0)")
+        connection.execute("INSERT INTO transactions (id, course_id, student_id, branch_id, enrollment_id, "
+                           "date, amount, type, remittance_number, share_teacher, share_institute) "
+                           "VALUES (937002, 937002, 937001, 937002, 937002, '1405/06/16', 450000, "
+                           "'deposit', 937002, 350000, 100000)")
+
+
+def ledger_snapshot(database: Path) -> tuple:
+    with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
+        return tuple(connection.execute(statement).fetchone() for statement in (
+            'SELECT student_id, total_tuition FROM enrollments WHERE id = 937002',
+            'SELECT date, session_code, final_teacher_cost, final_institute_share FROM session_logs WHERE id = 937002',
+            'SELECT session_id, student_id, status, is_billed FROM attendances WHERE id = 937002',
+            'SELECT enrollment_id, date, amount, remittance_number, share_teacher, share_institute '
+            'FROM transactions WHERE id = 937002',
+        ))
+
+
+def assert_server_version(expected: str) -> None:
+    with urllib.request.urlopen('http://127.0.0.1:8000/updates/status?channel=redesign', timeout=5) as response:
+        if response.status != 200 or json.load(response).get('serverVersion') != expected:
+            raise RuntimeError(f'Running server did not report the expected version {expected}')
+
+
 def verify_new_schema(database: Path) -> None:
     with closing(sqlite3.connect(database.as_uri() + '?mode=ro', uri=True)) as connection:
         # The session-deletion approval workflow must work on migrated customer data,
@@ -53,6 +94,7 @@ def verify_new_schema(database: Path) -> None:
         connection.execute('SELECT id, session_id, status, decided_by_user_id FROM session_deletion_requests LIMIT 1')
         connection.execute('SELECT operation_id, transaction_id FROM payment_operation_receipts LIMIT 1')
         connection.execute('SELECT receipt_class_snapshot FROM transactions LIMIT 1')
+        connection.execute('SELECT id, teacher_id, pending_password FROM teacher_password_recoveries LIMIT 1')
 
 
 def main() -> None:
@@ -79,8 +121,18 @@ def main() -> None:
                                    'VALUES (?, ?, ?, ?, ?)', FIXTURE)
             for previous_update in previous_updates:
                 verify_update(previous_update, data, config_hash, args)
+            assert_server_version('1.0.19')
+            seed_ledger(database)
+            ledger_before = ledger_snapshot(database)
+            if any(row is None for row in ledger_before):
+                raise RuntimeError('Incomplete synthetic ledger fixture')
+            backups_before = set((data / 'backups').glob('*.sqlite3'))
             verify_update(update, data, config_hash, args)
+            assert_server_version(VERSION)
             verify_new_schema(database)
+            new_backups = set((data / 'backups').glob('*.sqlite3')) - backups_before
+            if ledger_snapshot(database) != ledger_before or not all(ledger_snapshot(backup) == ledger_before for backup in new_backups):
+                raise RuntimeError('Upgrade or backup changed a prior receipt, enrollment, session or attendance record')
             print('Verified production Setup -> previous Update -> new Update: healthy service, unchanged configuration, '
                   'intact balances, migrated tables and readable backups at every stage')
         finally:

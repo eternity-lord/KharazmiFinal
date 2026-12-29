@@ -3,6 +3,11 @@ name: Windows installer release
 on:
   workflow_dispatch:
     inputs:
+      edition:
+        description: Product edition to build
+        type: choice
+        options: [original, redesign]
+        default: original
       expected_sha:
         description: 'Exact commit SHA required for a manual build from an Arena branch (artifacts only)'
         type: string
@@ -217,6 +222,15 @@ jobs:
           run-id: ${{ inputs.previous_windows_update_run }}
           github-token: ${{ github.token }}
           path: ${{ runner.temp }}/previous-update
+      - name: Verify delivered 1.0.19 updater for the redesign pilot
+        if: inputs.edition == 'redesign'
+        shell: pwsh
+        run: |
+          $previous = "$env:RUNNER_TEMP/previous-update/KharazmiServer-Update.exe"
+          $expected = 'b8ff907c3444d45a9b0777f30eac3ad00a5a056252f3578c5e737b5bb97c1fb0'
+          if ((Get-FileHash $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'The redesign pilot must be tested from the exact delivered Original 1.0.19 updater.'
+          }
       - name: Download optional intermediate production updater
         if: inputs.intermediate_windows_update_run != ''
         uses: actions/download-artifact@v4
