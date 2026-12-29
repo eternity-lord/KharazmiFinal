@@ -148,8 +148,11 @@ data class ClassPricingInfo(
 data class ClassDetailsResponse(
     val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
     val teacher_rate_editor_available: Boolean? = null,
-    val teacher_name: String? = null
+    val teacher_name: String? = null,
+    val setup_preview: ClassSetupPricePreview? = null,
 )
+
+data class ClassSetupPricePreview(val student_count: Int, val teacher_share: Long, val institute_share: Long)
 
 // FIX(archive): آرشیو کلاس‌های حذف‌شده پاسخ متفاوتی از «کلاس‌های در انتظار» دارد
 // (teacher_price/days/time/base_institute_share در آرشیو نیست و title/code می‌توانند null باشند؛

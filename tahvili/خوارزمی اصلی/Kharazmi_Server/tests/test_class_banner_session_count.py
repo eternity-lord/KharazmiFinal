@@ -165,7 +165,7 @@ def test_receipt_uses_each_students_present_sessions_including_late_not_total_me
             "course_id": 1,
             "date": f"1405/06/{day}",
             "items": [{"student_id": student_id, "status": status}
-                      for student_id, status in zip((101, 102), statuses)],
+                      for student_id, status in zip((101, 102), statuses, strict=True)],
         })
         response.raise_for_status()
         sessions.append(response.json()["session_id"])

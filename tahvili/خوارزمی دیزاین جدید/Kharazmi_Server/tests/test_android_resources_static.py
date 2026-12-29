@@ -1270,6 +1270,24 @@ def test_attendance_document_renders_submitted_students_and_class_count_in_all_o
     assert document.index('override fun onPageFinished') < document.index('createPrintDocumentAdapter')
 
 
+
+def test_teacher_sees_setup_amounts_before_the_existing_yes_no_dialog():
+    activity = _kotlin_source("ClassSetupActivity.kt")
+    start = _kotlin_function_body(activity, "private fun finalizeClassFlow(")
+    preview = _kotlin_function_body(activity, "private fun showPricePreview(")
+    confirm = _kotlin_function_body(activity, "private fun showClassConfirmation(")
+    summary = _kotlin_function_body(activity, "private fun showClassSummaryPage(")
+    assert 'if (role != "teacher")' in start and 'includeSetupPreview = true' in start
+    assert start.index('if (preview == null)') < start.index('showPricePreview(preview)')
+    assert start.index('preview.student_count == 0') < start.index('showPricePreview(preview)')
+    assert all(field in preview for field in ('preview.student_count', 'preview.teacher_share', 'preview.institute_share'))
+    assert 'R.string.csetup_preview_continue) { _, _ -> showClassConfirmation(preview) }' in preview
+    assert 'setNegativeButton(R.string.common_cancel, null)' in preview
+    assert 'R.string.common_yes)) { _, _ -> showClassSummaryPage(preview) }' in confirm
+    assert 'setNegativeButton(getString(R.string.common_no), null)' in confirm
+    assert 'preview?.teacher_share' in summary and 'preview?.institute_share' in summary
+
+
 def test_attendance_and_payment_documents_have_distinct_user_facing_names():
     strings = ET.parse(os.path.join(RES_DIR, "values", "strings.xml"))
     values = {item.get("name"): item.text for item in strings.iter("string")}
