@@ -1182,9 +1182,14 @@ class TestRedesignContract(unittest.TestCase):
 
         def shortcuts(main):
             tree = ET.parse(main / 'res/layout/activity_main.xml')
-            return next(view for view in tree.iter() if view.get(ANDROID + 'id') == '@+id/dashboardGrid')
+            grid = next(view for view in tree.iter() if view.get(ANDROID + 'id') == '@+id/dashboardGrid')
+            parent = next(view for view in tree.iter() if grid in view)
+            horizontal_padding = tuple(parent.get(ANDROID + attr) for attr in (
+                'padding', 'paddingHorizontal', 'paddingStart', 'paddingEnd', 'paddingLeft', 'paddingRight',
+            ))
+            return horizontal_padding, signature(grid)
 
-        self.assertEqual(signature(shortcuts(MAIN)), signature(shortcuts(original)))
+        self.assertEqual(shortcuts(MAIN), shortcuts(original))
         style = 'res/values/dashboard_groups.xml'
         self.assertEqual(signature(ET.parse(MAIN / style).getroot()), signature(ET.parse(original / style).getroot()))
 
