@@ -1241,7 +1241,9 @@
 
     <!-- ==================== DESIGN SYSTEM (Phase 1) — Main Dashboard ==================== -->
     <string name="ds_main_today_title">وضعیت امروز</string>
-    <string name="ds_main_today_title_desc">وضعیت امروز — برای به‌روزرسانی لمس کنید</string>
+    <string name="ds_main_today_show">برای نمایش جزئیات لمس کنید</string>
+    <string name="ds_main_today_hide">برای پنهان کردن جزئیات لمس کنید</string>
+    <string name="ds_main_today_refresh">به‌روزرسانی وضعیت امروز</string>
     <string name="ds_main_kpi_classes">کلاس امروز</string>
     <string name="ds_main_kpi_payments">درآمد آموزشگاه امروز (تومان)</string>
     <string name="ds_main_kpi_enrollments">ثبت‌نام امروز</string>

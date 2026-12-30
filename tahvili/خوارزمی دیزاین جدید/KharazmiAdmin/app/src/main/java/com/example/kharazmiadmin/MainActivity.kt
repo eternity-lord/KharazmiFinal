@@ -14,7 +14,10 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.drawerlayout.widget.DrawerLayout
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,6 +70,8 @@ data class SettingsResponse(
     val card_number: String? = null
 )
 
+private const val STATE_TODAY_SUMMARY_EXPANDED = "todaySummaryExpanded"
+
 class MainActivity : BaseActivity() {
 
     private lateinit var tvHeaderMainTitle: TextView
@@ -74,6 +79,7 @@ class MainActivity : BaseActivity() {
     private lateinit var tvHeaderLiveClock: TextView
     private lateinit var drawerLayout: DrawerLayout
     private var todaySummaryLoading = false
+    private var todaySummaryExpanded = false
     private var dashboardSubRole: String = "admin"
     private var currentLateClasses: List<LateClassAlert> = emptyList()
     private var currentInstallmentAlerts: List<DueInstallmentAlert> = emptyList()
@@ -164,8 +170,11 @@ class MainActivity : BaseActivity() {
         // ۷. نشانگر «کلاس‌های در حال برگزاری» در پیشخوان (نقطه قرمز اگر زنده باشد)
         fetchLiveSessionCount()
 
-        // کارت وضعیت امروز با کش لحظه‌ای ۳۰ ثانیه‌ای؛ لمس عنوان، رفرش اجباری است.
-        findViewById<TextView>(R.id.tvTodaySummaryTitle).setOnClickListener {
+        setTodaySummaryExpanded(savedInstanceState?.getBoolean(STATE_TODAY_SUMMARY_EXPANDED) == true)
+        findViewById<View>(R.id.btnTodaySummaryToggle).setOnClickListener {
+            setTodaySummaryExpanded(!todaySummaryExpanded)
+        }
+        findViewById<View>(R.id.btnTodaySummaryRefresh).setOnClickListener {
             fetchTodaySummary(forceRefresh = true)
         }
 
@@ -428,6 +437,21 @@ class MainActivity : BaseActivity() {
                 // اگر خطای شبکه بود، نشانگر بدون تعداد باقی می‌ماند
             }
         }
+    }
+
+    private fun setTodaySummaryExpanded(expanded: Boolean) {
+        todaySummaryExpanded = expanded
+        findViewById<View>(R.id.todaySummaryDetails).isVisible = expanded
+        val toggle = findViewById<MaterialButton>(R.id.btnTodaySummaryToggle)
+        toggle.setIconResource(if (expanded) R.drawable.ic_today_collapse_24 else R.drawable.ic_today_expand_24)
+        ViewCompat.setStateDescription(toggle, getString(
+            if (expanded) R.string.ds_main_today_hide else R.string.ds_main_today_show
+        ))
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_TODAY_SUMMARY_EXPANDED, todaySummaryExpanded)
     }
 
     private fun fetchTodaySummary(forceRefresh: Boolean = false) {
