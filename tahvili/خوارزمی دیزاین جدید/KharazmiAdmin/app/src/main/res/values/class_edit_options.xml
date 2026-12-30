@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="class_edit_genders">
+        <item>دخترانه</item>
+        <item>پسرانه</item>
+        <item>مختلط</item>
+    </string-array>
+    <string-array name="class_edit_grades">
+        <item>اول</item>
+        <item>دوم</item>
+        <item>سوم</item>
+        <item>چهارم</item>
+        <item>پنجم</item>
+        <item>ششم</item>
+        <item>هفتم</item>
+        <item>هشتم</item>
+        <item>نهم</item>
+        <item>دهم</item>
+        <item>یازدهم</item>
+        <item>دوازدهم</item>
+        <item>ابتدایی</item>
+        <item>متوسطه اول</item>
+        <item>متوسطه دوم</item>
+        <item>کنکور</item>
+        <item>فارغ‌التحصیل</item>
+        <item>مشاوره</item>
+        <item>آزمون</item>
+        <item>سایر</item>
+    </string-array>
+</resources>

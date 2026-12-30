@@ -215,7 +215,8 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
             }
         )
     result = {"course_info": course, "students": students_list, "teacher_name": class_teacher_name,
-              "teacher_rate_editor_available": sub_role in ("admin", "teacher") and not course.is_suspended}
+              "teacher_rate_editor_available": sub_role in ("admin", "teacher") and not course.is_suspended,
+              "class_gender_editable": sub_role in ("admin", "secretary")}
     if include_setup_preview:
         # Quote one session assuming all current, distinct pupils attend. No ledger writes.
         rate = current_teacher_rate(course)
@@ -589,6 +590,7 @@ class TeacherRateChangeInput(BaseModel):
 class ClassUpdateInfoModel(BaseModel):
     title: str | None = None
     grade_level: str | None = None
+    gender_type: str | None = None
     teacher_rate: TeacherRateChangeInput | None = None
 
 # FIX (grade-289/srv): لیست معتبر مقاطع = همان لیست L13 در financial_calculations.py
@@ -626,7 +628,7 @@ def update_class_info(
             owner_id = int(owner.id)
         else:
             raise HTTPException(403, "تغییر نرخ فقط برای مدیر یا معلمِ مالک کلاس مجاز است")
-        if data.title is not None or data.grade_level is not None:
+        if data.title is not None or data.grade_level is not None or data.gender_type is not None:
             raise HTTPException(422, "تغییر نرخ را جداگانه ثبت کنید")
         if course.is_suspended:
             raise HTTPException(403, "کلاس معلق است")
@@ -648,15 +650,30 @@ def update_class_info(
         if not logged or logged.id != course.teacher_id:
             raise HTTPException(status_code=403, detail="شما مجاز به ویرایش اطلاعات این کلاس نیستید")
 
-    if data.title is not None and data.title.strip():
-        course.title = data.title.strip()
-    if data.grade_level is not None and data.grade_level.strip():
+    gender = None
+    if data.gender_type is not None:
+        if sub_role not in ("admin", "secretary"):
+            raise HTTPException(403, "تغییر جنسیت کلاس فقط برای مدیر یا منشی مجاز است")
+        gender = data.gender_type.strip()
+        if gender not in {"دخترانه", "پسرانه", "مختلط"}:
+            raise HTTPException(400, "جنسیت کلاس نامعتبر است")
+
+    grade = (data.grade_level or "").strip()
+    if grade:
         # FIX (grade-289/srv): اعتبارسنجی به‌جای پذیرش کورکورانه — نرمال‌سازی دقیقاً مثل L13.
-        _g = data.grade_level.strip().replace("ي", "ی").replace("ك", "ک").replace("‌", " ")
+        _g = grade.replace("ي", "ی").replace("ك", "ک").replace("‌", " ")
         _g = " ".join(_g.split())
         if _g not in _VALID_GRADE_LEVELS:
-            raise HTTPException(status_code=400, detail=f"مقطع تحصیلی «{data.grade_level.strip()}» نامعتبر است")
-        course.grade_level = data.grade_level.strip()
+            raise HTTPException(status_code=400, detail=f"مقطع تحصیلی «{grade}» نامعتبر است")
+
+    # Validate every supplied field before touching the course.
+    title = (data.title or "").strip()
+    if title:
+        course.title = title
+    if grade:
+        course.grade_level = grade
+    if gender is not None:
+        course.gender_type = gender
 
     db.commit()
     return {"message": "اطلاعات کلاس با موفقیت ویرایش شد."}

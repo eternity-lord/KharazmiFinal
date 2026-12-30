@@ -8,14 +8,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,7 +179,10 @@ data class DeleteClassRequest(val forgive_session_charges: Boolean)
 data class TeacherRateFields(val per_student: Long? = null, val fixed_total: Long? = null)
 data class TeacherRateChangeFields(val expected: TeacherRateFields, val replacement: TeacherRateFields)
 data class ClassUpdateInfo(
-    val title: String? = null, val grade_level: String? = null, val teacher_rate: TeacherRateChangeFields? = null
+    val title: String? = null,
+    val grade_level: String? = null,
+    val teacher_rate: TeacherRateChangeFields? = null,
+    val gender_type: String? = null,
 )
 
 class ClassDetailActivity : BaseActivity() {
@@ -265,7 +273,7 @@ class ClassDetailActivity : BaseActivity() {
 
         // ۳) دکمه اصلاح عنوان کلاس (فقط عنوان؛ پایه دست نمی‌خورد — رجوع به FIX grade-289)
         findViewById<Button>(R.id.btnEditClassInfoAction).setOnClickListener {
-            showEditClassInfoDialog()
+            openClassInfoEditor(it)
         }
 
         // ۴) دکمه تعلیق کلاس
@@ -394,23 +402,125 @@ class ClassDetailActivity : BaseActivity() {
         fetchStudentsFullData()
     }
 
-    private fun showEditClassInfoDialog() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_ip_input, null)
-        val etInput = view.findViewById<android.widget.EditText>(R.id.etIpInput)
-        etInput.hint = getString(R.string.cdetail_edit_hint)
-        etInput.setText(reportData?.info?.title ?: "")
+    private fun openClassInfoEditor(button: View) {
+        button.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val retrofit = RetrofitClient.getInstance(this@ClassDetailActivity)
+                val details = retrofit.create(InvoiceApi::class.java).getClassDetails(classId)
+                val info = details.course_info
+                if (info == null) {
+                    Toast.makeText(this@ClassDetailActivity, R.string.cdetail_edit_load_error, Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val prefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
+                val subRole = prefs.getString("USER_SUB_ROLE", null)
+                val canEditGender = details.class_gender_editable == true
+                // Older servers already accept grade changes but silently ignore unknown gender fields.
+                val canEditGrade = canEditGender || (prefs.getString("USER_ROLE", null) == "admin" &&
+                    (subRole == "admin" || subRole == "secretary"))
+                showEditClassInfoDialog(info, canEditGrade, canEditGender, retrofit.create(ClassDetailActionsApi::class.java))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                Toast.makeText(this@ClassDetailActivity, R.string.cdetail_edit_load_error, Toast.LENGTH_LONG).show()
+            } finally {
+                button.isEnabled = true
+            }
+        }
+    }
 
-        redesignAlertDialog(this)
-            .setTitle(getString(R.string.cdetail_edit_title))
+    private fun showEditClassInfoDialog(
+        info: ClassPricingInfo,
+        canEditGrade: Boolean,
+        canEditGender: Boolean,
+        api: ClassDetailActionsApi,
+    ) {
+        val view = layoutInflater.inflate(R.layout.dialog_edit_class_info, null)
+        val name = view.findViewById<TextInputEditText>(R.id.editClassName)
+        val grade = view.findViewById<MaterialAutoCompleteTextView>(R.id.editClassGrade)
+        val gender = view.findViewById<MaterialAutoCompleteTextView>(R.id.editClassGender)
+        val gradeField = view.findViewById<View>(R.id.editClassGradeField)
+        val genderField = view.findViewById<View>(R.id.editClassGenderField)
+        val error = view.findViewById<View>(R.id.editClassSaveError)
+
+        fun MaterialAutoCompleteTextView.bindChoices(arrayId: Int, current: String?) {
+            setAdapter(ArrayAdapter(this@ClassDetailActivity, android.R.layout.simple_dropdown_item_1line,
+                resources.getStringArray(arrayId)))
+            setText(current.orEmpty(), false)
+        }
+        name.setText(info.title.orEmpty())
+        grade.bindChoices(R.array.class_edit_grades, info.grade_level)
+        gender.bindChoices(R.array.class_edit_genders, info.gender_type)
+        gradeField.isVisible = canEditGrade
+        genderField.isVisible = canEditGender
+
+        fun changedValue(input: TextView, previous: String?): String? =
+            input.text.toString().trim().takeIf { it.isNotEmpty() && it != previous.orEmpty().trim() }
+
+        fun changes() = ClassUpdateInfo(
+            title = changedValue(name, info.title),
+            grade_level = if (canEditGrade) changedValue(grade, info.grade_level) else null,
+            gender_type = if (canEditGender) changedValue(gender, info.gender_type) else null,
+        )
+
+        val dialog = redesignAlertDialog(this)
+            .setTitle(R.string.cdetail_edit_title)
             .setView(view)
-            .setPositiveButton(getString(R.string.cdetail_edit_save)) { _, _ ->
-                val newTitle = etInput.text.toString().trim()
-                if (newTitle.isNotEmpty()) {
-                    updateClassInfoOnServer(newTitle)
+            .setPositiveButton(R.string.cdetail_edit_save, null)
+            .setNegativeButton(R.string.common_cancel, null)
+            .show()
+        dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        val cancel = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+        var saving = false
+        fun refreshSave() {
+            val patch = changes()
+            save.isEnabled = !saving && name.text?.isNotBlank() == true &&
+                (patch.title != null || patch.grade_level != null || patch.gender_type != null)
+        }
+        listOf(name, grade, gender).forEach { field ->
+            field.doAfterTextChanged {
+                error.isVisible = false
+                refreshSave()
+            }
+        }
+        refreshSave()
+        save.setOnClickListener {
+            if (saving || !save.isEnabled) return@setOnClickListener
+            val patch = changes()
+            saving = true
+            save.setText(R.string.redesign_settings_saving)
+            refreshSave()
+            error.isVisible = false
+            cancel.isEnabled = false
+            name.isEnabled = false
+            gradeField.isEnabled = false
+            genderField.isEnabled = false
+            dialog.setCancelable(false)
+            lifecycleScope.launch {
+                try {
+                    val response = api.updateClassInfo(classId, patch)
+                    dialog.dismiss()
+                    Toast.makeText(this@ClassDetailActivity, getString(R.string.common_ok_msg, response.message), Toast.LENGTH_SHORT).show()
+                    fetchData()
+                    fetchStudentsFullData()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Keep the form and edits intact so the user can retry or cancel.
+                    saving = false
+                    save.setText(R.string.cdetail_edit_save)
+                    name.isEnabled = true
+                    gradeField.isEnabled = true
+                    genderField.isEnabled = true
+                    cancel.isEnabled = true
+                    dialog.setCancelable(true)
+                    error.isVisible = true
+                    refreshSave()
                 }
             }
-            .setNegativeButton(getString(R.string.common_cancel), null)
-            .show()
+        }
     }
 
     private fun openTeacherRateEditor(button: Button) {
@@ -612,33 +722,6 @@ class ClassDetailActivity : BaseActivity() {
             }.getOrNull() else null
         }
         Toast.makeText(this, server ?: getString(R.string.class_rate_save_error), Toast.LENGTH_LONG).show()
-    }
-
-    private fun updateClassInfoOnServer(newTitle: String) {
-        val retrofit = RetrofitClient.getInstance(this)
-        val api = retrofit.create(ClassDetailActionsApi::class.java)
-
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                // FIX (grade-289): پایه هاردکد «دوازدهم» هر ویرایش عنوان را به خرابی grade_level
-                // تبدیل می‌کرد. دیالوگ فقط عنوان می‌گیرد پس grade_level را اصلاً نمی‌فرستیم (null)؛
-                // سرور None را «دست نزن» می‌فهمد. (Gson پیش‌فرض null را از JSON حذف می‌کند.)
-                val response = api.updateClassInfo(classId, ClassUpdateInfo(newTitle))
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ClassDetailActivity, getString(R.string.common_ok_msg, response.message), Toast.LENGTH_SHORT).show()
-                    fetchData() // Refresh details
-                    fetchStudentsFullData()
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@ClassDetailActivity, getString(R.string.cdetail_edit_error), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
     }
 
     private fun suspendClass() {

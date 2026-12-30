@@ -143,13 +143,15 @@ data class PendingClassItem(
 data class ClassPricingInfo(
     val teacher_session_total: Long? = null, val teacher_session_price: Long? = null,
     val title: String? = null, val code: String? = null, val is_suspended: Boolean? = null,
-    val is_admin_approved: Boolean? = null
+    val is_admin_approved: Boolean? = null,
+    val grade_level: String? = null, val gender_type: String? = null,
 )
 data class ClassDetailsResponse(
     val students: List<StudentItem>, val course_info: ClassPricingInfo? = null,
     val teacher_rate_editor_available: Boolean? = null,
     val teacher_name: String? = null,
     val setup_preview: ClassSetupPricePreview? = null,
+    val class_gender_editable: Boolean? = null,
 )
 
 data class ClassSetupPricePreview(val student_count: Int, val teacher_share: Long, val institute_share: Long)

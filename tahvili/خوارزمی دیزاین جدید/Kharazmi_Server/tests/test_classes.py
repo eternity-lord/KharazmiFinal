@@ -8,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from models import Base, Branch, Course, Enrollment, SequenceCounter, Student, Teacher, User, UserSession
 from routers.classes import (
+    ClassUpdateInfoModel,
     DeletionRequestCreate,
     add_enrollment,
     approve_class_deletion,
@@ -18,6 +19,7 @@ from routers.classes import (
     list_class_deletion_requests,
     request_class_deletion,
     suspend_class,
+    update_class_info,
 )
 from schemas import CourseCreate, EnrollmentCreate
 
@@ -176,6 +178,41 @@ class TestClassesRouter(unittest.TestCase):
         details = get_class_details(course_id=self.course.id, db=self.db, authorization="Bearer admin-token", sub_role="admin")
         self.assertEqual(details["course_info"].id, self.course.id)
         self.assertEqual(details["students"], [])
+
+    def test_edit_class_name_gender_and_grade(self):
+        update_class_info(self.course.id, ClassUpdateInfoModel(
+            title="  ریاضی نمونه  ", gender_type="دخترانه", grade_level="یازدهم",
+        ), db=self.db, sub_role="admin")
+        self.db.refresh(self.course)
+        details = get_class_details(self.course.id, db=self.db, sub_role="admin")
+        self.assertTrue(details["class_gender_editable"])
+        saved = details["course_info"]
+        self.assertEqual((saved.title, saved.gender_type, saved.grade_level), ("ریاضی نمونه", "دخترانه", "یازدهم"))
+        self.assertEqual((saved.code, saved.teacher_id, saved.teacher_session_price), ("200001", self.teacher_a.id, 100000))
+
+        update_class_info(self.course.id, ClassUpdateInfoModel(title="نام جدید"), db=self.db, sub_role="secretary")
+        self.db.refresh(self.course)
+        self.assertEqual((saved.title, saved.gender_type, saved.grade_level), ("نام جدید", "دخترانه", "یازدهم"))
+
+    def test_invalid_gender_or_grade_rejects_entire_edit(self):
+        for change in (
+            ClassUpdateInfoModel(title="نباید ثبت شود", gender_type="نامعتبر", grade_level="یازدهم"),
+            ClassUpdateInfoModel(title="نباید ثبت شود", gender_type="پسرانه", grade_level="نامعتبر"),
+        ):
+            with self.subTest(change=change), self.assertRaises(HTTPException) as error:
+                update_class_info(self.course.id, change, db=self.db, sub_role="admin")
+            self.assertEqual(error.exception.status_code, 400)
+            self.assertEqual((self.course.title, self.course.gender_type, self.course.grade_level), ("ریاضی", None, "دهم"))
+
+    def test_class_gender_is_not_editable_by_teacher(self):
+        auth = {"db": self.db, "authorization": "Bearer teacher-a-token", "sub_role": "teacher"}
+        self.assertFalse(get_class_details(self.course.id, **auth)["class_gender_editable"])
+        with self.assertRaises(HTTPException) as error:
+            update_class_info(self.course.id, ClassUpdateInfoModel(gender_type="مختلط"), **auth)
+        self.assertEqual(error.exception.status_code, 403)
+        self.assertIsNone(self.course.gender_type)
+        update_class_info(self.course.id, ClassUpdateInfoModel(title="نام معلم"), **auth)
+        self.assertEqual(self.course.title, "نام معلم")
 
     def test_class_search_includes_surnames_beyond_the_preview_without_archived_members(self):
         self.student.last_name = "ملكی"

@@ -489,7 +489,11 @@
     <string name="cdetail_th_debt">بدهی کل (تومان)</string>
     <string name="cdetail_th_attendance">نسبت حضور</string>
     <string name="cdetail_excel_title">لیست دانش‌آموزان کلاس %1$s</string>
-    <string name="cdetail_edit_hint">عنوان جدید کلاس</string>
+    <string name="cdetail_edit_name">نام کلاس</string>
+    <string name="cdetail_edit_gender">جنسیت کلاس</string>
+    <string name="cdetail_edit_grade">پایهٔ تحصیلی</string>
+    <string name="cdetail_edit_grade_help">تغییر پایه ممکن است روی محاسبهٔ تعرفهٔ کلاس اثر بگذارد.</string>
+    <string name="cdetail_edit_load_error">اطلاعات فعلی کلاس دریافت نشد. دوباره تلاش کنید.</string>
     <string name="cdetail_edit_title">اصلاح اطلاعات کلاس</string>
     <string name="cdetail_edit_save">ذخیره تغییرات</string>
     <string name="cdetail_edit_error">خطا در ویرایش کلاس</string>
