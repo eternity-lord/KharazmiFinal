@@ -91,9 +91,12 @@ class TestItems18To21TeacherAndAdminBanners(unittest.TestCase):
         مسیر معلم را جداگانه تأیید می‌کند؛ مسیر endpoint معلم به endpoint جزئیات
         دانش‌آموزان نیز در همان صفحهٔ مشترک اجرا می‌شود.
         """
-        fetch_body = function_body(kt("TeacherDashboardActivity.kt"), "fetchClasses")
-        self.assertIn("ClassDetailActivity::class.java", fetch_body)
-        self.assertIn('putExtra("CLASS_ID", selectedClass.id)', fetch_body)
+        teacher_src = kt("TeacherDashboardActivity.kt")
+        fetch_body = function_body(teacher_src, "fetchClasses")
+        self.assertIn("onClick = ::showClassActions", fetch_body)
+        actions = function_body(teacher_src, "showClassActions")
+        self.assertIn("R.string.tdash_class_details to { open(ClassDetailActivity::class.java) }", actions)
+        self.assertIn('putExtra("CLASS_ID", item.id)', actions)
 
         detail_src = kt("ClassDetailActivity.kt")
         student_tab = function_body(detail_src, "updateUI")
@@ -107,8 +110,11 @@ class TestItems18To21TeacherAndAdminBanners(unittest.TestCase):
         self.assertRegex(body, r"val classTitle\s*=\s*item\.title\?\.trim\(\)\.orEmpty\(\)")
         self.assertRegex(body, r"holder\.title\.text\s*=\s*classTitle\.ifEmpty")
         self.assertRegex(body, r"holder\.title\.visibility\s*=\s*(android\.view\.)?View\.VISIBLE")
-        self.assertRegex(body, r"val cardColor\s*=\s*item\.bg_color")
-        self.assertIn("Color.parseColor(cardColor)", body)
+        self.assertIn("card.setCardBackgroundColor(teacherClassSurface(card.context, item.bg_color,", body)
+        self.assertIn("holder.title.currentTextColor, holder.code.currentTextColor", body)
+        surface = function_body(kt("TeacherDashboardActivity.kt"), "teacherClassSurface")
+        self.assertIn("Color.parseColor(it)", surface)
+        self.assertIn("chosen == Color.WHITE", surface)
 
     def test_20_teacher_endpoint_exposes_the_same_debt_breakdown_as_admin_classes(self):
         """منبع بدهی پنل معلم باید همان محاسبهٔ endpoint لیست کلاس‌های ادمین باشد."""

@@ -116,44 +116,27 @@ class TestItem10SettlementPopupButton(unittest.TestCase):
 
 
 class TestItem11TeacherDashboardInvoiceButton(unittest.TestCase):
-    """آیتم ۱۱ — حذف «ثبت حواله» از داشبورد معلم.
+    """Teachers have a class-scoped remittance shortcut, not the admin invoice screen."""
 
-    ریشه: کارت `cardFastInvoice` هنوز در layout وجود دارد، اما ثبت حواله/وصول پول
-    کار ادمین/منشی است و نباید در پنل معلم دیده شود. رفتار درست فعلی با همان الگوی
-    موجود پروژه پیاده شده است: `UserCreds` → `USER_SUB_ROLE` و گارد `isAdminUser`؛
-    غیرادمین کارت را نمی‌بیند و listener فقط در شاخهٔ ادمین نصب می‌شود.
-    """
-
-    def test_11a_fast_invoice_card_is_role_gated_and_hidden(self):
+    def test_11a_fast_invoice_card_is_role_gated(self):
         body = function_body(kt("TeacherDashboardActivity.kt"), "onCreate")
-        self.assertIn("R.id.cardFastInvoice", body, "کارت ثبت حواله در همین صفحه است")
-        # چک نقش موجود پروژه خوانده می‌شود (نه یک سازوکار جدید)
         self.assertRegex(body, r'getSharedPreferences\("UserCreds"')
         self.assertRegex(body, r'getString\("USER_SUB_ROLE",\s*"admin"\)')
-        gate = body[body.index("USER_SUB_ROLE"):]
-        self.assertRegex(
-            gate,
-            r'isAdminUser\s*=\s*subRole\s*==\s*"admin"\s*&&\s*userRole\s*!=\s*"teacher"',
-            "گارد باید ادمین را از معلم تشخیص دهد",
-        )
-        self.assertRegex(
-            gate,
-            r"cardFastInvoice\.visibility\s*=\s*(android\.view\.)?View\.GONE",
-            "کارت ثبت حواله باید برای معلم پنهان شود",
-        )
+        self.assertRegex(body, r'isAdminUser\s*=\s*subRole\s*==\s*"admin"\s*&&\s*userRole\s*!=\s*"teacher"')
+        self.assertIn('val teacherMode = userRole == "teacher" || subRole == "teacher"', body)
+        self.assertRegex(body, r'R\.id\.cardFastInvoice\)\.apply\s*\{\s*isVisible = teacherMode \|\| isAdminUser')
 
-    def test_11b_the_invoice_shortcut_only_stays_for_admin(self):
-        """listener باید فقط داخل شاخهٔ ادمین باشد و برای معلم نصب نشود."""
-        body = function_body(kt("TeacherDashboardActivity.kt"), "onCreate")
-        gate = body[body.index("USER_SUB_ROLE"):]
-        self.assertRegex(
-            gate,
-            r"(?s)if\s*\(!isAdminUser\)\s*\{.*?cardFastInvoice\.visibility\s*=\s*(?:android\.view\.)?View\.GONE.*?\}\s*else\s*\{.*?cardFastInvoice\.setOnClickListener",
-            "listener ثبت حواله باید فقط در شاخهٔ ادمین باشد",
-        )
+    def test_11b_teacher_shortcut_uses_owned_class_flow_not_admin_invoice(self):
+        source = kt("TeacherDashboardActivity.kt")
+        body = function_body(source, "onCreate")
+        card = body[body.index("R.id.cardFastInvoice"):body.index("R.id.cardTeacherRemittances")]
+        self.assertIn("teacherMode -> showClassLookup(onlyActive = true, select = ::showRemittanceStudents)", card)
+        self.assertIn("isAdminUser -> startActivity(Intent(this@TeacherDashboardActivity, InvoiceActivity::class.java))", card)
+        self.assertIn("api.registerRemittance(", source)
+        self.assertIn('@POST("teachers/me/remittances")', source)
 
     def test_11c_other_teacher_dashboard_shortcuts_are_untouched(self):
-        """فقط «ثبت حواله» حذف می‌شود؛ بقیهٔ میان‌برهای پنل معلم سر جایشان می‌مانند."""
+        """Keep the other teacher shortcuts intact."""
         body = function_body(kt("TeacherDashboardActivity.kt"), "onCreate")
         for card in ("cardRegisterStudent", "cardRegisterClass", "cardAttendance",
                      "cardIncompleteClasses", "cardReports"):
