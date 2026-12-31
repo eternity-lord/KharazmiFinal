@@ -1,0 +1,40 @@
+package com.example.kharazmiadmin
+
+import android.view.View
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class TeacherDashboardDisclosureDeviceTest {
+    @Test fun todayStartsCollapsedAndContactOpensOutsideIt() {
+        ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val toggle = activity.findViewById<View>(R.id.btnTeacherTodayToggle)
+                val details = activity.findViewById<View>(R.id.teacherTodayDetails)
+                val week = activity.findViewById<View>(R.id.tvTeacherWeekSessions)
+                val contact = activity.findViewById<View>(R.id.btnTeacherInstituteContact)
+                assertFalse(details.isShown)
+                assertTrue(contact.isShown)
+                assertTrue(toggle.performClick())
+                assertTrue(week.isShown)
+            }
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                assertTrue(activity.findViewById<View>(R.id.teacherTodayDetails).isShown)
+                activity.findViewById<View>(R.id.btnTeacherTodayToggle).performClick()
+                assertFalse(activity.findViewById<View>(R.id.teacherTodayDetails).isShown)
+                assertTrue(activity.findViewById<View>(R.id.btnTeacherInstituteContact).performClick())
+            }
+            onView(withText(R.string.tdash_institute_contact)).inRoot(isDialog()).check(matches(isDisplayed()))
+        }
+    }
+}

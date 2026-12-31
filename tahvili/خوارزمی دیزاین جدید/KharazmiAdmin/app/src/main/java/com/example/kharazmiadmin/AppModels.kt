@@ -910,7 +910,9 @@ data class InstituteSettings(
     val card_number: String? = null,
     val teachers_active: Boolean? = null,
     @SerializedName("live_session_max_minutes") val liveSessionMaxMinutes: Int? = null,
-    @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null
+    @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null,
+    @SerializedName("manager_contact_name") val managerContactName: String? = null,
+    @SerializedName("manager_contact_phone") val managerContactPhone: String? = null,
 )
 
 // ==========================================

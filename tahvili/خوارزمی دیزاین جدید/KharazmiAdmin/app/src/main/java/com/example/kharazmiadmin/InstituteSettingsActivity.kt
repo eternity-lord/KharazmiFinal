@@ -33,7 +33,9 @@ class InstituteSettingsActivity : BaseActivity() {
     private val identity = listOf(Field("name", R.id.etName, R.string.redesign_institute_name),
         Field("phone", R.id.etPhone, R.string.redesign_institute_phone),
         Field("official_email", R.id.etEmail, R.string.redesign_institute_email_label),
-        Field("address", R.id.etAddress, R.string.redesign_institute_address))
+        Field("address", R.id.etAddress, R.string.redesign_institute_address),
+        Field("manager_contact_name", R.id.etInstituteManagerName, R.string.tdash_manager_name),
+        Field("manager_contact_phone", R.id.etInstituteManagerPhone, R.string.tdash_manager_phone))
     private val printing = listOf(Field("card_number", R.id.etStatementCard, R.string.iset_statement_card),
         Field("footer_text", R.id.etInstituteFooter, R.string.wave6_footer))
     private val classes = listOf(Field("live_session_max_minutes", R.id.etLiveMaxMinutes, R.string.redesign_institute_minutes))
@@ -100,6 +102,8 @@ class InstituteSettingsActivity : BaseActivity() {
         addProperty("name", model.name)
         addProperty("phone", model.phone)
         addProperty("address", model.address)
+        addProperty("manager_contact_name", model.managerContactName)
+        addProperty("manager_contact_phone", model.managerContactPhone)
         addProperty("official_email", model.official_email)
         addProperty("card_number", model.card_number)
         addProperty("footer_text", model.footer_text)
@@ -199,7 +203,9 @@ class InstituteSettingsActivity : BaseActivity() {
         return when (field.key) {
             "name" -> if (value.length in 1..120) JsonPrimitive(value) else invalid(R.string.wave6_text_length)
             "address" -> if (value.length in 1..600) JsonPrimitive(value) else invalid(R.string.wave6_text_length)
-            "phone" -> {
+            "manager_contact_name" -> if (value.length <= 120) JsonPrimitive(value) else invalid(R.string.wave6_text_length)
+            "phone", "manager_contact_phone" -> {
+                if (field.key == "manager_contact_phone" && value.isEmpty()) return JsonPrimitive("")
                 val number = InputValidation.normalizeDigits(value)
                 if (number.length <= 40 && number.matches(Regex("[0-9+() -]+")) && number.count { it in '0'..'9' } in 7..20)
                     JsonPrimitive(number) else invalid(R.string.wave6_phone_invalid)

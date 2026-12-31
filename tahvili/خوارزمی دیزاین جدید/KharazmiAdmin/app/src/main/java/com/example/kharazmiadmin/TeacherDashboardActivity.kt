@@ -8,9 +8,14 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
@@ -59,12 +64,15 @@ interface TeacherPanelApi {
 }
 
 
+private const val STATE_TEACHER_TODAY_EXPANDED = "teacherTodayExpanded"
+
 class TeacherDashboardActivity : BaseActivity() {
 
     private var teacherId: Int = -1
     private lateinit var api: TeacherPanelApi
     private lateinit var rv: RecyclerView
     private var todaySummaryLoading = false
+    private var todayExpanded = false
     private var pendingApprovalItems: List<TeacherPendingClassItem> = emptyList()
     // FIX (گروه۳/آیتم۱۲): پرچم نقش برای آداپتر بنر کلاس‌ها — همان USER_SUB_ROLE موجود.
     private var isAdminUser = false
@@ -75,6 +83,9 @@ class TeacherDashboardActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_teacher_dashboard)
+        setTodayExpanded(savedInstanceState?.getBoolean(STATE_TEACHER_TODAY_EXPANDED) == true)
+        findViewById<View>(R.id.btnTeacherTodayToggle).setOnClickListener { setTodayExpanded(!todayExpanded) }
+        findViewById<View>(R.id.btnTeacherInstituteContact).setOnClickListener { showInstituteContact() }
 
         teacherId = intent.getIntExtra("TEACHER_ID", -1)
         val teacherName = intent.getStringExtra("TEACHER_NAME") ?: getString(R.string.tdash_colleague)
@@ -279,8 +290,58 @@ class TeacherDashboardActivity : BaseActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_TEACHER_TODAY_EXPANDED, todayExpanded)
         outState.putString("rateAdviceVisit", rateAdvice?.checkedVisit)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun setTodayExpanded(expanded: Boolean) {
+        todayExpanded = expanded
+        findViewById<View>(R.id.teacherTodayDetails).isVisible = expanded
+        val toggle = findViewById<MaterialButton>(R.id.btnTeacherTodayToggle)
+        toggle.setIconResource(if (expanded) R.drawable.ic_today_collapse_24 else R.drawable.ic_today_expand_24)
+        ViewCompat.setStateDescription(toggle, getString(
+            if (expanded) R.string.ds_main_today_hide else R.string.ds_main_today_show
+        ))
+    }
+
+    private fun showInstituteContact() {
+        val dialog = redesignAlertDialog(this)
+            .setTitle(R.string.tdash_institute_contact)
+            .setMessage(R.string.message_loading)
+            .setPositiveButton(R.string.btn_dismiss, null)
+            .show()
+        dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val request = lifecycleScope.launch {
+            try {
+                val settings = RetrofitClient.getInstance(this@TeacherDashboardActivity)
+                    .create(InstituteSettingsApi::class.java).getSettings()
+                if (dialog.isShowing) {
+                    val missing = getString(R.string.tdash_contact_not_set)
+                    val bidi = BidiFormatter.getInstance(true)
+                    fun line(label: Int, raw: String?, phone: Boolean = false): String {
+                        val value = raw?.trim()?.takeIf { it.isNotEmpty() }
+                        val text = when {
+                            value == null -> missing
+                            phone -> bidi.unicodeWrap(value, TextDirectionHeuristicsCompat.LTR)
+                            else -> bidi.unicodeWrap(value)
+                        }
+                        return getString(R.string.tdash_contact_line, getString(label), text)
+                    }
+                    dialog.setMessage(listOf(
+                        line(R.string.redesign_institute_phone, settings.phone, phone = true),
+                        line(R.string.tdash_manager_name, settings.managerContactName),
+                        line(R.string.tdash_manager_phone, settings.managerContactPhone, phone = true),
+                        line(R.string.redesign_institute_address, settings.address),
+                    ).joinToString("\n\n"))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (dialog.isShowing) dialog.setMessage(getString(R.string.tdash_contact_load_error))
+            }
+        }
+        dialog.setOnDismissListener { request.cancel() }
     }
 
     private fun leaveAccount(control: View) {

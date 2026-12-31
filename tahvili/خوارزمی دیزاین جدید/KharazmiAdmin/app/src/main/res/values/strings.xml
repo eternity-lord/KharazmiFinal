@@ -1240,6 +1240,13 @@
     <string name="ds_login_version">نسخه ۱.۰.۰ - Gold Edition</string>
 
     <!-- ==================== DESIGN SYSTEM (Phase 1) — Main Dashboard ==================== -->
+    <string name="tdash_institute_contact">مشخصات مدیر و مؤسسه</string>
+    <string name="tdash_manager_name">نام و نام خانوادگی مدیر</string>
+    <string name="tdash_manager_phone">تلفن مدیر</string>
+    <string name="tdash_contact_not_set">ثبت نشده</string>
+    <string name="tdash_contact_line">%1$s: %2$s</string>
+    <string name="tdash_contact_load_error">اطلاعات تماس دریافت نشد. پنجره را ببندید و دوباره تلاش کنید.</string>
+    <string name="iset_manager_contact_teacher_visible">اختیاری؛ در پنل معلمان نمایش داده می‌شود.</string>
     <string name="ds_main_today_title">وضعیت امروز</string>
     <string name="ds_main_today_show">برای نمایش جزئیات لمس کنید</string>
     <string name="ds_main_today_hide">برای پنهان کردن جزئیات لمس کنید</string>

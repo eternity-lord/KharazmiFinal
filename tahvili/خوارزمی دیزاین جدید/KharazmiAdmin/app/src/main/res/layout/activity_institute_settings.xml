@@ -126,6 +126,35 @@
                             android:inputType="textMultiLine"
                             android:textColor="?attr/appearanceBodyColor"/>
                     </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:hint="@string/tdash_manager_name"
+                        app:helperText="@string/iset_manager_contact_teacher_visible">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etInstituteManagerName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPersonName"
+                            android:textColor="?attr/appearanceBodyColor" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Kharazmi.DS.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_normal"
+                        android:hint="@string/tdash_manager_phone"
+                        app:helperText="@string/iset_manager_contact_teacher_visible">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etInstituteManagerPhone"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="phone"
+                            android:textDirection="ltr"
+                            android:textColor="?attr/appearanceBodyColor" />
+                    </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSaveInstituteIdentity" style="@style/Widget.Kharazmi.DS.Button.Secondary"
                         android:layout_width="match_parent" android:layout_height="wrap_content"
