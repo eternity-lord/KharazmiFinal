@@ -241,7 +241,7 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 \
             --proto '=https' --proto-redir '=https' -o "$previous" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.0.23-redesign/Kharazmi-Redesign-1.0.23.apk"
-          printf '%s  %s\n' '46b46379dd389b3f49b678a6a38eba9fa4840c2ee1007a13873de75cd6ad941c' \
+          printf '%s  %s\n' '298d48c9e97acbc6abafa278291dd5a2284a0cded6dac105068f52f97e03605a' \
             "$previous" | sha256sum --check --strict
           sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
           python3 scripts/verify_android_upgrade.py "$sdk_tools" "$previous" \
