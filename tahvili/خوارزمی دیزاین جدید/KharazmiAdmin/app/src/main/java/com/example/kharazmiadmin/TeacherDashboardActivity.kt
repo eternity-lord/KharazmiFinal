@@ -26,6 +26,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -1061,11 +1063,12 @@ class TeacherClassAdapter(
     private val isAdminUser: Boolean = false,
     private val onClick: (TeacherClassItem) -> Unit
 ) : RecyclerView.Adapter<TeacherClassAdapter.VH>() {
+    private val digits = NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR"))
 
     class VH(v: android.view.View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvClassTitle)
         val code: TextView = v.findViewById(R.id.tvClassCode)
-        val sub: TextView = v.findViewById(R.id.tvTeacherName)
+        val roster: TextView = v.findViewById(R.id.tvTeacherName)
         val grade: TextView = v.findViewById(R.id.chipGradeLevel)
         val sessionCount: TextView = v.findViewById(R.id.chipSessionCount)
         val topStudents: View = v.findViewById(R.id.ll_top_students)
@@ -1116,10 +1119,8 @@ class TeacherClassAdapter(
             holder.itemView.alpha = 1.0f
         }
         val context = holder.itemView.context
-        val teacherName: String = item.teacher_name?.trim()?.takeIf { it.isNotEmpty() }
-            ?: context.getString(R.string.cmgmt_unknown)
-        holder.sub.text = context.getString(R.string.cmgmt_teacher_row, teacherName)
-        holder.sub.visibility = View.VISIBLE
+        holder.roster.text = teacherClassRosterLabel(context, item, digits)
+        holder.roster.visibility = View.VISIBLE
         holder.grade.text = item.grade_level?.trim().orEmpty()
         holder.grade.visibility = if (holder.grade.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         holder.sessionCount.text = item.session_count?.let { context.getString(R.string.cmgmt_sessions_row, it.toString()) }.orEmpty()

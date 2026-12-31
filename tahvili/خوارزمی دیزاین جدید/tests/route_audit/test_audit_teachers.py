@@ -340,8 +340,15 @@ def test_teacher_class_cards_count_distinct_active_students_without_finance(clie
     def fail_financial_lookup(*args, **kwargs):
         raise AssertionError('Class card summaries must not compute balances')
 
-    monkeypatch.setattr(teachers, 'calculate_enrollment_debt_breakdown', fail_financial_lookup)
     teacher = auth_headers['teacher']
+    full = client.get('/teachers/1/classes', headers=teacher)
+    assert full.status_code == 200, full.text
+    full_cards = {row['id']: row for row in full.json()}
+    assert (full_cards[991]['student_count'], full_cards[991]['gender_type']) == (1, 'دخترانه')
+    assert (full_cards[992]['student_count'], full_cards[992]['gender_type']) == (0, None)
+    assert 'students_preview' in full_cards[991] and 'debt_to_teacher' in full_cards[991]
+
+    monkeypatch.setattr(teachers, 'calculate_enrollment_debt_breakdown', fail_financial_lookup)
     query = {'card_summary': 'true'}
     response = client.get('/teachers/1/classes', params=query, headers=teacher)
     assert response.status_code == 200, response.text

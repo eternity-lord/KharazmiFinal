@@ -116,6 +116,13 @@ internal fun teacherClassGenderLabel(raw: String?): Int = when (raw?.trim()?.low
     else -> R.string.teacher_classes_gender_unknown
 }
 
+internal fun teacherClassRosterLabel(context: Context, item: TeacherClassItem, digits: NumberFormat): String {
+    val count = item.student_count?.let { context.getString(R.string.teacher_classes_count, digits.format(it)) }
+        ?: context.getString(R.string.teacher_classes_count_unknown)
+    return context.getString(R.string.teacher_classes_roster, count,
+        context.getString(teacherClassGenderLabel(item.gender_type)))
+}
+
 internal class TeacherClassSummaryAdapter(private val open: (TeacherClassItem) -> Unit) :
     ListAdapter<TeacherClassItem, TeacherClassSummaryAdapter.Row>(object : DiffUtil.ItemCallback<TeacherClassItem>() {
         override fun areItemsTheSame(oldItem: TeacherClassItem, newItem: TeacherClassItem) = oldItem.id == newItem.id
@@ -141,10 +148,7 @@ internal class TeacherClassSummaryAdapter(private val open: (TeacherClassItem) -
         holder.code.isVisible = code != null
         holder.code.text = code?.let { context.getString(R.string.tdash_code_row,
             BidiFormatter.getInstance(true).unicodeWrap(it, TextDirectionHeuristicsCompat.LTR)) }
-        val count = item.student_count?.let { context.getString(R.string.teacher_classes_count, digits.format(it)) }
-            ?: context.getString(R.string.teacher_classes_count_unknown)
-        holder.roster.text = context.getString(R.string.teacher_classes_roster, count,
-            context.getString(teacherClassGenderLabel(item.gender_type)))
+        holder.roster.text = teacherClassRosterLabel(context, item, digits)
         val state = when {
             item.is_suspended -> R.string.cdetail_susp
             !item.is_admin_approved -> R.string.tdash_pending

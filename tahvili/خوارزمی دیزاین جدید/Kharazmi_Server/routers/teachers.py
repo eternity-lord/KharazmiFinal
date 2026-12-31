@@ -507,14 +507,15 @@ def get_my_classes(
     if start_year:
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
 
+    # Use the same full active-roster count for dashboard and summary cards.
+    count_rows = (db.query(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
+                  .join(Student, Student.id == Enrollment.student_id)
+                  .filter(Enrollment.course_id.in_(q.with_entities(Course.id)),
+                          Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS)
+                  .group_by(Enrollment.course_id).all())
+    active_counts = {course_id: count for course_id, count in count_rows}
     if card_summary:
         # The dedicated class list needs no roster names or financial calculations.
-        count_rows = (db.query(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
-                      .join(Student, Student.id == Enrollment.student_id)
-                      .filter(Enrollment.course_id.in_(q.with_entities(Course.id)),
-                              Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS)
-                      .group_by(Enrollment.course_id).all())
-        active_counts = {course_id: count for course_id, count in count_rows}
         return [
             {"id": row.id, "title": row.title, "code": row.code, "gender_type": row.gender_type,
              "student_count": active_counts.get(row.id, 0), "is_admin_approved": bool(row.is_admin_approved),
@@ -595,6 +596,8 @@ def get_my_classes(
                 "is_suspended": c.is_suspended if c.is_suspended is not None else False,
                 "students_preview": student_names,
                 "session_count": active_session_counts.get(cast(int, c.id), 0),
+                "student_count": active_counts.get(c.id, 0),
+                "gender_type": c.gender_type,
                 "bg_color": c.bg_color or "#FFFFFF",
                 "total_debt": total_debt,
                 "debt_to_teacher": debt_to_teacher,
