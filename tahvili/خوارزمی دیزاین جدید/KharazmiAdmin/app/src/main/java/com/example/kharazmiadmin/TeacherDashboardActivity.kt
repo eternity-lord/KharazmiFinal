@@ -64,8 +64,9 @@ data class TeacherDirectorySearch(val q: String)
 data class TeacherDirectoryStudent(val full_name: String, val guardian_name: String?, val phone: String?)
 data class TeacherRemittanceInput(val enrollment_id: Int, val amount: Long, val payment_method: String,
     val description: String, val operation_id: String)
-data class TeacherRemittanceNote(val description: String)
-data class TeacherRemittanceRow(val id: Int, val student_name: String, val amount: Long, val description: String?)
+data class TeacherRemittanceEdit(val description: String, val amount: Long?, val expected_amount: Long?)
+data class TeacherRemittanceRow(val id: Int, val student_name: String, val amount: Long, val description: String?,
+    val amount_editable: Boolean = false)
 data class TeacherDebtorRow(val student_name: String, val class_name: String?, val amount: Long)
 
 interface TeacherPanelApi {
@@ -84,8 +85,8 @@ interface TeacherPanelApi {
     @GET("teachers/me/remittances")
     suspend fun classRemittances(@Query("course_id") id: Int): List<TeacherRemittanceRow>
 
-    @PATCH("teachers/me/remittances/{id}/note")
-    suspend fun updateRemittanceNote(@Path("id") id: Int, @Body note: TeacherRemittanceNote): SimpleResponse
+    @PATCH("teachers/me/remittances/{id}")
+    suspend fun updateRemittance(@Path("id") id: Int, @Body edit: TeacherRemittanceEdit): SimpleResponse
 
     @GET("teachers/{id}/incomplete_classes")
     suspend fun getTeacherIncompleteClasses(@Path("id") id: Int): List<TeacherClassItem>
@@ -750,7 +751,7 @@ class TeacherDashboardActivity : BaseActivity() {
             startActivity(InvoiceActivity.forClass(this, item.id, item.title, item.code))
         }) else {
             actions.add(R.string.tdash_remittance_register to { showRemittanceStudents(item) })
-            actions.add(R.string.tdash_remittance_edit to { showRemittanceNotes(item) })
+            actions.add(R.string.tdash_remittance_edit to { showRemittanceEdits(item) })
         }
         redesignAlertDialog(this).setTitle(item.title)
             .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, index -> actions[index].second() }
@@ -765,7 +766,7 @@ class TeacherDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun showRemittanceNotes(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_edit, hint = null) {
+    private fun showRemittanceEdits(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_edit, hint = null) {
         api.classRemittances(item.id).map { receipt ->
             LookupRow(getString(R.string.tdash_debtor_row, receipt.student_name, item.title.orEmpty(),
                 String.format("%,d", receipt.amount))) { editRemittance(item, null, receipt.student_name, receipt) }
@@ -780,7 +781,9 @@ class TeacherDashboardActivity : BaseActivity() {
         val note = view.findViewById<android.widget.EditText>(R.id.teacherReceiptNote)
         val status = view.findViewById<TextView>(R.id.teacherReceiptStatus)
         identity.text = getString(R.string.tdash_receipt_identity, student, item.title.orEmpty())
-        view.findViewById<View>(R.id.teacherReceiptAmountField).isVisible = receipt == null
+        val editAmount = receipt?.amount_editable == true
+        view.findViewById<View>(R.id.teacherReceiptAmountField).isVisible = receipt == null || editAmount
+        if (editAmount) amount.setText(receipt?.amount.toString())
         cash.isVisible = receipt == null
         note.setText(receipt?.description.orEmpty())
         val dialog = redesignAlertDialog(this)
@@ -802,6 +805,11 @@ class TeacherDashboardActivity : BaseActivity() {
                 payment = TeacherRemittanceInput(enrollment, value, if (cash.isChecked) "cash" else "card", text,
                     java.util.UUID.randomUUID().toString())
             }
+            val editedAmount = if (editAmount) InputValidation.normalizeDigits(amount.text.toString()).toLongOrNull() else null
+            if (editAmount && (editedAmount == null || editedAmount !in 1L..1_000_000_000L)) {
+                amount.error = getString(R.string.tdash_receipt_amount_error)
+                return@setOnClickListener
+            }
             save.isEnabled = false
             cancel.isEnabled = false
             dialog.setCancelable(false)
@@ -811,7 +819,7 @@ class TeacherDashboardActivity : BaseActivity() {
             status.setText(R.string.message_loading)
             lifecycleScope.launch {
                 try {
-                    val response = if (receipt != null) api.updateRemittanceNote(receipt.id, TeacherRemittanceNote(text))
+                    val response = if (receipt != null) api.updateRemittance(receipt.id, TeacherRemittanceEdit(text, editedAmount, receipt.amount))
                         else api.registerRemittance(checkNotNull(payment))
                     dialog.dismiss()
                     Toast.makeText(this@TeacherDashboardActivity, response.message, Toast.LENGTH_SHORT).show()
@@ -827,6 +835,7 @@ class TeacherDashboardActivity : BaseActivity() {
                     dialog.setCancelable(true)
                     // An unconfirmed payment stays locked to the same payload and operation ID on retry.
                     note.isEnabled = receipt != null
+                    amount.isEnabled = editAmount
                 }
             }
         }

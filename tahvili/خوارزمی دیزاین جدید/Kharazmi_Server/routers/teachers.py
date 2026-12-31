@@ -319,8 +319,10 @@ class TeacherRemittanceCreate(BaseModel):
     operation_id: uuid.UUID
 
 
-class TeacherRemittanceNote(BaseModel):
+class TeacherRemittanceEdit(BaseModel):
     description: str = Field(max_length=300)
+    amount: int | None = Field(default=None, gt=0, le=1_000_000_000, strict=True)
+    expected_amount: int | None = Field(default=None, gt=0, strict=True)
 
 
 def _active_dashboard_teacher(db: Session, role: str, authorization: str | None) -> Teacher:
@@ -380,25 +382,51 @@ def own_class_remittances(
         *_teacher_scope(teacher),
     ).order_by(Transaction.id.desc()).limit(100).all()
     return [dict(id=row.id, student_name=" ".join(part for part in (student.first_name, student.last_name) if part),
-                 amount=row.amount, description=row.description) for row, student in rows]
+                 amount=row.amount, description=row.description,
+                 amount_editable=(row.idempotency_key or "").startswith(f"teacher:{teacher.id}:")) for row, student in rows]
 
 
-@router.patch("/teachers/me/remittances/{transaction_id}/note")
-def edit_own_remittance_note(
-    transaction_id: int, data: TeacherRemittanceNote, authorization: str | None = Header(None),
+@router.patch("/teachers/me/remittances/{transaction_id}")
+def edit_own_remittance(
+    transaction_id: int, data: TeacherRemittanceEdit, authorization: str | None = Header(None),
     db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):
+    from schemas import TransactionUpdate
     from services.remittance_management import _teacher_scope
+    from services.transaction_admin import apply_transaction_edit
+
     teacher = _active_dashboard_teacher(db, role, authorization)
-    changed = db.execute(update(Transaction).where(
-        Transaction.id == transaction_id, Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
-        *_teacher_scope(teacher),
-    ).values(description=data.description.strip()))
-    if changed.rowcount != 1:
+    try:
+        changed = db.execute(update(Transaction).where(
+            Transaction.id == transaction_id, Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
+            *_teacher_scope(teacher),
+        ).values(id=Transaction.id))
+        if changed.rowcount != 1:
+            raise HTTPException(404, "حواله‌ای برای ویرایش یافت نشد")
+        receipt = db.get(Transaction, transaction_id, populate_existing=True)
+        if receipt is None:
+            raise HTTPException(404, "حواله‌ای برای ویرایش یافت نشد")
+        description = data.description.strip()
+        if data.amount is None or data.amount == receipt.amount:
+            receipt.description = description
+            db.commit()
+            return {"message": "توضیح حواله به‌روزرسانی شد"}
+        if not (receipt.idempotency_key or "").startswith(f"teacher:{teacher.id}:"):
+            raise HTTPException(403, "فقط مبلغ حواله‌ای که خودتان ثبت کرده‌اید قابل تغییر است")
+        if data.expected_amount != receipt.amount:
+            raise HTTPException(409, "مبلغ حواله قبلاً تغییر کرده است؛ فهرست حواله‌ها را دوباره باز کنید")
+        if db.query(models.Installment.id).filter(
+            models.Installment.enrollment_id == receipt.enrollment_id, models.Installment.is_deleted.is_(False),
+        ).first():
+            raise HTTPException(409, "برای اصلاح مبلغ حوالهٔ مرتبط با اقساط، از حذف و ثبت مجدد حواله استفاده کنید")
+        db.add(models.ActivityLog(admin_username=f"teacher:{teacher.id}", action="teacher_remittance_amount_edit",
+                                  target_id=transaction_id, details=f"{receipt.amount} -> {data.amount}"))
+        return apply_transaction_edit(transaction_id, TransactionUpdate(
+            amount=data.amount, description=description, date=receipt.date or "",
+        ), db, teacher_receipt=True)
+    except Exception:
         db.rollback()
-        raise HTTPException(404, "حواله‌ای برای ویرایش یافت نشد")
-    db.commit()
-    return {"message": "توضیح حواله به‌روزرسانی شد"}
+        raise
 
 
 @router.get("/teachers/{teacher_id}/classes")

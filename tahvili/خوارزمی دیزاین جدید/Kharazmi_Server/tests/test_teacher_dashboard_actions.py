@@ -30,7 +30,7 @@ def school(monkeypatch):
     engine.dispose()
 
 
-def test_teacher_payment_is_idempotent_and_edits_only_note(school):
+def test_teacher_payment_is_idempotent_and_scoped_edits_keep_ledger_in_sync(school):
     db = school
     args = dict(db=db, role='teacher')
     data = teachers.TeacherRemittanceCreate(enrollment_id=1, amount=5000, payment_method='cash', operation_id=uuid4())
@@ -41,9 +41,23 @@ def test_teacher_payment_is_idempotent_and_edits_only_note(school):
     receipt = db.query(models.Transaction).one()
     assert (receipt.course_id, receipt.enrollment_id, receipt.target_wallet) == (1, 1, 'teacher')
     assert teachers.own_class_remittances(course_id=2, **args) == []
-    teachers.edit_own_remittance_note(receipt.id, teachers.TeacherRemittanceNote(description='New note'), **args)
+    teachers.edit_own_remittance(receipt.id, teachers.TeacherRemittanceEdit(description='New note'), **args)
     assert receipt.description == 'New note'
     assert receipt.amount == student.wallet_teacher == 5000
+    edit = teachers.TeacherRemittanceEdit(description='Corrected', amount=6500, expected_amount=5000)
+    for _ in range(2):
+        teachers.edit_own_remittance(receipt.id, edit, **args)
+    assert teachers.register_own_remittance(data, **args)['message']
+    assert (receipt.amount, receipt.share_teacher, student.wallet_teacher, student.wallet_balance) == (6500,) * 4
+    assert student.wallet_institute == 0
+    assert db.get(models.Enrollment, 1).total_paid == 6500
+    assert db.query(models.ActivityLog).filter_by(action='teacher_remittance_amount_edit').count() == 1
+    db.add(models.Installment(enrollment_id=1, amount=9000, due_date='1405/07/01'))
+    db.commit()
+    with pytest.raises(HTTPException) as blocked:
+        teachers.edit_own_remittance(receipt.id, edit.model_copy(update={'amount': 7000, 'expected_amount': 6500}), **args)
+    assert blocked.value.status_code == 409
+    assert receipt.amount == 6500
     with pytest.raises(HTTPException) as error:
         teachers.register_own_remittance(data.model_copy(update={'enrollment_id': 2, 'operation_id': uuid4()}), **args)
     assert error.value.status_code == 404

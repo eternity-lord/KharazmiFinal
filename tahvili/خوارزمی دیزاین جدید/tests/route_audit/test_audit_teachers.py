@@ -10,7 +10,7 @@ ROUTE_IDS = [
     'GET /teachers/me/class-debtors',
     'GET /teachers/me/remittances',
     'POST /teachers/me/remittances',
-    'PATCH /teachers/me/remittances/{transaction_id}/note',
+    'PATCH /teachers/me/remittances/{transaction_id}',
     'GET /teachers/me/profile',
     'POST /teachers/me/photo',
     'GET /teachers/{teacher_id}/photo',

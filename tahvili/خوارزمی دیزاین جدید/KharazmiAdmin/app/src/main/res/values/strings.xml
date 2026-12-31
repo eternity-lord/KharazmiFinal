@@ -1242,7 +1242,7 @@
     <!-- ==================== DESIGN SYSTEM (Phase 1) — Main Dashboard ==================== -->
     <string name="tdash_att_short">حضور و غیاب</string>
     <string name="tdash_remittance_register">ثبت حواله</string>
-    <string name="tdash_remittance_edit">ویرایش توضیح حواله</string>
+    <string name="tdash_remittance_edit">ویرایش حواله</string>
     <string name="tdash_receipt_identity">%1$s — %2$s\nحوالهٔ سهم معلم</string>
     <string name="tdash_receipt_amount">مبلغ (تومان)</string>
     <string name="tdash_receipt_amount_error">مبلغ معتبر وارد کنید (حداکثر یک میلیارد تومان).</string>
