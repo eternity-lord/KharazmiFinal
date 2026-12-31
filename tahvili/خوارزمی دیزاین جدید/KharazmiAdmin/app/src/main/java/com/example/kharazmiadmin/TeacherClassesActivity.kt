@@ -123,8 +123,6 @@ internal class TeacherClassSummaryAdapter(private val open: (TeacherClassItem) -
     }) {
     private val digits = NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR"))
 
-    init { stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY }
-
     class Row(view: View) : RecyclerView.ViewHolder(view) {
         val title: TextView = view.findViewById(R.id.teacherClassSummaryTitle)
         val code: TextView = view.findViewById(R.id.teacherClassSummaryCode)
