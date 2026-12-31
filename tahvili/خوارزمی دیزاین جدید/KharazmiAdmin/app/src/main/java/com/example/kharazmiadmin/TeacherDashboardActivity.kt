@@ -250,9 +250,16 @@ class TeacherDashboardActivity : BaseActivity() {
             }
         }
 
+        findViewById<View>(R.id.teacherShortcutRemittances).isVisible = teacherMode || isAdminUser
         findViewById<MaterialCardView>(R.id.cardTeacherRemittances).apply {
-            visibility = if (userRole == "teacher" || subRole == "teacher") android.view.View.VISIBLE else android.view.View.GONE
-            setOnClickListener { startActivity(Intent(this@TeacherDashboardActivity, TransactionManageActivity::class.java)) }
+            isVisible = teacherMode
+            setOnClickListener {
+                showClassLookup(
+                    title = R.string.tdash_remittance_edit,
+                    secondaryAction = LookupAction(R.string.tdash_remittance_delete, ::openRemittanceRemoval),
+                    select = ::showRemittanceEdits,
+                )
+            }
         }
 
         findViewById<View>(R.id.cardTeacherStudentDirectory).apply {
@@ -262,6 +269,7 @@ class TeacherDashboardActivity : BaseActivity() {
         findViewById<View>(R.id.cardTeacherClasses).setOnClickListener {
             startActivity(TeacherClassesActivity.open(this, teacherId))
         }
+        findViewById<View>(R.id.teacherShortcutDebtors).isVisible = teacherMode
         findViewById<View>(R.id.cardTeacherShareDebtors).apply {
             isVisible = teacherMode
             setOnClickListener { showClassDebtors("teacher", R.string.tdash_debt_teacher) }
@@ -789,8 +797,14 @@ class TeacherDashboardActivity : BaseActivity() {
     }
 
     private data class LookupRow(val label: String, val click: (() -> Unit)? = null)
+    private data class LookupAction(val label: Int, val click: () -> Unit)
 
-    private fun showLookup(title: Int, hint: Int?, prompt: Int? = null, load: suspend (String) -> List<LookupRow>) {
+    private fun openRemittanceRemoval() = startActivity(Intent(this, TransactionManageActivity::class.java))
+
+    private fun showLookup(
+        title: Int, hint: Int?, prompt: Int? = null, secondaryAction: LookupAction? = null,
+        load: suspend (String) -> List<LookupRow>,
+    ) {
         val view = layoutInflater.inflate(R.layout.dialog_teacher_lookup, null)
         val field = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.teacherLookupField)
         val search = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.teacherLookupSearch)
@@ -798,8 +812,10 @@ class TeacherDashboardActivity : BaseActivity() {
         val status = view.findViewById<TextView>(R.id.teacherLookupStatus)
         field.isVisible = hint != null
         if (hint != null) field.hint = getString(hint)
-        val dialog = redesignAlertDialog(this).setTitle(title).setView(view)
-            .setPositiveButton(R.string.btn_dismiss, null).show()
+        val builder = redesignAlertDialog(this).setTitle(title).setView(view)
+            .setPositiveButton(R.string.btn_dismiss, null)
+        secondaryAction?.let { action -> builder.setNeutralButton(action.label) { _, _ -> action.click() } }
+        val dialog = builder.show()
         dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
         var job: Job? = null
         fun refresh(query: String, debounce: Boolean) {
@@ -854,9 +870,13 @@ class TeacherDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun showClassLookup(onlyActive: Boolean = false, select: (TeacherClassItem) -> Unit) =
-        showLookup(R.string.tdash_view_classes, R.string.tdash_class_search_hint) { query ->
-        api.getMyClasses(teacherId, query.take(100).takeIf { it.isNotBlank() })
+    private fun showClassLookup(
+        onlyActive: Boolean = false,
+        title: Int = R.string.tdash_view_classes,
+        secondaryAction: LookupAction? = null,
+        select: (TeacherClassItem) -> Unit,
+    ) = showLookup(title, R.string.tdash_class_search_hint, secondaryAction = secondaryAction) { query ->
+        api.getMyClasses(teacherId, query.take(100).takeIf { it.isNotBlank() }, cardSummary = true)
             .filter { !onlyActive || (it.is_admin_approved && !it.is_suspended) }.map { item ->
             LookupRow(listOfNotNull(item.title, item.code?.takeIf { it.isNotBlank() },
                 getString(R.string.cdetail_susp).takeIf { item.is_suspended }).joinToString(" · ")) { select(item) }
