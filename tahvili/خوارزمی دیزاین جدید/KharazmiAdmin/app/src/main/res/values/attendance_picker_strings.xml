@@ -17,4 +17,9 @@
     <string name="attendance_picker_open">ورود به حضور و غیاب</string>
     <string name="attendance_picker_open_named">ورود به حضور و غیاب %1$s، کد %2$s</string>
     <string name="attendance_picker_old_server">برای جست‌وجوی کلاس، سرور این نسخه باید به‌روز شود.</string>
+    <string name="attendance_picker_session_count">تعداد جلسات: %1$s</string>
+    <string name="attendance_picker_today_recorded">حضور امروز: 👍 ثبت شده</string>
+    <string name="attendance_picker_today_not_recorded">حضور امروز: 👎 ثبت نشده</string>
+    <string name="attendance_picker_today_unknown">حضور امروز: نامشخص</string>
+    <string name="attendance_picker_roster_unavailable">فهرست دانش‌آموزان در دسترس نیست.</string>
 </resources>
