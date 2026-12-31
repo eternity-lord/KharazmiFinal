@@ -11,25 +11,63 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_ds_header"
-        app:elevation="@dimen/elevation_appbar">
-        <androidx.appcompat.widget.Toolbar
+        app:elevation="@dimen/elevation_none">
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="?attr/actionBarSize">
+            android:orientation="vertical"
+            android:paddingStart="@dimen/spacing_normal"
+            android:paddingEnd="@dimen/spacing_normal"
+            android:paddingTop="@dimen/spacing_snug"
+            android:paddingBottom="@dimen/spacing_small">
+            <TextView
+                android:id="@+id/tvTeacherHeaderInstitute"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="start"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:text="@string/ds_main_header_default"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+                android:accessibilityHeading="true" />
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:id="@+id/tvTeacherHeaderShamsiDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="start"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                <TextView
+                    android:id="@+id/tvTeacherHeaderClock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_small"
+                    android:fontFeatureSettings="tnum"
+                    android:textDirection="ltr"
+                    android:gravity="end"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    android:textColor="@color/ds_accent"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
                 <TextView
                     android:id="@+id/tvTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="پنل معلم"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
-                    android:layout_gravity="start"
                     android:layout_weight="1"
-                    android:accessibilityHeading="true" />
+                    android:text="@string/tdash_panel_title"
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
                 <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -75,7 +113,7 @@
                         android:focusable="true" android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
-        </androidx.appcompat.widget.Toolbar>
+        </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"

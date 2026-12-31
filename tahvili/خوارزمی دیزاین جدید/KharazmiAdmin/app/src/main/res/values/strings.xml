@@ -366,6 +366,7 @@
     <string name="sportal_title_exams">📅 سررسید آزمون‌ها و امتحانات من</string>
     <string name="sportal_title_installments">💰 لیست سررسید اقساط شهریه من</string>
     <string name="sportal_title_notices">🔔 اطلاعیه‌ها و اعلان‌های رسمی من</string>
+    <string name="tdash_panel_title">پنل معلم</string>
     <string name="tdash_colleague">همکار گرامی</string>
     <string name="tdash_welcome">خوش آمدید، %1$s</string>
     <string name="tdash_updated">اطلاعات به‌روزرسانی شد</string>

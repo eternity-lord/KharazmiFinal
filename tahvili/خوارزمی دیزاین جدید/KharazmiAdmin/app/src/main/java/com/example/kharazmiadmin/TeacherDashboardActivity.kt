@@ -6,6 +6,8 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -112,6 +114,16 @@ class TeacherDashboardActivity : BaseActivity() {
     private lateinit var classSurname: TextInputEditText
     private lateinit var classListStatus: TextView
     private var classListRequest: Job? = null
+    private var instituteNameRequest: Job? = null
+    private val headerHandler = Handler(Looper.getMainLooper())
+    private val headerTick = object : Runnable {
+        override fun run() {
+            val header = TeacherHeaderTime.read()
+            findViewById<TextView>(R.id.tvTeacherHeaderShamsiDate).text = header.dateLabel(this@TeacherDashboardActivity)
+            findViewById<TextView>(R.id.tvTeacherHeaderClock).text = header.clock
+            headerHandler.postDelayed(this, header.nextMinuteMillis)
+        }
+    }
     private var todaySummaryLoading = false
     private var todayExpanded = false
     private var eventsExpanded = false
@@ -159,6 +171,7 @@ class TeacherDashboardActivity : BaseActivity() {
             fetchClasses()
             fetchPendingClasses()
             fetchTeacherTodaySummary(forceRefresh = true)
+            fetchInstituteHeaderName()
             if (eventsExpanded) fetchTeacherEvents(forceRefresh = true)
             refreshSelfAvatar()
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
@@ -319,6 +332,36 @@ class TeacherDashboardActivity : BaseActivity() {
                 if (openAfterLoad) withContext(Dispatchers.Main) {
                     Toast.makeText(this@TeacherDashboardActivity, R.string.common_list_error, Toast.LENGTH_SHORT).show()
                 }
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        headerTick.run()
+        fetchInstituteHeaderName()
+    }
+
+    override fun onStop() {
+        headerHandler.removeCallbacks(headerTick)
+        instituteNameRequest?.cancel()
+        instituteNameRequest = null
+        super.onStop()
+    }
+
+    private fun fetchInstituteHeaderName() {
+        if (instituteNameRequest?.isActive == true) return
+        instituteNameRequest = lifecycleScope.launch {
+            try {
+                val settings = RetrofitClient.getInstance(this@TeacherDashboardActivity)
+                    .create(InstituteSettingsApi::class.java).getSettings()
+                ensureActive()
+                findViewById<TextView>(R.id.tvTeacherHeaderInstitute).text =
+                    settings.name.orEmpty().trim().ifEmpty { getString(R.string.ds_main_header_default) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the last known title (or the same default title as the admin dashboard).
             }
         }
     }

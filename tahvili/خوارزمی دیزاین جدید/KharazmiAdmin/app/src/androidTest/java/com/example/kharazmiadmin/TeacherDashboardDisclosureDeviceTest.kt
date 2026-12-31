@@ -3,6 +3,7 @@ package com.example.kharazmiadmin
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -18,6 +19,26 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TeacherDashboardDisclosureDeviceTest {
+    @Test fun schoolTitleAndLiveDateStayAboveTheExistingTeacherActions() {
+        ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val school = activity.findViewById<TextView>(R.id.tvTeacherHeaderInstitute)
+                val date = activity.findViewById<TextView>(R.id.tvTeacherHeaderShamsiDate)
+                val clock = activity.findViewById<TextView>(R.id.tvTeacherHeaderClock)
+                val options = activity.findViewById<View>(R.id.tvTitle)
+                val header = school.parent as ViewGroup
+                assertTrue(header.indexOfChild(school) < header.indexOfChild(date.parent as View))
+                assertTrue(header.indexOfChild(date.parent as View) < header.indexOfChild(options.parent as View))
+                assertTrue(school.text.isNotBlank())
+                assertTrue(date.text.isNotBlank())
+                assertTrue(clock.text.toString().matches(Regex("[0-9]{2}:[0-9]{2}")))
+                assertTrue(activity.findViewById<View>(R.id.btnTeacherInstituteContact).isShown)
+                assertTrue(activity.findViewById<View>(R.id.cardTeacherEvents).isShown)
+                assertFalse(activity.findViewById<View>(R.id.teacherEventsDetails).isShown)
+            }
+        }
+    }
+
     @Test fun classSurnameSearchSitsAboveListAndSurvivesRecreation() {
         ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
