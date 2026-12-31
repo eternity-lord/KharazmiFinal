@@ -1240,6 +1240,32 @@
     <string name="ds_login_version">نسخه ۱.۰.۰ - Gold Edition</string>
 
     <!-- ==================== DESIGN SYSTEM (Phase 1) — Main Dashboard ==================== -->
+    <string name="tdash_att_short">حضور و غیاب</string>
+    <string name="tdash_remittance_register">ثبت حواله</string>
+    <string name="tdash_remittance_edit">ویرایش توضیح حواله</string>
+    <string name="tdash_receipt_identity">%1$s — %2$s\nحوالهٔ سهم معلم</string>
+    <string name="tdash_receipt_amount">مبلغ (تومان)</string>
+    <string name="tdash_receipt_amount_error">مبلغ معتبر وارد کنید (حداکثر یک میلیارد تومان).</string>
+    <string name="tdash_receipt_cash">نقدی (در حالت عادی: کارت)</string>
+    <string name="tdash_receipt_note">توضیح حواله</string>
+    <string name="tdash_receipt_error">نتیجهٔ ثبت مشخص نیست. برای تلاش دوباره، همین پنجره را باز نگه دارید.</string>
+    <string name="tdash_remittance_delete">حذف حواله</string>
+    <string name="tdash_student_directory">مشخصات دانش‌آموزان</string>
+    <string name="tdash_view_classes">مشاهدهٔ کلاس‌ها</string>
+    <string name="tdash_incomplete_short">کلاس‌های ناقص</string>
+    <string name="tdash_pending_classes">کلاس‌های در انتظار تأیید</string>
+    <string name="tdash_pending_empty">هیچ کلاسی در انتظار تأیید نیست.</string>
+    <string name="tdash_debt_teacher">دانش‌آموزان بدهکار به معلم</string>
+    <string name="tdash_debt_institute">دانش‌آموزان بدهکار به آموزشگاه</string>
+    <string name="tdash_directory_hint">نام، نام خانوادگی یا کد ملی کامل</string>
+    <string name="tdash_class_search_hint">نام خانوادگی دانش‌آموز</string>
+    <string name="tdash_directory_prompt">حداقل دو حرف یا کد ملی کامل وارد کنید.</string>
+    <string name="tdash_lookup_empty">نتیجه‌ای پیدا نشد.</string>
+    <string name="tdash_guardian">نام ولی</string>
+    <string name="tdash_contact_phone">شمارهٔ تماس</string>
+    <string name="tdash_debtor_row">%1$s — %2$s\n%3$s تومان</string>
+    <string name="tdash_class_roster">افزودن یا برداشتن دانش‌آموز</string>
+    <string name="tdash_class_details">جزئیات کلاس</string>
     <string name="tdash_institute_contact">مشخصات مدیر و مؤسسه</string>
     <string name="tdash_manager_name">نام و نام خانوادگی مدیر</string>
     <string name="tdash_manager_phone">تلفن مدیر</string>

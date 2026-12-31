@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.DELETE
 import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.Path
@@ -45,6 +46,9 @@ import java.util.Locale
 // API Interface Specific to this Activity
 // ==========================================
 interface ClassSetupNetworkApi {
+    @DELETE("teacher/enrollments/{id}")
+    suspend fun removeOwnMember(@Path("id") id: Int): SimpleResponse
+
     @GET("students/search_simple")
     suspend fun searchStudents(@Query("query") q: String): List<StudentSearchItem>
 
@@ -94,8 +98,9 @@ class ClassSetupActivity : BaseActivity() {
             showAddDialog()
         }
 
-        findViewById<Button>(R.id.btnFinalizeClass).setOnClickListener {
-            finalizeClassFlow()
+        findViewById<Button>(R.id.btnFinalizeClass).apply {
+            if (intent.getBooleanExtra("ROSTER_ONLY", false)) visibility = View.GONE
+            else setOnClickListener { finalizeClassFlow() }
         }
 
         refreshStudentList()
@@ -494,7 +499,10 @@ class ClassSetupActivity : BaseActivity() {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                invoiceApi.deleteEnrollment(item.enrollment_id)
+                val prefs = getSharedPreferences("UserCreds", MODE_PRIVATE)
+                if (prefs.getString("USER_ROLE", null) == "teacher" || prefs.getString("USER_SUB_ROLE", null) == "teacher") {
+                    api.removeOwnMember(item.enrollment_id)
+                } else invoiceApi.deleteEnrollment(item.enrollment_id)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@ClassSetupActivity, getString(R.string.csetup_del_done, item.student_name), Toast.LENGTH_SHORT).show()
                     
@@ -511,7 +519,7 @@ class ClassSetupActivity : BaseActivity() {
                     if (isSuspended) {
                         Toast.makeText(this@ClassSetupActivity, getString(R.string.common_class_activate), Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(this@ClassSetupActivity, getString(R.string.csetup_del_error), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ClassSetupActivity, enrollmentError(e, getString(R.string.csetup_del_error)), Toast.LENGTH_LONG).show()
                     }
                 }
             }

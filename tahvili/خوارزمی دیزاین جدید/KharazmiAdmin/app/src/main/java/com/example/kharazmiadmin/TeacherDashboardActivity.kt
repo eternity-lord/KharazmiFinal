@@ -12,16 +12,23 @@ import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import retrofit2.http.Body
+import retrofit2.http.PATCH
+import retrofit2.http.POST
 import retrofit2.http.GET
 import retrofit2.http.Path
 
@@ -52,9 +59,32 @@ data class TeacherPendingClassItem(
     val rejection_reason: String? = null, val pending_since: String? = null
 )
 
+data class TeacherDirectorySearch(val q: String)
+data class TeacherDirectoryStudent(val full_name: String, val guardian_name: String?, val phone: String?)
+data class TeacherRemittanceInput(val enrollment_id: Int, val amount: Long, val payment_method: String,
+    val description: String, val operation_id: String)
+data class TeacherRemittanceNote(val description: String)
+data class TeacherRemittanceRow(val id: Int, val student_name: String, val amount: Long, val description: String?)
+data class TeacherDebtorRow(val student_name: String, val class_name: String?, val amount: Long)
+
 interface TeacherPanelApi {
     @GET("teachers/{id}/classes")
-    suspend fun getMyClasses(@Path("id") id: Int): List<TeacherClassItem>
+    suspend fun getMyClasses(@Path("id") id: Int, @Query("student_name") student: String? = null): List<TeacherClassItem>
+
+    @POST("teachers/student-directory/search")
+    suspend fun studentDirectory(@Body query: TeacherDirectorySearch): List<TeacherDirectoryStudent>
+
+    @GET("teachers/me/class-debtors")
+    suspend fun classDebtors(@Query("side") side: String): List<TeacherDebtorRow>
+
+    @POST("teachers/me/remittances")
+    suspend fun registerRemittance(@Body input: TeacherRemittanceInput): SimpleResponse
+
+    @GET("teachers/me/remittances")
+    suspend fun classRemittances(@Query("course_id") id: Int): List<TeacherRemittanceRow>
+
+    @PATCH("teachers/me/remittances/{id}/note")
+    suspend fun updateRemittanceNote(@Path("id") id: Int, @Body note: TeacherRemittanceNote): SimpleResponse
 
     @GET("teachers/{id}/incomplete_classes")
     suspend fun getTeacherIncompleteClasses(@Path("id") id: Int): List<TeacherClassItem>
@@ -160,15 +190,7 @@ class TeacherDashboardActivity : BaseActivity() {
                 .show()
         }
 
-        // ============================================================
-        // 4. دکمه ثبت حواله / شهریه (لینک به InvoiceActivity)
-        // FIX (گروه۳/آیتم۱۱): این صفحه پنل **معلم** است (LoginActivity فقط با
-        // `response.role == "teacher"` اینجا می‌آید و EditStudentActivity.returnToDashboard
-        // هم فقط برای `userRole == "teacher"`) و ثبت حواله/وصول پول کار ادمین/منشی است ⇒
-        // کارت برای غیر ادمین پنهان می‌شود و listener هم فقط در شاخهٔ ادمین ثبت می‌گردد
-        // (دکمهٔ پنهانِ کلیک‌پذیر = راه فرار). همان چک نقش موجود پروژه:
-        // `UserCreds` → `USER_SUB_ROLE` (مثل ClassDetailActivity:334) — الگوی جدید نساختیم.
-        // ============================================================
+        // The teacher flow uses its own class-scoped, teacher-share-only endpoint.
         val credsPrefs = getSharedPreferences("UserCreds", Context.MODE_PRIVATE)
         val subRole = credsPrefs.getString("USER_SUB_ROLE", "admin") ?: "admin"
         val userRole = credsPrefs.getString("USER_ROLE", "") ?: ""
@@ -184,26 +206,37 @@ class TeacherDashboardActivity : BaseActivity() {
             rateAdviceButton.visibility = View.VISIBLE
             rateAdvice = TeacherRateAdvice(this, teacherId, rateAdviceButton, savedInstanceState?.getString("rateAdviceVisit"))
         }
-        val cardFastInvoice = findViewById<MaterialCardView>(R.id.cardFastInvoice)
-        if (!isAdminUser) {
-            cardFastInvoice.visibility = android.view.View.GONE
-        } else {
-            cardFastInvoice.setOnClickListener {
-                val intent = Intent(this, InvoiceActivity::class.java)
-                startActivity(intent)
+        val teacherMode = userRole == "teacher" || subRole == "teacher"
+        findViewById<MaterialCardView>(R.id.cardFastInvoice).apply {
+            isVisible = teacherMode || isAdminUser
+            setOnClickListener {
+                when {
+                    teacherMode -> showClassLookup(onlyActive = true, select = ::showRemittanceStudents)
+                    isAdminUser -> startActivity(Intent(this@TeacherDashboardActivity, InvoiceActivity::class.java))
+                }
             }
         }
-        // ============================================================
 
         findViewById<MaterialCardView>(R.id.cardTeacherRemittances).apply {
             visibility = if (userRole == "teacher" || subRole == "teacher") android.view.View.VISIBLE else android.view.View.GONE
             setOnClickListener { startActivity(Intent(this@TeacherDashboardActivity, TransactionManageActivity::class.java)) }
         }
 
-        // 5. صف کلاس‌های منتظر تأیید: بنر فقط اطلاع‌رسانی نیست و جزئیات وضعیت را باز می‌کند.
+        findViewById<View>(R.id.cardTeacherStudentDirectory).apply {
+            isVisible = teacherMode
+            setOnClickListener { showStudentDirectory() }
+        }
+        findViewById<View>(R.id.cardTeacherClasses).setOnClickListener { showClassLookup(select = ::showClassActions) }
+        findViewById<View>(R.id.cardTeacherShareDebtors).apply {
+            isVisible = teacherMode
+            setOnClickListener { showClassDebtors("teacher", R.string.tdash_debt_teacher) }
+        }
+        findViewById<View>(R.id.cardInstituteShareDebtors).apply {
+            isVisible = teacherMode
+            setOnClickListener { showClassDebtors("institute", R.string.tdash_debt_institute) }
+        }
         findViewById<MaterialCardView>(R.id.cardPendingApproval).setOnClickListener {
-            if (pendingApprovalItems.isEmpty()) fetchPendingClasses()
-            else showPendingApprovalDialog()
+            fetchPendingClasses(openAfterLoad = true)
         }
 
         // 6. دکمه کلاس‌های ناقص
@@ -244,7 +277,7 @@ class TeacherDashboardActivity : BaseActivity() {
             .show()
     }
 
-    private fun fetchPendingClasses() {
+    private fun fetchPendingClasses(openAfterLoad: Boolean = false) {
         if (teacherId == -1) return
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -252,17 +285,19 @@ class TeacherDashboardActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     pendingApprovalItems = pending_classes
                     val card = findViewById<MaterialCardView>(R.id.cardPendingApproval)
-                    val text = findViewById<TextView>(R.id.tvPendingApproval)
                     findViewById<TextView>(R.id.pendingApprovalBadge).showCountBadge(pending_classes.size.toLong(),
                         card, R.string.approval_badge_description)
-                    card.visibility = if (pending_classes.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
-                    text.text = pending_classes.joinToString("\n") {
-                        val reason = it.rejection_reason?.let { value -> " — رد: $value" } ?: " — در انتظار تأیید"
-                        "${it.title ?: "کلاس"}$reason"
+                    if (openAfterLoad) {
+                        if (pending_classes.isEmpty()) {
+                            Toast.makeText(this@TeacherDashboardActivity, R.string.tdash_pending_empty, Toast.LENGTH_SHORT).show()
+                        } else showPendingApprovalDialog()
                     }
                 }
             } catch (error: Exception) {
-                if (error is kotlinx.coroutines.CancellationException) throw error
+                if (error is CancellationException) throw error
+                if (openAfterLoad) withContext(Dispatchers.Main) {
+                    Toast.makeText(this@TeacherDashboardActivity, R.string.common_list_error, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -593,31 +628,205 @@ class TeacherDashboardActivity : BaseActivity() {
             try {
                 val list = api.getMyClasses(teacherId)
                 withContext(Dispatchers.Main) {
-                    if (list.isEmpty()) {
-                        // لیست خالی
-                    }
-                    rv.adapter = TeacherClassAdapter(list, isAdminUser = isAdminUser) { selectedClass ->
-                        if (selectedClass.is_suspended) {
-                            Toast.makeText(this@TeacherDashboardActivity, getString(R.string.common_class_activate), Toast.LENGTH_LONG).show()
-                        } else if (selectedClass.is_admin_approved) {
-                            val intent = Intent(this@TeacherDashboardActivity, ClassDetailActivity::class.java)
-                            intent.putExtra("CLASS_ID", selectedClass.id)
-                            intent.putExtra("CLASS_NAME", selectedClass.title)
-                            intent.putExtra("IS_SUSPENDED", selectedClass.is_suspended)
-                            startActivity(intent)
-                        } else {
-                            val intent = Intent(this@TeacherDashboardActivity, ClassSetupActivity::class.java)
-                            intent.putExtra("CLASS_ID", selectedClass.id)
-                            intent.putExtra("CLASS_NAME", selectedClass.title)
-                            intent.putExtra("IS_SUSPENDED", selectedClass.is_suspended)
-                            startActivity(intent)
-                        }
-                    }
+                    rv.adapter = TeacherClassAdapter(list, isAdminUser = isAdminUser, onClick = ::showClassActions)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
                 if (e is kotlinx.coroutines.CancellationException) throw e;
                 android.util.Log.e("TeacherDashboardActivity", "fetchClasses failed", e)
+            }
+        }
+    }
+
+    private data class LookupRow(val label: String, val click: (() -> Unit)? = null)
+
+    private fun showLookup(title: Int, hint: Int?, prompt: Int? = null, load: suspend (String) -> List<LookupRow>) {
+        val view = layoutInflater.inflate(R.layout.dialog_teacher_lookup, null)
+        val field = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.teacherLookupField)
+        val search = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.teacherLookupSearch)
+        val rows = view.findViewById<LinearLayout>(R.id.teacherLookupRows)
+        val status = view.findViewById<TextView>(R.id.teacherLookupStatus)
+        field.isVisible = hint != null
+        if (hint != null) field.hint = getString(hint)
+        val dialog = redesignAlertDialog(this).setTitle(title).setView(view)
+            .setPositiveButton(R.string.btn_dismiss, null).show()
+        dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        var job: Job? = null
+        fun refresh(query: String, debounce: Boolean) {
+            job?.cancel()
+            rows.removeAllViews()
+            status.isVisible = true
+            if (prompt != null && query.length < 2) {
+                status.setText(prompt)
+                return
+            }
+            status.setText(R.string.message_loading)
+            job = lifecycleScope.launch {
+                try {
+                    if (debounce) delay(300)
+                    val results = load(query)
+                    ensureActive()
+                    if (!dialog.isShowing) return@launch
+                    status.isVisible = results.isEmpty()
+                    status.setText(R.string.tdash_lookup_empty)
+                    for (item in results) {
+                        val row = layoutInflater.inflate(R.layout.item_teacher_lookup, rows, false) as TextView
+                        row.text = item.label
+                        item.click?.let { action ->
+                            row.isFocusable = true
+                            row.setOnClickListener { dialog.dismiss(); action() }
+                        }
+                        rows.addView(row)
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (dialog.isShowing) status.setText(R.string.common_list_error)
+                }
+            }
+        }
+        search.doAfterTextChanged { refresh(it.toString().trim(), debounce = true) }
+        dialog.setOnDismissListener { job?.cancel() }
+        refresh("", debounce = false)
+    }
+
+    private fun showStudentDirectory() = showLookup(
+        R.string.tdash_student_directory, R.string.tdash_directory_hint, R.string.tdash_directory_prompt,
+    ) { query ->
+        val missing = getString(R.string.tdash_contact_not_set)
+        api.studentDirectory(TeacherDirectorySearch(query.take(100))).map { student ->
+            val phone = student.phone?.takeIf { it.isNotBlank() }?.let {
+                BidiFormatter.getInstance(true).unicodeWrap(it, TextDirectionHeuristicsCompat.LTR)
+            } ?: missing
+            LookupRow(listOf(student.full_name,
+                getString(R.string.tdash_contact_line, getString(R.string.tdash_guardian), student.guardian_name?.takeIf { it.isNotBlank() } ?: missing),
+                getString(R.string.tdash_contact_line, getString(R.string.tdash_contact_phone), phone)).joinToString("\n"))
+        }
+    }
+
+    private fun showClassLookup(onlyActive: Boolean = false, select: (TeacherClassItem) -> Unit) =
+        showLookup(R.string.tdash_view_classes, R.string.tdash_class_search_hint) { query ->
+        api.getMyClasses(teacherId, query.take(100).takeIf { it.isNotBlank() })
+            .filter { !onlyActive || (it.is_admin_approved && !it.is_suspended) }.map { item ->
+            LookupRow(listOfNotNull(item.title, item.code?.takeIf { it.isNotBlank() },
+                getString(R.string.cdetail_susp).takeIf { item.is_suspended }).joinToString(" · ")) { select(item) }
+        }
+    }
+
+    private fun showClassDebtors(side: String, title: Int) = showLookup(title, hint = null) {
+        api.classDebtors(side).map { row -> LookupRow(getString(R.string.tdash_debtor_row, row.student_name,
+            row.class_name ?: getString(R.string.common_unknown_class), String.format("%,d", row.amount))) }
+    }
+
+    private fun showClassActions(item: TeacherClassItem) {
+        fun open(destination: Class<*>) = startActivity(Intent(this, destination).apply {
+            putExtra("CLASS_ID", item.id)
+            putExtra("CLASS_NAME", item.title)
+            putExtra("IS_SUSPENDED", item.is_suspended)
+        })
+        if (item.is_suspended) {
+            Toast.makeText(this, R.string.common_class_activate, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!item.is_admin_approved) {
+            open(ClassSetupActivity::class.java)
+            return
+        }
+        val actions = mutableListOf<Pair<Int, () -> Unit>>(
+            R.string.tdash_class_details to { open(ClassDetailActivity::class.java) },
+            R.string.tdash_class_roster to { startActivity(Intent(this, ClassSetupActivity::class.java).apply {
+                putExtra("CLASS_ID", item.id)
+                putExtra("CLASS_NAME", item.title)
+                putExtra("ROSTER_ONLY", true)
+            }) },
+            R.string.tdash_opt_new to { startActivity(Intent(this, AttendanceActivity::class.java).apply {
+                putExtra("TARGET_COURSE_ID", item.id)
+                putExtra("TARGET_COURSE_NAME", item.title)
+            }) },
+            R.string.tdash_opt_edit to { startActivity(PastSessionsActivity.forClass(this, item.id, item.title, item.code)) },
+        )
+        if (isAdminUser) actions.add(R.string.tdash_remittance_register to {
+            startActivity(InvoiceActivity.forClass(this, item.id, item.title, item.code))
+        }) else {
+            actions.add(R.string.tdash_remittance_register to { showRemittanceStudents(item) })
+            actions.add(R.string.tdash_remittance_edit to { showRemittanceNotes(item) })
+        }
+        redesignAlertDialog(this).setTitle(item.title)
+            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, index -> actions[index].second() }
+            .setNegativeButton(R.string.btn_dismiss, null).show()
+    }
+
+    private fun showRemittanceStudents(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_register, hint = null) {
+        val students = RetrofitClient.getInstance(this).create(ClassDetailApi::class.java)
+            .getClassStudentsFull(item.id).students
+        students.filter { !it.is_suspended }.map { student ->
+            LookupRow(student.name) { editRemittance(item, student.enrollment_id, student.name) }
+        }
+    }
+
+    private fun showRemittanceNotes(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_edit, hint = null) {
+        api.classRemittances(item.id).map { receipt ->
+            LookupRow(getString(R.string.tdash_debtor_row, receipt.student_name, item.title.orEmpty(),
+                String.format("%,d", receipt.amount))) { editRemittance(item, null, receipt.student_name, receipt) }
+        }
+    }
+
+    private fun editRemittance(item: TeacherClassItem, enrollment: Int?, student: String, receipt: TeacherRemittanceRow? = null) {
+        val view = layoutInflater.inflate(R.layout.dialog_teacher_remittance, null)
+        val identity = view.findViewById<TextView>(R.id.teacherReceiptIdentity)
+        val amount = view.findViewById<android.widget.EditText>(R.id.teacherReceiptAmount)
+        val cash = view.findViewById<android.widget.CheckBox>(R.id.teacherReceiptCash)
+        val note = view.findViewById<android.widget.EditText>(R.id.teacherReceiptNote)
+        val status = view.findViewById<TextView>(R.id.teacherReceiptStatus)
+        identity.text = getString(R.string.tdash_receipt_identity, student, item.title.orEmpty())
+        view.findViewById<View>(R.id.teacherReceiptAmountField).isVisible = receipt == null
+        cash.isVisible = receipt == null
+        note.setText(receipt?.description.orEmpty())
+        val dialog = redesignAlertDialog(this)
+            .setTitle(if (receipt == null) R.string.tdash_remittance_register else R.string.tdash_remittance_edit)
+            .setView(view).setPositiveButton(R.string.cdetail_edit_save, null)
+            .setNegativeButton(R.string.common_cancel, null).show()
+        dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        val save = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+        val cancel = dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEGATIVE)
+        var payment: TeacherRemittanceInput? = null
+        save.setOnClickListener {
+            val text = note.text.toString().trim()
+            if (receipt == null && payment == null) {
+                val value = InputValidation.normalizeDigits(amount.text.toString().trim()).toLongOrNull()
+                if (value == null || value !in 1L..1_000_000_000L || enrollment == null) {
+                    amount.error = getString(R.string.tdash_receipt_amount_error)
+                    return@setOnClickListener
+                }
+                payment = TeacherRemittanceInput(enrollment, value, if (cash.isChecked) "cash" else "card", text,
+                    java.util.UUID.randomUUID().toString())
+            }
+            save.isEnabled = false
+            cancel.isEnabled = false
+            dialog.setCancelable(false)
+            amount.isEnabled = false
+            note.isEnabled = false
+            cash.isEnabled = false
+            status.setText(R.string.message_loading)
+            lifecycleScope.launch {
+                try {
+                    val response = if (receipt != null) api.updateRemittanceNote(receipt.id, TeacherRemittanceNote(text))
+                        else api.registerRemittance(checkNotNull(payment))
+                    dialog.dismiss()
+                    Toast.makeText(this@TeacherDashboardActivity, response.message, Toast.LENGTH_SHORT).show()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    val detail = if (error is retrofit2.HttpException) runCatching {
+                        org.json.JSONObject(error.response()?.errorBody()?.string().orEmpty()).opt("detail") as? String
+                    }.getOrNull() else null
+                    status.text = detail ?: getString(R.string.tdash_receipt_error)
+                    save.isEnabled = true
+                    cancel.isEnabled = true
+                    dialog.setCancelable(true)
+                    // An unconfirmed payment stays locked to the same payload and operation ID on retry.
+                    note.isEnabled = receipt != null
+                }
             }
         }
     }

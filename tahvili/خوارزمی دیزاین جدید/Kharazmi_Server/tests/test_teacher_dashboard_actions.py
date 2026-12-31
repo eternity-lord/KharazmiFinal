@@ -1,0 +1,64 @@
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+import models
+from routers import classes, teachers
+
+
+@pytest.fixture
+def school(monkeypatch):
+    engine = create_engine('sqlite://')
+    models.Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([models.Branch(id=1, name='School', active=True), models.Teacher(id=1, branch_id=1),
+                    models.Teacher(id=2, branch_id=1), models.Student(id=1, branch_id=1, first_name='Pupil'),
+                    models.Student(id=2, branch_id=1, first_name='New pupil')])
+        db.add_all([models.Course(id=1, code='C1', branch_id=1, teacher_id=1, is_admin_approved=True),
+                    models.Course(id=2, code='C2', branch_id=1, teacher_id=2, is_admin_approved=True)])
+        db.add_all([models.Enrollment(id=1, course_id=1, student_id=1, branch_id=1),
+                    models.Enrollment(id=2, course_id=2, student_id=1, branch_id=1),
+                    models.Enrollment(id=3, course_id=1, student_id=2, branch_id=1)])
+        db.commit()
+        owner = lambda session, authorization: session.get(models.Teacher, 1)
+        monkeypatch.setattr(teachers, 'get_logged_in_teacher', owner)
+        monkeypatch.setattr(classes, 'get_logged_in_teacher', owner)
+        yield db
+    engine.dispose()
+
+
+def test_teacher_payment_is_idempotent_and_edits_only_note(school):
+    db = school
+    args = dict(db=db, role='teacher')
+    data = teachers.TeacherRemittanceCreate(enrollment_id=1, amount=5000, payment_method='cash', operation_id=uuid4())
+    for _ in range(2):
+        assert teachers.register_own_remittance(data, **args)['message']
+    student = db.get(models.Student, 1)
+    assert (student.wallet_teacher, student.wallet_institute) == (5000, 0)
+    receipt = db.query(models.Transaction).one()
+    assert (receipt.course_id, receipt.enrollment_id, receipt.target_wallet) == (1, 1, 'teacher')
+    assert teachers.own_class_remittances(course_id=2, **args) == []
+    teachers.edit_own_remittance_note(receipt.id, teachers.TeacherRemittanceNote(description='New note'), **args)
+    assert receipt.description == 'New note'
+    assert receipt.amount == student.wallet_teacher == 5000
+    with pytest.raises(HTTPException) as error:
+        teachers.register_own_remittance(data.model_copy(update={'enrollment_id': 2, 'operation_id': uuid4()}), **args)
+    assert error.value.status_code == 404
+
+
+def test_teacher_can_remove_only_own_enrollment_without_history(school):
+    db = school
+    args = dict(db=db, role='teacher')
+    db.add(models.Transaction(student_id=1, course_id=1, enrollment_id=1, amount=5000))
+    db.commit()
+    for enrollment in (1, 2):
+        with pytest.raises(HTTPException) as error:
+            classes.remove_own_class_member(enrollment, **args)
+        assert error.value.status_code == 409
+        assert not db.get(models.Enrollment, enrollment).is_deleted
+    classes.remove_own_class_member(3, **args)
+    assert db.get(models.Enrollment, 3).is_deleted
+    assert not db.get(models.Student, 2).is_deleted

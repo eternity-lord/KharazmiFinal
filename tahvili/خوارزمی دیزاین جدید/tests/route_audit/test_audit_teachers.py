@@ -6,6 +6,11 @@ import json
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
+    'POST /teachers/student-directory/search',
+    'GET /teachers/me/class-debtors',
+    'GET /teachers/me/remittances',
+    'POST /teachers/me/remittances',
+    'PATCH /teachers/me/remittances/{transaction_id}/note',
     'GET /teachers/me/profile',
     'POST /teachers/me/photo',
     'GET /teachers/{teacher_id}/photo',
@@ -230,3 +235,18 @@ def test_private_avatar_keeps_existing_file_when_database_commit_fails(db, tmp_p
         db.rollback()
         teacher.profile_image = previous
         db.commit()
+
+
+def test_teacher_dashboard_directory_is_minimal_and_branch_scoped(client, auth_headers):
+    route = '/teachers/student-directory/search'
+    teacher = auth_headers['teacher']
+    response = client.post(route, json={'q': '۰۰۲۰۰۰۰۰۰۱'}, headers=teacher)
+    assert response.status_code == 200, response.text
+    assert len(response.json()) == 1
+    assert set(response.json()[0]) == {'full_name', 'guardian_name', 'phone'}
+    assert response.json()[0]['guardian_name'] == 'پدر تست'
+    for national_code in ('002000000', '0020000003', '0020000004'):
+        assert client.post(route, json={'q': national_code}, headers=teacher).json() == []
+    assert client.post(route, json={'q': 'تست'}, headers=auth_headers['student']).status_code == 403
+    assert client.get('/teachers/me/class-debtors?side=institute', headers=teacher).status_code == 200
+    assert client.get('/teachers/me/class-debtors?side=teacher', headers=auth_headers['student']).status_code == 403
