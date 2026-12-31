@@ -4,7 +4,7 @@ import json
 import os
 import secrets
 import uuid
-from typing import cast
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -438,7 +438,8 @@ def get_my_classes(
     start_year: str | None = None,
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
-    sub_role: str = Depends(check_user_login)
+    sub_role: str = Depends(check_user_login),
+    student_last_name: Annotated[str | None, Query(max_length=100)] = None,
 ):
     # FIX (L14/Y2): تکمیل تله‌ی گارد نصفه — شاگرد/ولی (و نقش ناشناخته) 403؛ فقط کارکنان عبور می‌کنند.
     if sub_role not in ("admin", "secretary", "teacher"):
@@ -452,10 +453,12 @@ def get_my_classes(
     # Only non-deleted classes belonging to this teacher!
     q = db.query(Course).filter(Course.teacher_id == teacher_id, Course.is_deleted == False)
 
-    if student_name and normalize_name(student_name):
+    surname = normalize_name(student_last_name or "")
+    if surname or (student_name and normalize_name(student_name)):
+        match = (name_matches(None, Student.last_name, surname) if surname
+                 else name_matches(Student.first_name, Student.last_name, student_name or ""))
         members = db.query(Enrollment.course_id).join(Student).filter(
-            Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False),
-            name_matches(Student.first_name, Student.last_name, student_name),
+            Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), match,
         )
         q = q.filter(Course.id.in_(members))
 

@@ -118,8 +118,10 @@ def test_class_search_uses_full_owned_roster_and_literal_surname(school):
     db.commit()
     args = dict(db=db, sub_role='teacher')
     assert [row['id'] for row in teachers.get_my_classes(1, student_name='کریمی', **args)] == [1]
-    assert [row['id'] for row in teachers.get_my_classes(1, student_name='Later', **args)] == [1]
-    assert teachers.get_my_classes(1, student_name='%', **args) == []
+    assert [row['id'] for row in teachers.get_my_classes(1, student_last_name='Later', **args)] == [1]
+    assert [row['id'] for row in teachers.get_my_classes(1, student_name='Test', **args)] == [1]
+    assert teachers.get_my_classes(1, student_last_name='Test', **args) == []
+    assert teachers.get_my_classes(1, student_last_name='%', **args) == []
     with pytest.raises(HTTPException) as error:
-        teachers.get_my_classes(2, student_name='کریمی', **args)
+        teachers.get_my_classes(2, student_last_name='کریمی', **args)
     assert error.value.status_code == 403
