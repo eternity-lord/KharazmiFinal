@@ -2,12 +2,16 @@ package com.example.kharazmiadmin
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.graphics.ColorUtils
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.ViewCompat
@@ -891,8 +895,11 @@ class TeacherClassAdapter(
     }
 
     override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): VH {
-        val v = android.view.LayoutInflater.from(parent.context).inflate(R.layout.item_class_row, parent, false)
-        return VH(v)
+        val card = android.view.LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_class_row, parent, false) as MaterialCardView
+        card.setStrokeColor(ColorStateList.valueOf(UiColors.resolve(card.context, R.color.ds_accent)))
+        card.strokeWidth = card.resources.getDimensionPixelSize(R.dimen.stroke_emphasis)
+        return VH(card)
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
@@ -904,20 +911,9 @@ class TeacherClassAdapter(
         holder.code.text = holder.itemView.context.getString(R.string.tdash_code_row, classCode)
         holder.code.visibility = android.view.View.VISIBLE
 
-        // بنر پنل معلم باید تم ثبت‌شدهٔ کلاس را قطعی روی همان کارت بنشاند؛
-        // مقدار خالی/نامعتبر فقط به تم پیش‌فرض برمی‌گردد و اسم کلاس حذف نمی‌شود.
-        val cardColor = item.bg_color?.trim().takeUnless { it.isNullOrEmpty() } ?: "#FFFFFF"
-        try {
-            (holder.itemView as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(
-                android.graphics.Color.parseColor(cardColor)
-            )
-        } catch (e: Exception) {
-            // FIX: Bug 19 - cancellation is not a network/UI error.
-            if (e is kotlinx.coroutines.CancellationException) throw e;
-            (holder.itemView as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(
-                UiColors.resolve(holder.itemView.context, R.color.gold_bg_elevated)
-            )
-        }
+        val card = holder.itemView as MaterialCardView
+        card.setCardBackgroundColor(teacherClassSurface(card.context, item.bg_color,
+            holder.title.currentTextColor, holder.code.currentTextColor))
 
         if (item.is_suspended) {
             holder.status.text = holder.itemView.context.getString(R.string.tdash_suspended)
@@ -972,4 +968,17 @@ class TeacherClassAdapter(
     }
 
     override fun getItemCount() = list.size
+}
+
+// White is the default class-color sentinel, not a literal night-mode surface.
+private fun teacherClassSurface(context: Context, savedColor: String?, title: Int, caption: Int): Int {
+    val surface = UiColors.resolve(context, R.color.ds_bg_surface)
+    val chosen = savedColor?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        try { Color.parseColor(it) } catch (_: IllegalArgumentException) { null }
+    } ?: return surface
+    if (chosen == Color.WHITE || Color.alpha(chosen) != 255) return surface
+    val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    val preferred = if (night) ColorUtils.blendARGB(surface, chosen, 0.16f) else chosen
+    return if (ColorUtils.calculateContrast(title, preferred) >= 4.5 &&
+        ColorUtils.calculateContrast(caption, preferred) >= 4.5) preferred else surface
 }
