@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tdash_att_action_new">ثبت حضور و غیاب جدید</string>
+    <string name="tdash_att_action_edit">اصلاح جلسهٔ برگزارشدهٔ قبلی</string>
+
+    <style name="Widget.Kharazmi.TeacherAttendanceAction" parent="Widget.Kharazmi.DS.Button.Secondary">
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:fontFamily">@font/app_font</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/ds_text_primary</item>
+        <item name="android:textSize">@dimen/font_size_section_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:maxLines">2147483647</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="strokeColor">@color/ds_accent</item>
+        <item name="iconTint">@color/ds_accent</item>
+        <item name="iconSize">@dimen/icon_small</item>
+        <item name="iconPadding">@dimen/spacing_small</item>
+    </style>
+</resources>

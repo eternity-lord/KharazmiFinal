@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -212,18 +213,8 @@ class TeacherDashboardActivity : BaseActivity() {
             startActivity(intent)
         }
 
-        // 3. دکمه حضور و غیاب عمومی
         findViewById<MaterialCardView>(R.id.cardAttendance).setOnClickListener {
-            val options = arrayOf(getString(R.string.tdash_opt_new), getString(R.string.tdash_opt_edit))
-            redesignAlertDialog(this)
-                .setTitle(getString(R.string.tdash_att_title))
-                .setItems(options) { _, which ->
-                    when (which) {
-                        0 -> startActivity(Intent(this, AttendanceClassPickerActivity::class.java))
-                        1 -> openPastSessions()
-                    }
-                }
-                .show()
+            showAttendanceActions()
         }
 
         // The teacher flow uses its own class-scoped, teacher-share-only endpoint.
@@ -742,6 +733,23 @@ class TeacherDashboardActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    private fun showAttendanceActions() {
+        val builder = redesignAlertDialog(this)
+        val content = LayoutInflater.from(builder.context).inflate(R.layout.dialog_teacher_attendance_actions, null)
+        ViewCompat.setAccessibilityPaneTitle(content, getString(R.string.tdash_att_title))
+        ViewCompat.setAccessibilityHeading(content.findViewById(R.id.tvTeacherAttendanceActionsTitle), true)
+        val dialog = builder.setView(content).create()
+        content.findViewById<View>(R.id.btnTeacherAttendanceNew).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this, AttendanceClassPickerActivity::class.java))
+        }
+        content.findViewById<View>(R.id.btnTeacherAttendanceEdit).setOnClickListener {
+            dialog.dismiss()
+            openPastSessions()
+        }
+        dialog.show()
     }
 
     private fun openPastSessions() = startActivity(Intent(this, PastSessionsActivity::class.java))
