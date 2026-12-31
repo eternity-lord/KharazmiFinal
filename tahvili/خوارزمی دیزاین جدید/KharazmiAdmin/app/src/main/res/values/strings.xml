@@ -1278,7 +1278,7 @@
     <string name="tdash_guardian">نام ولی</string>
     <string name="tdash_contact_phone">شمارهٔ تماس</string>
     <string name="tdash_debtor_row">%1$s — %2$s\n%3$s تومان</string>
-    <string name="tdash_class_roster">افزودن یا برداشتن دانش‌آموز</string>
+    <string name="tdash_class_roster">افزودن یا حذف دانش‌آموز</string>
     <string name="tdash_class_details">جزئیات کلاس</string>
     <string name="tdash_institute_contact">مشخصات مدیر و مؤسسه</string>
     <string name="tdash_manager_name">نام و نام خانوادگی مدیر</string>

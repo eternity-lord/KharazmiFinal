@@ -928,9 +928,25 @@ class TeacherDashboardActivity : BaseActivity() {
             actions.add(R.string.tdash_remittance_register to { showRemittanceStudents(item) })
             actions.add(R.string.tdash_remittance_edit to { showRemittanceEdits(item) })
         }
-        redesignAlertDialog(this).setTitle(item.title)
-            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, index -> actions[index].second() }
-            .setNegativeButton(R.string.btn_dismiss, null).show()
+        val builder = redesignAlertDialog(this)
+        val inflater = LayoutInflater.from(builder.context)
+        val content = inflater.inflate(R.layout.dialog_teacher_class_actions, null)
+        val title = content.findViewById<TextView>(R.id.teacherClassActionTitle)
+        title.text = item.title?.trim()?.takeIf { it.isNotEmpty() } ?: getString(R.string.common_unknown_class)
+        ViewCompat.setAccessibilityHeading(title, true)
+        ViewCompat.setAccessibilityPaneTitle(content, title.text)
+        val list = content.findViewById<LinearLayout>(R.id.teacherClassActionList)
+        val dialog = builder.setView(content).setNegativeButton(R.string.btn_dismiss, null).create()
+        actions.forEach { (label, runAction) ->
+            val button = inflater.inflate(R.layout.item_teacher_class_action, list, false) as MaterialButton
+            button.setText(label)
+            button.setOnClickListener {
+                dialog.dismiss()
+                runAction()
+            }
+            list.addView(button)
+        }
+        dialog.show()
     }
 
     private fun showRemittanceStudents(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_register, hint = null) {
