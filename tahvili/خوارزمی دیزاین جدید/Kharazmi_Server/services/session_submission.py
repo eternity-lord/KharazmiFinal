@@ -208,6 +208,13 @@ def submit_session_and_calculate(
         db.rollback()
         raise HTTPException(status_code=409, detail="جلسه این کلاس در این تاریخ قبلاً ثبت شده است")
 
+    # Recheck under the session write transaction before any wallet mutation.
+    try:
+        validate_session_items_membership(db, course.id, data.items)
+    except HTTPException:
+        db.rollback()
+        raise
+
     # 5. کسر پول از کیف پول‌ها و ثبت تراکنش‌ها
     charge_index = 0
     for item in data.items:
@@ -402,7 +409,10 @@ def edit_past_session(
         seen_ids.add(i.student_id)
 
     # FIX: H6(B) - همه‌ی آیتم‌ها باید عضو فعال همین کلاس باشند (قبل از reverse مخرب).
-    validate_session_items_membership(db, course.id, data.items)
+    original_members = {student_id for (student_id,) in db.query(Attendance.student_id).filter(
+        Attendance.session_id == session.id, Attendance.is_deleted.is_(False),
+    )} if parse_project_date(session.date) == _sday else set()
+    validate_session_items_membership(db, course.id, data.items, historical_members=original_members)
     # FIX (F-S4): وضعیت نامعتبر قبل از reverse/شارژ رد شود.
     validate_session_item_statuses(data.items)
 

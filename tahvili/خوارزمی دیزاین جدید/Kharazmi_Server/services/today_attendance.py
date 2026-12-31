@@ -44,6 +44,7 @@ def _attach_student_counts(db: Session, classes: dict[int, dict]) -> None:
             .where(
                 Enrollment.course_id.in_(ids[start:start + 400]),
                 Enrollment.is_deleted.is_(False),
+                Enrollment.is_suspended.is_(False),
                 Student.is_deleted.is_(False),
                 Student.is_suspended.is_not(True),
             )

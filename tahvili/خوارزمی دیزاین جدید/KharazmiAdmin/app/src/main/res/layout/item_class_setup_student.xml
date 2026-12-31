@@ -40,6 +40,14 @@
                 android:textColor="?attr/appearanceSecondaryColor" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSuspendMember"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/min_touch_target"
+            android:visibility="gone" />
+
         <ImageButton
             android:id="@+id/btnRemoveStudent"
             android:layout_width="@dimen/min_touch_target"

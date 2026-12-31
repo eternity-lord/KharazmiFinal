@@ -274,6 +274,7 @@ class Enrollment(Base):
     is_deleted = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False)
 
     # Frozen fee basis before normal withdrawal archives the session charges.
+    is_suspended: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     withdrawal_session_basis: Mapped[dict[str, int] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
     student = relationship("Student", back_populates="enrollments")

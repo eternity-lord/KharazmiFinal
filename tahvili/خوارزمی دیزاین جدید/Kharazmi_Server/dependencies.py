@@ -742,7 +742,7 @@ def reverse_session_financial_impacts(session_id: int, db: Session, commit: bool
         db.commit()
 
 
-def validate_session_items_membership(db: Session, course_id: int, items) -> None:
+def validate_session_items_membership(db: Session, course_id: int, items, *, historical_members: set[int] | None = None) -> None:
     """FIX: H6(B) - همه‌ی student_idهای آیتم‌های حضور/غیاب باید عضو فعال همین کلاس باشند.
 
     یک کوئری برای همه؛ در صورت تخلف 422 با لیست دقیق idهای خاطی.
@@ -767,6 +767,12 @@ def validate_session_items_membership(db: Session, course_id: int, items) -> Non
             status_code=422,
             detail=f"این دانش‌آموزان عضو فعال کلاس {course_id} نیستند: {offenders}",
         )
+    newly_charged = wanted - (historical_members or set())
+    if newly_charged and db.query(Enrollment.id).filter(
+        Enrollment.course_id == course_id, Enrollment.is_deleted.is_(False),
+        Enrollment.is_suspended.is_(True), Enrollment.student_id.in_(newly_charged),
+    ).first():
+        raise HTTPException(422, "فهرست کلاس تغییر کرده است؛ دانش‌آموز معلق را از حضور و غیاب بردارید و دوباره تلاش کنید")
     # FIX H10: دانش‌آموز معلق حتی اگر عضو فعال باشد، در جلسه ثبت نمی‌شود (هم‌فرمت 422 موجود).
     suspended = sorted(
         r[0]

@@ -52,7 +52,7 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
     matched = name_matches(Student.first_name, Student.last_name, student) if student else literal(False)
     if student:
         hits = (select(1).select_from(Enrollment).join(Student, Student.id == Enrollment.student_id)
-                .where(Enrollment.course_id == Course.id, *ACTIVE_MEMBERS, matched).correlate(Course))
+                .where(Enrollment.course_id == Course.id, Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS, matched).correlate(Course))
         classes = classes.where(hits.exists())
     total = db.scalar(select(func.count()).select_from(classes.subquery())) or 0
     rows = db.execute(classes.order_by(Course.id.desc()).offset(offset).limit(limit)).all()
@@ -61,7 +61,7 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
                         "student_count": 0, "students": [] if show_rosters else None} for row in rows}
     if entries:
         members: Select = (select(Enrollment.course_id).join(Student, Student.id == Enrollment.student_id)
-                           .where(Enrollment.course_id.in_(list(entries)), *ACTIVE_MEMBERS))
+                           .where(Enrollment.course_id.in_(list(entries)), Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS))
         if show_rosters:
             roster = (members.add_columns(Student.id, Student.first_name, Student.last_name, matched.label("matches"))
                       .distinct().order_by(Student.last_name, Student.first_name, Student.id))

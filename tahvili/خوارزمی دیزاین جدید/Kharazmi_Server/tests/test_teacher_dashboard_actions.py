@@ -62,3 +62,34 @@ def test_teacher_can_remove_only_own_enrollment_without_history(school):
     classes.remove_own_class_member(3, **args)
     assert db.get(models.Enrollment, 3).is_deleted
     assert not db.get(models.Student, 2).is_deleted
+
+
+def test_suspension_is_class_local_and_new_sessions_do_not_charge(school):
+    from dependencies import validate_session_items_membership
+    from schemas import AttendanceItem, AttendanceSubmitData
+    from services.session_submission import submit_session_and_calculate
+
+    db = school
+    args = dict(db=db, role='teacher')
+    db.get(models.Course, 1).teacher_session_price = 5000
+    db.commit()
+    item = AttendanceItem(student_id=1, status='Present')
+    transaction = models.Transaction(student_id=1, course_id=1, enrollment_id=1, amount=1000)
+    db.add(transaction)
+    db.commit()
+    with pytest.raises(HTTPException) as error:
+        classes.set_own_member_suspension(2, classes.MembershipSuspension(suspended=True), **args)
+    assert error.value.status_code == 404
+    classes.set_own_member_suspension(1, classes.MembershipSuspension(suspended=True), **args)
+    assert db.get(models.Enrollment, 1).is_suspended
+    assert not db.get(models.Student, 1).is_suspended
+    validate_session_items_membership(db, 2, [item])
+    validate_session_items_membership(db, 1, [item], historical_members={1})
+    with pytest.raises(HTTPException) as error:
+        submit_session_and_calculate(AttendanceSubmitData(course_id=1, date='1405/06/22', items=[item]),
+                                     db=db, _system_caller='live_system')
+    assert error.value.status_code == 422
+    assert db.query(models.SessionLog).count() == 0
+    assert db.query(models.Transaction).one().amount == 1000
+    classes.set_own_member_suspension(1, classes.MembershipSuspension(suspended=False), **args)
+    validate_session_items_membership(db, 1, [item])

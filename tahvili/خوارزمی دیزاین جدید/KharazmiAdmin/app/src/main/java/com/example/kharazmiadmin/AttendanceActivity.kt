@@ -529,7 +529,7 @@ class AttendanceActivity : BaseActivity() {
             try {
                 // دریافت لیست دانش‌آموزان از API جزئیات کلاس
                 val response = apiDetails.getClassDetails(classId)
-                studentList = response.students
+                studentList = response.students.filterNot { it.is_suspended }
                 isFixedTeacherShare = response.course_info?.teacher_session_total != null
                 selectedAbsences = emptySet()
 

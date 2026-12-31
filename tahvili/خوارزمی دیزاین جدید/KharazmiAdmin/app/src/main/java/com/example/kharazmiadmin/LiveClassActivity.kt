@@ -198,7 +198,7 @@ class LiveClassActivity : BaseActivity() {
             try {
                 val response = apiDetails.getClassDetails(courseId)
                 withContext(Dispatchers.Main) {
-                    studentList = response.students
+                    studentList = response.students.filterNot { it.is_suspended }
                     findViewById<TextView>(R.id.tvLiveClassIdentity).apply {
                         text = EnrollmentLabels.classIdentity(this@LiveClassActivity, response.course_info?.title ?: classTitle,
                             response.course_info?.code, response.teacher_name ?: studentList.firstOrNull()?.teacher_name)

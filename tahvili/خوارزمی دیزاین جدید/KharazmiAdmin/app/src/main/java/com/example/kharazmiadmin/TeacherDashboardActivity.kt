@@ -757,10 +757,10 @@ class TeacherDashboardActivity : BaseActivity() {
     }
 
     private fun showRemittanceStudents(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_register, hint = null) {
-        val students = RetrofitClient.getInstance(this).create(ClassDetailApi::class.java)
-            .getClassStudentsFull(item.id).students
-        students.filter { !it.is_suspended }.map { student ->
-            LookupRow(student.name) { editRemittance(item, student.enrollment_id, student.name) }
+        val students = RetrofitClient.getInstance(this).create(ClassListApi::class.java)
+            .getClassDetails(item.id).students
+        students.filterNot { it.profile_suspended }.map { student ->
+            LookupRow(student.student_name) { editRemittance(item, student.enrollment_id, student.student_name) }
         }
     }
 

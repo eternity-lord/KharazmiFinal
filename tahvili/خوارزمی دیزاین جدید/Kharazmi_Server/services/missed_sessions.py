@@ -120,7 +120,7 @@ def _roster(db: Session, course_id: int, day: datetime.date) -> list[dict]:
             continue
         seen.add(student.id)
         registered = parse_project_date(enrollment.register_date)
-        if enrollment.is_deleted or student.is_deleted or student.is_suspended:
+        if enrollment.is_deleted or enrollment.is_suspended or student.is_deleted or student.is_suspended:
             eligibility = "archived"
         elif registered is None:
             eligibility = "unverified"

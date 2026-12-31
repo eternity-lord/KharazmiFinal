@@ -141,7 +141,7 @@ def _live_billing_roster(db: Session, live: LiveSession, course: Course) -> tupl
         enrolled = (
             db.query(Enrollment)
             .filter(Enrollment.student_id == sid, Enrollment.course_id == course.id,
-                    Enrollment.is_deleted == False)
+                    Enrollment.is_deleted == False, Enrollment.is_suspended.is_(False))
             .first()
         )
         if student is None or enrolled is None:
@@ -1034,7 +1034,7 @@ def qr_student_check_in(
     enrolled = db.query(Enrollment).filter(
         Enrollment.student_id == student_id,
         Enrollment.course_id == sess.course_id,
-        Enrollment.is_deleted == False,
+        Enrollment.is_deleted == False, Enrollment.is_suspended.is_(False),
     ).first()
     if not enrolled:
         raise HTTPException(status_code=403, detail="شما در این کلاس ثبت‌نام نکرده‌اید و مجاز به حضور نیستید")
@@ -1075,7 +1075,7 @@ def _live_monitor_roster(db: Session, live: LiveSession) -> list[dict]:
         snapshot = {}
     students = (
         db.query(Student).join(Enrollment, Enrollment.student_id == Student.id)
-        .filter(Enrollment.course_id == live.course_id, Enrollment.is_deleted.is_(False),
+        .filter(Enrollment.course_id == live.course_id, Enrollment.is_deleted.is_(False), Enrollment.is_suspended.is_(False),
                 Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
         .order_by(Enrollment.id).all()
     )

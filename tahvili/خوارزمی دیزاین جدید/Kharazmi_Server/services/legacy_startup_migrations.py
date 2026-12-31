@@ -308,6 +308,8 @@ def _build_migrations() -> list[Migration]:
         "students", "archive_identity_removed", "BOOLEAN NOT NULL DEFAULT FALSE", None)))
     for name, sql_type in (('manager_contact_name', 'VARCHAR(120)'), ('manager_contact_phone', 'VARCHAR(40)')):
         items.append((f'column_institute_settings_{name}', _column_patch('institute_settings', name, sql_type, None)))
+    items.append(("column_enrollments_is_suspended", _column_patch(
+        "enrollments", "is_suspended", "BOOLEAN NOT NULL DEFAULT FALSE", None)))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 
