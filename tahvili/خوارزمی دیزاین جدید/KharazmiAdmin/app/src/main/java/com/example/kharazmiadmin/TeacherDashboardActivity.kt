@@ -102,6 +102,7 @@ interface TeacherPanelApi {
 
 
 private const val STATE_TEACHER_TODAY_EXPANDED = "teacherTodayExpanded"
+private const val STATE_TEACHER_EVENTS_EXPANDED = "teacherEventsExpanded"
 
 class TeacherDashboardActivity : BaseActivity() {
 
@@ -113,6 +114,8 @@ class TeacherDashboardActivity : BaseActivity() {
     private var classListRequest: Job? = null
     private var todaySummaryLoading = false
     private var todayExpanded = false
+    private var eventsExpanded = false
+    private var eventsRequest: Job? = null
     private var pendingApprovalItems: List<TeacherPendingClassItem> = emptyList()
     // FIX (گروه۳/آیتم۱۲): پرچم نقش برای آداپتر بنر کلاس‌ها — همان USER_SUB_ROLE موجود.
     private var isAdminUser = false
@@ -128,6 +131,12 @@ class TeacherDashboardActivity : BaseActivity() {
         findViewById<View>(R.id.btnTeacherInstituteContact).setOnClickListener { showInstituteContact() }
 
         teacherId = intent.getIntExtra("TEACHER_ID", -1)
+        setEventsExpanded(savedInstanceState?.getBoolean(STATE_TEACHER_EVENTS_EXPANDED) == true)
+        findViewById<View>(R.id.btnTeacherEventsToggle).setOnClickListener {
+            setEventsExpanded(!eventsExpanded)
+            if (eventsExpanded) fetchTeacherEvents() else eventsRequest?.cancel()
+        }
+        findViewById<View>(R.id.btnRetryTeacherEvents).setOnClickListener { fetchTeacherEvents(forceRefresh = true) }
         val teacherName = intent.getStringExtra("TEACHER_NAME") ?: getString(R.string.tdash_colleague)
 
         findViewById<TextView>(R.id.tvWelcome).text = getString(R.string.tdash_welcome, teacherName)
@@ -150,6 +159,7 @@ class TeacherDashboardActivity : BaseActivity() {
             fetchClasses()
             fetchPendingClasses()
             fetchTeacherTodaySummary(forceRefresh = true)
+            if (eventsExpanded) fetchTeacherEvents(forceRefresh = true)
             refreshSelfAvatar()
             Toast.makeText(this, getString(R.string.tdash_updated), Toast.LENGTH_SHORT).show()
         }
@@ -321,6 +331,7 @@ class TeacherDashboardActivity : BaseActivity() {
         }
         setupLiveCard()
         fetchTeacherTodaySummary()
+        if (eventsExpanded) fetchTeacherEvents()
         refreshSelfAvatar()
         // Lifecycle is RESUMED after the callback completes.
         window.decorView.post { if (!isFinishing && !isDestroyed) rateAdvice?.onResume() }
@@ -337,6 +348,7 @@ class TeacherDashboardActivity : BaseActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(STATE_TEACHER_TODAY_EXPANDED, todayExpanded)
+        outState.putBoolean(STATE_TEACHER_EVENTS_EXPANDED, eventsExpanded)
         outState.putString("rateAdviceVisit", rateAdvice?.checkedVisit)
         super.onSaveInstanceState(outState)
     }
@@ -349,6 +361,66 @@ class TeacherDashboardActivity : BaseActivity() {
         ViewCompat.setStateDescription(toggle, getString(
             if (expanded) R.string.ds_main_today_hide else R.string.ds_main_today_show
         ))
+    }
+
+    private fun setEventsExpanded(expanded: Boolean) {
+        eventsExpanded = expanded
+        findViewById<View>(R.id.teacherEventsDetails).isVisible = expanded
+        val toggle = findViewById<MaterialButton>(R.id.btnTeacherEventsToggle)
+        toggle.setIconResource(if (expanded) R.drawable.ic_today_collapse_24 else R.drawable.ic_today_expand_24)
+        ViewCompat.setStateDescription(toggle, getString(
+            if (expanded) R.string.ds_main_today_hide else R.string.ds_main_today_show
+        ))
+    }
+
+    private fun fetchTeacherEvents(forceRefresh: Boolean = false) {
+        if (!eventsExpanded || teacherId <= 0) return
+        eventsRequest?.cancel()
+        val status = findViewById<TextView>(R.id.tvTeacherEventsStatus)
+        val retry = findViewById<View>(R.id.btnRetryTeacherEvents)
+        val metrics = findViewById<View>(R.id.teacherEventsMetrics)
+        status.setText(R.string.message_loading)
+        status.isVisible = true
+        retry.isVisible = false
+        metrics.isVisible = false
+        eventsRequest = lifecycleScope.launch {
+            try {
+                val summary = withContext(Dispatchers.IO) {
+                    val api = RetrofitClient.getInstance(this@TeacherDashboardActivity).create(TodaySummaryApi::class.java)
+                    TodaySummaryShortCache.getOrFetch(this@TeacherDashboardActivity,
+                        "today_summary_teacher_events_$teacherId", TeacherTodaySummary::class.java, forceRefresh) {
+                        api.getTeacherTodaySummary(teacherId, includeEvents = true)
+                    }.eventsSummary
+                }
+                if (summary == null) {
+                    status.setText(R.string.tdash_events_unavailable)
+                } else {
+                    renderTeacherEvents(summary)
+                    status.isVisible = false
+                    metrics.isVisible = true
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                status.setText(R.string.tdash_events_error)
+                retry.isVisible = true
+            }
+        }
+    }
+
+    private fun renderTeacherEvents(summary: TeacherEventsSummary) {
+        val numbers = java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("fa-IR"))
+        fun bind(view: Int, label: Int, value: Long) {
+            findViewById<TextView>(view).text = getString(label, numbers.format(value))
+        }
+        bind(R.id.tvTeacherEventsActive, R.string.tdash_events_active, summary.activeClasses.toLong())
+        bind(R.id.tvTeacherEventsCompleted, R.string.tdash_events_completed, summary.completedClasses.toLong())
+        bind(R.id.tvTeacherEventsToday, R.string.tdash_events_today, summary.sessionsToday.toLong())
+        bind(R.id.tvTeacherEventsWeek, R.string.tdash_events_week, summary.sessionsWeek.toLong())
+        bind(R.id.tvTeacherEventsMonth, R.string.tdash_events_month, summary.sessionsMonth.toLong())
+        bind(R.id.tvTeacherEventsTeacherUnsettled, R.string.tdash_events_teacher_unsettled, summary.teacherUnsettledMonth)
+        bind(R.id.tvTeacherEventsInstituteUnsettled, R.string.tdash_events_institute_unsettled, summary.instituteUnsettledMonth)
     }
 
     private fun showInstituteContact() {
@@ -447,11 +519,6 @@ class TeacherDashboardActivity : BaseActivity() {
     }
 
     private fun renderTeacherTodaySummary(summary: TeacherTodaySummary) {
-        findViewById<TextView>(R.id.tvTeacherWeekSessions).text =
-            summary.weekSummary.sessionsTaught.toString()
-        findViewById<TextView>(R.id.tvTeacherWeekUnsettled).text =
-            String.format(java.util.Locale.US, "%,d", summary.weekSummary.unsettledAmount)
-
         val statusCard = findViewById<MaterialCardView>(R.id.cardTeacherTodayStatus)
         val statusText = findViewById<TextView>(R.id.tvTeacherTodayStatus)
         val actionButton = findViewById<com.google.android.material.button.MaterialButton>(R.id.btnTeacherTodayAction)

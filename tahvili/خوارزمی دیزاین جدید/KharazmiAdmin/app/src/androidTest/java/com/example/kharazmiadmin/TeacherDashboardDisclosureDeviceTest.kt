@@ -34,17 +34,39 @@ class TeacherDashboardDisclosureDeviceTest {
         }
     }
 
+    @Test fun eventsStartCollapsedAndExpandIndependentlyOfToday() {
+        ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val card = activity.findViewById<View>(R.id.cardTeacherEvents)
+                val toggle = activity.findViewById<View>(R.id.btnTeacherEventsToggle)
+                val details = activity.findViewById<View>(R.id.teacherEventsDetails)
+                assertTrue(card.isShown)
+                assertFalse(details.isShown)
+                assertTrue(toggle.performClick())
+                assertTrue(details.isShown)
+                assertFalse(activity.findViewById<View>(R.id.teacherTodayDetails).isShown)
+            }
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                val details = activity.findViewById<View>(R.id.teacherEventsDetails)
+                assertTrue(details.isShown)
+                assertTrue(activity.findViewById<View>(R.id.btnTeacherEventsToggle).performClick())
+                assertFalse(details.isShown)
+            }
+        }
+    }
+
     @Test fun todayStartsCollapsedAndContactOpensOutsideIt() {
         ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val toggle = activity.findViewById<View>(R.id.btnTeacherTodayToggle)
                 val details = activity.findViewById<View>(R.id.teacherTodayDetails)
-                val week = activity.findViewById<View>(R.id.tvTeacherWeekSessions)
+                val shortcuts = activity.findViewById<View>(R.id.btnTeacherGap)
                 val contact = activity.findViewById<View>(R.id.btnTeacherInstituteContact)
                 assertFalse(details.isShown)
                 assertTrue(contact.isShown)
                 assertTrue(toggle.performClick())
-                assertTrue(week.isShown)
+                assertTrue(shortcuts.isShown)
             }
             scenario.recreate()
             scenario.onActivity { activity ->

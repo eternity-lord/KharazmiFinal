@@ -1258,6 +1258,16 @@
     <string name="tdash_debt_teacher">دانش‌آموزان بدهکار به معلم</string>
     <string name="tdash_debt_institute">دانش‌آموزان بدهکار به آموزشگاه</string>
     <string name="tdash_directory_hint">نام، نام خانوادگی یا کد ملی کامل</string>
+    <string name="tdash_events_title">خلاصه وقایع</string>
+    <string name="tdash_events_active">تعداد کل کلاس‌های فعال: %1$s</string>
+    <string name="tdash_events_completed">تعداد کل کلاس‌های خاتمه‌یافته (بایگانی‌شده): %1$s</string>
+    <string name="tdash_events_today">جلسات تدریس‌شدهٔ امروز: %1$s</string>
+    <string name="tdash_events_week">جلسات تدریس‌شدهٔ هفته: %1$s</string>
+    <string name="tdash_events_month">جلسات تدریس‌شدهٔ ماه: %1$s</string>
+    <string name="tdash_events_teacher_unsettled">مبلغ تسویه‌نشدهٔ معلم در ماه: %1$s تومان</string>
+    <string name="tdash_events_institute_unsettled">مبلغ تسویه‌نشدهٔ آموزشگاه در ماه: %1$s تومان</string>
+    <string name="tdash_events_unavailable">خلاصه وقایع در نسخهٔ فعلی سرور در دسترس نیست.</string>
+    <string name="tdash_events_error">خلاصه وقایع بارگیری نشد.</string>
     <string name="tdash_class_list_empty">هنوز کلاسی در فهرست شما نیست.</string>
     <string name="tdash_class_search_empty">کلاسی با این نام خانوادگی پیدا نشد.</string>
     <string name="tdash_class_list_error">فهرست کلاس‌ها بارگیری نشد. از دکمهٔ به‌روزرسانی بالای صفحه دوباره تلاش کنید.</string>

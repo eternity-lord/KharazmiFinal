@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import retrofit2.http.GET
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 // Real-time dashboard responses. These models intentionally contain no financial
 // calculations; every value is rendered exactly as returned by the server.
@@ -69,7 +70,8 @@ data class TeacherTodaySummary(
     @SerializedName("day_name") val dayName: String = "",
     @SerializedName("live_class") val liveClass: TeacherTodayLiveClass? = null,
     @SerializedName("next_class") val nextClass: TeacherTodayNextClass? = null,
-    @SerializedName("week_summary") val weekSummary: TeacherWeekSummary = TeacherWeekSummary()
+    @SerializedName("week_summary") val weekSummary: TeacherWeekSummary = TeacherWeekSummary(),
+    @SerializedName("events_summary") val eventsSummary: TeacherEventsSummary? = null
 )
 
 data class TeacherTodayLiveClass(
@@ -93,12 +95,24 @@ data class TeacherWeekSummary(
     @SerializedName("unsettled_amount") val unsettledAmount: Long = 0
 )
 
+data class TeacherEventsSummary(
+    @SerializedName("active_classes") val activeClasses: Int,
+    @SerializedName("completed_classes") val completedClasses: Int,
+    @SerializedName("sessions_today") val sessionsToday: Int,
+    @SerializedName("sessions_week") val sessionsWeek: Int,
+    @SerializedName("sessions_month") val sessionsMonth: Int,
+    @SerializedName("teacher_unsettled_month") val teacherUnsettledMonth: Long,
+    @SerializedName("institute_unsettled_month") val instituteUnsettledMonth: Long,
+)
+
 interface TodaySummaryApi {
     @GET("admin/today_summary")
     suspend fun getAdminTodaySummary(): AdminTodaySummary
 
     @GET("teachers/{id}/today_summary")
-    suspend fun getTeacherTodaySummary(@Path("id") teacherId: Int): TeacherTodaySummary
+    suspend fun getTeacherTodaySummary(
+        @Path("id") teacherId: Int, @Query("include_events") includeEvents: Boolean? = null,
+    ): TeacherTodaySummary
 }
 
 /**
