@@ -6,6 +6,7 @@ import json
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
+    'GET /teachers/me/attendance/today',
     'GET /teachers/me/weekly-schedule',
     'PUT /teachers/me/weekly-schedule/{course_id}',
     'GET /teachers/me/weekly-schedule/{course_id}/roster',

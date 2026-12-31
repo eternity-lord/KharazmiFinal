@@ -40,6 +40,10 @@ internal object WeeklySlots {
     val starts = (FIRST..(BREAK - LENGTH) step STEP).toList() +
         (AFTERNOON..(LAST - LENGTH) step STEP).toList()
 
+    // Display bands are independent of the half-hour starts allowed by the editor.
+    val displayBoundaries = (FIRST until BREAK step LENGTH).toList() + BREAK +
+        (AFTERNOON until LAST step LENGTH).toList() + LAST
+
     fun clock(minutes: Int): String {
         val western = "${(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}"
         return western.map { if (it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("")

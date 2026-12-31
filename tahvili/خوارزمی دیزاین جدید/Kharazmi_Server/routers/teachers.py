@@ -29,7 +29,7 @@ from dependencies import (
     validate_image_upload,
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unpaid_linked_session_ids
-from services import teacher_weekly_schedule
+from services import teacher_weekly_schedule, today_attendance
 from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from models import (
     Attendance,
@@ -332,6 +332,15 @@ def _active_dashboard_teacher(db: Session, role: str, authorization: str | None)
     if not teacher or teacher.is_deleted or teacher.is_suspended:
         raise HTTPException(403, "این عملیات فقط برای معلم فعال مجاز است")
     return teacher
+
+
+@router.get("/teachers/me/attendance/today")
+def get_own_today_attendance(
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    return today_attendance.list_today(db, teacher.branch_id, teacher_id=teacher.id)
 
 
 @router.get("/teachers/me/weekly-schedule")

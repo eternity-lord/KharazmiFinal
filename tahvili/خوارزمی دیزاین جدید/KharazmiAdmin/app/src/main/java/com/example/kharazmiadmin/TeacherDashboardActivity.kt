@@ -240,6 +240,13 @@ class TeacherDashboardActivity : BaseActivity() {
             rateAdvice = TeacherRateAdvice(this, teacherId, rateAdviceButton, savedInstanceState?.getString("rateAdviceVisit"))
         }
         val teacherMode = userRole == "teacher" || subRole == "teacher"
+        findViewById<MaterialCardView>(R.id.cardTeacherTodayAttendance).apply {
+            isVisible = teacherMode
+            setOnClickListener {
+                startActivity(Intent(this@TeacherDashboardActivity, TodayAttendanceActivity::class.java)
+                    .putExtra(TodayAttendanceActivity.EXTRA_OWN_CLASSES, true))
+            }
+        }
         findViewById<MaterialCardView>(R.id.cardFastInvoice).apply {
             isVisible = teacherMode || isAdminUser
             setOnClickListener {

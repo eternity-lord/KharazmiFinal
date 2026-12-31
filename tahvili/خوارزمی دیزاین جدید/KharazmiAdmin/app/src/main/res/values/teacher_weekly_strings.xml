@@ -3,8 +3,8 @@
     <string name="weekly_title">برنامه هفتگی</string>
     <string name="weekly_add">افزودن کلاس</string>
     <string name="weekly_back">بازگشت</string>
-    <string name="weekly_hint">۸ تا ۱۴ و ۱۵ تا ۲۲ • هر کلاس ۹۰ دقیقه\nبرای دیدن همهٔ روزها جدول را به چپ بکشید.</string>
-    <string name="weekly_hour">ساعت</string>
+    <string name="weekly_hint">۸ تا ۱۴ و ۱۵ تا ۲۲ • هر کلاس ۹۰ دقیقه\nبرای دیدن ساعت‌های بعدی، جدول را به چپ بکشید.</string>
+    <string name="weekly_day">روز</string>
     <string name="weekly_break">استراحت</string>
     <string name="weekly_loading">در حال دریافت برنامه…</string>
     <string name="weekly_load_failed">دریافت برنامه ممکن نشد. اتصال و نسخهٔ سرور را بررسی کنید.</string>

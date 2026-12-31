@@ -73,18 +73,31 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <HorizontalScrollView
-                android:id="@+id/weeklyHorizontal"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:scrollbarStyle="insideInset">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:id="@+id/weeklyGrid"
+                    android:id="@+id/weeklyDayLabels"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                    android:orientation="vertical" />
+
+                <HorizontalScrollView
+                    android:id="@+id/weeklyHorizontal"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:scrollbarStyle="insideOverlay">
+
+                    <LinearLayout
+                        android:id="@+id/weeklyGrid"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </HorizontalScrollView>
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/weeklyOutside"

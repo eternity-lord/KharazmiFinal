@@ -344,23 +344,24 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
     admin = db.get(models.User, db.query(models.UserSession).filter_by(token=token).one().user_id)
     admin.branch_id = 91
     db.add_all([models.Branch(id=91, name='آزمون شعبه'), models.Branch(id=92, name='شعبه دیگر')])
-    db.add_all([models.Teacher(id=91, first_name='معلم هم‌نام', branch_id=91),
-                models.Teacher(id=92, first_name='معلم هم‌نام', branch_id=91)])
+    teacher = db.get(models.Teacher, 1)  # The seeded teacher session belongs to this record.
+    teacher.branch_id = 91
+    db.add(models.Teacher(id=92, first_name=teacher.first_name, last_name=teacher.last_name, branch_id=91))
     db.flush()
-    for i, cid, teacher, branch, date, deleted, attend in (
-        (1, 1, 91, 91, jalali, False, True),
+    for i, cid, owner_id, branch, date, deleted, attend in (
+        (1, 1, 1, 91, jalali, False, True),
         (2, 2, 92, 91, persian, False, True),
-        (3, 3, 91, 91, f'{day.isoformat()}T12:00:00', False, True),
-        (4, 4, 91, 91, (day - timedelta(days=1)).isoformat(), False, True),
-        (5, 5, 91, 91, jalali, True, True),
-        (6, 6, 91, 91, jalali, False, False),
-        (7, 7, 91, 92, jalali, False, True),
-        (8, 1, 91, 91, day.isoformat(), False, True),
+        (3, 3, 1, 91, f'{day.isoformat()}T12:00:00', False, True),
+        (4, 4, 1, 91, (day - timedelta(days=1)).isoformat(), False, True),
+        (5, 5, 1, 91, jalali, True, True),
+        (6, 6, 1, 91, jalali, False, False),
+        (7, 7, 1, 92, jalali, False, True),
+        (8, 1, 1, 91, day.isoformat(), False, True),
     ):
         course_id, session_id = 90 + cid, 90 + i
         if i == cid:
             db.add(models.Course(id=course_id, code=f'00{course_id}', title=f'کلاس {course_id}',
-                                 teacher_id=teacher, branch_id=branch, is_deleted=False,
+                                 teacher_id=owner_id, branch_id=branch, is_deleted=False,
                                  gender_type={91: 'دخترانه', 92: 'مختلط', 93: ' آقايان '}.get(course_id)))
         db.add(models.SessionLog(id=session_id, course_id=course_id, date=date, is_deleted=deleted))
         if attend:
@@ -388,7 +389,7 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
     assert response.status_code == 200, response.text
     result = response.json()
     assert result['date'] == jalali
-    assert [group['teacher_id'] for group in result['teachers']] == [91, 92]
+    assert [group['teacher_id'] for group in result['teachers']] == [1, 92]
     assert [[row['course_id'] for row in group['classes']] for group in result['teachers']] == [[91, 93], [92]]
     first, second = result['teachers'][0]['classes']
     mixed, = result['teachers'][1]['classes']
@@ -396,5 +397,18 @@ def test_today_attendance_is_latest_first_per_teacher_and_branch(client, auth_he
     assert (second['class_gender'], second['student_count']) == ('male', 0)
     assert (mixed['class_gender'], mixed['student_count']) == (None, 0)
     assert db.query(models.SessionLog).filter(models.SessionLog.id >= 91).count() == 8
+    own_path = '/teachers/me/attendance/today'
+    assert client.get(own_path).status_code == 401
+    for role in ('admin', 'secretary', 'student', 'parent'):
+        assert client.get(own_path, headers=auth_headers[role]).status_code == 403
+    own = client.get(own_path, headers=auth_headers['teacher'], params={'teacher_id': 92, 'branch_id': 92})
+    assert own.status_code == 200, own.text
+    assert own.json() == {'date': jalali, 'teachers': result['teachers'][:1]}
+    teacher.is_suspended = True
+    db.commit()
+    assert client.get(own_path, headers=auth_headers['teacher']).status_code == 403
+    teacher.is_suspended = False
+    db.commit()
     monkeypatch.setattr(today_attendance, 'now_tehran', lambda: moment + timedelta(days=1))
     assert client.get(path, headers=auth_headers['admin']).json()['teachers'] == []
+    assert client.get(own_path, headers=auth_headers['teacher']).json()['teachers'] == []

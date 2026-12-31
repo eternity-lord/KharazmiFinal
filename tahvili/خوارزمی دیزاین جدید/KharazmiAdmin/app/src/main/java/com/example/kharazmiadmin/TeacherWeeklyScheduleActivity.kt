@@ -75,7 +75,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     }
 
     private fun render() {
-        val outside = table.render(grid, courses, ::showRoster)
+        val outside = table.render(grid, findViewById(R.id.weeklyDayLabels), courses, ::showRoster)
         val other = findViewById<LinearLayout>(R.id.weeklyOutside)
         other.removeAllViews()
         other.isVisible = outside.isNotEmpty()

@@ -20,16 +20,13 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TeacherShortcutGridDeviceTest {
-    @Test fun attendanceIsFirstAndAloneAndRelatedShortcutsHaveGoldFrames() {
+    @Test fun attendancePairIsFirstAndRelatedShortcutsHaveGoldFrames() {
         ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val grid = activity.findViewById<LinearLayout>(R.id.teacherShortcutGrid)
                 assertEquals(View.LAYOUT_DIRECTION_RTL, grid.layoutDirection)
-                val attendance = grid.getChildAt(0) as MaterialCardView
-                assertEquals(R.id.cardAttendance, attendance.id)
-                assertEquals(LinearLayout.LayoutParams.MATCH_PARENT, attendance.layoutParams.width)
-
                 val pairs = listOf(
+                    R.id.cardAttendance to R.id.cardTeacherTodayAttendance,
                     R.id.cardRegisterStudent to R.id.cardTeacherStudentDirectory,
                     R.id.cardRegisterClass to R.id.cardTeacherClasses,
                     R.id.cardFastInvoice to R.id.cardTeacherRemittances,
@@ -42,9 +39,8 @@ class TeacherShortcutGridDeviceTest {
                     assertEquals(expectedGold, card.strokeColorStateList?.defaultColor)
                     assertTrue(card.strokeWidth > 0)
                 }
-                checkGold(attendance)
                 pairs.forEachIndexed { index, pair ->
-                    val row = grid.getChildAt(index + 1) as LinearLayout
+                    val row = grid.getChildAt(index) as LinearLayout
                     assertEquals(LinearLayout.HORIZONTAL, row.orientation)
                     assertEquals(2, row.childCount)
                     assertEquals(pair.first, row.getChildAt(0).id)

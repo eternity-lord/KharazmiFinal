@@ -143,14 +143,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_small"
-                android:text="@string/weekly_title" />
+                android:gravity="start|center_vertical"
+                android:text="@string/weekly_title"
+                app:icon="@drawable/ic_today_expand_24"
+                app:iconGravity="end"
+                app:iconTint="@color/ds_accent" />
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTeacherToday"
                 style="@style/Widget.Kharazmi.DS.Card.Surface2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
+                android:layout_marginBottom="@dimen/spacing_normal"
+                app:strokeWidth="@dimen/stroke_hairline"
+                app:strokeColor="@color/ds_accent">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -401,25 +407,50 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardAttendance"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
-                    android:layout_width="match_parent" android:layout_height="wrap_content">
-                    <LinearLayout
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_gravity="center" android:orientation="horizontal"
-                        android:gravity="center" android:padding="@dimen/spacing_small">
-                        <ImageView
-                            android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginEnd="@dimen/spacing_xs"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_calendar_24"
-                            app:tint="@color/ds_accent" />
-                        <TextView
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:gravity="center" android:text="@string/tdash_att_short"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardAttendance"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_calendar_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_att_short"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardTeacherTodayAttendance"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_today_attendance_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/today_attendance_title"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
                 <LinearLayout
                     android:id="@+id/teacherShortcutStudents"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
