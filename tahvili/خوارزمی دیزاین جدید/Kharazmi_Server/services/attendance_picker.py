@@ -2,13 +2,32 @@
 from typing import cast
 
 from fastapi import HTTPException
-from sqlalchemy import func, literal, select
+from sqlalchemy import exists, func, literal, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import Select
 
 from dependencies import get_logged_in_teacher, safe_person_name
-from models import Course, Enrollment, Student, Teacher, User
+from models import Attendance, Course, Enrollment, SessionLog, Student, Teacher, User
 from services.class_people import ACTIVE_CLASSES, ACTIVE_MEMBERS, name_matches, normalize_name, normalized_column
+from services.jalali_time import now_tehran
+from services.today_attendance import session_date_candidates
+from today_summary import parse_project_date
+
+
+def _attach_teacher_attendance(db: Session, entries: dict[int, dict]) -> None:
+    """Two batched reads for the visible page, never per student or per card."""
+    today = now_tehran().date()
+    sessions = (SessionLog.course_id.in_(entries), SessionLog.is_deleted.is_(False), SessionLog.status == "Finished")
+    by_course = select(SessionLog.course_id, func.count(SessionLog.id)).where(*sessions).group_by(SessionLog.course_id)
+    counts = {course_id: count for course_id, count in db.execute(by_course)}
+    dated = select(SessionLog.course_id, SessionLog.date).where(
+        *sessions, session_date_candidates(today),
+        exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False)),
+    )
+    posted_classes = {course_id for course_id, stored_date in db.execute(dated) if parse_project_date(stored_date) == today}
+    for course_id, row in entries.items():
+        row["session_count"] = counts.get(course_id, 0)
+        row["attendance_taken_today"] = course_id in posted_classes
 
 
 def search(db: Session, actor: User, role: str, authorization: str | None, *,
@@ -36,7 +55,7 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
     grade_key = normalize_name(grade)
     teacher = normalize_name(teacher)
     student = normalize_name(student)
-    show_rosters = bool(teacher or student or grade_key)
+    show_rosters = role == "teacher" or bool(teacher or student or grade_key)
     scoped_grades: Select = select(func.trim(normalized_column(Course.grade_level))).where(*scope).distinct()
     grades = sorted(value for value in db.scalars(scoped_grades) if value)
     classes: Select = (
@@ -73,4 +92,6 @@ def search(db: Session, actor: User, role: str, authorization: str | None, *,
             counts = members.add_columns(func.count(Student.id.distinct())).group_by(Enrollment.course_id)
             for course_id, count in db.execute(counts):
                 entries[course_id]["student_count"] = count
+        if role == "teacher":
+            _attach_teacher_attendance(db, entries)
     return {"grades": grades, "can_filter_teacher": can_filter_teacher, "classes": list(entries.values()), "total": total}

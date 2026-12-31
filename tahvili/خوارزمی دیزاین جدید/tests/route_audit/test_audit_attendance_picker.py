@@ -4,10 +4,13 @@ from .conftest import restore_tables
 PATH = '/attendance/class-picker'
 
 
-def test_picker_combines_filters_without_leaking_other_classes(client, auth_headers, db, request):
-    import models
+def test_picker_combines_filters_without_leaking_other_classes(client, auth_headers, db, request, frozen_server_clock):
+    from datetime import timedelta
 
-    tables = ('Enrollment', 'Student', 'Course', 'Teacher', 'User', 'Branch')
+    import models
+    from today_summary import jalali_date_string
+
+    tables = ('Attendance', 'SessionLog', 'Enrollment', 'Student', 'Course', 'Teacher', 'User', 'Branch')
     before = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
     request.addfinalizer(lambda: restore_tables(db, before, tables))
 
@@ -63,6 +66,7 @@ def test_picker_combines_filters_without_leaking_other_classes(client, auth_head
     initial = get(limit=1)
     assert initial['total'] == 3 and initial['grades'] == ['دهم', 'نهم'] and initial['can_filter_teacher']
     assert initial['classes'][0]['students'] is None
+    assert 'session_count' not in initial['classes'][0] and 'attendance_taken_today' not in initial['classes'][0]
     next_page = get(limit=1, offset=1)
     assert next_page['classes'][0]['id'] == 872
     assert get(student='محمدی')['total'] == 2
@@ -96,6 +100,30 @@ def test_picker_combines_filters_without_leaking_other_classes(client, auth_head
     db.add_all(models.Enrollment(course_id=ident, student_id=871) for ident in (877, 878, 879))
     db.add_all(models.Enrollment(course_id=871, student_id=ident) for ident in range(881, 892))
     db.commit()
+
+    today = frozen_server_clock
+    today_jalali = jalali_date_string(today).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
+    completed = models.SessionLog(course_id=871, date=today_jalali)
+    yesterday = models.SessionLog(course_id=871, date=(today - timedelta(days=1)).isoformat())
+    deleted = models.SessionLog(course_id=871, date=today_jalali, is_deleted=True)
+    empty_today = models.SessionLog(course_id=872, date=today.isoformat())
+    running = models.SessionLog(course_id=872, date=today_jalali, status='Running')
+    db.add_all([completed, yesterday, deleted, empty_today, running])
+    db.flush()
+    db.add_all([
+        models.Attendance(session_id=completed.id, student_id=871, status='Absent'),
+        models.Attendance(session_id=deleted.id, student_id=871, status='Present'),
+        models.Attendance(session_id=empty_today.id, student_id=871, status='Present', is_deleted=True),
+        models.Attendance(session_id=running.id, student_id=871, status='Present'),
+    ])
+    db.commit()
+
+    own_unfiltered = {row['id']: row for row in get('teacher')['classes']}
+    assert 875 not in own_unfiltered
+    assert len(own_unfiltered[871]['students']) == own_unfiltered[871]['student_count'] == 13
+    assert all(set(member) == {'name', 'matches'} for member in own_unfiltered[871]['students'])
+    assert own_unfiltered[871]['session_count'] == 2 and own_unfiltered[871]['attendance_taken_today'] is True
+    assert own_unfiltered[872]['session_count'] == 1 and own_unfiltered[872]['attendance_taken_today'] is False
 
     guided = get(teacher='کيان موسوی', student='نگار محمدی', active_only=True)['classes']
     assert {row['id']: row['student_count'] for row in guided} == {871: 13, 872: 1}

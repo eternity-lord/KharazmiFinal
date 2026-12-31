@@ -25,6 +25,11 @@ def _prefixes(day: date) -> set[str]:
     }
 
 
+def session_date_candidates(day: date):
+    """Prefilter stored date formats; callers still verify the parsed calendar day."""
+    return or_(*(SessionLog.date.like(f'{prefix}%') for prefix in sorted(_prefixes(day))))
+
+
 def _class_gender(raw: str | None) -> str | None:
     value = ''.join((raw or '').translate(str.maketrans('يىك', 'ییک')).replace('\u200c', '').split()).casefold()
     if value in {'خانم', 'خانمها', 'زن', 'دختر', 'دخترانه', 'بانوان', 'female'}:
@@ -64,7 +69,7 @@ def list_today(db: Session, branch_id: int | None) -> dict:
         .where(
             SessionLog.is_deleted.is_(False),
             Course.is_deleted.is_not(True),
-            or_(*(SessionLog.date.like(f'{prefix}%') for prefix in sorted(_prefixes(today)))),
+            session_date_candidates(today),
             exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False)),
         )
     )
