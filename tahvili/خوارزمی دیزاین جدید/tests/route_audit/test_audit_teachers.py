@@ -261,3 +261,19 @@ def test_teacher_class_surname_filter_uses_roster_not_first_name(client, auth_he
     assert client.get(route, params={'student_last_name': 'دانش‌آموز'}, headers=teacher).json() == []
     assert client.get('/teachers/2/classes', params={'student_last_name': 'تست'}, headers=teacher).status_code == 403
     assert client.get(route, params={'student_last_name': '%'}, headers=teacher).json() == []
+
+
+def test_teacher_events_summary_is_opt_in_and_owner_only(client, auth_headers):
+    route = '/teachers/1/today_summary'
+    teacher = auth_headers['teacher']
+    baseline = client.get(route, headers=teacher)
+    assert baseline.status_code == 200 and 'events_summary' not in baseline.json()
+    requested = client.get(route, params={'include_events': 'true'}, headers=teacher)
+    assert requested.status_code == 200, requested.text
+    assert set(requested.json()['events_summary']) == {
+        'active_classes', 'completed_classes', 'sessions_today', 'sessions_week', 'sessions_month',
+        'teacher_unsettled_month', 'institute_unsettled_month',
+    }
+    for role in ('student', 'admin'):
+        assert client.get(route, params={'include_events': 'true'}, headers=auth_headers[role]).status_code == 403
+    assert client.get('/teachers/2/today_summary', params={'include_events': 'true'}, headers=teacher).status_code == 403

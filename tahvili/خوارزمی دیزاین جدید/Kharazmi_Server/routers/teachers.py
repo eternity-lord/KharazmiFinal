@@ -230,6 +230,7 @@ def get_teacher_today_summary(
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
+    include_events: bool = False,
 ):
     """Real-time read-only summary for the logged-in teacher's dashboard."""
     if sub_role != "teacher":
@@ -248,7 +249,7 @@ def get_teacher_today_summary(
 
     from today_summary import build_teacher_today_summary
 
-    summary = build_teacher_today_summary(db=db, teacher_id=id)
+    summary = build_teacher_today_summary(db=db, teacher_id=id, include_events=include_events)
     if not summary:
         raise HTTPException(status_code=404, detail="معلم یافت نشد")
     return summary

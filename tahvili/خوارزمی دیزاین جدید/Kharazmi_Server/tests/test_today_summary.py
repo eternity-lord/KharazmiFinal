@@ -263,6 +263,50 @@ class TestTodaySummary(unittest.TestCase):
         self.assertEqual(result["week_summary"]["sessions_taught"], 1)
         self.assertEqual(result["week_summary"]["unsettled_amount"], 180_000)
 
+    def test_teacher_events_use_local_periods_progress_and_separate_ledgers(self):
+        now = datetime.datetime(2026, 8, 23, 12, 0)  # Sunday, 1405/06/01
+        self.assertEqual(jalali_date_string(now.date()), "1405/06/01")
+        self.late_course.is_paused = True
+        closed = Course(teacher_id=self.teacher.id, is_admin_approved=True, is_deleted=True)
+        suspended = Course(teacher_id=self.teacher.id, is_admin_approved=True, is_suspended=True)
+        foreign = Course(teacher_id=self.teacher.id + 100, is_admin_approved=True)
+        self.db.add_all([closed, suspended, foreign,
+                         Course(teacher_id=self.teacher.id, is_admin_approved=False, is_deleted=True)])
+        self.db.flush()
+        course_id = self.started_course.id
+        enrolled = self.db.query(Enrollment).filter_by(course_id=course_id, student_id=self.student.id).one()
+        enrolled.total_paid = 150
+        today = SessionLog(course_id=course_id, date="۱۴۰۵/۰۶/۰۱", final_teacher_cost=100)
+        yesterday = SessionLog(course_id=course_id, date="2026/08/22", final_teacher_cost=200)
+        penalty = SessionLog(course_id=closed.id, date="2026-08-23", absent_penalty_teacher=30)
+        posted = SessionLog(course_id=suspended.id, date="2026-08-23", final_teacher_cost=1000)
+        self.db.add_all([today, yesterday, penalty, posted,
+                         SessionLog(course_id=course_id, date="2026/08/23", is_deleted=True, final_teacher_cost=900),
+                         SessionLog(course_id=course_id, date="2026/08/24", final_teacher_cost=700),
+                         SessionLog(course_id=course_id, date="2026/08/25", status="Running"),
+                         SessionLog(course_id=foreign.id, date="2026/08/23", absent_penalty_teacher=900)])
+        self.db.flush()
+        self.db.add_all([
+            Attendance(session_id=today.id, student_id=self.student.id, status="Absent", fixed_teacher_selected=True),
+            Attendance(session_id=yesterday.id, student_id=self.student.id, status="Present"),
+            Attendance(session_id=posted.id, student_id=self.student.id, status="Present", is_billed=True),
+            Transaction(student_id=self.student.id, enrollment_id=enrolled.id, type="deposit",
+                        target_wallet="institute", amount=150),
+            Transaction(student_id=self.student.id, enrollment_id=enrolled.id, session_id=yesterday.id,
+                        date=yesterday.date, type="session_charge", amount=-100, share_institute=100),
+            Transaction(student_id=self.student.id, enrollment_id=enrolled.id, session_id=today.id,
+                        date=today.date, type="session_charge", amount=-90, share_institute=90),
+            Transaction(student_id=self.student.id, enrollment_id=enrolled.id, session_id=today.id,
+                        date=today.date, type="session_charge", amount=-900, share_institute=900, is_reversed=True),
+        ])
+        self.db.commit()
+        self.assertNotIn("events_summary", build_teacher_today_summary(self.db, self.teacher.id, now))
+        summary = build_teacher_today_summary(self.db, self.teacher.id, now, include_events=True)["events_summary"]
+        self.assertEqual(summary, {"active_classes": 1, "completed_classes": 1, "sessions_today": 3,
+                                   "sessions_week": 4, "sessions_month": 3, "teacher_unsettled_month": 130,
+                                   "institute_unsettled_month": 40})
+        self.assertEqual(enrolled.total_paid, 150)
+
     def test_teacher_next_class_when_not_live(self):
         self.db.query(LiveSession).delete()
         self.late_course.class_time = "11:00"
