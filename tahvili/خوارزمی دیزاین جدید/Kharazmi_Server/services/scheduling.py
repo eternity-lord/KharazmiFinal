@@ -6,10 +6,11 @@
 import کند (`from routers.classes import check_scheduling_conflicts`). حالا قاعدهٔ زمان‌بندی
 یک منبع یگانه دارد و روترها فقط مصرف‌کننده‌اند.
 
-کد **بایت‌به‌بایت** از `routers/classes.py` منتقل شده است؛ هیچ منطقی تغییر نکرده
-(رفتار یکسان، فقط جای تعریف عوض شده). `routers/classes.py` همان نام‌ها را re-export
-می‌کند تا همهٔ مسیرهای import قبلی کار کنند.
+ساختار import مسیرهای قبلی حفظ شده و تحلیل روزها برای برنامهٔ چندروزه و
+نام‌های قدیمی با منطق «وضعیت امروز» همسان است.
 """
+
+from datetime import date, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -20,7 +21,8 @@ from models import Course
 def parse_time_to_minutes(time_str):
     # E.g. "16:00-17:30" or "16:00" or "16"
     try:
-        time_str = time_str.strip().replace(" ", "")
+        time_str = time_str.strip().replace(" ", "").translate(str.maketrans(
+            "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩–—", "01234567890123456789--"))
         if "-" in time_str:
             parts = time_str.split("-")
             start_str = parts[0]
@@ -32,29 +34,34 @@ def parse_time_to_minutes(time_str):
         def to_min(t_s):
             if ":" in t_s:
                 h, m = t_s.split(":")
-                return int(h) * 60 + int(m)
+                hour, minute = int(h), int(m)
+                if hour < 0 or not 0 <= minute < 60:
+                    raise ValueError("Invalid clock time")
+                return hour * 60 + minute
             return int(t_s) * 60
 
         start_m = to_min(start_str)
         # پیش‌فرض ۹۰ دقیقه برای جلسه کلاسی تک‌ساعته
         end_m = to_min(end_str) if end_str else start_m + 90
-        return start_m, end_m
+        return (start_m, end_m) if 0 <= start_m < end_m <= 1440 else None
     except Exception:
         return None
 
 
+WEEKDAY_NAMES = ("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه")
+
+
+def weekly_days(value: str | None) -> list[int]:
+    """Saturday-based indices using the same weekday parsing as Today."""
+    from today_summary import schedule_matches_date
+
+    saturday = date(2026, 1, 3)
+    return [index for index in range(7) if schedule_matches_date(value, saturday + timedelta(days=index))]
+
+
 def days_overlap(day1, day2):
-    day1 = day1.strip()
-    day2 = day2.strip()
-    if day1 == day2:
-        return True
-
-    even_days = {"شنبه", "دوشنبه", "چهارشنبه", "زوج"}
-    odd_days = {"یکشنبه", "سه‌شنبه", "پنج‌شنبه", "فرد"}
-
-    if day1 in even_days and day2 in even_days and (day1 == "زوج" or day2 == "زوج" or day1 == day2):
-        return True
-    return bool(day1 in odd_days and day2 in odd_days and (day1 == "فرد" or day2 == "فرد" or day1 == day2))
+    days1, days2 = weekly_days(day1), weekly_days(day2)
+    return bool(set(days1).intersection(days2))
 
 
 def check_scheduling_conflicts(db: Session, teacher_id: int, days_of_week: str,

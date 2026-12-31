@@ -29,6 +29,7 @@ from dependencies import (
     validate_image_upload,
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unpaid_linked_session_ids
+from services import teacher_weekly_schedule
 from services.class_people import name_matches, normalize_name
 from models import (
     Attendance,
@@ -331,6 +332,30 @@ def _active_dashboard_teacher(db: Session, role: str, authorization: str | None)
     if not teacher or teacher.is_deleted or teacher.is_suspended:
         raise HTTPException(403, "این عملیات فقط برای معلم فعال مجاز است")
     return teacher
+
+
+@router.get("/teachers/me/weekly-schedule")
+def get_own_weekly_schedule(
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.list_classes(db, _active_dashboard_teacher(db, role, authorization))
+
+
+@router.put("/teachers/me/weekly-schedule/{course_id}")
+def set_own_weekly_schedule(
+    course_id: int, body: teacher_weekly_schedule.ScheduleSelection, authorization: str | None = Header(None),
+    db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.save(db, _active_dashboard_teacher(db, role, authorization), course_id, body)
+
+
+@router.get("/teachers/me/weekly-schedule/{course_id}/roster")
+def get_own_weekly_schedule_roster(
+    course_id: int, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.roster(db, _active_dashboard_teacher(db, role, authorization), course_id)
 
 
 @router.post("/teachers/me/remittances")
