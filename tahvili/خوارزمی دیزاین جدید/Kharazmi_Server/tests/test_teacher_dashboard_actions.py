@@ -93,3 +93,19 @@ def test_suspension_is_class_local_and_new_sessions_do_not_charge(school):
     assert db.query(models.Transaction).one().amount == 1000
     classes.set_own_member_suspension(1, classes.MembershipSuspension(suspended=False), **args)
     validate_session_items_membership(db, 1, [item])
+
+
+def test_class_search_uses_full_owned_roster_and_literal_surname(school):
+    db = school
+    db.add_all([models.Student(id=i, first_name='Test', last_name='Later' if i == 14 else 'Other') for i in range(3, 15)])
+    db.flush()
+    db.add_all([models.Enrollment(course_id=1, student_id=i) for i in range(3, 15)])
+    db.get(models.Student, 1).last_name = 'كريمي'
+    db.commit()
+    args = dict(db=db, sub_role='teacher')
+    assert [row['id'] for row in teachers.get_my_classes(1, student_name='کریمی', **args)] == [1]
+    assert [row['id'] for row in teachers.get_my_classes(1, student_name='Later', **args)] == [1]
+    assert teachers.get_my_classes(1, student_name='%', **args) == []
+    with pytest.raises(HTTPException) as error:
+        teachers.get_my_classes(2, student_name='کریمی', **args)
+    assert error.value.status_code == 403
