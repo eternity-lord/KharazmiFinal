@@ -3,8 +3,8 @@ import json
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
-from pydantic import BaseModel, Field
-from sqlalchemy import desc
+from pydantic import BaseModel, Field, StrictBool
+from sqlalchemy import desc, exists, func, or_, update
 from sqlalchemy.orm import Session
 
 import models
@@ -186,7 +186,7 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
         st = db.query(Student).filter(Student.id == enroll.student_id, Student.is_deleted == False).first()
         if not st:
             continue
-        if include_setup_preview and not st.is_suspended:
+        if include_setup_preview and not (st.is_suspended or enroll.is_suspended):
             setup_student_ids.add(cast(int, st.id))
         final_tuition, discount_amt = get_enrollment_tuition_and_discount(enroll)
         breakdown = calculate_enrollment_debt_breakdown(db, enroll)
@@ -209,6 +209,9 @@ def get_class_details(course_id: int, db: Session = Depends(get_db), authorizati
                 "teacher_id": course.teacher_id,
                 "teacher_name": class_teacher_name,
                 "is_unassigned": False,
+                "is_suspended": bool(st.is_suspended or enroll.is_suspended),
+                "membership_suspended": enroll.is_suspended,
+                "profile_suspended": bool(st.is_suspended),
                 "discount_type": getattr(enroll, "discount_type", "none") or "none",
                 "discount_value": getattr(enroll, "discount_value", 0) or 0,
                 "discount_amount": discount_amt
@@ -328,6 +331,62 @@ def add_enrollments_bulk(
         "added_student_ids": added_student_ids,
         "rejected": rejected,
     }
+
+
+def _own_writable_class(teacher):
+    owned = exists().where(Course.id == Enrollment.course_id, Course.teacher_id == teacher.id,
+                           Course.is_deleted.is_(False), Course.is_suspended.is_not(True))
+    if teacher.branch_id is not None:
+        owned = owned.where(or_(Course.branch_id.is_(None), Course.branch_id == teacher.branch_id))
+    return owned
+
+
+class MembershipSuspension(BaseModel):
+    suspended: StrictBool
+
+
+@router.patch("/teacher/enrollments/{enrollment_id}/suspension")
+def set_own_member_suspension(
+    enrollment_id: int, body: MembershipSuspension, authorization: str | None = Header(None),
+    db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    teacher = get_logged_in_teacher(db, authorization) if role == "teacher" else None
+    if not teacher or teacher.is_deleted or teacher.is_suspended:
+        raise HTTPException(403, "این عملیات فقط برای معلم فعال مجاز است")
+    result = db.execute(update(Enrollment).where(
+        Enrollment.id == enrollment_id, Enrollment.is_deleted.is_(False), _own_writable_class(teacher),
+        exists().where(Student.id == Enrollment.student_id, Student.is_deleted.is_(False)),
+    ).values(is_suspended=body.suspended))
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(404, "عضویت فعال در کلاس شما پیدا نشد")
+    db.commit()
+    return {"message": "عضویت دانش‌آموز در این کلاس معلق شد" if body.suspended else "عضویت دانش‌آموز در این کلاس فعال شد"}
+
+
+@router.delete("/teacher/enrollments/{enrollment_id}")
+def remove_own_class_member(
+    enrollment_id: int, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    teacher = get_logged_in_teacher(db, authorization) if role == "teacher" else None
+    if not teacher or teacher.is_deleted or teacher.is_suspended:
+        raise HTTPException(403, "این عملیات فقط برای معلم فعال مجاز است")
+    result = db.execute(update(Enrollment).where(
+        Enrollment.id == enrollment_id, Enrollment.is_deleted.is_(False), _own_writable_class(teacher),
+        func.coalesce(Enrollment.total_paid, 0) == 0,
+        ~exists().where(models.Transaction.enrollment_id == Enrollment.id),
+        ~exists().where(models.Transaction.course_id == Enrollment.course_id,
+                        models.Transaction.student_id == Enrollment.student_id),
+        ~exists().where(models.Installment.enrollment_id == Enrollment.id),
+        ~exists().where(Attendance.student_id == Enrollment.student_id, Attendance.session_id == SessionLog.id,
+                        SessionLog.course_id == Enrollment.course_id),
+    ).values(is_deleted=True))
+    if result.rowcount != 1:
+        db.rollback()
+        raise HTTPException(409, "عضویت قابل برداشتن نیست؛ برای عضویت دارای سابقهٔ مالی یا حضور با مدیریت تماس بگیرید")
+    db.commit()
+    return {"message": "عضویت دانش‌آموز در این کلاس برداشته شد"}
 
 
 @router.delete("/enrollments/{enrollment_id}")

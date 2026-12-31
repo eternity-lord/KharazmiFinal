@@ -89,6 +89,9 @@ data class StudentItem(
     val student_name: String,
     val debt: Long,
     val enrollment_id: Int,
+    val is_suspended: Boolean = false,
+    val membership_suspended: Boolean = false,
+    val profile_suspended: Boolean = false,
     val debt_teacher: Long = 0,
     val debt_institute: Long = 0,
     val course_id: Int? = null,
@@ -910,7 +913,9 @@ data class InstituteSettings(
     val card_number: String? = null,
     val teachers_active: Boolean? = null,
     @SerializedName("live_session_max_minutes") val liveSessionMaxMinutes: Int? = null,
-    @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null
+    @SerializedName("teacher_settlement_alert_days") val teacherSettlementAlertDays: Int? = null,
+    @SerializedName("manager_contact_name") val managerContactName: String? = null,
+    @SerializedName("manager_contact_phone") val managerContactPhone: String? = null,
 )
 
 // ==========================================

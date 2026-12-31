@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
 import retrofit2.http.Path
@@ -44,7 +45,15 @@ import java.util.Locale
 // ==========================================
 // API Interface Specific to this Activity
 // ==========================================
+data class MembershipSuspensionInput(val suspended: Boolean)
+
 interface ClassSetupNetworkApi {
+    @PATCH("teacher/enrollments/{id}/suspension")
+    suspend fun setMembershipSuspension(@Path("id") id: Int, @Body body: MembershipSuspensionInput): SimpleResponse
+
+    @DELETE("teacher/enrollments/{id}")
+    suspend fun removeOwnMember(@Path("id") id: Int): SimpleResponse
+
     @GET("students/search_simple")
     suspend fun searchStudents(@Query("query") q: String): List<StudentSearchItem>
 
@@ -94,8 +103,9 @@ class ClassSetupActivity : BaseActivity() {
             showAddDialog()
         }
 
-        findViewById<Button>(R.id.btnFinalizeClass).setOnClickListener {
-            finalizeClassFlow()
+        findViewById<Button>(R.id.btnFinalizeClass).apply {
+            if (intent.getBooleanExtra("ROSTER_ONLY", false)) visibility = View.GONE
+            else setOnClickListener { finalizeClassFlow() }
         }
 
         refreshStudentList()
@@ -470,7 +480,11 @@ class ClassSetupActivity : BaseActivity() {
                     status.setText(R.string.redesign_roster_empty)
                     status.visibility = if (details.students.isEmpty()) View.VISIBLE else View.GONE
                     currentStudentsList = details.students
-                    rv.adapter = ClassSetupStudentAdapter(details.students) { item -> promptRemoveStudent(item) }
+                    val creds = getSharedPreferences("UserCreds", MODE_PRIVATE)
+                    val teacher = creds.getString("USER_SUB_ROLE", null) == "teacher" ||
+                        creds.getString("USER_ROLE", null) == "teacher"
+                    rv.adapter = ClassSetupStudentAdapter(details.students, ::promptRemoveStudent,
+                        if (teacher && !isSuspended) ::promptMembershipSuspension else null)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -479,6 +493,31 @@ class ClassSetupActivity : BaseActivity() {
                 android.util.Log.e("ClassSetupActivity", "refreshStudentList failed", e)
             }
         }
+    }
+
+    private fun promptMembershipSuspension(item: StudentItem) {
+        val suspended = !item.membership_suspended
+        redesignAlertDialog(this)
+            .setTitle(if (suspended) R.string.csetup_suspend_member else R.string.csetup_resume_member)
+            .setMessage(getString(if (suspended) R.string.csetup_suspend_member_confirm else
+                R.string.csetup_resume_member_confirm, item.student_name))
+            .setNegativeButton(R.string.common_cancel, null)
+            .setPositiveButton(R.string.common_yes) { _, _ ->
+                lifecycleScope.launch {
+                    try {
+                        val result = api.setMembershipSuspension(item.enrollment_id, MembershipSuspensionInput(suspended))
+                        CacheManager.clear(this@ClassSetupActivity, "class_report_$classId")
+                        CacheManager.clear(this@ClassSetupActivity, "class_students_full_$classId")
+                        Toast.makeText(this@ClassSetupActivity, result.message, Toast.LENGTH_SHORT).show()
+                        refreshStudentList()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(this@ClassSetupActivity,
+                            enrollmentError(e, getString(R.string.csetup_suspend_member_error)), Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.show()
     }
 
     private fun promptRemoveStudent(item: StudentItem) {
@@ -494,7 +533,10 @@ class ClassSetupActivity : BaseActivity() {
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                invoiceApi.deleteEnrollment(item.enrollment_id)
+                val prefs = getSharedPreferences("UserCreds", MODE_PRIVATE)
+                if (prefs.getString("USER_ROLE", null) == "teacher" || prefs.getString("USER_SUB_ROLE", null) == "teacher") {
+                    api.removeOwnMember(item.enrollment_id)
+                } else invoiceApi.deleteEnrollment(item.enrollment_id)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(this@ClassSetupActivity, getString(R.string.csetup_del_done, item.student_name), Toast.LENGTH_SHORT).show()
                     
@@ -511,7 +553,7 @@ class ClassSetupActivity : BaseActivity() {
                     if (isSuspended) {
                         Toast.makeText(this@ClassSetupActivity, getString(R.string.common_class_activate), Toast.LENGTH_LONG).show()
                     } else {
-                        Toast.makeText(this@ClassSetupActivity, getString(R.string.csetup_del_error), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ClassSetupActivity, enrollmentError(e, getString(R.string.csetup_del_error)), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -521,12 +563,14 @@ class ClassSetupActivity : BaseActivity() {
 
 class ClassSetupStudentAdapter(
     private val list: List<StudentItem>,
-    private val onRemove: (StudentItem) -> Unit
+    private val onRemove: (StudentItem) -> Unit,
+    private val onSuspension: ((StudentItem) -> Unit)? = null
 ) : RecyclerView.Adapter<ClassSetupStudentAdapter.VH>() {
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
         val tvName: TextView = v.findViewById(R.id.tvStudentName)
         val tvDebt: TextView = v.findViewById(R.id.tvStudentDebt)
+        val btnSuspend: TextView = v.findViewById(R.id.btnSuspendMember)
         val btnRemove: ImageButton = v.findViewById(R.id.btnRemoveStudent)
     }
 
@@ -538,6 +582,10 @@ class ClassSetupStudentAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val item = list[position]
         holder.tvName.text = "${position + 1}. ${item.student_name}"
+        holder.tvName.alpha = if (item.is_suspended) 0.55f else 1f
+        holder.btnSuspend.visibility = if (onSuspension != null && (!item.profile_suspended || item.membership_suspended)) View.VISIBLE else View.GONE
+        holder.btnSuspend.setText(if (item.membership_suspended) R.string.csetup_resume_member else R.string.csetup_suspend_member)
+        holder.btnSuspend.setOnClickListener { onSuspension?.invoke(item) }
         holder.tvDebt.text = holder.itemView.context.getString(R.string.csetup_debt_row, String.format(Locale("en", "US"), "%,d", item.debt))
 
         holder.tvName.setOnClickListener {

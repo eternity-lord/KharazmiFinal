@@ -162,6 +162,8 @@
                 android:layout_height="wrap_content"
                 android:nestedScrollingEnabled="false"/>
 
+            <include layout="@layout/card_teacher_attendance_session_status" />
+
         </LinearLayout>
     </ScrollView>
 

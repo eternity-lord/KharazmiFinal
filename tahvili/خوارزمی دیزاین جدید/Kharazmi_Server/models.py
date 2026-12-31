@@ -274,6 +274,7 @@ class Enrollment(Base):
     is_deleted = Column(Boolean, default=False, server_default=text("FALSE"), nullable=False)
 
     # Frozen fee basis before normal withdrawal archives the session charges.
+    is_suspended: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("FALSE"))
     withdrawal_session_basis: Mapped[dict[str, int] | None] = mapped_column(JSON(none_as_null=True), nullable=True)
 
     student = relationship("Student", back_populates="enrollments")
@@ -873,6 +874,8 @@ class InstituteSettings(Base):
     official_email = Column(String, default="info@kharazmi.com")
     footer_text = Column(String, default="با تشکر از اعتماد شما - آموزشگاه هوشمند خوارزمی") # جدید 🆕
     card_number = Column(String, nullable=True) # شماره کارت صورت‌حساب آموزشگاه
+    manager_contact_name = Column(String(120), nullable=True)
+    manager_contact_phone = Column(String(40), nullable=True)
     manager_mobile_1 = Column(String, default="09121112222") # موبایل مدیر ۱ 🆕
     manager_mobile_2 = Column(String, default="09123334444") # موبایل مدیر ۲ 🆕
     card_number_1 = Column(String, default="۶۰۳۷۹۹۷۹۷۹۷۹۷۹۷۹") # شماره کارت ۱ 🆕

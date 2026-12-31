@@ -1260,6 +1260,7 @@ class ClassStudentAdapter(
         val activity = holder.itemView.context as? ClassDetailActivity
         val fullStudent = activity?.studentsFullData?.students?.find { it.enrollment_id == student.enrollment_id }
 
+        holder.tvStudentName.alpha = if (fullStudent?.is_suspended == true) 0.6f else 1f
         if (fullStudent != null) {
             val dType = fullStudent.discount_type ?: "none"
             val dVal = fullStudent.discount_value ?: 0
@@ -1305,7 +1306,7 @@ class ClassStudentAdapter(
                 holder.tvStudentStatus.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_success)) // Green
             }
 
-            // Show suspension status if applicable
+            // Reset on every bind, since RecyclerView reuses student rows.
             if (fullStudent.is_suspended) {
                 holder.tvStudentStatus.text = holder.itemView.context.getString(R.string.cdetail_susp)
                 holder.tvStudentStatus.setTextColor(UiColors.resolve(holder.itemView.context, R.color.status_warning)) // Orange

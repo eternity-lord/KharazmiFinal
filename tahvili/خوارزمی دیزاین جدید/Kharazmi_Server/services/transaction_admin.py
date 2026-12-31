@@ -257,7 +257,12 @@ def delete_transaction(id: int, db: Session = Depends(get_db), _: str = Depends(
 
 
 def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(get_db), _: str = Depends(check_admin_access)):
-    """بدنهٔ دامنه‌ایِ `update_transaction`؛ توضیح HTTP در پوستهٔ روتر است."""
+    """Admin entry point for editing a ledger transaction."""
+    return apply_transaction_edit(id, data, db)
+
+
+def apply_transaction_edit(id: int, data: TransactionUpdate, db: Session, *, teacher_receipt: bool = False):
+    """Apply an edit after the caller has authorized and (for teacher receipts) claimed the row."""
     # FIX: Bug 12 - exclude archived Transaction rows from this active view.
     trans = db.query(Transaction).filter(Transaction.is_deleted == False, Transaction.is_reversed == False).filter(Transaction.id == id).first()
     if not trans:
@@ -298,6 +303,11 @@ def update_transaction(id: int, data: TransactionUpdate, db: Session = Depends(g
     old_amount = trans.amount
     new_amount = data.amount
 
+    # Keep the original idempotency amount and the current ledger share independent.
+    if teacher_receipt:
+        trans.original_receipt_amount = trans.original_receipt_amount or old_amount
+        trans.share_teacher = new_amount
+        trans.share_institute = 0
     # آپدیت فیلدها
     trans.amount = new_amount
     trans.description = data.description

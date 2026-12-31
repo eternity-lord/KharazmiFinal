@@ -48,6 +48,7 @@ from schemas import (
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import (
     attendance_picker,
+    attendance_session_status,
     missed_sessions,
     session_deletions,
     session_lookup,
@@ -141,7 +142,7 @@ def _live_billing_roster(db: Session, live: LiveSession, course: Course) -> tupl
         enrolled = (
             db.query(Enrollment)
             .filter(Enrollment.student_id == sid, Enrollment.course_id == course.id,
-                    Enrollment.is_deleted == False)
+                    Enrollment.is_deleted == False, Enrollment.is_suspended.is_(False))
             .first()
         )
         if student is None or enrolled is None:
@@ -888,6 +889,14 @@ def delete_session_endpoint(
     return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
 
 
+@router.get("/attendance/classes/{course_id}/session-status")
+def get_teacher_attendance_session_status(
+    course_id: int, date: str | None = Query(None, max_length=32), session_code: int | None = Query(None, gt=0),
+    db: Session = Depends(get_db), authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return attendance_session_status.get_status(db, course_id, role, authorization, date, session_code)
+
+
 @router.get("/attendance/class-picker")
 def search_attendance_classes(
     teacher: str = Query("", max_length=100), student: str = Query("", max_length=100),
@@ -1034,7 +1043,7 @@ def qr_student_check_in(
     enrolled = db.query(Enrollment).filter(
         Enrollment.student_id == student_id,
         Enrollment.course_id == sess.course_id,
-        Enrollment.is_deleted == False,
+        Enrollment.is_deleted == False, Enrollment.is_suspended.is_(False),
     ).first()
     if not enrolled:
         raise HTTPException(status_code=403, detail="شما در این کلاس ثبت‌نام نکرده‌اید و مجاز به حضور نیستید")
@@ -1075,7 +1084,7 @@ def _live_monitor_roster(db: Session, live: LiveSession) -> list[dict]:
         snapshot = {}
     students = (
         db.query(Student).join(Enrollment, Enrollment.student_id == Student.id)
-        .filter(Enrollment.course_id == live.course_id, Enrollment.is_deleted.is_(False),
+        .filter(Enrollment.course_id == live.course_id, Enrollment.is_deleted.is_(False), Enrollment.is_suspended.is_(False),
                 Student.is_deleted.is_(False), Student.is_suspended.is_not(True))
         .order_by(Enrollment.id).all()
     )

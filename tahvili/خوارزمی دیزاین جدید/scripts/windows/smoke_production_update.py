@@ -103,6 +103,7 @@ def main() -> None:
         raise RuntimeError('This test needs a clean Windows GitHub Actions runner')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previous-redesign-update', type=Path)
+    parser.add_argument('--delivered-redesign-update', type=Path)
     parser.add_argument('installers', nargs='+', type=Path)
     release = parser.parse_args()
     setup, *previous_updates, update = (path.resolve(strict=True) for path in release.installers)
@@ -134,6 +135,11 @@ def main() -> None:
             ledger_before = ledger_snapshot(database)
             if any(row is None for row in ledger_before):
                 raise RuntimeError('Incomplete synthetic ledger fixture')
+            if release.delivered_redesign_update is not None:
+                verify_update(release.delivered_redesign_update.resolve(strict=True), data, config_hash, args)
+                assert_server_version('1.0.22')
+                if ledger_snapshot(database) != ledger_before:
+                    raise RuntimeError('Upgrade through the delivered redesign changed the existing ledger')
             backups_before = set((data / 'backups').glob('*.sqlite3'))
             verify_update(update, data, config_hash, args)
             assert_server_version(VERSION)

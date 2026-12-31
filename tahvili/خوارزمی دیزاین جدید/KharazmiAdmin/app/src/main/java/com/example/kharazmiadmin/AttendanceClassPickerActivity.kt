@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.text.BidiFormatter
 import androidx.core.text.TextDirectionHeuristicsCompat
 import androidx.core.view.isVisible
@@ -54,6 +55,7 @@ internal data class AttendancePickerResult(
 internal data class AttendancePickerClass(
     val id: Int, val title: String, val code: String, val grade: String, val teacher_name: String,
     val student_count: Int, val students: List<AttendancePickerStudent>?,
+    val session_count: Int? = null, val attendance_taken_today: Boolean? = null,
 )
 internal data class AttendancePickerStudent(val name: String, val matches: Boolean)
 
@@ -65,7 +67,10 @@ class AttendanceClassPickerActivity : BaseActivity() {
     private lateinit var gradeButton: TextView
     private lateinit var status: TextView
     private lateinit var list: RecyclerView
-    private val rows = Rows(::openAttendance)
+    private val rows = Rows(::openAttendance) { canFilterTeacher == false }
+    private val attendanceScreen = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (canFilterTeacher == false) load()
+    }
     private var grade = ""
     private var grades = emptyList<String>()
     private var offset = 0
@@ -268,13 +273,16 @@ class AttendanceClassPickerActivity : BaseActivity() {
     private fun openAttendance(row: AttendancePickerClass) {
         if (!list.isVisible) return
         hideKeyboard()
-        startActivity(Intent(this, AttendanceActivity::class.java).apply {
+        attendanceScreen.launch(Intent(this, AttendanceActivity::class.java).apply {
             putExtra("TARGET_COURSE_ID", row.id)
             putExtra("TARGET_COURSE_NAME", row.title.ifBlank { getString(R.string.attendance_class_without_title) })
         })
     }
 
-    private class Rows(private val open: (AttendancePickerClass) -> Unit) :
+    internal class Rows(
+        private val open: (AttendancePickerClass) -> Unit,
+        private val teacherView: () -> Boolean,
+    ) :
         ListAdapter<AttendancePickerClass, Rows.Holder>(object : DiffUtil.ItemCallback<AttendancePickerClass>() {
             override fun areItemsTheSame(old: AttendancePickerClass, new: AttendancePickerClass) = old.id == new.id
             override fun areContentsTheSame(old: AttendancePickerClass, new: AttendancePickerClass) = old == new
@@ -285,6 +293,8 @@ class AttendanceClassPickerActivity : BaseActivity() {
             val title: TextView = view.findViewById(R.id.pickerRowTitle)
             val meta: TextView = view.findViewById(R.id.pickerRowMeta)
             val teacher: TextView = view.findViewById(R.id.pickerRowTeacher)
+            val sessions: TextView = view.findViewById(R.id.pickerRowSessions)
+            val attendanceToday: TextView = view.findViewById(R.id.pickerRowAttendanceToday)
             val roster: TextView = view.findViewById(R.id.pickerRowRoster)
             val open: TextView = view.findViewById(R.id.pickerRowOpen)
         }
@@ -303,8 +313,21 @@ class AttendanceClassPickerActivity : BaseActivity() {
                 context.getString(R.string.today_attendance_code, code), row.grade.takeIf { it.isNotBlank() },
                 context.getString(R.string.today_attendance_people, numbers.format(row.student_count)),
             ).joinToString(context.getString(R.string.today_attendance_meta_separator))
-            holder.teacher.text = context.getString(R.string.attendance_picker_teacher, row.teacher_name)
-            holder.roster.isVisible = row.students != null
+            val isTeacher = teacherView()
+            holder.teacher.isVisible = !isTeacher
+            holder.teacher.text = if (isTeacher) null else context.getString(R.string.attendance_picker_teacher, row.teacher_name)
+            holder.sessions.isVisible = isTeacher
+            holder.attendanceToday.isVisible = isTeacher
+            if (isTeacher) {
+                holder.sessions.text = context.getString(R.string.attendance_picker_session_count,
+                    row.session_count?.let { numbers.format(it) } ?: "—")
+                holder.attendanceToday.setText(when (row.attendance_taken_today) {
+                    true -> R.string.attendance_picker_today_recorded
+                    false -> R.string.attendance_picker_today_not_recorded
+                    null -> R.string.attendance_picker_today_unknown
+                })
+            }
+            holder.roster.isVisible = isTeacher || row.students != null
             holder.roster.text = row.students?.let { roster ->
                 if (roster.isEmpty()) context.getString(R.string.attendance_picker_empty_roster)
                 else SpannableStringBuilder().apply {
@@ -317,7 +340,7 @@ class AttendanceClassPickerActivity : BaseActivity() {
                         if (member.matches) setSpan(StyleSpan(Typeface.BOLD), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
-            }
+            } ?: if (isTeacher) context.getString(R.string.attendance_picker_roster_unavailable) else null
             holder.open.contentDescription = context.getString(R.string.attendance_picker_open_named, title, code)
             holder.open.setOnClickListener {
                 val current = holder.adapterPosition

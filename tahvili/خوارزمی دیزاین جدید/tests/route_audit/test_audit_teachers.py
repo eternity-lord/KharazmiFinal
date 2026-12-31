@@ -6,6 +6,14 @@ import json
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
+    'GET /teachers/me/weekly-schedule',
+    'PUT /teachers/me/weekly-schedule/{course_id}',
+    'GET /teachers/me/weekly-schedule/{course_id}/roster',
+    'POST /teachers/student-directory/search',
+    'GET /teachers/me/class-debtors',
+    'GET /teachers/me/remittances',
+    'POST /teachers/me/remittances',
+    'PATCH /teachers/me/remittances/{transaction_id}',
     'GET /teachers/me/profile',
     'POST /teachers/me/photo',
     'GET /teachers/{teacher_id}/photo',
@@ -230,3 +238,79 @@ def test_private_avatar_keeps_existing_file_when_database_commit_fails(db, tmp_p
         db.rollback()
         teacher.profile_image = previous
         db.commit()
+
+
+def test_teacher_dashboard_directory_is_minimal_and_branch_scoped(client, auth_headers):
+    route = '/teachers/student-directory/search'
+    teacher = auth_headers['teacher']
+    response = client.post(route, json={'q': '۰۰۲۰۰۰۰۰۰۱'}, headers=teacher)
+    assert response.status_code == 200, response.text
+    assert len(response.json()) == 1
+    assert set(response.json()[0]) == {'full_name', 'guardian_name', 'phone'}
+    assert response.json()[0]['guardian_name'] == 'پدر تست'
+    for national_code in ('002000000', '0020000003', '0020000004'):
+        assert client.post(route, json={'q': national_code}, headers=teacher).json() == []
+    assert client.post(route, json={'q': 'تست'}, headers=auth_headers['student']).status_code == 403
+    assert client.get('/teachers/me/class-debtors?side=institute', headers=teacher).status_code == 200
+    assert client.get('/teachers/me/class-debtors?side=teacher', headers=auth_headers['student']).status_code == 403
+
+
+def test_teacher_class_surname_filter_uses_roster_not_first_name(client, auth_headers):
+    teacher = auth_headers['teacher']
+    route = '/teachers/1/classes'
+    result = client.get(route, params={'student_last_name': 'تست 4'}, headers=teacher)
+    assert result.status_code == 200, result.text
+    assert [row['id'] for row in result.json()] == [1]
+    assert client.get(route, params={'student_last_name': 'دانش‌آموز'}, headers=teacher).json() == []
+    assert client.get('/teachers/2/classes', params={'student_last_name': 'تست'}, headers=teacher).status_code == 403
+    assert client.get(route, params={'student_last_name': '%'}, headers=teacher).json() == []
+
+
+def test_teacher_events_summary_is_opt_in_and_owner_only(client, auth_headers):
+    route = '/teachers/1/today_summary'
+    teacher = auth_headers['teacher']
+    baseline = client.get(route, headers=teacher)
+    assert baseline.status_code == 200 and 'events_summary' not in baseline.json()
+    requested = client.get(route, params={'include_events': 'true'}, headers=teacher)
+    assert requested.status_code == 200, requested.text
+    assert set(requested.json()['events_summary']) == {
+        'active_classes', 'completed_classes', 'sessions_today', 'sessions_week', 'sessions_month',
+        'teacher_unsettled_month', 'institute_unsettled_month',
+    }
+    for role in ('student', 'admin'):
+        assert client.get(route, params={'include_events': 'true'}, headers=auth_headers[role]).status_code == 403
+    assert client.get('/teachers/2/today_summary', params={'include_events': 'true'}, headers=teacher).status_code == 403
+
+
+def test_teacher_weekly_schedule_validates_scope_and_90_minute_slots(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'Course')
+    before = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, before, tables))
+    route = '/teachers/me/weekly-schedule'
+    teacher = auth_headers['teacher']
+    initial = client.get(route, headers=teacher)
+    assert initial.status_code == 200, initial.text
+    assert 1 in {row['id'] for row in initial.json()['classes']}
+    assert client.get(route, headers=auth_headers['student']).status_code == 403
+    for role in ('admin', 'parent'):
+        assert client.put(f'{route}/1', headers=auth_headers[role], json={'days': [6], 'start_minute': 1230}).status_code == 403
+    assert client.get(f'{route}/3/roster', headers=teacher).status_code == 404
+    assert client.put(f'{route}/3', headers=teacher, json={'days': [6], 'start_minute': 1230}).status_code == 404
+    for days, minute in (([1], 800), ([3], 1240), ([1, 1], 480), ([7], 480), ([6], 1260)):
+        assert client.put(f'{route}/1', headers=teacher, json={'days': days, 'start_minute': minute}).status_code == 422
+    saved = client.put(f'{route}/1', headers=teacher, json={'days': [6, 1], 'start_minute': 1230})
+    assert saved.status_code == 200, saved.text
+    row = next(row for row in client.get(route, headers=teacher).json()['classes'] if row['id'] == 1)
+    assert (row['days'], row['start_minute'], row['end_minute']) == ([1, 6], 1230, 1320)
+    conflict = client.put(f'{route}/5', headers=teacher, json={'days': [3, 6], 'start_minute': 1170})
+    assert conflict.status_code == 409, conflict.text
+    assert next(row for row in client.get(route, headers=teacher).json()['classes'] if row['id'] == 5)['days'] == [0, 2]
+    assert client.put(f'{route}/5', headers=teacher, json={'days': [6], 'start_minute': 1140}).status_code == 200
+    roster = client.get(f'{route}/1/roster', headers=teacher)
+    assert roster.status_code == 200, roster.text
+    assert roster.json()['sessions_held'] == 1
+    assert all(set(row) == {'name', 'code', 'sessions_recorded', 'sessions_present'} for row in roster.json()['students'])
+    assert any(row['sessions_present'] for row in roster.json()['students'])

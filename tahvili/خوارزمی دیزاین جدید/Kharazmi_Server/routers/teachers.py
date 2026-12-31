@@ -4,14 +4,14 @@ import json
 import os
 import secrets
 import uuid
-from typing import cast
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
-from pydantic import BaseModel
-from sqlalchemy import desc, func, or_
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, func, or_, update
 from sqlalchemy.orm import Session
 
 import models
@@ -28,7 +28,9 @@ from dependencies import (
     resolve_session_teacher,
     validate_image_upload,
 )
-from financial_calculations import calculate_enrollment_debt_breakdown, unpaid_linked_session_ids
+from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unpaid_linked_session_ids
+from services import teacher_weekly_schedule
+from services.class_people import name_matches, normalize_name
 from models import (
     Attendance,
     Course,
@@ -229,6 +231,7 @@ def get_teacher_today_summary(
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
+    include_events: bool = False,
 ):
     """Real-time read-only summary for the logged-in teacher's dashboard."""
     if sub_role != "teacher":
@@ -247,10 +250,209 @@ def get_teacher_today_summary(
 
     from today_summary import build_teacher_today_summary
 
-    summary = build_teacher_today_summary(db=db, teacher_id=id)
+    summary = build_teacher_today_summary(db=db, teacher_id=id, include_events=include_events)
     if not summary:
         raise HTTPException(status_code=404, detail="معلم یافت نشد")
     return summary
+
+
+class TeacherStudentDirectorySearch(BaseModel):
+    q: str = Field(min_length=2, max_length=100)
+
+
+@router.post("/teachers/student-directory/search")
+@limiter.limit("30/minute")
+def teacher_student_directory(
+    request: Request, search: TeacherStudentDirectorySearch,
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    branch_id = teacher.branch_id
+    if branch_id is None:
+        branches = db.query(models.Branch.id).filter(models.Branch.active.is_(True)).limit(2).all()
+        if len(branches) != 1:
+            return []
+        branch_id = branches[0][0]
+    term = normalize_name(search.q)
+    if len(term) < 2:
+        return []
+    digits = term.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789"))
+    if digits.isdecimal():
+        if len(digits) != 10 or not digits.isascii():
+            return []
+        match = Student.national_code == digits
+    else:
+        match = name_matches(Student.first_name, Student.last_name, term)
+    rows = db.query(Student.first_name, Student.last_name, Student.father_name, Student.parent_mobile).filter(
+        Student.is_deleted.is_(False), Student.branch_id == branch_id, match,
+    ).order_by(Student.last_name, Student.first_name, Student.id).limit(25).all()
+    return [dict(full_name=" ".join(part for part in (first, last) if part), guardian_name=guardian, phone=phone)
+            for first, last, guardian, phone in rows]
+
+
+@router.get("/teachers/me/class-debtors")
+def teacher_class_debtors(
+    side: str = Query(pattern="^(teacher|institute)$"),
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    scope = db.query(Enrollment, Student, Course).join(Student, Enrollment.student_id == Student.id).join(
+        Course, Enrollment.course_id == Course.id,
+    ).filter(Course.teacher_id == teacher.id, Course.is_deleted.is_(False), Enrollment.is_deleted.is_(False),
+             Student.is_deleted.is_(False))
+    if teacher.branch_id is not None:
+        scope = scope.filter(or_(Course.branch_id.is_(None), Course.branch_id == teacher.branch_id))
+    result = []
+    for enrollment, student, course in scope.order_by(Student.last_name, Student.id, Course.id):
+        amount = class_balance_fields(calculate_enrollment_debt_breakdown(db, enrollment))[f"payable_{side}"]
+        if amount > 0:
+            result.append(dict(student_name=" ".join(part for part in (student.first_name, student.last_name) if part),
+                               class_name=course.title, amount=amount))
+    return result
+
+
+class TeacherRemittanceCreate(BaseModel):
+    enrollment_id: int = Field(gt=0)
+    amount: int = Field(gt=0, le=1_000_000_000)
+    payment_method: str = Field(pattern="^(card|cash)$")
+    description: str = Field(default="", max_length=300)
+    operation_id: uuid.UUID
+
+
+class TeacherRemittanceEdit(BaseModel):
+    description: str = Field(max_length=300)
+    amount: int | None = Field(default=None, gt=0, le=1_000_000_000, strict=True)
+    expected_amount: int | None = Field(default=None, gt=0, strict=True)
+
+
+def _active_dashboard_teacher(db: Session, role: str, authorization: str | None) -> Teacher:
+    teacher = get_logged_in_teacher(db, authorization) if role == "teacher" else None
+    if not teacher or teacher.is_deleted or teacher.is_suspended:
+        raise HTTPException(403, "این عملیات فقط برای معلم فعال مجاز است")
+    return teacher
+
+
+@router.get("/teachers/me/weekly-schedule")
+def get_own_weekly_schedule(
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.list_classes(db, _active_dashboard_teacher(db, role, authorization))
+
+
+@router.put("/teachers/me/weekly-schedule/{course_id}")
+def set_own_weekly_schedule(
+    course_id: int, body: teacher_weekly_schedule.ScheduleSelection, authorization: str | None = Header(None),
+    db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.save(db, _active_dashboard_teacher(db, role, authorization), course_id, body)
+
+
+@router.get("/teachers/me/weekly-schedule/{course_id}/roster")
+def get_own_weekly_schedule_roster(
+    course_id: int, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.roster(db, _active_dashboard_teacher(db, role, authorization), course_id)
+
+
+@router.post("/teachers/me/remittances")
+def register_own_remittance(
+    data: TeacherRemittanceCreate, authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    from schemas import FinanceSubmitData
+    from services.jalali_time import now_tehran
+    from services.payments import submit_payment
+    from today_summary import jalali_date_string
+
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    conditions = [Course.teacher_id == teacher.id, Course.is_deleted.is_(False),
+                  Course.is_suspended.is_not(True), Course.is_admin_approved.is_(True)]
+    if teacher.branch_id is not None:
+        conditions.append(or_(Course.branch_id.is_(None), Course.branch_id == teacher.branch_id))
+        conditions.append(or_(Student.branch_id.is_(None), Student.branch_id == teacher.branch_id))
+    owned = db.query(Enrollment.id).join(Course).join(Student).filter(
+        Enrollment.id == data.enrollment_id, Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False),
+        Student.is_suspended.is_not(True), *conditions,
+    )
+    # Take the database write lock with the ownership check before touching the ledger.
+    claimed = db.execute(update(Enrollment).where(Enrollment.id.in_(owned.statement)).values(id=Enrollment.id))
+    if claimed.rowcount != 1:
+        db.rollback()
+        raise HTTPException(404, "ثبت‌نام فعال در کلاس خودتان یافت نشد")
+    enrollment = db.get(Enrollment, data.enrollment_id)
+    if enrollment is None:
+        db.rollback()
+        raise HTTPException(404, "ثبت‌نام یافت نشد")
+    result = submit_payment(FinanceSubmitData(
+        student_id=enrollment.student_id, enrollment_id=enrollment.id, amount=data.amount,
+        target_wallet="teacher", description=data.description.strip(), payment_method=data.payment_method,
+        date=jalali_date_string(now_tehran().date()), idempotency_key=f"teacher:{teacher.id}:{data.operation_id}",
+    ), db, role, None, authorization)
+    db.commit()  # Release the write lock even if the payment was an idempotent replay.
+    return {"message": result["message"]}
+
+
+@router.get("/teachers/me/remittances")
+def own_class_remittances(
+    course_id: int = Query(gt=0), authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    from services.remittance_management import _teacher_scope
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    rows = db.query(Transaction, Student).join(Student).filter(
+        Transaction.course_id == course_id, Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
+        *_teacher_scope(teacher),
+    ).order_by(Transaction.id.desc()).limit(100).all()
+    return [dict(id=row.id, student_name=" ".join(part for part in (student.first_name, student.last_name) if part),
+                 amount=row.amount, description=row.description,
+                 amount_editable=(row.idempotency_key or "").startswith(f"teacher:{teacher.id}:")) for row, student in rows]
+
+
+@router.patch("/teachers/me/remittances/{transaction_id}")
+def edit_own_remittance(
+    transaction_id: int, data: TeacherRemittanceEdit, authorization: str | None = Header(None),
+    db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    from schemas import TransactionUpdate
+    from services.remittance_management import _teacher_scope
+    from services.transaction_admin import apply_transaction_edit
+
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    try:
+        changed = db.execute(update(Transaction).where(
+            Transaction.id == transaction_id, Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
+            *_teacher_scope(teacher),
+        ).values(id=Transaction.id))
+        if changed.rowcount != 1:
+            raise HTTPException(404, "حواله‌ای برای ویرایش یافت نشد")
+        receipt = db.get(Transaction, transaction_id, populate_existing=True)
+        if receipt is None:
+            raise HTTPException(404, "حواله‌ای برای ویرایش یافت نشد")
+        description = data.description.strip()
+        if data.amount is None or data.amount == receipt.amount:
+            receipt.description = description
+            db.commit()
+            return {"message": "توضیح حواله به‌روزرسانی شد"}
+        if not (receipt.idempotency_key or "").startswith(f"teacher:{teacher.id}:"):
+            raise HTTPException(403, "فقط مبلغ حواله‌ای که خودتان ثبت کرده‌اید قابل تغییر است")
+        if data.expected_amount != receipt.amount:
+            raise HTTPException(409, "مبلغ حواله قبلاً تغییر کرده است؛ فهرست حواله‌ها را دوباره باز کنید")
+        if db.query(models.Installment.id).filter(
+            models.Installment.enrollment_id == receipt.enrollment_id, models.Installment.is_deleted.is_(False),
+        ).first():
+            raise HTTPException(409, "برای اصلاح مبلغ حوالهٔ مرتبط با اقساط، از حذف و ثبت مجدد حواله استفاده کنید")
+        db.add(models.ActivityLog(admin_username=f"teacher:{teacher.id}", action="teacher_remittance_amount_edit",
+                                  target_id=transaction_id, details=f"{receipt.amount} -> {data.amount}"))
+        return apply_transaction_edit(transaction_id, TransactionUpdate(
+            amount=data.amount, description=description, date=receipt.date or "",
+        ), db, teacher_receipt=True)
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.get("/teachers/{teacher_id}/classes")
@@ -262,7 +464,8 @@ def get_my_classes(
     start_year: str | None = None,
     authorization: str | None = Header(None),
     db: Session = Depends(get_db),
-    sub_role: str = Depends(check_user_login)
+    sub_role: str = Depends(check_user_login),
+    student_last_name: Annotated[str | None, Query(max_length=100)] = None,
 ):
     # FIX (L14/Y2): تکمیل تله‌ی گارد نصفه — شاگرد/ولی (و نقش ناشناخته) 403؛ فقط کارکنان عبور می‌کنند.
     if sub_role not in ("admin", "secretary", "teacher"):
@@ -276,14 +479,14 @@ def get_my_classes(
     # Only non-deleted classes belonging to this teacher!
     q = db.query(Course).filter(Course.teacher_id == teacher_id, Course.is_deleted == False)
 
-    if student_name:
-        search_s = f"%{student_name}%"
-        q = q.join(Enrollment).join(Student).filter(
-            or_(
-                Student.first_name.ilike(search_s),
-                Student.last_name.ilike(search_s)
-            )
+    surname = normalize_name(student_last_name or "")
+    if surname or (student_name and normalize_name(student_name)):
+        match = (name_matches(None, Student.last_name, surname) if surname
+                 else name_matches(Student.first_name, Student.last_name, student_name or ""))
+        members = db.query(Enrollment.course_id).join(Student).filter(
+            Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), match,
         )
+        q = q.filter(Course.id.in_(members))
 
     if course_name:
         q = q.filter(Course.title.ilike(f"%{course_name}%"))

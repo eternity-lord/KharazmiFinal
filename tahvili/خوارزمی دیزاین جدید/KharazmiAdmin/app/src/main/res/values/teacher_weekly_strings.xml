@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weekly_title">برنامه هفتگی</string>
+    <string name="weekly_add">افزودن کلاس</string>
+    <string name="weekly_back">بازگشت</string>
+    <string name="weekly_hint">۸ تا ۱۴ و ۱۵ تا ۲۲ • هر کلاس ۹۰ دقیقه\nبرای دیدن همهٔ روزها جدول را به چپ بکشید.</string>
+    <string name="weekly_hour">ساعت</string>
+    <string name="weekly_break">استراحت</string>
+    <string name="weekly_loading">در حال دریافت برنامه…</string>
+    <string name="weekly_load_failed">دریافت برنامه ممکن نشد. اتصال و نسخهٔ سرور را بررسی کنید.</string>
+    <string name="weekly_no_courses">کلاسی برای زمان‌بندی در فهرست شما نیست.</string>
+    <string name="weekly_empty">هنوز نوبتی ثبت نشده است.</string>
+    <string name="weekly_with_code">%1$s — کد %2$s</string>
+    <string name="weekly_no_code">بدون کد</string>
+    <string name="weekly_cell">%1$s\n%2$s\nکد %3$s</string>
+    <string name="weekly_cell_accessibility">%1$s، %2$s، کد %3$s، %4$s</string>
+    <string name="weekly_interval">%1$s تا %2$s</string>
+    <string name="weekly_outside">نوبت‌های قبلی خارج از بازهٔ جدول</string>
+    <string name="weekly_held">جلسات برگزارشدهٔ کلاس: %1$d</string>
+    <string name="weekly_students_empty">دانش‌آموزی در فهرست این کلاس نیست.</string>
+    <string name="weekly_student_row">%1$s — %2$d حضور از %3$d جلسه با وضعیت ثبت‌شده</string>
+    <string name="weekly_roster_error">دریافت مشخصات کلاس ممکن نشد.</string>
+    <string name="weekly_choose_class">کلاس موجود</string>
+    <string name="weekly_choose_days">روزهای کلاس</string>
+    <string name="weekly_choose_time">ساعت کلاس (برای همهٔ روزهای انتخاب‌شده)</string>
+    <string name="weekly_existing_note">ذخیره، روزها و ساعت قبلی همین کلاس را جایگزین می‌کند.</string>
+    <string name="weekly_invalid">حداقل یک روز و یک نوبت انتخاب کنید.</string>
+    <string name="weekly_saving">در حال ذخیرهٔ برنامه…</string>
+    <string name="weekly_save_error">ذخیرهٔ برنامه ممکن نشد. دوباره تلاش کنید.</string>
+    <string name="weekly_saved">برنامهٔ کلاس ذخیره شد.</string>
+    <string name="weekly_edit">ویرایش زمان</string>
+    <string name="weekly_close">بستن</string>
+    <string name="weekly_save">ذخیره</string>
+    <string name="weekly_cancel">انصراف</string>
+    <string name="weekly_select_slot">انتخاب نوبت…</string>
+    <string-array name="weekly_days">
+        <item>شنبه</item><item>یکشنبه</item><item>دوشنبه</item><item>سه‌شنبه</item>
+        <item>چهارشنبه</item><item>پنج‌شنبه</item><item>جمعه</item>
+    </string-array>
+</resources>

@@ -11,7 +11,7 @@ from validation import statement_card_for_display, validate_statement_card
 
 Section = Literal["identity", "print", "classes", "alerts"]
 _SECTIONS = {
-    "identity": {"name", "phone", "address", "official_email"},
+    "identity": {"name", "phone", "address", "official_email", "manager_contact_name", "manager_contact_phone"},
     "print": {"card_number", "footer_text"},
     "classes": {"live_session_max_minutes", "teachers_active"},
     "alerts": {"teacher_settlement_alert_days"},
@@ -41,8 +41,14 @@ def _validate(field: str, value):
     value = value.strip()
     if field in _MANDATORY and not 1 <= len(value) <= _MANDATORY[field]:
         raise ValueError("فیلد الزامی است یا طول متن بیش از حد مجاز است")
-    if field == "phone":
+    if field == "manager_contact_name" and len(value) > 120:
+        raise ValueError("نام مدیر حداکثر ۱۲۰ نویسه است")
+    if field in {"phone", "manager_contact_phone"}:
+        if field == "manager_contact_phone" and not value:
+            return ""
         value = value.translate(_DIGITS)
+        if len(value) > 40:
+            raise ValueError("شماره تماس معتبر نیست")
         if not re.fullmatch(r"[0-9+()\- ]+", value) or not 7 <= sum(c.isdigit() for c in value) <= 20:
             raise ValueError("شماره تماس معتبر نیست")
     if field == "official_email" and value:

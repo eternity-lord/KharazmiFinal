@@ -494,9 +494,7 @@ def get_class_students_full(id: int, db: Session = Depends(get_db), authorizatio
                     "attendance_rate": round((present_count / len(sessions) * 100), 2)
                     if len(sessions) > 0
                     else 0,
-                    "is_suspended": st.is_suspended
-                    if st.is_suspended is not None
-                    else False,
+                    "is_suspended": bool(st.is_suspended or enroll.is_suspended),
                     "enrollment_id": enroll.id,
                     "discount_type": getattr(enroll, "discount_type", "none") or "none",
                     "discount_value": getattr(enroll, "discount_value", 0) or 0,

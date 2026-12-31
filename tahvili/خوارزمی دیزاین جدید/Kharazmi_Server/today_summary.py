@@ -9,7 +9,7 @@ import datetime
 import re
 import time
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from models import (
@@ -23,27 +23,13 @@ from models import (
     Settlement,
     Student,
     Teacher,
+    Transaction,
 )
 
-PERSIAN_DAY_NAMES = {
-    0: "دوشنبه",
-    1: "سه‌شنبه",
-    2: "چهارشنبه",
-    3: "پنجشنبه",
-    4: "جمعه",
-    5: "شنبه",
-    6: "یکشنبه",
-}
+from services.scheduling import PERSIAN_DAY_NAMES, schedule_matches_date
 
 _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
-_DAY_ALIASES = {
-    "پنج	شنبه": "پنجشنبه",
-    "پنج شنبه": "پنجشنبه",
-    "پنج‌شنبه": "پنجشنبه",
-    "سه شنبه": "سه‌شنبه",
-    "سه	شنبه": "سه‌شنبه",
-}
 
 
 def gregorian_to_jalali(date_value: datetime.date) -> tuple[int, int, int]:
@@ -145,38 +131,6 @@ def parse_project_date(value: str | None) -> datetime.date | None:
         return datetime.date(year, month, day)
     except (ValueError, IndexError):
         return None
-
-
-def _normalize_day_text(value: str | None) -> str:
-    normalized = (value or "").strip().replace("ي", "ی").replace("ك", "ک")
-    for source, target in _DAY_ALIASES.items():
-        normalized = normalized.replace(source, target)
-    return normalized
-
-
-def schedule_matches_date(days_of_week: str | None, date_value: datetime.date) -> bool:
-    """Match one/multiple Persian weekdays plus the project's زوج/فرد shorthand."""
-    schedule = _normalize_day_text(days_of_week)
-    if not schedule or schedule == "نامشخص":
-        return False
-
-    day_name = PERSIAN_DAY_NAMES[date_value.weekday()]
-
-    # Extract longer names first so «شنبه» is not accidentally found inside
-    # «یکشنبه»، «دوشنبه» or «چهارشنبه».
-    remaining = schedule
-    explicit_days = set()
-    for candidate in sorted(set(PERSIAN_DAY_NAMES.values()), key=len, reverse=True):
-        if candidate in remaining:
-            explicit_days.add(candidate)
-            remaining = remaining.replace(candidate, " ")
-    if day_name in explicit_days:
-        return True
-
-    # Existing scheduling code defines زوج as Sat/Mon/Wed and فرد as Sun/Tue/Thu.
-    if "زوج" in schedule and date_value.weekday() in (5, 0, 2):
-        return True
-    return bool("فرد" in schedule and date_value.weekday() in (6, 1, 3))
 
 
 def parse_schedule_start(class_time: str | None) -> tuple[int, int] | None:
@@ -584,12 +538,85 @@ def _teacher_unsettled_amount(
     return int(amount)
 
 
+def _monthly_institute_uncollected(db: Session, month_sessions: dict[int, int]) -> int:
+    """Use the institute side of existing FIFO coverage, not total billed revenue."""
+    from financial_calculations import calculate_enrollment_debt_breakdown
+
+    if not month_sessions:
+        return 0
+    # Qualify enrollments via an actual monthly institute charge. The full ledger is
+    # then read to let older charges consume their FIFO share of receipts first.
+    linked_charge = (
+        exists().where(
+            Transaction.session_id == SessionLog.id,
+            SessionLog.id.in_(month_sessions),
+            SessionLog.course_id == Enrollment.course_id,
+            Transaction.student_id == Enrollment.student_id,
+            or_(Transaction.enrollment_id.is_(None), Transaction.enrollment_id == Enrollment.id),
+            Transaction.share_institute > 0,
+            Transaction.type == "session_charge",
+            Transaction.is_deleted.is_(False), Transaction.is_reversed.is_(False),
+        ).correlate(Enrollment)
+    )
+    total = 0
+    enrollments = db.query(Enrollment).join(Student).filter(
+        Enrollment.is_deleted.is_(False), Student.is_deleted.is_(False), linked_charge,
+    )
+    for enrollment in enrollments:
+        items = calculate_enrollment_debt_breakdown(db, enrollment)["unpaid_session_items"]
+        total += sum(item["remaining_institute"] for item in items
+                     if month_sessions.get(item["session_id"]) == enrollment.course_id)
+    return total
+
+
+def _teacher_events_summary(db: Session, courses: list[Course], today: datetime.date) -> dict:
+    year, month, _ = gregorian_to_jalali(today)
+    month_start = jalali_to_gregorian(year, month, 1)
+    week_start = today - datetime.timedelta(days=(today.weekday() - 5) % 7)
+    scope_start = min(month_start, week_start)
+    # Parse each stored date rather than treating legacy Gregorian/Jalali strings
+    # as lexically comparable. Unknown dates are not attributed to any period.
+    sessions = db.query(
+        SessionLog.id, SessionLog.course_id, SessionLog.date, SessionLog.final_teacher_cost,
+        SessionLog.absent_penalty_teacher, SessionLog.is_penalty_settled,
+    ).filter(SessionLog.course_id.in_([course.id for course in courses]),
+             SessionLog.is_deleted.is_(False), SessionLog.status == "Finished")
+    dated = [(row, day) for row in sessions if (day := parse_project_date(row.date)) is not None
+             and scope_start <= day <= today]
+    monthly = [row for row, day in dated if day >= month_start]
+    month_sessions = {row.id: row.course_id for row in monthly}
+    pending_ids = {session_id for (session_id,) in db.query(Attendance.session_id).filter(
+        Attendance.session_id.in_(month_sessions), Attendance.is_deleted.is_(False),
+        Attendance.is_billed.is_(False),
+        or_(Attendance.status.in_(("Present", "Late")), Attendance.fixed_teacher_selected.is_(True)),
+    ).distinct()} if monthly else set()
+    pending_teacher = sum(
+        (row.final_teacher_cost or 0) + (row.absent_penalty_teacher or 0) for row in monthly
+        if row.id in pending_ids or ((row.absent_penalty_teacher or 0) > 0 and not row.is_penalty_settled)
+    )
+    return {
+        "active_classes": sum(course.is_admin_approved is True and not course.is_deleted
+                              and not course.is_suspended and not course.is_paused for course in courses),
+        # The existing class lifecycle stores completed/historical classes in its archive.
+        "completed_classes": sum(course.is_admin_approved is True and course.is_deleted is True for course in courses),
+        "sessions_today": sum(day == today for _, day in dated),
+        "sessions_week": sum(day >= week_start for _, day in dated),
+        "sessions_month": len(monthly),
+        "teacher_unsettled_month": pending_teacher,
+        "institute_unsettled_month": _monthly_institute_uncollected(db, month_sessions),
+    }
+
+
 def build_teacher_today_summary(
     db: Session,
     teacher_id: int,
     now: datetime.datetime | None = None,
+    *, include_events: bool = False,
 ) -> dict:
     """Build a teacher's live/next-class state and compact weekly summary."""
+    from services.jalali_time import now_tehran
+
+    explicit_day = now.date() if now is not None else None
     now = now or datetime.datetime.now()
     teacher = db.query(Teacher).filter(Teacher.id == teacher_id).first()
     if not teacher:
@@ -641,7 +668,7 @@ def build_teacher_today_summary(
             .count()
         )
 
-    return {
+    result = {
         "date": jalali_date_string(now.date()),
         "day_name": PERSIAN_DAY_NAMES[now.date().weekday()],
         "live_class": live_class,
@@ -651,3 +678,8 @@ def build_teacher_today_summary(
             "unsettled_amount": _teacher_unsettled_amount(db, all_course_ids, week_dates),
         },
     }
+    if include_events:
+        scoped_courses = [course for course in all_courses if teacher.branch_id is None
+                          or course.branch_id in (None, teacher.branch_id)]
+        result["events_summary"] = _teacher_events_summary(db, scoped_courses, explicit_day or now_tehran().date())
+    return result

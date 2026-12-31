@@ -243,6 +243,18 @@ jobs:
           if ((Get-FileHash $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
             throw 'Expected the exact delivered Redesign 1.0.20 updater.'
           }
+      - name: Download and verify the delivered Redesign 1.0.22 updater
+        if: inputs.edition == 'redesign'
+        shell: pwsh
+        run: |
+          $previous = "$env:RUNNER_TEMP/KharazmiServer-Redesign-1.0.22.exe"
+          $url = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/releases/download/v1.0.22-redesign/KharazmiServer-Redesign-Update.exe"
+          curl.exe --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --output $previous $url
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = 'fc4297c7bb35be614246a3a1579f5c9acb08980577fecedd029fcf1dbdb201aa'
+          if ((Get-FileHash $previous -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
+            throw 'Expected the exact delivered Redesign 1.0.22 updater.'
+          }
       - name: Download optional intermediate production updater
         if: inputs.intermediate_windows_update_run != ''
         uses: actions/download-artifact@v4
@@ -260,7 +272,8 @@ jobs:
           $upgradeChain += @("$env:RUNNER_TEMP/previous-update/KharazmiServer-Update.exe", 'dist/installer/KharazmiServer-Update.exe')
           $options = @()
           if ('${{ inputs.edition }}' -eq 'redesign') {
-            $options = @('--previous-redesign-update', "$env:RUNNER_TEMP/KharazmiServer-Redesign-1.0.20.exe")
+            $options = @('--previous-redesign-update', "$env:RUNNER_TEMP/KharazmiServer-Redesign-1.0.20.exe",
+              '--delivered-redesign-update', "$env:RUNNER_TEMP/KharazmiServer-Redesign-1.0.22.exe")
           }
           python scripts/windows/smoke_production_update.py @options @upgradeChain
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

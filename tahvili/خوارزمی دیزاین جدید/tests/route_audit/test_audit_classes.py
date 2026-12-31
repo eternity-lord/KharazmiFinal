@@ -6,6 +6,8 @@ from io import BytesIO
 from openpyxl import load_workbook
 
 CLASSES_ROUTES = [
+    ("PATCH", "/teacher/enrollments/{enrollment_id}/suspension"),
+    ("DELETE", "/teacher/enrollments/{enrollment_id}"),
     ("POST", "/admin/classes/{course_id}/suspend_s"), ("POST", "/classes/create"),
     ("GET", "/classes/deletion_requests"), ("POST", "/classes/deletion_requests/{request_id}/approve"),
     ("POST", "/classes/deletion_requests/{request_id}/reject"), ("GET", "/classes/list"),

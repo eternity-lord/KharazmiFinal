@@ -116,10 +116,12 @@ def submit_session_and_calculate(
         raise HTTPException(422, "برای روز گذشته از گزینهٔ ثبت جلسهٔ جاافتاده و تأیید مدیر استفاده کنید")
     data.date = jalali_date_string(_sday)
     # FIX: Bug 17 - reject duplicates before allocating a session code or changing any wallet.
-    if db.query(SessionLog.id).filter(
-        SessionLog.course_id == data.course_id, SessionLog.date == data.date,
-        SessionLog.is_deleted == False,
-    ).first():
+    # Compare calendar days, including rows from legacy clients that stored Gregorian dates.
+    # The unique index still protects concurrent canonical writes.
+    stored_dates = db.query(SessionLog.date).filter(
+        SessionLog.course_id == data.course_id, SessionLog.is_deleted.is_(False),
+    )
+    if any(parse_project_date(stored_date) == _sday for (stored_date,) in stored_dates):
         raise HTTPException(status_code=409, detail="جلسه این کلاس در این تاریخ قبلاً ثبت شده است")
 
     # FIX (F-S3): درخواست بدون هیچ ردیف حضور/غیاب نباید جلسه بسازد (schema هم min_length=1 دارد؛
@@ -207,6 +209,13 @@ def submit_session_and_calculate(
     if dup_count > 1:
         db.rollback()
         raise HTTPException(status_code=409, detail="جلسه این کلاس در این تاریخ قبلاً ثبت شده است")
+
+    # Recheck under the session write transaction before any wallet mutation.
+    try:
+        validate_session_items_membership(db, course.id, data.items)
+    except HTTPException:
+        db.rollback()
+        raise
 
     # 5. کسر پول از کیف پول‌ها و ثبت تراکنش‌ها
     charge_index = 0
@@ -402,7 +411,10 @@ def edit_past_session(
         seen_ids.add(i.student_id)
 
     # FIX: H6(B) - همه‌ی آیتم‌ها باید عضو فعال همین کلاس باشند (قبل از reverse مخرب).
-    validate_session_items_membership(db, course.id, data.items)
+    original_members = {student_id for (student_id,) in db.query(Attendance.student_id).filter(
+        Attendance.session_id == session.id, Attendance.is_deleted.is_(False),
+    )} if parse_project_date(session.date) == _sday else set()
+    validate_session_items_membership(db, course.id, data.items, historical_members=original_members)
     # FIX (F-S4): وضعیت نامعتبر قبل از reverse/شارژ رد شود.
     validate_session_item_statuses(data.items)
 
