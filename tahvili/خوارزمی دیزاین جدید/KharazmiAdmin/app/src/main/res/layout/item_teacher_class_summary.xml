@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_small"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:importantForAccessibility="noHideDescendants"
+        android:padding="@dimen/spacing_snug">
+
+        <TextView
+            android:id="@+id/teacherClassSummaryTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+
+        <TextView
+            android:id="@+id/teacherClassSummaryCode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+            android:textSize="@dimen/font_size_section_title" />
+
+        <TextView
+            android:id="@+id/teacherClassSummaryRoster"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+
+        <TextView
+            android:id="@+id/teacherClassSummaryState"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+            android:visibility="gone" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -30,7 +30,7 @@ from dependencies import (
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unpaid_linked_session_ids
 from services import teacher_weekly_schedule
-from services.class_people import name_matches, normalize_name
+from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from models import (
     Attendance,
     Course,
@@ -466,6 +466,7 @@ def get_my_classes(
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
     student_last_name: Annotated[str | None, Query(max_length=100)] = None,
+    card_summary: bool = False,
 ):
     # FIX (L14/Y2): تکمیل تله‌ی گارد نصفه — شاگرد/ولی (و نقش ناشناخته) 403؛ فقط کارکنان عبور می‌کنند.
     if sub_role not in ("admin", "secretary", "teacher"):
@@ -496,6 +497,23 @@ def get_my_classes(
 
     if start_year:
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
+
+    if card_summary:
+        # The dedicated class list needs no roster names or financial calculations.
+        count_rows = (db.query(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
+                      .join(Student, Student.id == Enrollment.student_id)
+                      .filter(Enrollment.course_id.in_(q.with_entities(Course.id)),
+                              Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS)
+                      .group_by(Enrollment.course_id).all())
+        active_counts = {course_id: count for course_id, count in count_rows}
+        return [
+            {"id": row.id, "title": row.title, "code": row.code, "gender_type": row.gender_type,
+             "student_count": active_counts.get(row.id, 0), "is_admin_approved": bool(row.is_admin_approved),
+             "is_suspended": bool(row.is_suspended)}
+            for row in q.with_entities(Course.id, Course.title, Course.code, Course.gender_type,
+                                       Course.is_admin_approved, Course.is_suspended).distinct()
+            .order_by(desc(Course.id)).all()
+        ]
 
     courses = q.order_by(desc(Course.id)).all()
     active_session_counts: dict[int, int] = {}

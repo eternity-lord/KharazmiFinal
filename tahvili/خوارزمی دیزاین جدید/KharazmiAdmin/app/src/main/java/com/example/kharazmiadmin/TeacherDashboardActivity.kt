@@ -58,7 +58,9 @@ data class TeacherClassItem(
     val sessions_billed: Int? = null,
     val session_count: Int? = null,
     val teacher_name: String? = null,
-    val unpaid_class_sessions: Int? = null
+    val unpaid_class_sessions: Int? = null,
+    val gender_type: String? = null,
+    val student_count: Int? = null
 )
 
 data class TeacherPendingClassItem(
@@ -79,7 +81,11 @@ data class TeacherDebtorRow(val student_name: String, val class_name: String?, v
 
 interface TeacherPanelApi {
     @GET("teachers/{id}/classes")
-    suspend fun getMyClasses(@Path("id") id: Int, @Query("student_last_name") surname: String? = null): List<TeacherClassItem>
+    suspend fun getMyClasses(
+        @Path("id") id: Int,
+        @Query("student_last_name") surname: String? = null,
+        @Query("card_summary") cardSummary: Boolean? = null,
+    ): List<TeacherClassItem>
 
     @POST("teachers/student-directory/search")
     suspend fun studentDirectory(@Body query: TeacherDirectorySearch): List<TeacherDirectoryStudent>
@@ -253,7 +259,9 @@ class TeacherDashboardActivity : BaseActivity() {
             isVisible = teacherMode
             setOnClickListener { showStudentDirectory() }
         }
-        findViewById<View>(R.id.cardTeacherClasses).setOnClickListener { showClassLookup(select = ::showClassActions) }
+        findViewById<View>(R.id.cardTeacherClasses).setOnClickListener {
+            startActivity(TeacherClassesActivity.open(this, teacherId))
+        }
         findViewById<View>(R.id.cardTeacherShareDebtors).apply {
             isVisible = teacherMode
             setOnClickListener { showClassDebtors("teacher", R.string.tdash_debt_teacher) }
