@@ -1,6 +1,8 @@
 package com.example.kharazmiadmin
 
 import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -8,6 +10,7 @@ import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,6 +18,22 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class TeacherDashboardDisclosureDeviceTest {
+    @Test fun classSurnameSearchSitsAboveListAndSurvivesRecreation() {
+        ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val field = activity.findViewById<View>(R.id.teacherClassSurnameField)
+                val list = activity.findViewById<View>(R.id.rvMyClasses)
+                val parent = list.parent as ViewGroup
+                assertTrue(parent.indexOfChild(field) in 0 until parent.indexOfChild(list))
+                activity.findViewById<EditText>(R.id.teacherClassSurname).setText("کریمی")
+            }
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                assertEquals("کریمی", activity.findViewById<EditText>(R.id.teacherClassSurname).text.toString())
+            }
+        }
+    }
+
     @Test fun todayStartsCollapsedAndContactOpensOutsideIt() {
         ActivityScenario.launch(TeacherDashboardActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

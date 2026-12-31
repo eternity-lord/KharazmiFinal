@@ -250,3 +250,14 @@ def test_teacher_dashboard_directory_is_minimal_and_branch_scoped(client, auth_h
     assert client.post(route, json={'q': 'تست'}, headers=auth_headers['student']).status_code == 403
     assert client.get('/teachers/me/class-debtors?side=institute', headers=teacher).status_code == 200
     assert client.get('/teachers/me/class-debtors?side=teacher', headers=auth_headers['student']).status_code == 403
+
+
+def test_teacher_class_surname_filter_uses_roster_not_first_name(client, auth_headers):
+    teacher = auth_headers['teacher']
+    route = '/teachers/1/classes'
+    result = client.get(route, params={'student_last_name': 'تست 4'}, headers=teacher)
+    assert result.status_code == 200, result.text
+    assert [row['id'] for row in result.json()] == [1]
+    assert client.get(route, params={'student_last_name': 'دانش‌آموز'}, headers=teacher).json() == []
+    assert client.get('/teachers/2/classes', params={'student_last_name': 'تست'}, headers=teacher).status_code == 403
+    assert client.get(route, params={'student_last_name': '%'}, headers=teacher).json() == []

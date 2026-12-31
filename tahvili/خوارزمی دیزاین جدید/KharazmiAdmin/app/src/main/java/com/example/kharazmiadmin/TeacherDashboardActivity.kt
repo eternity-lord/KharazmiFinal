@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -75,7 +76,7 @@ data class TeacherDebtorRow(val student_name: String, val class_name: String?, v
 
 interface TeacherPanelApi {
     @GET("teachers/{id}/classes")
-    suspend fun getMyClasses(@Path("id") id: Int, @Query("student_name") student: String? = null): List<TeacherClassItem>
+    suspend fun getMyClasses(@Path("id") id: Int, @Query("student_last_name") surname: String? = null): List<TeacherClassItem>
 
     @POST("teachers/student-directory/search")
     suspend fun studentDirectory(@Body query: TeacherDirectorySearch): List<TeacherDirectoryStudent>
@@ -107,6 +108,9 @@ class TeacherDashboardActivity : BaseActivity() {
     private var teacherId: Int = -1
     private lateinit var api: TeacherPanelApi
     private lateinit var rv: RecyclerView
+    private lateinit var classSurname: TextInputEditText
+    private lateinit var classListStatus: TextView
+    private var classListRequest: Job? = null
     private var todaySummaryLoading = false
     private var todayExpanded = false
     private var pendingApprovalItems: List<TeacherPendingClassItem> = emptyList()
@@ -266,8 +270,9 @@ class TeacherDashboardActivity : BaseActivity() {
         val retrofit = RetrofitClient.getInstance(this)
         api = retrofit.create(TeacherPanelApi::class.java)
 
-        fetchClasses()
-        fetchPendingClasses()
+        classSurname = findViewById(R.id.teacherClassSurname)
+        classListStatus = findViewById(R.id.teacherClassListStatus)
+        classSurname.doAfterTextChanged { fetchClasses(debounce = true) }
     }
 
     private fun showPendingApprovalDialog() {
@@ -628,18 +633,28 @@ class TeacherDashboardActivity : BaseActivity() {
 
     private fun openPastSessions() = startActivity(Intent(this, PastSessionsActivity::class.java))
 
-    private fun fetchClasses() {
-        // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
-        lifecycleScope.launch(Dispatchers.IO) {
+    private fun fetchClasses(debounce: Boolean = false) {
+        if (teacherId <= 0) return
+        val surname = classSurname.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        classListRequest?.cancel()
+        if (debounce) rv.adapter = null
+        classListStatus.setText(R.string.message_loading)
+        classListStatus.isVisible = true
+        classListRequest = lifecycleScope.launch {
             try {
-                val list = api.getMyClasses(teacherId)
-                withContext(Dispatchers.Main) {
-                    rv.adapter = TeacherClassAdapter(list, isAdminUser = isAdminUser, onClick = ::showClassActions)
-                }
-            } catch (e: Exception) {
-                // FIX: Bug 19 - cancellation is not a network/UI error.
-                if (e is kotlinx.coroutines.CancellationException) throw e;
-                android.util.Log.e("TeacherDashboardActivity", "fetchClasses failed", e)
+                if (debounce) delay(300)
+                val list = api.getMyClasses(teacherId, surname)
+                ensureActive()
+                rv.adapter = TeacherClassAdapter(list, isAdminUser = isAdminUser, onClick = ::showClassActions)
+                classListStatus.isVisible = list.isEmpty()
+                if (list.isEmpty()) classListStatus.setText(
+                    if (surname == null) R.string.tdash_class_list_empty else R.string.tdash_class_search_empty
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                ensureActive()
+                classListStatus.setText(R.string.tdash_class_list_error)
             }
         }
     }

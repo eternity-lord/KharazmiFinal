@@ -622,6 +622,34 @@
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
                 android:layout_marginBottom="@dimen/spacing_small"
                 android:accessibilityHeading="true" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/teacherClassSurnameField"
+                style="@style/Widget.Kharazmi.DS.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:hint="@string/tdash_class_search_hint"
+                app:startIconDrawable="@drawable/ic_search_24"
+                app:endIconMode="clear_text">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/teacherClassSurname"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="start|center_vertical"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPersonName"
+                    android:maxLength="100"
+                    android:maxLines="1"
+                    android:importantForAutofill="no" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:id="@+id/teacherClassListStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:paddingBottom="@dimen/spacing_small"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+                android:visibility="gone" />
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvMyClasses"
                 android:layout_width="match_parent"
