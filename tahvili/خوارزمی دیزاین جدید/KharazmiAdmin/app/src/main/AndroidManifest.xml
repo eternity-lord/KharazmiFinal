@@ -68,6 +68,7 @@
             android:name=".MainActivity"
             android:exported="false" />
         <activity android:name=".TeacherSelfProfileActivity" android:exported="false" />
+        <activity android:name=".TeacherWeeklyScheduleActivity" android:exported="false" />
         <activity
             android:name=".TeacherDashboardActivity"
             android:exported="false" />

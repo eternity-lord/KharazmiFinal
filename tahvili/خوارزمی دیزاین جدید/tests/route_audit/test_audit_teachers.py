@@ -307,9 +307,10 @@ def test_teacher_weekly_schedule_validates_scope_and_90_minute_slots(client, aut
     assert (row['days'], row['start_minute'], row['end_minute']) == ([1, 6], 1230, 1320)
     conflict = client.put(f'{route}/5', headers=teacher, json={'days': [3, 6], 'start_minute': 1170})
     assert conflict.status_code == 409, conflict.text
+    assert next(row for row in client.get(route, headers=teacher).json()['classes'] if row['id'] == 5)['days'] == [0, 2]
     assert client.put(f'{route}/5', headers=teacher, json={'days': [6], 'start_minute': 1140}).status_code == 200
     roster = client.get(f'{route}/1/roster', headers=teacher)
     assert roster.status_code == 200, roster.text
-    assert roster.json()['sessions_held'] > 0
-    assert all(set(row) == {'name', 'sessions_recorded', 'sessions_present'} for row in roster.json()['students'])
+    assert roster.json()['sessions_held'] == 1
+    assert all(set(row) == {'name', 'code', 'sessions_recorded', 'sessions_present'} for row in roster.json()['students'])
     assert any(row['sessions_present'] for row in roster.json()['students'])

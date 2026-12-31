@@ -26,25 +26,10 @@ from models import (
     Transaction,
 )
 
-PERSIAN_DAY_NAMES = {
-    0: "دوشنبه",
-    1: "سه‌شنبه",
-    2: "چهارشنبه",
-    3: "پنجشنبه",
-    4: "جمعه",
-    5: "شنبه",
-    6: "یکشنبه",
-}
+from services.scheduling import PERSIAN_DAY_NAMES, schedule_matches_date
 
 _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
-_DAY_ALIASES = {
-    "پنج	شنبه": "پنجشنبه",
-    "پنج شنبه": "پنجشنبه",
-    "پنج‌شنبه": "پنجشنبه",
-    "سه شنبه": "سه‌شنبه",
-    "سه	شنبه": "سه‌شنبه",
-}
 
 
 def gregorian_to_jalali(date_value: datetime.date) -> tuple[int, int, int]:
@@ -146,38 +131,6 @@ def parse_project_date(value: str | None) -> datetime.date | None:
         return datetime.date(year, month, day)
     except (ValueError, IndexError):
         return None
-
-
-def _normalize_day_text(value: str | None) -> str:
-    normalized = (value or "").strip().replace("ي", "ی").replace("ك", "ک")
-    for source, target in _DAY_ALIASES.items():
-        normalized = normalized.replace(source, target)
-    return normalized
-
-
-def schedule_matches_date(days_of_week: str | None, date_value: datetime.date) -> bool:
-    """Match one/multiple Persian weekdays plus the project's زوج/فرد shorthand."""
-    schedule = _normalize_day_text(days_of_week)
-    if not schedule or schedule == "نامشخص":
-        return False
-
-    day_name = PERSIAN_DAY_NAMES[date_value.weekday()]
-
-    # Extract longer names first so «شنبه» is not accidentally found inside
-    # «یکشنبه»، «دوشنبه» or «چهارشنبه».
-    remaining = schedule
-    explicit_days = set()
-    for candidate in sorted(set(PERSIAN_DAY_NAMES.values()), key=len, reverse=True):
-        if candidate in remaining:
-            explicit_days.add(candidate)
-            remaining = remaining.replace(candidate, " ")
-    if day_name in explicit_days:
-        return True
-
-    # Existing scheduling code defines زوج as Sat/Mon/Wed and فرد as Sun/Tue/Thu.
-    if "زوج" in schedule and date_value.weekday() in (5, 0, 2):
-        return True
-    return bool("فرد" in schedule and date_value.weekday() in (6, 1, 3))
 
 
 def parse_schedule_start(class_time: str | None) -> tuple[int, int] | None:

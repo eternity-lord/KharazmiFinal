@@ -139,6 +139,9 @@ class TeacherDashboardActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_teacher_dashboard)
         setTodayExpanded(savedInstanceState?.getBoolean(STATE_TEACHER_TODAY_EXPANDED) == true)
+        findViewById<View>(R.id.btnTeacherWeeklySchedule).setOnClickListener {
+            startActivity(Intent(this, TeacherWeeklyScheduleActivity::class.java))
+        }
         findViewById<View>(R.id.btnTeacherTodayToggle).setOnClickListener { setTodayExpanded(!todayExpanded) }
         findViewById<View>(R.id.btnTeacherInstituteContact).setOnClickListener { showInstituteContact() }
 

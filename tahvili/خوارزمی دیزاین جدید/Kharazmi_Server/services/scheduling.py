@@ -10,7 +10,7 @@ import کند (`from routers.classes import check_scheduling_conflicts`). حال
 نام‌های قدیمی با منطق «وضعیت امروز» همسان است.
 """
 
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -24,9 +24,7 @@ def parse_time_to_minutes(time_str):
         time_str = time_str.strip().replace(" ", "").translate(str.maketrans(
             "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩–—", "01234567890123456789--"))
         if "-" in time_str:
-            parts = time_str.split("-")
-            start_str = parts[0]
-            end_str = parts[1]
+            start_str, end_str = time_str.split("-")
         else:
             start_str = time_str
             end_str = None
@@ -51,17 +49,37 @@ def parse_time_to_minutes(time_str):
 WEEKDAY_NAMES = ("شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه")
 
 
-def weekly_days(value: str | None) -> list[int]:
-    """Saturday-based indices using the same weekday parsing as Today."""
-    from today_summary import schedule_matches_date
+PERSIAN_DAY_NAMES = {weekday: WEEKDAY_NAMES[(weekday + 2) % 7] for weekday in range(7)}
+# Preserve the label previously returned by the Today API.
+PERSIAN_DAY_NAMES[3] = "پنجشنبه"
 
-    saturday = date(2026, 1, 3)
-    return [index for index in range(7) if schedule_matches_date(value, saturday + timedelta(days=index))]
+
+def weekly_days(value: str | None) -> list[int]:
+    """Parse Persian names and زوج/فرد into Saturday-based indices."""
+    schedule = (value or "").strip().replace("ي", "ی").replace("ك", "ک")
+    for prefix in ("سه", "پنج"):
+        for separator in (" ", "\t", "\u200c"):
+            schedule = schedule.replace(prefix + separator + "شنبه", prefix + "شنبه")
+    days = set()
+    names = tuple(day.replace("\u200c", "") for day in WEEKDAY_NAMES)
+    # Longer names first: «شنبه» is also a substring of other weekday names.
+    for index in sorted(range(7), key=lambda i: len(names[i]), reverse=True):
+        if names[index] in schedule:
+            days.add(index)
+            schedule = schedule.replace(names[index], " ")
+    if "زوج" in schedule:
+        days.update((0, 2, 4))
+    if "فرد" in schedule:
+        days.update((1, 3, 5))
+    return sorted(days)
+
+
+def schedule_matches_date(days_of_week: str | None, date_value: date) -> bool:
+    return (date_value.weekday() + 2) % 7 in weekly_days(days_of_week)
 
 
 def days_overlap(day1, day2):
-    days1, days2 = weekly_days(day1), weekly_days(day2)
-    return bool(set(days1).intersection(days2))
+    return bool(set(weekly_days(day1)).intersection(weekly_days(day2)))
 
 
 def check_scheduling_conflicts(db: Session, teacher_id: int, days_of_week: str,
@@ -73,7 +91,7 @@ def check_scheduling_conflicts(db: Session, teacher_id: int, days_of_week: str,
     result = []
     for other in db.query(Course).filter(
         Course.teacher_id == teacher_id, Course.is_deleted == False,
-        Course.is_suspended == False, Course.is_paused == False
+        Course.is_suspended.is_not(True), Course.is_paused.is_not(True)
     ).all():
         if exclude_course_id and other.id == exclude_course_id:
             continue

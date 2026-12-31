@@ -134,6 +134,13 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="@dimen/spacing_normal"
                 android:accessibilityHeading="true" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTeacherWeeklySchedule"
+                style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/spacing_small"
+                android:text="@string/weekly_title" />
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTeacherToday"
                 style="@style/Widget.Kharazmi.DS.Card.Surface2"
