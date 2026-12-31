@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="att_status_title">وضعیت ثبت جلسه</string>
+    <string name="att_status_number">جلسهٔ %1$s</string>
+    <string name="att_status_loading">در حال بررسی وضعیت ثبت جلسه…</string>
+    <string name="att_status_unknown">وضعیت ثبت جلسه قابل بررسی نیست. انتخاب‌های شما حفظ می‌شود؛ دوباره بررسی کنید.</string>
+    <string name="att_status_new">معلم عزیز، شما در حال ثبت حضور و غیاب جلسهٔ %1$s این کلاس هستید.</string>
+    <string name="att_status_registered_today">معلم عزیز، امروز حضور و غیاب جلسهٔ %1$s این کلاس را ثبت کرده‌اید. برای تغییر حضور و غیاب، همان جلسه را باز کنید.</string>
+    <string name="att_status_registered_date">معلم عزیز، حضور و غیاب جلسهٔ %1$s این کلاس برای تاریخ %2$s ثبت شده است.</string>
+    <string name="att_status_edit">شما در حال اصلاح حضور و غیاب جلسهٔ %1$s این کلاس برای تاریخ %2$s هستید.</string>
+    <string name="att_status_edit_no_number">شما در حال اصلاح جلسهٔ ثبت‌شده برای تاریخ %1$s هستید. شمارهٔ این جلسه در دسترس نیست.</string>
+    <string name="att_status_blocked">برای این کلاس در این تاریخ امکان ثبت جلسهٔ جدید وجود ندارد.</string>
+    <string name="att_status_past">ثبت جلسه برای این تاریخ از مسیر «جلسهٔ جاافتاده» و با تأیید مدیر انجام می‌شود.</string>
+    <string name="att_status_open_edit">مشاهده و اصلاح همین جلسه</string>
+    <string name="att_status_retry">بررسی دوبارهٔ وضعیت</string>
+    <string name="att_status_confirm">حضور و غیاب جلسهٔ %1$s این کلاس ثبت و شهریه محاسبه می‌شود. ادامه می‌دهید؟</string>
+</resources>

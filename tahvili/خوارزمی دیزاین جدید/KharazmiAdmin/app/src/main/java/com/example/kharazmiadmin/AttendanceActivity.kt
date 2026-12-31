@@ -20,7 +20,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -66,6 +68,20 @@ class AttendanceActivity : BaseActivity() {
     private var mode: String = "NEW_SESSION" // "NEW_SESSION" or "EDIT_SESSION"
     private var targetSessionCode: Int = -1
     private var editSessionDate: String? = null // FIX (audit-v2/#13): تاریخ اصلی جلسه در حالت ویرایش (نه امروز)
+
+    private val teacherAttendance by lazy {
+        val creds = getSharedPreferences("UserCreds", MODE_PRIVATE)
+        creds.getString("USER_ROLE", null) == "teacher" || creds.getString("USER_SUB_ROLE", null) == "teacher"
+    }
+    private val sessionStatusApi by lazy {
+        RetrofitClient.getInstance(this).create(TeacherAttendanceSessionStatusApi::class.java)
+    }
+    private val sessionStatusCard by lazy {
+        TeacherAttendanceSessionCard(findViewById(R.id.cardAttendanceSessionStatus))
+    }
+    private var sessionStatusJob: Job? = null
+    private var sessionStatus: AttendanceSessionStatus? = null
+    private val requiresNewSessionStatus get() = teacherAttendance && mode != "EDIT_SESSION"
 
     private lateinit var apiDetails: InvoiceApi // ✅ استفاده از اینترفیس عمومی
     private lateinit var apiSubmit: AttendanceSubmitApi
@@ -154,6 +170,7 @@ class AttendanceActivity : BaseActivity() {
         flushPendingQueue()
         // FIX C10-B3: re-render the queue card on every return (covers externally-changed queue).
         refreshQueueCard()
+        refreshSessionStatus()
     }
 
     override fun onStart() {
@@ -167,11 +184,15 @@ class AttendanceActivity : BaseActivity() {
                 runOnUiThread {
                     refreshNetworkStatus()
                     flushPendingQueue() // guarded by isFlushingQueue: never overlaps onResume's flush
+                    if (sessionStatus == null && sessionStatusJob?.isActive != true) refreshSessionStatus()
                 }
             }
 
             override fun onLost(network: android.net.Network) {
-                runOnUiThread { refreshNetworkStatus() }
+                runOnUiThread {
+                    refreshNetworkStatus()
+                    if (!isNetworkAvailable()) refreshSessionStatus()
+                }
             }
         }
         networkCallback = cb
@@ -234,6 +255,7 @@ class AttendanceActivity : BaseActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     refreshQueueCard()
+                    if (sent + resolvedDup > 0 && requiresNewSessionStatus) refreshSessionStatus()
                     if (sent + resolvedDup + failed > 0) {
                         val parts = mutableListOf<String>()
                         if (sent > 0) parts.add(getString(R.string.attendance_queue_sent, sent))
@@ -351,6 +373,9 @@ class AttendanceActivity : BaseActivity() {
                         }
                     }
                     refreshQueueCard()
+                    if (requiresNewSessionStatus && result in setOf(QueueSendResult.SENT, QueueSendResult.ALREADY_REGISTERED)) {
+                        refreshSessionStatus()
+                    }
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -492,6 +517,7 @@ class AttendanceActivity : BaseActivity() {
                                 editSessionDate = updated
                                 text = updated
                                 invalidateClassCaches(classId)
+                                refreshSessionStatus()
                             }
                         }
                     }
@@ -500,6 +526,7 @@ class AttendanceActivity : BaseActivity() {
                         helperText = getString(R.string.missed_change_date)
                     }
                     findViewById<MaterialButton>(R.id.btnFinishSession).isEnabled = attendanceEditable
+                    refreshSessionStatus()
                     if (!attendanceEditable) {
                         Toast.makeText(this@AttendanceActivity, R.string.missed_original_roster_inactive, Toast.LENGTH_LONG).show()
                     }
@@ -542,7 +569,7 @@ class AttendanceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     showClassIdentity(response.course_info?.title ?: intent.getStringExtra("TARGET_COURSE_NAME"),
                         response.course_info?.code, response.teacher_name ?: studentList.firstOrNull()?.teacher_name)
-                    findViewById<MaterialButton>(R.id.btnFinishSession).isEnabled = studentList.isNotEmpty()
+                    updateNewSessionButton()
                     if (studentList.isEmpty()) Toast.makeText(this@AttendanceActivity,
                         R.string.screens_attendance_empty_roster, Toast.LENGTH_LONG).show()
                     rv.adapter = AttendanceAdapter(studentList, attendanceMap, excusedMap)
@@ -595,9 +622,60 @@ class AttendanceActivity : BaseActivity() {
         finish()
     }
 
+    private fun updateNewSessionButton() {
+        findViewById<MaterialButton>(R.id.btnFinishSession).isEnabled = !submittingAttendance &&
+            studentList.isNotEmpty() && (!requiresNewSessionStatus || sessionStatus?.canSubmitNew == true)
+    }
+
+    private fun refreshSessionStatus() {
+        if (!teacherAttendance || isFinishing || classId <= 0) return
+        val editing = mode == "EDIT_SESSION"
+        val code = targetSessionCode.takeIf { editing && it > 0 }
+        val date = if (editing) editSessionDate else null
+        if (editing && (code == null || date == null)) return
+        sessionStatusJob?.cancel()
+        sessionStatus = null
+        if (!editing) updateNewSessionButton()
+        fun render(status: AttendanceSessionStatus?, loading: Boolean = false) {
+            sessionStatusCard.render(status, loading, retry = ::refreshSessionStatus) { exactCode ->
+                startActivity(Intent(this, AttendanceActivity::class.java).apply {
+                    putExtra("MODE", "EDIT_SESSION")
+                    putExtra("TARGET_SESSION_CODE", exactCode)
+                })
+            }
+        }
+        if (!isNetworkAvailable()) {
+            render(null)
+            return
+        }
+        render(null, loading = true)
+        sessionStatusJob = lifecycleScope.launch {
+            val result = try {
+                sessionStatusApi.status(classId, date, code)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            sessionStatus = result
+            if (!editing) {
+                if (result != null) findViewById<TextView>(R.id.etSessionDate).text = result.date
+                updateNewSessionButton()
+            }
+            render(result)
+        }
+    }
+
     private fun promptConfirmSession() {
         val titleText = if (mode == "EDIT_SESSION") getString(R.string.attendance_confirm_edit_title) else getString(R.string.attendance_confirm_submit_title)
-        val messageText = if (mode == "EDIT_SESSION") getString(R.string.attendance_confirm_edit_msg) else getString(R.string.attendance_confirm_submit_msg)
+        val messageText = when {
+            mode == "EDIT_SESSION" -> getString(R.string.attendance_confirm_edit_msg)
+            requiresNewSessionStatus -> {
+                val current = sessionStatus?.takeIf { it.canSubmitNew } ?: return
+                getString(R.string.att_status_confirm, TeacherAttendanceSessionCard.persianDigits(current.number.toString()))
+            }
+            else -> getString(R.string.attendance_confirm_submit_msg)
+        }
 
         val dialog = redesignAlertDialog(this)
             .setTitle(titleText)
@@ -622,7 +700,12 @@ class AttendanceActivity : BaseActivity() {
         }
 
         // FIX (audit-v2/#13): ثبت → امروزِ شمسی (JalaliUtils)؛ ویرایش → تاریخ اصلی جلسه (قبلاً امروزِ میلادی برای هر دو بود).
-        val date = if (mode == "EDIT_SESSION") (editSessionDate ?: JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran"))) else JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran"))
+        val today = JalaliUtils.todayJalaliString(java.util.TimeZone.getTimeZone("Asia/Tehran"))
+        val date = when {
+            mode == "EDIT_SESSION" -> editSessionDate ?: today
+            requiresNewSessionStatus -> sessionStatus?.takeIf { it.canSubmitNew }?.date ?: return
+            else -> today
+        }
         val data = SessionSubmitData(classId, date, items)
 
         // بررسی واقعی اتصال: بدون شبکه اجازه‌ی ثبت نده؛ اطلاعات روی صفحه می‌ماند تا وصل شود.
@@ -648,6 +731,7 @@ class AttendanceActivity : BaseActivity() {
 
     private fun executeSessionSubmissionOnServer(data: SessionSubmitData) {
         if (submittingAttendance) return
+        if (requiresNewSessionStatus && sessionStatus?.takeIf { it.canSubmitNew }?.date != data.date) return
         submittingAttendance = true
         val finishButton = findViewById<MaterialButton>(R.id.btnFinishSession)
         finishButton.isEnabled = false
@@ -666,6 +750,7 @@ class AttendanceActivity : BaseActivity() {
                 // «درآمد وصول شده / بدهی به معلم / بدهی به آموزشگاه» قدیمی — مثلاً صفر — را نشان می‌داد.
                 invalidateClassCaches(data.course_id)
                 withContext(Dispatchers.Main) {
+                    if (requiresNewSessionStatus) refreshSessionStatus()
                     showAttendancePrintDialog(res, submittedStudentIds, submittedNames)
                 }
             } catch (e: Exception) {
@@ -715,7 +800,7 @@ class AttendanceActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     refreshNetworkStatus()
                     submittingAttendance = false
-                    finishButton.isEnabled = true
+                    if (requiresNewSessionStatus) refreshSessionStatus() else finishButton.isEnabled = true
                     Toast.makeText(this@AttendanceActivity, userMessage, Toast.LENGTH_LONG).show()
                 }
             }

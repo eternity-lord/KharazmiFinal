@@ -116,10 +116,12 @@ def submit_session_and_calculate(
         raise HTTPException(422, "برای روز گذشته از گزینهٔ ثبت جلسهٔ جاافتاده و تأیید مدیر استفاده کنید")
     data.date = jalali_date_string(_sday)
     # FIX: Bug 17 - reject duplicates before allocating a session code or changing any wallet.
-    if db.query(SessionLog.id).filter(
-        SessionLog.course_id == data.course_id, SessionLog.date == data.date,
-        SessionLog.is_deleted == False,
-    ).first():
+    # Compare calendar days, including rows from legacy clients that stored Gregorian dates.
+    # The unique index still protects concurrent canonical writes.
+    stored_dates = db.query(SessionLog.date).filter(
+        SessionLog.course_id == data.course_id, SessionLog.is_deleted.is_(False),
+    )
+    if any(parse_project_date(stored_date) == _sday for (stored_date,) in stored_dates):
         raise HTTPException(status_code=409, detail="جلسه این کلاس در این تاریخ قبلاً ثبت شده است")
 
     # FIX (F-S3): درخواست بدون هیچ ردیف حضور/غیاب نباید جلسه بسازد (schema هم min_length=1 دارد؛

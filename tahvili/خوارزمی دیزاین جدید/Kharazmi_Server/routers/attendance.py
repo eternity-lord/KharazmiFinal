@@ -48,6 +48,7 @@ from schemas import (
 # عمداً در همین روتر مانده‌اند (دلیلش در docstring ماژول service توضیح داده شده).
 from services import (
     attendance_picker,
+    attendance_session_status,
     missed_sessions,
     session_deletions,
     session_lookup,
@@ -886,6 +887,14 @@ def delete_session_endpoint(
     authorization: str | None = Header(None),
 ):
     return session_deletions.delete_by_code(db, session_code, authorization if isinstance(authorization, str) else None)
+
+
+@router.get("/attendance/classes/{course_id}/session-status")
+def get_teacher_attendance_session_status(
+    course_id: int, date: str | None = Query(None, max_length=32), session_code: int | None = Query(None, gt=0),
+    db: Session = Depends(get_db), authorization: str | None = Header(None), role: str = Depends(check_user_login),
+):
+    return attendance_session_status.get_status(db, course_id, role, authorization, date, session_code)
 
 
 @router.get("/attendance/class-picker")

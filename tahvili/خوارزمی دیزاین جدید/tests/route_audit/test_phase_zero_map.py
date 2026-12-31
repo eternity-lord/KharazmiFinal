@@ -44,7 +44,7 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 232
+    assert len(calls) == 233
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "TeacherWeeklyScheduleApi"} == {
         ("GET", "teachers/me/weekly-schedule"),
         ("PUT", "teachers/me/weekly-schedule/{id}"),

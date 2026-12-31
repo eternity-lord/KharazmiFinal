@@ -5,6 +5,7 @@ from .clock import FIXED_NOW
 
 ATTENDANCE_ROUTES = [
     ("GET", "/attendance/class-picker"),
+    ("GET", "/attendance/classes/{course_id}/session-status"),
     ("GET", "/admin/attendance/today"),
     ("PUT", "/attendance/session/{session_code}/date"),
     ("GET", "/attendance/missed_session/classes"),
