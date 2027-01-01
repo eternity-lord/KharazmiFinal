@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import kotlin.math.roundToInt
 
@@ -122,6 +123,11 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                 when {
                     header -> ViewCompat.setAccessibilityHeading(this, true)
                     selectSlot != null -> {
+                        text = context.getString(R.string.weekly_empty_slot_hint)
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                        setTextColor(ColorUtils.setAlphaComponent(color(R.color.ds_text_primary), 125))
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
                         contentDescription = context.getString(R.string.weekly_empty_slot_accessibility, dayName, interval(start, end))
                         background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)), background, null)
                         isFocusable = true

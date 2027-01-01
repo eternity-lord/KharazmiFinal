@@ -64,7 +64,9 @@ class TeacherWeeklyGridDeviceTest {
                 assertTrue(firstPosition.topMargin > secondPosition.topMargin)
                 assertTrue(second.performClick())
                 assertEquals(6 to course, clicked)
-                assertTrue(saturday.getChildAt(0).performClick())
+                val emptyCell = saturday.getChildAt(0) as TextView
+                assertEquals(activity.getString(R.string.weekly_empty_slot_hint), emptyCell.text)
+                assertTrue(emptyCell.performClick())
                 assertEquals(0 to 480, empty)
                 assertFalse(saturday.getChildAt(4).isClickable) // Rest band.
                 assertFalse(friday.getChildAt(8).isClickable) // Occupied in part by the class.

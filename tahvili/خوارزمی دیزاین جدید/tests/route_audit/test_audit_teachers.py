@@ -11,6 +11,7 @@ ROUTE_IDS = [
     'GET /teachers/me/weekly-schedule/slot-choices',
     'PUT /teachers/me/weekly-schedule/{course_id}',
     'PUT /teachers/me/weekly-schedule/slots/{day}',
+    'DELETE /teachers/me/weekly-schedule/slots/{day}/{course_id}',
     'GET /teachers/me/weekly-schedule/{course_id}/roster',
     'POST /teachers/student-directory/search',
     'GET /teachers/me/class-debtors',
@@ -468,3 +469,60 @@ def test_weekly_slot_choices_show_matching_students_metadata_and_unavailable_cla
     assert choices(previous_course_id=None)[991]['unavailable_reason'] == 'overlap'
     preview = client.get('/teachers/me/weekly-schedule/991/roster', headers=own)
     assert {row['name'] for row in preview.json()['students']} == {'مریم ملكی', 'بهار آزمون'}
+
+
+def test_weekly_slot_removal_only_unschedules_the_confirmed_occurrence(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'Attendance', 'SessionLog', 'Enrollment', 'Student', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add_all([
+        models.Course(id=991, teacher_id=1, title='ریاضی نهم', code='999991', days_of_week='شنبه,جمعه', class_time='۰۸:۰۰–۰۹:۳۰'),
+        models.Course(id=992, teacher_id=2, days_of_week='شنبه', class_time='08:00-09:30'),
+        models.Course(id=993, teacher_id=1, branch_id=2, days_of_week='شنبه', class_time='08:00-09:30'),
+        models.Course(id=994, teacher_id=1, days_of_week='دوشنبه', class_time='14:00-15:00'),
+        models.Student(id=991, first_name='نمونه', branch_id=1),
+    ])
+    db.flush()
+    db.add_all([models.Enrollment(id=991, course_id=991, student_id=991), models.SessionLog(id=991, course_id=991, date='1405/10/01')])
+    db.flush()
+    db.add(models.Attendance(id=991, session_id=991, student_id=991, status='Present'))
+    db.commit()
+
+    path = '/teachers/me/weekly-schedule/slots'
+    teacher = auth_headers['teacher']
+    params = {'start_minute': 480, 'end_minute': 570}
+    assert client.delete(f'{path}/0/991', params=params).status_code == 401
+    assert client.delete(f'{path}/0/991', params=params, headers=auth_headers['student']).status_code == 403
+
+    def remove(day, course=991, **times):
+        return client.delete(f'{path}/{day}/{course}', params={**params, **times}, headers=teacher)
+
+    assert remove(7).status_code == 422
+    assert remove(0, 0).status_code == 422
+    assert remove(0, end_minute=480).status_code == 422
+    assert remove(0, 992).status_code == remove(0, 993).status_code == 404
+    assert remove(1).status_code == remove(0, end_minute=600).status_code == 409
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'شنبه,جمعه'
+    result = remove(0)
+    assert result.status_code == 200, result.text
+    assert remove(0).status_code == 409
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'جمعه'
+    assert db.get(models.Course, 991).class_time == '۰۸:۰۰–۰۹:۳۰'
+    assert remove(6).status_code == 200
+    assert remove(2, 994, start_minute=840, end_minute=900).status_code == 200  # Legacy non-assignable slot.
+    db.expire_all()
+    course = db.get(models.Course, 991)
+    assert (course.days_of_week, course.class_time) == ('نامشخص', 'نامشخص')
+    assert not course.is_deleted and course.title == 'ریاضی نهم' and course.code == '999991'
+    assert db.get(models.Enrollment, 991).course_id == db.get(models.SessionLog, 991).course_id == course.id
+    assert db.get(models.Attendance, 991).status == 'Present'
+    assert db.query(models.ActivityLog).filter_by(target_id=991, action='teacher_weekly_slot_removed').count() == 2
+    roster = client.get('/teachers/me/weekly-schedule/991/roster', headers=teacher).json()
+    assert roster['sessions_held'] == 1 and roster['students'][0]['sessions_present'] == 1
+    rows = client.get('/teachers/me/weekly-schedule', headers=teacher).json()['classes']
+    assert next(row for row in rows if row['id'] == 991)['days'] == []

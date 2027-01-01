@@ -40,4 +40,9 @@
         <item>شنبه</item><item>یکشنبه</item><item>دوشنبه</item><item>سه‌شنبه</item>
         <item>چهارشنبه</item><item>پنج‌شنبه</item><item>جمعه</item>
     </string-array>
+    <string name="weekly_slot_remove">حذف کلاس از این نوبت</string>
+    <string name="weekly_slot_remove_confirm">«%1$s» از نوبت %2$s، ساعت %3$s حذف شود؟ کلاس، دانش‌آموزان و برنامهٔ روزهای دیگر باقی می‌مانند.</string>
+    <string name="weekly_slot_removed">کلاس از این نوبت حذف شد</string>
+    <string name="weekly_slot_remove_failed">حذف کلاس از این نوبت انجام نشد</string>
+    <string name="weekly_empty_slot_hint">کلیک کنید</string>
 </resources>

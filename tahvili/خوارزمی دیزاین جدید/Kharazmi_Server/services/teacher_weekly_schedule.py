@@ -162,17 +162,7 @@ def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> d
         if selected_days and parse_time_to_minutes(selected.class_time or "") != (start, end):
             raise HTTPException(409, "کلاس انتخابی در ساعت دیگری برنامه دارد")
         if body.previous_course_id is not None:
-            previous = db.scalar(select(Course).where(Course.id == body.previous_course_id, *_scope(teacher)))
-            if previous is None:
-                raise HTTPException(404, "کلاس قبلی در فهرست شما یافت نشد")
-            previous_days = weekly_days(previous.days_of_week)
-            span = parse_time_to_minutes(previous.class_time or "")
-            if day not in previous_days or span != (start, end):
-                raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
-            remaining = [index for index in previous_days if index != day]
-            previous.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in remaining) or "نامشخص"
-            if not remaining:
-                previous.class_time = "نامشخص"
+            _remove_day(db, teacher, body.previous_course_id, day, start, end)
             db.flush()
         day_name = WEEKDAY_NAMES[day]
         time = f"{_time(start)}-{_time(end)}"
@@ -187,6 +177,36 @@ def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> d
         db.rollback()
         raise
     return {"message": "کلاس این نوبت ذخیره شد"}
+
+
+def _remove_day(db: Session, teacher: Teacher, course_id: int, day: int, start: int, end: int) -> None:
+    # Lock the scoped row before checking the client's snapshot and editing its days.
+    locked = db.execute(update(Course).where(Course.id == course_id, *_scope(teacher))
+                        .values(class_time=Course.class_time))
+    if locked.rowcount != 1:
+        raise HTTPException(404, "کلاس در فهرست شما یافت نشد")
+    course = db.get(Course, course_id, populate_existing=True)
+    days = weekly_days(course.days_of_week)
+    if day not in days or parse_time_to_minutes(course.class_time or "") != (start, end):
+        raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
+    remaining = [index for index in days if index != day]
+    course.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in remaining) or "نامشخص"
+    if not remaining:
+        course.class_time = "نامشخص"
+
+
+def remove_slot(db: Session, teacher: Teacher, course_id: int, day: int, start: int, end: int) -> dict:
+    if start >= end:
+        raise HTTPException(422, "بازهٔ زمانی نوبت معتبر نیست")
+    try:
+        _remove_day(db, teacher, course_id, day, start, end)
+        db.add(ActivityLog(admin_username=f"teacher:{teacher.id}", action="teacher_weekly_slot_removed",
+                           target_id=course_id, details=f"{WEEKDAY_NAMES[day]} | {_time(start)}-{_time(end)}"))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {"message": "کلاس از این نوبت حذف شد"}
 
 
 def roster(db: Session, teacher: Teacher, course_id: int) -> dict:
