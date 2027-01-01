@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.Kharazmi.DS.Card.GoldOutline"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/spacing_small">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/spacing_normal">
+        <LinearLayout android:id="@+id/weeklyChoiceContent" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/weeklyChoicePreview"
+            style="@style/Widget.Kharazmi.DS.Button.Ghost" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/weekly_picker_preview" />
+        <TextView android:id="@+id/weeklyChoiceNames" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone" android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 internal data class WeeklyClasses(val classes: List<WeeklyCourse>)
 internal data class WeeklyCourse(
@@ -19,12 +20,24 @@ internal data class WeeklySlotSelection(val course_id: Int, val start_minute: In
 internal data class WeeklyRoster(val sessions_held: Int, val students: List<WeeklyStudent>)
 internal data class WeeklyStudent(val name: String, val code: String, val sessions_recorded: Int, val sessions_present: Int)
 
+internal data class WeeklySlotChoices(val classes: List<WeeklySlotChoice>)
+internal data class WeeklySlotChoice(
+    val id: Int, val name: String, val code: String, val student_count: Int, val gender_type: String?,
+    val scheduled: Boolean, val unavailable_reason: String?, val matched_students: List<String>, val match_count: Int
+)
+
 internal interface TeacherWeeklyScheduleApi {
     @GET("teachers/me/weekly-schedule")
     suspend fun classes(): WeeklyClasses
 
     @PUT("teachers/me/weekly-schedule/{id}")
     suspend fun save(@Path("id") id: Int, @Body body: WeeklySelection): SimpleResponse
+
+    @GET("teachers/me/weekly-schedule/slot-choices")
+    suspend fun slotChoices(
+        @Query("day") day: Int, @Query("start_minute") start: Int, @Query("previous_course_id") previousId: Int?,
+        @Query("q") query: String
+    ): WeeklySlotChoices
 
     @PUT("teachers/me/weekly-schedule/slots/{day}")
     suspend fun saveSlot(@Path("day") day: Int, @Body body: WeeklySlotSelection): SimpleResponse

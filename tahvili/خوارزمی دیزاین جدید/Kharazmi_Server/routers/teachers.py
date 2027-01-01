@@ -359,6 +359,16 @@ def set_own_weekly_schedule(
     return teacher_weekly_schedule.save(db, _active_dashboard_teacher(db, role, authorization), course_id, body)
 
 
+@router.get("/teachers/me/weekly-schedule/slot-choices")
+def get_own_weekly_slot_choices(
+    day: Annotated[int, Query(ge=0, le=6)], start_minute: Annotated[int, Query(ge=480, le=1230)],
+    q: Annotated[str, Query(max_length=100)] = "", previous_course_id: Annotated[int | None, Query(gt=0)] = None,
+    authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.slot_choices(db, _active_dashboard_teacher(db, role, authorization),
+                                               day, start_minute, previous_course_id, q)
+
+
 @router.put("/teachers/me/weekly-schedule/slots/{day}")
 def set_own_weekly_schedule_slot(
     day: Annotated[int, Path(ge=0, le=6)], body: teacher_weekly_schedule.SlotSelection,

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="rtl" android:orientation="vertical" android:background="@color/ds_bg_base">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/weeklyPickerToolbar" android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:title="@string/weekly_pick_class" app:titleTextColor="@color/ds_text_primary"
+        app:navigationIcon="@drawable/ic_past_sessions_back" app:navigationContentDescription="@string/weekly_back" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal">
+        <TextView android:id="@+id/weeklyPickerSlot" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle"
+            android:textColor="@color/ds_accent" android:textStyle="bold" />
+        <TextView android:id="@+id/weeklyPickerCurrent" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:gravity="center" android:visibility="gone" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/weeklyPickerQueryBox" style="@style/Widget.Kharazmi.DS.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/spacing_small"
+            android:hint="@string/weekly_picker_search" app:endIconMode="clear_text">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/weeklyPickerQuery" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:inputType="text" android:imeOptions="actionSearch" android:maxLength="100" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbarStyle="insideOverlay">
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" app:singleLine="true">
+            <com.google.android.material.chip.Chip android:id="@+id/weeklyPickerOnlyAvailable" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/weekly_picker_available_only" android:checkable="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/weeklyPickerUnscheduled" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/weekly_picker_unscheduled" android:checkable="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/weeklyPickerFemale" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/teacher_classes_gender_female" android:checkable="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/weeklyPickerMale" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/teacher_classes_gender_male" android:checkable="true" />
+        </com.google.android.material.chip.ChipGroup>
+    </HorizontalScrollView>
+
+    <TextView android:id="@+id/weeklyPickerStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingStart="@dimen/spacing_normal" android:paddingEnd="@dimen/spacing_normal" android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:visibility="gone" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/weeklyPickerRetry"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal" android:text="@string/action_refresh" android:visibility="gone" />
+    <ScrollView android:id="@+id/weeklyPickerScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:id="@+id/weeklyPickerResults" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="@dimen/spacing_normal" />
+    </ScrollView>
+</LinearLayout>

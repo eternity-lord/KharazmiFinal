@@ -69,15 +69,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <TextView
-        android:id="@+id/weeklySlotChangeState"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/spacing_normal"
-        android:layout_marginEnd="@dimen/spacing_normal"
-        android:accessibilityLiveRegion="polite"
-        android:visibility="gone"
-        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
     <com.google.android.material.button.MaterialButton
         android:id="@+id/weeklySlotChange"
         style="@style/Widget.Kharazmi.DS.Button.Secondary"

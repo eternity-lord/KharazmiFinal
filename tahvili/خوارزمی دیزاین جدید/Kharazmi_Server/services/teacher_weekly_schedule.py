@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from dependencies import safe_person_name
 from models import ActivityLog, Attendance, Course, Enrollment, SessionLog, Student, Teacher
+from services.class_gender import normalize_class_gender
+from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from services.scheduling import WEEKDAY_NAMES, check_scheduling_conflicts, parse_time_to_minutes, weekly_days
 
 
@@ -51,6 +53,68 @@ def list_classes(db: Session, teacher: Teacher) -> dict:
                      "days": weekly_days(course.days_of_week), "start_minute": span[0] if span else None,
                      "end_minute": span[1] if span else None})
     return {"classes": rows}
+
+
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def _picker_text(value: str) -> str:
+    return " ".join(normalize_name(value).translate(_DIGITS).casefold().split())
+
+
+def slot_choices(db: Session, teacher: Teacher, day: int, start: int, previous_id: int | None, query: str) -> dict:
+    end = start + 90
+    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+        raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
+    scope = _scope(teacher)
+    scoped_ids = select(Course.id).where(*scope)
+    courses = db.scalars(select(Course).where(*scope).order_by(Course.title, Course.id)).all()
+    if previous_id is not None:
+        previous = next((course for course in courses if course.id == previous_id), None)
+        if previous is None:
+            raise HTTPException(404, "کلاس قبلی در فهرست شما یافت نشد")
+        if day not in weekly_days(previous.days_of_week) or parse_time_to_minutes(previous.class_time or "") != (start, end):
+            raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
+    active_members = [Enrollment.course_id.in_(scoped_ids), Enrollment.is_suspended.is_not(True), *ACTIVE_MEMBERS]
+    if teacher.branch_id is not None:
+        active_members.append(or_(Student.branch_id == teacher.branch_id, Student.branch_id.is_(None)))
+    counts = dict(db.execute(select(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
+                             .join(Student, Student.id == Enrollment.student_id)
+                             .where(*active_members).group_by(Enrollment.course_id)).all())
+    terms = _picker_text(query).split()
+    matched: dict[int, list[str]] = {}
+    if terms:
+        names = (select(Enrollment.course_id, Student.id, Student.first_name, Student.last_name)
+                 .join(Student, Student.id == Enrollment.student_id)
+                 .where(*active_members, name_matches(Student.first_name, Student.last_name, normalize_name(query)))
+                 .distinct().order_by(Student.last_name, Student.first_name, Student.id))
+        for course_id, _, first, last in db.execute(names):
+            matched.setdefault(course_id, []).append(safe_person_name(first, last, "دانش‌آموز بی‌نام"))
+
+    blockers = {course.id for course in check_scheduling_conflicts(
+        db, teacher.id, WEEKDAY_NAMES[day], f"{_time(start)}-{_time(end)}", previous_id
+    )}
+    choices = []
+    for course in courses:
+        title = (course.title or "").strip() or "کلاس بدون نام"
+        code = (course.code or "").strip()
+        matches = matched.get(course.id, [])
+        if terms and not matches and not all(term in _picker_text(f"{title} {code}") for term in terms):
+            continue
+        days = weekly_days(course.days_of_week)
+        span = parse_time_to_minutes(course.class_time or "")
+        reason = None
+        if course.id == previous_id:
+            reason = "current"
+        elif days and span != (start, end):
+            reason = "another_time"
+        elif blockers - {course.id}:
+            reason = "overlap"
+        choices.append({"id": course.id, "name": title, "code": code, "student_count": counts.get(course.id, 0),
+                        "gender_type": normalize_class_gender(course.gender_type), "scheduled": bool(days),
+                        "unavailable_reason": reason, "matched_students": matches[:5],
+                        "match_count": len(matches)})
+    return {"classes": sorted(choices, key=lambda row: row["unavailable_reason"] is not None)}
 
 
 def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection) -> dict:
@@ -135,7 +199,7 @@ def roster(db: Session, teacher: Teacher, course_id: int) -> dict:
                        func.sum(case((Attendance.status.in_(("Present", "Late")), 1), else_=0)).label("present"))
                 .join(SessionLog, SessionLog.id == Attendance.session_id)
                 .where(Attendance.is_deleted.is_(False), *held).group_by(Attendance.student_id).subquery())
-    student_scope = [Student.is_deleted.is_(False)]
+    student_scope = [Student.is_deleted.is_(False), Student.is_suspended.is_not(True)]
     if teacher.branch_id is not None:
         student_scope.append(or_(Student.branch_id == teacher.branch_id, Student.branch_id.is_(None)))
     rows = db.execute(select(Student.id, Student.first_name, Student.last_name, Student.student_code,
@@ -143,7 +207,7 @@ def roster(db: Session, teacher: Teacher, course_id: int) -> dict:
                       .join(Enrollment, Enrollment.student_id == Student.id)
                       .outerjoin(attended, attended.c.student_id == Student.id)
                       .where(Enrollment.course_id == course_id, Enrollment.is_deleted.is_(False),
-                             *student_scope).distinct()
+                             Enrollment.is_suspended.is_not(True), *student_scope).distinct()
                       .order_by(Student.last_name, Student.first_name, Student.id))
     return {"sessions_held": total, "students": [
         {"name": safe_person_name(first, last, "دانش‌آموز بی‌نام"), "code": str(code) if code is not None else "", "sessions_recorded": recorded or 0,

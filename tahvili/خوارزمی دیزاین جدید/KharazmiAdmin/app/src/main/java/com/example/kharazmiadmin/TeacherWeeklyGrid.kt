@@ -2,7 +2,9 @@ package com.example.kharazmiadmin
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.text.TextUtils
 import android.util.TypedValue
@@ -18,10 +20,11 @@ import kotlin.math.roundToInt
 internal class TeacherWeeklyGrid(private val context: Context) {
     private val days = context.resources.getStringArray(R.array.weekly_days)
     private val fontScale = context.resources.configuration.fontScale.coerceAtLeast(1f)
-    private val headerHeight = scaledDp(56)
-    private val dayWidth = scaledDp(88).coerceAtMost(context.resources.displayMetrics.widthPixels / 3)
-    private val laneHeight = scaledDp(84)
-    private val blockWidth = scaledDp(168)
+    private val headerHeight = scaledDp(48)
+    private val dayWidth = scaledDp(64).coerceAtMost(context.resources.displayMetrics.widthPixels / 3)
+    private val laneHeight = scaledDp(52).coerceAtLeast(
+        context.resources.getDimensionPixelSize(R.dimen.min_touch_target) + dp(4))
+    private val blockWidth = scaledDp(96)
     private val bands = WeeklySlots.displayBoundaries.zipWithNext()
     private val timelineWidth = offset(WeeklySlots.LAST)
 
@@ -30,7 +33,8 @@ internal class TeacherWeeklyGrid(private val context: Context) {
         dayLabels: LinearLayout,
         courses: List<WeeklyCourse>,
         select: (Int, WeeklyCourse) -> Unit,
-        selectEmpty: ((Int, Int) -> Unit)? = null
+        selectEmpty: ((Int, Int) -> Unit)? = null,
+        highlighted: Pair<Int, Int>? = null
     ): List<WeeklyCourse> {
         grid.removeAllViews()
         dayLabels.removeAllViews()
@@ -60,12 +64,17 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                 val time = interval(start, end)
                 val code = course.code.ifBlank { context.getString(R.string.weekly_no_code) }
                 val cell = text(course.name).apply {
-                    maxLines = 3
+                    maxLines = 2
                     ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(4), 0, dp(4), 0)
                     contentDescription = context.getString(R.string.weekly_cell_accessibility, name, course.name, code, time)
-                    background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
-                        box(R.color.ds_bg_surface_2, R.color.ds_accent, dp(8)), null)
+                    val normal = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
+                        classOutline(R.color.ds_bg_surface_2, 1), null)
+                    if (highlighted == (day to course.id)) {
+                        background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
+                            classOutline(R.color.ds_bg_surface_3, dp(2)), null)
+                        postDelayed({ background = normal }, 2200)
+                    } else background = normal
                     isFocusable = true
                     setOnClickListener { select(day, course) }
                 }
@@ -84,7 +93,7 @@ internal class TeacherWeeklyGrid(private val context: Context) {
 
     private fun addDayLabel(container: LinearLayout, label: String, height: Int) {
         container.addView(text(label).apply {
-            background = box(R.color.ds_bg_surface_2)
+            background = gridCell(R.color.ds_bg_surface_2)
             ViewCompat.setAccessibilityHeading(this, true)
         }, LinearLayout.LayoutParams(dayWidth, height))
     }
@@ -103,11 +112,12 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                 else -> ""
             }
             row.addView(text(label).apply {
-                background = box(when {
+                background = gridCell(when {
                     rest -> R.color.ds_bg_surface_3
                     header -> R.color.ds_bg_surface_2
                     else -> R.color.ds_bg_surface
                 })
+                if (header) setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 val selectSlot = onBand?.invoke(start, end)
                 when {
                     header -> ViewCompat.setAccessibilityHeading(this, true)
@@ -132,10 +142,20 @@ internal class TeacherWeeklyGrid(private val context: Context) {
 
     private fun offset(minute: Int) = ((minute - WeeklySlots.FIRST) * blockWidth / WeeklySlots.LENGTH.toFloat()).roundToInt()
     private fun color(res: Int) = UiColors.resolve(context, res)
-    private fun box(fill: Int, stroke: Int = R.color.ds_border, radius: Int = 0) = GradientDrawable().apply {
+    // The left and bottom edges are shared, so adjacent cells never double the divider.
+    private fun gridCell(fill: Int) = LayerDrawable(arrayOf(
+        ColorDrawable(color(fill)), ColorDrawable(color(R.color.ds_border)), ColorDrawable(color(R.color.ds_border))
+    )).apply {
+        setLayerWidth(1, 1)
+        setLayerGravity(1, Gravity.LEFT or Gravity.FILL_VERTICAL)
+        setLayerHeight(2, 1)
+        setLayerGravity(2, Gravity.FILL_HORIZONTAL or Gravity.BOTTOM)
+    }
+
+    private fun classOutline(fill: Int, strokeWidth: Int) = GradientDrawable().apply {
         setColor(color(fill))
-        setStroke(dp(1), color(stroke))
-        cornerRadius = radius.toFloat()
+        setStroke(strokeWidth, color(R.color.ds_accent))
+        cornerRadius = dp(6).toFloat()
     }
 
     private fun text(label: String) = TextView(context).apply {

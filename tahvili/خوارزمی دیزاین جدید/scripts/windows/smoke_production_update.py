@@ -106,6 +106,7 @@ def main() -> None:
     parser.add_argument('--delivered-redesign-update', type=Path)
     parser.add_argument('--latest-redesign-update', type=Path)
     parser.add_argument('--previous-release-update', type=Path)
+    parser.add_argument('--redesign-1-0-25-update', type=Path)
     parser.add_argument('installers', nargs='+', type=Path)
     release = parser.parse_args()
     setup, *previous_updates, update = (path.resolve(strict=True) for path in release.installers)
@@ -139,7 +140,8 @@ def main() -> None:
                 raise RuntimeError('Incomplete synthetic ledger fixture')
             for delivered, version in ((release.delivered_redesign_update, '1.0.22'),
                                        (release.latest_redesign_update, '1.0.23'),
-                                       (release.previous_release_update, '1.0.24')):
+                                       (release.previous_release_update, '1.0.24'),
+                                       (release.redesign_1_0_25_update, '1.0.25')):
                 if delivered is None:
                     continue
                 verify_update(delivered.resolve(strict=True), data, config_hash, args)

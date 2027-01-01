@@ -7,11 +7,10 @@
     <string name="weekly_slot_class_code">کد درس</string>
     <string name="weekly_slot_students">نام دانش‌آموزان</string>
     <string name="weekly_slot_change">تغییر کلاس</string>
-    <string name="weekly_no_slot_classes">کلاس قابل انتخابی برای این ساعت وجود ندارد.</string>
     <string name="weekly_empty_slot_accessibility">%1$s، %2$s، انتخاب کلاس</string>
     <string name="weekly_add">افزودن کلاس</string>
     <string name="weekly_back">بازگشت</string>
-    <string name="weekly_hint">۸ تا ۱۴ و ۱۵ تا ۲۲ • هر کلاس ۹۰ دقیقه\nبرای انتخاب کلاس، خانهٔ خالی را لمس کنید. برای ساعت‌های بعدی، جدول را به چپ بکشید.</string>
+    <string name="weekly_hint">برای انتخاب کلاس، خانهٔ خالی را لمس کنید.\nبرای ساعت‌های بعدی، جدول را به چپ بکشید.</string>
     <string name="weekly_day">روز</string>
     <string name="weekly_break">استراحت</string>
     <string name="weekly_loading">در حال دریافت برنامه…</string>

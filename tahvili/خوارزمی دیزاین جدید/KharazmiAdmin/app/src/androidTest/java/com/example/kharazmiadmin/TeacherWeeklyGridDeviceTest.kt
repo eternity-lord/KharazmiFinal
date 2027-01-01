@@ -1,5 +1,6 @@
 package com.example.kharazmiadmin
 
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -37,6 +38,17 @@ class TeacherWeeklyGridDeviceTest {
                 assertEquals("جمعه", (labels.getChildAt(7) as TextView).text)
                 assertEquals(saturday.layoutParams.height, labels.getChildAt(1).layoutParams.height)
                 val header = grid.getChildAt(0) as FrameLayout
+                val dayHeader = labels.getChildAt(0)
+                val dayDivider = dayHeader.background as LayerDrawable
+                val timeDivider = header.getChildAt(0).background as LayerDrawable
+                for (divider in listOf(dayDivider, timeDivider)) {
+                    assertEquals(1, divider.getLayerWidth(1))
+                    assertEquals(1, divider.getLayerHeight(2))
+                }
+                val scale = activity.resources.configuration.fontScale.coerceAtLeast(1f)
+                val density = activity.resources.displayMetrics.density
+                assertTrue(dayHeader.layoutParams.width + 3 * header.getChildAt(0).layoutParams.width <= 360 * density * scale)
+                assertTrue(friday.layoutParams.height <= 54 * density * scale)
                 assertEquals(listOf(
                     "۰۸:۰۰ تا ۰۹:۳۰", "۰۹:۳۰ تا ۱۱:۰۰", "۱۱:۰۰ تا ۱۲:۳۰", "۱۲:۳۰ تا ۱۴:۰۰",
                     "۱۴:۰۰ تا ۱۵:۰۰\nاستراحت", "۱۵:۰۰ تا ۱۶:۳۰", "۱۶:۳۰ تا ۱۸:۰۰",
