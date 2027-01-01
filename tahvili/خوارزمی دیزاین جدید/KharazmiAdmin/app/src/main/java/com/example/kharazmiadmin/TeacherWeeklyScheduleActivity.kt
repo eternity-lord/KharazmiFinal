@@ -1,5 +1,6 @@
 package com.example.kharazmiadmin
 
+import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -11,6 +12,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -31,6 +33,10 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     private var courses = emptyList<WeeklyCourse>()
     private var firstRender = true
     private var refreshing = false
+    private var assigning = false
+    private val slotDetails = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) refresh()
+    }
     private var dialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +81,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     }
 
     private fun render() {
-        val outside = table.render(grid, courses, ::showRoster)
+        val outside = table.render(grid, findViewById(R.id.weeklyDayLabels), courses, ::showDetails, ::assignEmptySlot)
         val other = findViewById<LinearLayout>(R.id.weeklyOutside)
         other.removeAllViews()
         other.isVisible = outside.isNotEmpty()
@@ -85,7 +91,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
                 table.interval(course.start_minute!!, course.end_minute!!)).apply {
                 minHeight = resources.getDimensionPixelSize(R.dimen.min_touch_target)
                 isFocusable = true
-                setOnClickListener { showRoster(course) }
+                setOnClickListener { showDetails(course.days.first(), course) }
             })
         }
         if (firstRender) {
@@ -96,33 +102,31 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
         }
     }
 
-    private fun showRoster(course: WeeklyCourse) {
-        val panel = panel()
-        val result = label(getString(R.string.weekly_loading))
-        panel.addView(result)
-        val rosterDialog = launchDialog(redesignAlertDialog(this)
-            .setTitle(courseLabel(course))
-            .setView(scroll(panel))
-            .setPositiveButton(R.string.weekly_close, null)
-            .apply {
-                if (add.isEnabled) setNeutralButton(R.string.weekly_edit) { _, _ -> edit(course.id) }
-            }.create())
-        val request = lifecycleScope.launch {
-            try {
-                val roster = api.roster(course.id)
-                result.text = getString(R.string.weekly_held, roster.sessions_held)
-                if (roster.students.isEmpty()) panel.addView(label(getString(R.string.weekly_students_empty)))
-                roster.students.forEach {
-                    val student = if (it.code.isBlank()) it.name else getString(R.string.weekly_with_code, it.name, it.code)
-                    panel.addView(label(getString(R.string.weekly_student_row, student, it.sessions_present, it.sessions_recorded)))
+    private fun showDetails(day: Int, course: WeeklyCourse) {
+        if (!assigning && !refreshing) slotDetails.launch(TeacherWeeklySlotActivity.open(this, day, course))
+    }
+
+    private fun assignEmptySlot(day: Int, start: Int) {
+        if (assigning || refreshing) return
+        chooseWeeklyClass(this, courses, start, previousId = null) { course ->
+            assigning = true
+            add.isEnabled = false
+            status.setText(R.string.weekly_saving)
+            lifecycleScope.launch {
+                try {
+                    api.saveSlot(day, WeeklySlotSelection(course.id, start))
+                    refresh()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    status.text = weeklySlotError(this@TeacherWeeklyScheduleActivity, failure)
+                    retry.isVisible = true
+                    add.isEnabled = courses.isNotEmpty()
+                } finally {
+                    assigning = false
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                result.setText(R.string.weekly_roster_error)
             }
         }
-        rosterDialog.setOnDismissListener { request.cancel() }
     }
 
     private fun edit(selected: Int? = null) {

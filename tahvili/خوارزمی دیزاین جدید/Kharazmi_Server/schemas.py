@@ -66,7 +66,7 @@ class CourseCreate(BaseModel):
     teacher_id: int
     education_type: str
     grade_level: str
-    gender_type: str
+    gender_type: str | None = None
     class_type: str = "خصوصی"
     days_of_week: str = "نامشخص"
     class_time: str = "نامشخص"

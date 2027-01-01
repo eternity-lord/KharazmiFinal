@@ -15,6 +15,7 @@ internal data class WeeklyCourse(
     val end_minute: Int?
 )
 internal data class WeeklySelection(val days: List<Int>, val start_minute: Int)
+internal data class WeeklySlotSelection(val course_id: Int, val start_minute: Int, val previous_course_id: Int? = null)
 internal data class WeeklyRoster(val sessions_held: Int, val students: List<WeeklyStudent>)
 internal data class WeeklyStudent(val name: String, val code: String, val sessions_recorded: Int, val sessions_present: Int)
 
@@ -24,6 +25,9 @@ internal interface TeacherWeeklyScheduleApi {
 
     @PUT("teachers/me/weekly-schedule/{id}")
     suspend fun save(@Path("id") id: Int, @Body body: WeeklySelection): SimpleResponse
+
+    @PUT("teachers/me/weekly-schedule/slots/{day}")
+    suspend fun saveSlot(@Path("day") day: Int, @Body body: WeeklySlotSelection): SimpleResponse
 
     @GET("teachers/me/weekly-schedule/{id}/roster")
     suspend fun roster(@Path("id") id: Int): WeeklyRoster
@@ -40,10 +44,16 @@ internal object WeeklySlots {
     val starts = (FIRST..(BREAK - LENGTH) step STEP).toList() +
         (AFTERNOON..(LAST - LENGTH) step STEP).toList()
 
+    // Display bands are independent of the half-hour starts allowed by the editor.
+    val displayBoundaries = (FIRST until BREAK step LENGTH).toList() + BREAK +
+        (AFTERNOON until LAST step LENGTH).toList() + LAST
+
     fun clock(minutes: Int): String {
         val western = "${(minutes / 60).toString().padStart(2, '0')}:${(minutes % 60).toString().padStart(2, '0')}"
         return western.map { if (it in '0'..'9') "۰۱۲۳۴۵۶۷۸۹"[it - '0'] else it }.joinToString("")
     }
+
+    fun isAssignable(start: Int, end: Int) = end == start + LENGTH && start in starts
 
     fun isVisible(start: Int, end: Int): Boolean =
         (start >= FIRST && end <= BREAK) || (start >= AFTERNOON && end <= LAST)

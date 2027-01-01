@@ -6,8 +6,10 @@ import json
 from .route_registry import route_id, routes
 
 ROUTE_IDS = [
+    'GET /teachers/me/attendance/today',
     'GET /teachers/me/weekly-schedule',
     'PUT /teachers/me/weekly-schedule/{course_id}',
+    'PUT /teachers/me/weekly-schedule/slots/{day}',
     'GET /teachers/me/weekly-schedule/{course_id}/roster',
     'POST /teachers/student-directory/search',
     'GET /teachers/me/class-debtors',
@@ -314,3 +316,96 @@ def test_teacher_weekly_schedule_validates_scope_and_90_minute_slots(client, aut
     assert roster.json()['sessions_held'] == 1
     assert all(set(row) == {'name', 'code', 'sessions_recorded', 'sessions_present'} for row in roster.json()['students'])
     assert any(row['sessions_present'] for row in roster.json()['students'])
+
+
+def test_teacher_class_cards_count_distinct_active_students_without_finance(client, auth_headers, db, request, monkeypatch):
+    import models
+    from routers import teachers
+    from .conftest import restore_tables
+
+    tables = ('Enrollment', 'Student', 'Course')
+    before = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, before, tables))
+    db.add_all([models.Course(id=991, title='کلاس دخترانه', code='000991', teacher_id=1, gender_type='دخترانه'),
+                models.Course(id=992, title='کلاس بدون عضو', code='000992', teacher_id=1, gender_type=None)])
+    db.add_all([models.Student(id=991, first_name='نگار', last_name='فهرست'),
+                models.Student(id=992, first_name='بهار', last_name='فهرست', is_suspended=True),
+                models.Student(id=993, first_name='دیبا', last_name='فهرست', is_deleted=True)])
+    db.flush()
+    db.add_all([models.Enrollment(course_id=991, student_id=991), models.Enrollment(course_id=991, student_id=991),
+                models.Enrollment(course_id=991, student_id=992), models.Enrollment(course_id=991, student_id=993),
+                models.Enrollment(course_id=992, student_id=991, is_suspended=True),
+                models.Enrollment(course_id=992, student_id=991, is_deleted=True)])
+    db.commit()
+
+    def fail_financial_lookup(*args, **kwargs):
+        raise AssertionError('Class card summaries must not compute balances')
+
+    teacher = auth_headers['teacher']
+    full = client.get('/teachers/1/classes', headers=teacher)
+    assert full.status_code == 200, full.text
+    full_cards = {row['id']: row for row in full.json()}
+    assert (full_cards[991]['student_count'], full_cards[991]['gender_type']) == (1, 'دخترانه')
+    assert (full_cards[992]['student_count'], full_cards[992]['gender_type']) == (0, None)
+    assert 'students_preview' in full_cards[991] and 'debt_to_teacher' in full_cards[991]
+
+    monkeypatch.setattr(teachers, 'calculate_enrollment_debt_breakdown', fail_financial_lookup)
+    query = {'card_summary': 'true'}
+    response = client.get('/teachers/1/classes', params=query, headers=teacher)
+    assert response.status_code == 200, response.text
+    by_id = {row['id']: row for row in response.json()}
+    assert set(by_id[991]) == {'id', 'title', 'code', 'gender_type', 'student_count', 'is_admin_approved', 'is_suspended'}
+    assert (by_id[991]['student_count'], by_id[991]['gender_type']) == (1, 'دخترانه')
+    assert (by_id[992]['student_count'], by_id[992]['gender_type']) == (0, None)
+    filtered = client.get('/teachers/1/classes', params={**query, 'student_last_name': 'فهرست'}, headers=teacher)
+    assert [row['id'] for row in filtered.json() if row['id'] == 991] == [991]
+    assert all(row['student_count'] == 1 for row in filtered.json() if row['id'] == 991)
+    assert client.get('/teachers/2/classes', params=query, headers=teacher).status_code == 403
+    assert client.get('/teachers/1/classes', params=query, headers=auth_headers['student']).status_code == 403
+
+
+def test_weekly_slot_assignment_and_replacement_preserve_other_days_and_roll_back(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add_all([
+        models.Course(id=991, teacher_id=1, class_time='08:00-09:30', days_of_week='شنبه,جمعه'),
+        models.Course(id=992, teacher_id=1),
+        models.Course(id=993, teacher_id=1, class_time='09:30-11:00', days_of_week='دوشنبه'),
+        models.Course(id=994, teacher_id=1, class_time='08:30-10:00', days_of_week='شنبه'),
+        models.Course(id=995, teacher_id=2),
+    ])
+    db.commit()
+    path = '/teachers/me/weekly-schedule/slots'
+    teacher = auth_headers['teacher']
+    body = {'course_id': 992, 'start_minute': 480}
+
+    def call(day, **params):
+        return client.put(f'{path}/{day}', json={**body, **params}, headers=teacher)
+
+    assert client.put(f'{path}/6', json=body, headers=auth_headers['student']).status_code == 403
+    assert call(7).status_code == 422
+    assert call(6, start_minute=1260).status_code == 422
+    assert call(6, course_id=995).status_code == 404
+    assert call(6, previous_course_id=995).status_code == 404
+    assert call(6).status_code == 409  # Already occupied.
+    assert call(0, previous_course_id=991).status_code == 409  # Another class overlaps after removing the old slot.
+    assert call(6, course_id=993, previous_course_id=991).status_code == 409  # Don't move a class at another time.
+    assert call(6, previous_course_id=991, start_minute=570).status_code == 409  # Stale slot.
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'شنبه,جمعه'
+    assert not db.get(models.Course, 992).days_of_week or db.get(models.Course, 992).days_of_week == 'نامشخص'
+
+    changed = call(6, previous_course_id=991)
+    assert changed.status_code == 200, changed.text
+    added = call(5)
+    assert added.status_code == 200, added.text
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'شنبه'
+    assert db.get(models.Course, 991).class_time == '08:00-09:30'
+    assert db.get(models.Course, 992).days_of_week == 'پنج‌شنبه,جمعه'
+    assert db.get(models.Course, 992).class_time == '08:00-09:30'
+    assert db.get(models.Course, 993).days_of_week == 'دوشنبه'

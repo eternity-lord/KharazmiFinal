@@ -23,6 +23,9 @@ import retrofit2.http.GET
 interface TodayAttendanceApi {
     @GET("admin/attendance/today")
     suspend fun todayAttendance(): TodayAttendanceResponse
+
+    @GET("teachers/me/attendance/today")
+    suspend fun ownTodayAttendance(): TodayAttendanceResponse
 }
 
 data class TodayAttendanceResponse(val date: String, val teachers: List<TodayAttendanceTeacher>)
@@ -42,11 +45,16 @@ data class TodayAttendanceClass(
 }
 
 class TodayAttendanceActivity : BaseActivity() {
+    companion object {
+        internal const val EXTRA_OWN_CLASSES = "com.example.kharazmiadmin.TODAY_ATTENDANCE_OWN_CLASSES"
+    }
+
     private val api by lazy { RetrofitClient.getInstance(this).create(TodayAttendanceApi::class.java) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_today_attendance)
+        val ownClasses = intent.getBooleanExtra(EXTRA_OWN_CLASSES, false)
         findViewById<MaterialToolbar>(R.id.todayAttendanceToolbar).setNavigationOnClickListener { finish() }
         val list = findViewById<RecyclerView>(R.id.todayAttendanceList)
         val date = findViewById<TextView>(R.id.todayAttendanceDate)
@@ -63,7 +71,7 @@ class TodayAttendanceActivity : BaseActivity() {
             date.isVisible = false
             lifecycleScope.launch {
                 try {
-                    val result = api.todayAttendance()
+                    val result = if (ownClasses) api.ownTodayAttendance() else api.todayAttendance()
                     date.text = getString(R.string.today_attendance_date, result.date)
                     date.isVisible = true
                     val rows = result.teachers.flatMap { group ->

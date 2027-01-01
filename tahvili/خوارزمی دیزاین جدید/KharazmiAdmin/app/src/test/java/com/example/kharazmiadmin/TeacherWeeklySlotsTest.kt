@@ -4,6 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TeacherWeeklySlotsTest {
+    @Test fun displayUsesNinetyMinuteBandsWithABreakAndShortFinalBand() {
+        assertEquals(listOf(480, 570, 660, 750, 840, 900, 990, 1080, 1170, 1260, 1320),
+            WeeklySlots.displayBoundaries)
+    }
+
     @Test fun halfHourStartsFitEvenAtTheEdges() {
         assertEquals((480..750 step 30).toList() + (900..1230 step 30).toList(), WeeklySlots.starts)
         assertTrue(WeeklySlots.starts.all { WeeklySlots.isVisible(it, it + WeeklySlots.LENGTH) })

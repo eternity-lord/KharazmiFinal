@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, File, Header, HTTPException, Request, Up
 from sqlalchemy import and_, desc, func, or_
 from sqlalchemy.orm import Session
 
+from services.class_gender import assign_enrolled_class_gender
+
 from dependencies import (
     check_admin_or_secretary_access,
     check_admin_secretary_or_teacher_access,
@@ -233,6 +235,7 @@ def register_and_enroll_student(
             )
             db.add(new_enroll)
             db.flush() # تولید آیدی اینرولمنت
+            assign_enrolled_class_gender(db, course.id)
             enroll_id = new_enroll.id
 
             # ذخیره فیزیکی اقساط شهریه در صورت ارسال (مقادیر اعتبارسنجی‌شده‌ی مرکزی)

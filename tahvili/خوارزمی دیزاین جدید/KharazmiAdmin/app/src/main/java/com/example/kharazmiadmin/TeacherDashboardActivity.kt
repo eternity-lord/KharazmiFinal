@@ -26,6 +26,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.textfield.TextInputEditText
+import java.text.NumberFormat
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -58,7 +60,9 @@ data class TeacherClassItem(
     val sessions_billed: Int? = null,
     val session_count: Int? = null,
     val teacher_name: String? = null,
-    val unpaid_class_sessions: Int? = null
+    val unpaid_class_sessions: Int? = null,
+    val gender_type: String? = null,
+    val student_count: Int? = null
 )
 
 data class TeacherPendingClassItem(
@@ -79,7 +83,11 @@ data class TeacherDebtorRow(val student_name: String, val class_name: String?, v
 
 interface TeacherPanelApi {
     @GET("teachers/{id}/classes")
-    suspend fun getMyClasses(@Path("id") id: Int, @Query("student_last_name") surname: String? = null): List<TeacherClassItem>
+    suspend fun getMyClasses(
+        @Path("id") id: Int,
+        @Query("student_last_name") surname: String? = null,
+        @Query("card_summary") cardSummary: Boolean? = null,
+    ): List<TeacherClassItem>
 
     @POST("teachers/student-directory/search")
     suspend fun studentDirectory(@Body query: TeacherDirectorySearch): List<TeacherDirectoryStudent>
@@ -234,6 +242,13 @@ class TeacherDashboardActivity : BaseActivity() {
             rateAdvice = TeacherRateAdvice(this, teacherId, rateAdviceButton, savedInstanceState?.getString("rateAdviceVisit"))
         }
         val teacherMode = userRole == "teacher" || subRole == "teacher"
+        findViewById<MaterialCardView>(R.id.cardTeacherTodayAttendance).apply {
+            isVisible = teacherMode
+            setOnClickListener {
+                startActivity(Intent(this@TeacherDashboardActivity, TodayAttendanceActivity::class.java)
+                    .putExtra(TodayAttendanceActivity.EXTRA_OWN_CLASSES, true))
+            }
+        }
         findViewById<MaterialCardView>(R.id.cardFastInvoice).apply {
             isVisible = teacherMode || isAdminUser
             setOnClickListener {
@@ -244,16 +259,26 @@ class TeacherDashboardActivity : BaseActivity() {
             }
         }
 
+        findViewById<View>(R.id.teacherShortcutRemittances).isVisible = teacherMode || isAdminUser
         findViewById<MaterialCardView>(R.id.cardTeacherRemittances).apply {
-            visibility = if (userRole == "teacher" || subRole == "teacher") android.view.View.VISIBLE else android.view.View.GONE
-            setOnClickListener { startActivity(Intent(this@TeacherDashboardActivity, TransactionManageActivity::class.java)) }
+            isVisible = teacherMode
+            setOnClickListener {
+                showClassLookup(
+                    title = R.string.tdash_remittance_edit,
+                    secondaryAction = LookupAction(R.string.tdash_remittance_delete, ::openRemittanceRemoval),
+                    select = ::showRemittanceEdits,
+                )
+            }
         }
 
         findViewById<View>(R.id.cardTeacherStudentDirectory).apply {
             isVisible = teacherMode
             setOnClickListener { showStudentDirectory() }
         }
-        findViewById<View>(R.id.cardTeacherClasses).setOnClickListener { showClassLookup(select = ::showClassActions) }
+        findViewById<View>(R.id.cardTeacherClasses).setOnClickListener {
+            startActivity(TeacherClassesActivity.open(this, teacherId))
+        }
+        findViewById<View>(R.id.teacherShortcutDebtors).isVisible = teacherMode
         findViewById<View>(R.id.cardTeacherShareDebtors).apply {
             isVisible = teacherMode
             setOnClickListener { showClassDebtors("teacher", R.string.tdash_debt_teacher) }
@@ -781,8 +806,14 @@ class TeacherDashboardActivity : BaseActivity() {
     }
 
     private data class LookupRow(val label: String, val click: (() -> Unit)? = null)
+    private data class LookupAction(val label: Int, val click: () -> Unit)
 
-    private fun showLookup(title: Int, hint: Int?, prompt: Int? = null, load: suspend (String) -> List<LookupRow>) {
+    private fun openRemittanceRemoval() = startActivity(Intent(this, TransactionManageActivity::class.java))
+
+    private fun showLookup(
+        title: Int, hint: Int?, prompt: Int? = null, secondaryAction: LookupAction? = null,
+        load: suspend (String) -> List<LookupRow>,
+    ) {
         val view = layoutInflater.inflate(R.layout.dialog_teacher_lookup, null)
         val field = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.teacherLookupField)
         val search = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.teacherLookupSearch)
@@ -790,8 +821,10 @@ class TeacherDashboardActivity : BaseActivity() {
         val status = view.findViewById<TextView>(R.id.teacherLookupStatus)
         field.isVisible = hint != null
         if (hint != null) field.hint = getString(hint)
-        val dialog = redesignAlertDialog(this).setTitle(title).setView(view)
-            .setPositiveButton(R.string.btn_dismiss, null).show()
+        val builder = redesignAlertDialog(this).setTitle(title).setView(view)
+            .setPositiveButton(R.string.btn_dismiss, null)
+        secondaryAction?.let { action -> builder.setNeutralButton(action.label) { _, _ -> action.click() } }
+        val dialog = builder.show()
         dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
         var job: Job? = null
         fun refresh(query: String, debounce: Boolean) {
@@ -846,9 +879,13 @@ class TeacherDashboardActivity : BaseActivity() {
         }
     }
 
-    private fun showClassLookup(onlyActive: Boolean = false, select: (TeacherClassItem) -> Unit) =
-        showLookup(R.string.tdash_view_classes, R.string.tdash_class_search_hint) { query ->
-        api.getMyClasses(teacherId, query.take(100).takeIf { it.isNotBlank() })
+    private fun showClassLookup(
+        onlyActive: Boolean = false,
+        title: Int = R.string.tdash_view_classes,
+        secondaryAction: LookupAction? = null,
+        select: (TeacherClassItem) -> Unit,
+    ) = showLookup(title, R.string.tdash_class_search_hint, secondaryAction = secondaryAction) { query ->
+        api.getMyClasses(teacherId, query.take(100).takeIf { it.isNotBlank() }, cardSummary = true)
             .filter { !onlyActive || (it.is_admin_approved && !it.is_suspended) }.map { item ->
             LookupRow(listOfNotNull(item.title, item.code?.takeIf { it.isNotBlank() },
                 getString(R.string.cdetail_susp).takeIf { item.is_suspended }).joinToString(" · ")) { select(item) }
@@ -893,9 +930,25 @@ class TeacherDashboardActivity : BaseActivity() {
             actions.add(R.string.tdash_remittance_register to { showRemittanceStudents(item) })
             actions.add(R.string.tdash_remittance_edit to { showRemittanceEdits(item) })
         }
-        redesignAlertDialog(this).setTitle(item.title)
-            .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, index -> actions[index].second() }
-            .setNegativeButton(R.string.btn_dismiss, null).show()
+        val builder = redesignAlertDialog(this)
+        val inflater = LayoutInflater.from(builder.context)
+        val content = inflater.inflate(R.layout.dialog_teacher_class_actions, null)
+        val title = content.findViewById<TextView>(R.id.teacherClassActionTitle)
+        title.text = item.title?.trim()?.takeIf { it.isNotEmpty() } ?: getString(R.string.common_unknown_class)
+        ViewCompat.setAccessibilityHeading(title, true)
+        ViewCompat.setAccessibilityPaneTitle(content, title.text)
+        val list = content.findViewById<LinearLayout>(R.id.teacherClassActionList)
+        val dialog = builder.setView(content).setNegativeButton(R.string.btn_dismiss, null).create()
+        actions.forEach { (label, runAction) ->
+            val button = inflater.inflate(R.layout.item_teacher_class_action, list, false) as MaterialButton
+            button.setText(label)
+            button.setOnClickListener {
+                dialog.dismiss()
+                runAction()
+            }
+            list.addView(button)
+        }
+        dialog.show()
     }
 
     private fun showRemittanceStudents(item: TeacherClassItem) = showLookup(R.string.tdash_remittance_register, hint = null) {
@@ -1010,11 +1063,12 @@ class TeacherClassAdapter(
     private val isAdminUser: Boolean = false,
     private val onClick: (TeacherClassItem) -> Unit
 ) : RecyclerView.Adapter<TeacherClassAdapter.VH>() {
+    private val digits = NumberFormat.getIntegerInstance(Locale.forLanguageTag("fa-IR"))
 
     class VH(v: android.view.View) : RecyclerView.ViewHolder(v) {
         val title: TextView = v.findViewById(R.id.tvClassTitle)
         val code: TextView = v.findViewById(R.id.tvClassCode)
-        val sub: TextView = v.findViewById(R.id.tvTeacherName)
+        val roster: TextView = v.findViewById(R.id.tvTeacherName)
         val grade: TextView = v.findViewById(R.id.chipGradeLevel)
         val sessionCount: TextView = v.findViewById(R.id.chipSessionCount)
         val topStudents: View = v.findViewById(R.id.ll_top_students)
@@ -1065,10 +1119,8 @@ class TeacherClassAdapter(
             holder.itemView.alpha = 1.0f
         }
         val context = holder.itemView.context
-        val teacherName: String = item.teacher_name?.trim()?.takeIf { it.isNotEmpty() }
-            ?: context.getString(R.string.cmgmt_unknown)
-        holder.sub.text = context.getString(R.string.cmgmt_teacher_row, teacherName)
-        holder.sub.visibility = View.VISIBLE
+        holder.roster.text = teacherClassRosterLabel(context, item, digits)
+        holder.roster.visibility = View.VISIBLE
         holder.grade.text = item.grade_level?.trim().orEmpty()
         holder.grade.visibility = if (holder.grade.text.isNullOrEmpty()) View.GONE else View.VISIBLE
         holder.sessionCount.text = item.session_count?.let { context.getString(R.string.cmgmt_sessions_row, it.toString()) }.orEmpty()

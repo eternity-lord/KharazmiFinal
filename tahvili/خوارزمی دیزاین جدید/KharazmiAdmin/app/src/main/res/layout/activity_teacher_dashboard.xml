@@ -24,7 +24,7 @@
                 android:id="@+id/tvTeacherHeaderInstitute"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="start"
+                android:gravity="center"
                 android:maxLines="2"
                 android:ellipsize="end"
                 android:text="@string/ds_main_header_default"
@@ -43,7 +43,9 @@
                     android:layout_weight="1"
                     android:fontFeatureSettings="tnum"
                     android:gravity="start"
-                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+                    android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
+                    android:textColor="@color/ds_accent"
+                    android:textStyle="bold" />
                 <TextView
                     android:id="@+id/tvTeacherHeaderClock"
                     android:layout_width="wrap_content"
@@ -52,6 +54,7 @@
                     android:fontFeatureSettings="tnum"
                     android:textDirection="ltr"
                     android:gravity="end"
+                    android:textSize="@dimen/font_size_body"
                     android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"
                     android:textColor="@color/ds_accent"
                     android:textStyle="bold" />
@@ -140,14 +143,20 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/spacing_small"
-                android:text="@string/weekly_title" />
+                android:gravity="start|center_vertical"
+                android:text="@string/weekly_title"
+                app:icon="@drawable/ic_today_expand_24"
+                app:iconGravity="end"
+                app:iconTint="@color/ds_accent" />
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardTeacherToday"
                 style="@style/Widget.Kharazmi.DS.Card.Surface2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
-                android:layout_marginBottom="@dimen/spacing_normal">
+                android:layout_marginBottom="@dimen/spacing_normal"
+                app:strokeWidth="@dimen/stroke_hairline"
+                app:strokeColor="@color/ds_accent">
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -394,315 +403,327 @@
                 android:text="@string/rebuild_teacher_actions"
                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
             <LinearLayout
+                android:id="@+id/teacherShortcutGrid"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardRegisterStudent"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_gravity="fill_horizontal"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/spacing_normal">
-                        <ImageView
-                            android:layout_width="@dimen/icon_large"
-                            android:layout_height="@dimen/icon_large"
-                            android:src="@drawable/ic_add_24"
-                            app:tint="@color/gold_primary"
-                            android:layout_marginEnd="@dimen/spacing_normal"
-                            android:importantForAccessibility="no" />
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="ثبت نام دانش‌آموز"
-                            android:textAlignment="center"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            android:layout_weight="1"
-                            android:gravity="start" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardRegisterClass"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_gravity="fill_horizontal"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/spacing_normal">
-                        <ImageView
-                            android:layout_width="@dimen/icon_large"
-                            android:layout_height="@dimen/icon_large"
-                            android:src="@drawable/ic_history_24"
-                            app:tint="@color/gold_primary"
-                            android:layout_marginEnd="@dimen/spacing_normal"
-                            android:importantForAccessibility="no" />
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="ثبت کلاس جدید"
-                            android:textAlignment="center"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            android:layout_weight="1"
-                            android:gravity="start" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardAttendance"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                        <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_calendar_24" app:tint="@color/ds_accent" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                            android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_att_short"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardFastInvoice"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                        <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_ds_receipt_24" app:tint="@color/ds_accent" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                            android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_remittance_register"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardTeacherRemittances"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                        <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_ds_delete_24" app:tint="@color/ds_accent" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                            android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_remittance_delete"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardTeacherStudentDirectory"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                        <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_group" app:tint="@color/ds_accent" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                            android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_student_directory"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardTeacherClasses"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:minHeight="@dimen/min_touch_target"
-                        android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                        <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                            android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                            android:importantForAccessibility="no" android:src="@drawable/ic_search_24" app:tint="@color/ds_accent" />
-                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                            android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_view_classes"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    android:orientation="horizontal">
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardIncompleteClasses"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                            <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                                android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_warning_24" app:tint="@color/ds_accent" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                                android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_incomplete_short"
+                        android:id="@+id/cardAttendance"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_calendar_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_att_short"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                        </FrameLayout>
+                        </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                    <Space android:layout_width="@dimen/spacing_small" android:layout_height="1dp" />
                     <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardPendingApproval"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                            <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                                android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                                android:importantForAccessibility="no" android:src="@drawable/ic_history_24" app:tint="@color/ds_accent" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                                android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_pending_classes"
+                        android:id="@+id/cardTeacherTodayAttendance"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_today_attendance_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/today_attendance_title"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                            <TextView android:id="@+id/pendingApprovalBadge" style="@style/Widget.Kharazmi.UnreadBadge"
-                                android:layout_width="wrap_content" android:layout_height="wrap_content"
-                                android:layout_gravity="top|end" />
-                        </FrameLayout>
+                        </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardReports"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_gravity="fill_horizontal"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/spacing_normal">
-                        <ImageView
-                            android:layout_width="@dimen/icon_large"
-                            android:layout_height="@dimen/icon_large"
-                            android:src="@drawable/ic_history_24"
-                            app:tint="@color/gold_primary"
-                            android:layout_marginEnd="@dimen/spacing_normal"
-                            android:importantForAccessibility="no" />
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="گزارش مالی"
-                            android:textAlignment="center"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            android:layout_weight="1"
-                            android:gravity="start" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardInstituteTariff"
-                    style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:layout_gravity="fill_horizontal"
-                    android:layout_marginBottom="@dimen/spacing_small"
-                    android:minHeight="@dimen/min_touch_target">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:padding="@dimen/spacing_normal">
-                        <ImageView
-                            android:layout_width="@dimen/icon_large"
-                            android:layout_height="@dimen/icon_large"
-                            android:src="@drawable/ic_ds_payments_24"
-                            app:tint="@color/gold_primary"
-                            android:layout_marginEnd="@dimen/spacing_normal"
-                            android:importantForAccessibility="no" />
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:text="@string/institute_tariff_title"
-                            android:textAlignment="center"
-                            android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
-                            android:textStyle="bold"
-                            android:layout_weight="1"
-                            android:gravity="start" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <LinearLayout
+                    android:id="@+id/teacherShortcutStudents"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardRegisterStudent"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_add_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_shortcut_register_student"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardTeacherStudentDirectory"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_group"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_student_directory"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/teacherShortcutClasses"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardRegisterClass"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_add_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_shortcut_register_class"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardTeacherClasses"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_search_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_view_classes"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/teacherShortcutRemittances"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardFastInvoice"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_receipt_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_remittance_register"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardTeacherRemittances"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_edit_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_remittance_edit"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/teacherShortcutReports"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardReports"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_history_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_shortcut_financial_report"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardInstituteTariff"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_payments_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/institute_tariff_title"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/teacherShortcutClassStatus"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardIncompleteClasses"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_warning_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_incomplete_short"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardPendingApproval"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_history_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_pending_classes"
+                                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/pendingApprovalBadge"
+                                style="@style/Widget.Kharazmi.UnreadBadge"
+                                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                                android:layout_marginTop="@dimen/spacing_xs" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/teacherShortcutDebtors"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_small"
+                    android:orientation="horizontal">
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardTeacherShareDebtors"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                            <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                                android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_wallet_24" app:tint="@color/ds_accent" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                                android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_debt_teacher"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                        android:layout_marginEnd="@dimen/spacing_small">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_wallet_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_debt_teacher"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                        </FrameLayout>
+                        </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                    <Space android:layout_width="@dimen/spacing_small" android:layout_height="1dp" />
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardInstituteShareDebtors"
-                        style="@style/Widget.Kharazmi.DS.Card.Interactive"
-                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-                        android:layout_marginBottom="@dimen/spacing_small"
-                        android:minHeight="@dimen/min_touch_target" android:clickable="true" android:focusable="true">
-                        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:minHeight="@dimen/min_touch_target"
-                            android:paddingTop="@dimen/spacing_normal" android:paddingBottom="@dimen/spacing_normal">
-                            <ImageView android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
-                                android:layout_marginStart="@dimen/spacing_small" android:layout_gravity="center_vertical|start"
-                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_wallet_24" app:tint="@color/ds_accent" />
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                                android:layout_marginStart="@dimen/spacing_large" android:layout_marginEnd="@dimen/spacing_large"
-                                android:layout_gravity="center" android:gravity="center" android:text="@string/tdash_debt_institute"
+                        style="@style/Widget.Kharazmi.DS.Card.Interactive.GoldOutline"
+                        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1">
+                        <LinearLayout
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:layout_gravity="center" android:orientation="vertical"
+                            android:gravity="center" android:padding="@dimen/spacing_small">
+                            <ImageView
+                                android:layout_width="@dimen/icon_small" android:layout_height="@dimen/icon_small"
+                                android:layout_marginBottom="@dimen/spacing_xs"
+                                android:importantForAccessibility="no" android:src="@drawable/ic_ds_wallet_24"
+                                app:tint="@color/ds_accent" />
+                            <TextView
+                                android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:gravity="center" android:text="@string/tdash_debt_institute"
                                 android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" android:textStyle="bold" />
-                        </FrameLayout>
+                        </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </LinearLayout>

@@ -145,11 +145,13 @@ class TestItems18To21TeacherAndAdminBanners(unittest.TestCase):
                          "فیکس آیتم ۲۱ نباید گارد ادمین را به adapter پنل معلم منتقل کند")
 
 
-    def test_teacher_card_binds_session_grade_and_student_preview(self):
+    def test_teacher_card_binds_session_grade_roster_and_student_preview(self):
         body = function_body(kt("TeacherDashboardActivity.kt"), "onBindViewHolder")
-        for expected in ("item.session_count", "item.teacher_name", "holder.grade.text",
+        for expected in ("item.session_count", "holder.roster.text = teacherClassRosterLabel(context, item, digits)", "holder.grade.text",
                          "holder.topStudents.visibility", "holder.topStudentNames.text"):
             self.assertIn(expected, body)
+        self.assertNotIn("item.teacher_name", body)
+
 
 
 if __name__ == "__main__":

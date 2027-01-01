@@ -44,10 +44,11 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("GET", "admin/missed_session_requests/{request_id}"),
         ("POST", "admin/missed_session_requests/{request_id}/decision"),
     }
-    assert len(calls) == 233
+    assert len(calls) == 235
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "TeacherWeeklyScheduleApi"} == {
         ("GET", "teachers/me/weekly-schedule"),
         ("PUT", "teachers/me/weekly-schedule/{id}"),
+        ("PUT", "teachers/me/weekly-schedule/slots/{day}"),
         ("GET", "teachers/me/weekly-schedule/{id}/roster"),
     }
     assert {(call["method"], call["path"]) for call in calls if call["interface"] == "PasswordRecoveryApi"} == {
@@ -83,7 +84,10 @@ def test_current_android_inventory_is_source_grounded_and_complete():
         ("PUT", "automation/rules/{rule_id}"), ("GET", "automation/logs"),
         ("POST", "automation/run_rules"),
     }
-    assert any(call["interface"] == "TodayAttendanceApi" and call["path"] == "admin/attendance/today" for call in calls)
+    assert {(call["method"], call["path"]) for call in calls if call["interface"] == "TodayAttendanceApi"} == {
+        ("GET", "admin/attendance/today"),
+        ("GET", "teachers/me/attendance/today"),
+    }
     assert any(call["interface"] == "SessionDeletionApi" and call["method"] == "GET"
                and call["path"] == "attendance/session_search" for call in calls)
     assert {(call['method'], call['path']) for call in calls if call['interface'] == 'PeopleArchiveApi'} == {

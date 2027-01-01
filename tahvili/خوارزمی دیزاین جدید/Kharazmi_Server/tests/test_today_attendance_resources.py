@@ -39,6 +39,21 @@ def test_today_attendance_opens_class_details_without_exposing_the_activity():
     assert 'ClassDetailActivity::class.java' in feature and 'putExtra("CLASS_ID", course.course_id)' in feature
 
 
+def test_teacher_today_attendance_shortcut_reuses_screen_in_own_classes_mode():
+    layout = ET.parse(APP / 'res/layout/activity_teacher_dashboard.xml')
+    grid = next(node for node in layout.iter() if node.get(ANDROID + 'id') == '@+id/teacherShortcutGrid')
+    assert [card.get(ANDROID + 'id') for card in grid[0]] == ['@+id/cardAttendance', '@+id/cardTeacherTodayAttendance']
+    today = grid[0][1]
+    assert any(node.get(ANDROID + 'src') == '@drawable/ic_today_attendance_24' for node in today.iter())
+    source = APP / 'java/com/example/kharazmiadmin'
+    dashboard = (source / 'TeacherDashboardActivity.kt').read_text()
+    feature = (source / 'TodayAttendanceActivity.kt').read_text()
+    assert 'TodayAttendanceActivity::class.java' in dashboard
+    assert 'putExtra(TodayAttendanceActivity.EXTRA_OWN_CLASSES, true)' in dashboard
+    assert '@GET("teachers/me/attendance/today")' in feature
+    assert 'if (ownClasses) api.ownTodayAttendance() else api.todayAttendance()' in feature
+
+
 def test_teacher_recovery_has_a_login_link_and_private_password_fields():
     login = ET.parse(APP / 'res/layout/activity_login.xml')
     for parent in login.iter():

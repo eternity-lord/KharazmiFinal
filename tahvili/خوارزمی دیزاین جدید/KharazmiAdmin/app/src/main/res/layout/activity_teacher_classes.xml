@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ds_bg_base"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:focusableInTouchMode="true">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/teacherClassesToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize"
+        android:background="@drawable/bg_ds_header"
+        app:navigationIcon="@drawable/ic_past_sessions_back"
+        app:navigationContentDescription="@string/weekly_back"
+        app:title="@string/tdash_view_classes"
+        app:titleCentered="true"
+        app:titleTextAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Kharazmi.DS.Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal"
+        android:layout_marginEnd="@dimen/spacing_normal"
+        android:layout_marginTop="@dimen/spacing_snug"
+        android:layout_marginBottom="@dimen/spacing_small"
+        android:hint="@string/tdash_class_search_hint"
+        app:endIconMode="clear_text">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/teacherClassesSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:inputType="textPersonName"
+            android:maxLength="100"
+            android:singleLine="true"
+            android:textSize="@dimen/font_size_section_title" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/teacherClassesStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/spacing_normal"
+        android:gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body"
+        android:text="@string/message_loading" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/teacherClassesRetry"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:text="@string/action_refresh"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/teacherClassesList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingStart="@dimen/spacing_normal"
+        android:paddingEnd="@dimen/spacing_normal"
+        android:paddingBottom="@dimen/spacing_normal" />
+</LinearLayout>

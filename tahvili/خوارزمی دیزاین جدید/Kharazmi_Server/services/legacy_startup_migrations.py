@@ -310,6 +310,9 @@ def _build_migrations() -> list[Migration]:
         items.append((f'column_institute_settings_{name}', _column_patch('institute_settings', name, sql_type, None)))
     items.append(("column_enrollments_is_suspended", _column_patch(
         "enrollments", "is_suspended", "BOOLEAN NOT NULL DEFAULT FALSE", None)))
+    from services.class_gender import backfill_class_gender
+
+    items.append(("backfill_class_gender_from_enrollment", backfill_class_gender))
     return [Migration(i, name, run) for i, (name, run) in enumerate(items, start=1)]
 
 

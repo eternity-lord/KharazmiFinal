@@ -59,7 +59,7 @@ def _attach_student_counts(db: Session, classes: dict[int, dict]) -> None:
             classes[course_id]['student_count'] = count
 
 
-def list_today(db: Session, branch_id: int | None) -> dict:
+def list_today(db: Session, branch_id: int | None, *, teacher_id: int | None = None) -> dict:
     today = now_tehran().date()
     query: Select = (
         select(SessionLog.date, Course, Teacher)
@@ -73,8 +73,14 @@ def list_today(db: Session, branch_id: int | None) -> dict:
             exists().where(Attendance.session_id == SessionLog.id, Attendance.is_deleted.is_(False)),
         )
     )
+    if teacher_id is not None:
+        query = query.where(Course.teacher_id == teacher_id)
     if branch_id is not None:
-        query = query.where(Course.branch_id == branch_id)
+        branch_scope = Course.branch_id == branch_id
+        if teacher_id is not None:
+            # Match the other teacher-owned class lists for older, unassigned courses.
+            branch_scope = or_(branch_scope, Course.branch_id.is_(None))
+        query = query.where(branch_scope)
 
     # Session IDs are assigned at first posting. An edit keeps its place, and a
     # scheduled time or a late submission cannot silently reorder the list.

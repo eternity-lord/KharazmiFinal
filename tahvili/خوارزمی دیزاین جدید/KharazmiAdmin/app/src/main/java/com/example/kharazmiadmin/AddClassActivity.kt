@@ -199,7 +199,7 @@ class AddClassActivity : BaseActivity() {
             teacher_id = selectedTeacherId,
             education_type = findViewById<AutoCompleteTextView>(R.id.acEduType).text.toString(),
             grade_level = findViewById<AutoCompleteTextView>(R.id.acGrade).text.toString(),
-            gender_type = "مختلط",
+            gender_type = "", // جنسیت با نخستین ثبت‌نام دارای جنسیت مشخص تعیین می‌شود.
             days_of_week = "نامشخص",
             class_time = "نامشخص",
             teacher_session_price = price,

@@ -6,7 +6,7 @@ import secrets
 import uuid
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Path, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -29,8 +29,8 @@ from dependencies import (
     validate_image_upload,
 )
 from financial_calculations import calculate_enrollment_debt_breakdown, class_balance_fields, unpaid_linked_session_ids
-from services import teacher_weekly_schedule
-from services.class_people import name_matches, normalize_name
+from services import teacher_weekly_schedule, today_attendance
+from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from models import (
     Attendance,
     Course,
@@ -334,6 +334,15 @@ def _active_dashboard_teacher(db: Session, role: str, authorization: str | None)
     return teacher
 
 
+@router.get("/teachers/me/attendance/today")
+def get_own_today_attendance(
+    authorization: str | None = Header(None), db: Session = Depends(get_db),
+    role: str = Depends(check_user_login),
+):
+    teacher = _active_dashboard_teacher(db, role, authorization)
+    return today_attendance.list_today(db, teacher.branch_id, teacher_id=teacher.id)
+
+
 @router.get("/teachers/me/weekly-schedule")
 def get_own_weekly_schedule(
     authorization: str | None = Header(None), db: Session = Depends(get_db),
@@ -348,6 +357,14 @@ def set_own_weekly_schedule(
     db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):
     return teacher_weekly_schedule.save(db, _active_dashboard_teacher(db, role, authorization), course_id, body)
+
+
+@router.put("/teachers/me/weekly-schedule/slots/{day}")
+def set_own_weekly_schedule_slot(
+    day: Annotated[int, Path(ge=0, le=6)], body: teacher_weekly_schedule.SlotSelection,
+    authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.save_slot(db, _active_dashboard_teacher(db, role, authorization), day, body)
 
 
 @router.get("/teachers/me/weekly-schedule/{course_id}/roster")
@@ -466,6 +483,7 @@ def get_my_classes(
     db: Session = Depends(get_db),
     sub_role: str = Depends(check_user_login),
     student_last_name: Annotated[str | None, Query(max_length=100)] = None,
+    card_summary: bool = False,
 ):
     # FIX (L14/Y2): تکمیل تله‌ی گارد نصفه — شاگرد/ولی (و نقش ناشناخته) 403؛ فقط کارکنان عبور می‌کنند.
     if sub_role not in ("admin", "secretary", "teacher"):
@@ -496,6 +514,24 @@ def get_my_classes(
 
     if start_year:
         q = q.join(Enrollment).filter(Enrollment.register_date.like(f"{start_year}%"))
+
+    # Use the same full active-roster count for dashboard and summary cards.
+    count_rows = (db.query(Enrollment.course_id, func.count(Enrollment.student_id.distinct()))
+                  .join(Student, Student.id == Enrollment.student_id)
+                  .filter(Enrollment.course_id.in_(q.with_entities(Course.id)),
+                          Enrollment.is_suspended.is_(False), *ACTIVE_MEMBERS)
+                  .group_by(Enrollment.course_id).all())
+    active_counts = {course_id: count for course_id, count in count_rows}
+    if card_summary:
+        # The dedicated class list needs no roster names or financial calculations.
+        return [
+            {"id": row.id, "title": row.title, "code": row.code, "gender_type": row.gender_type,
+             "student_count": active_counts.get(row.id, 0), "is_admin_approved": bool(row.is_admin_approved),
+             "is_suspended": bool(row.is_suspended)}
+            for row in q.with_entities(Course.id, Course.title, Course.code, Course.gender_type,
+                                       Course.is_admin_approved, Course.is_suspended).distinct()
+            .order_by(desc(Course.id)).all()
+        ]
 
     courses = q.order_by(desc(Course.id)).all()
     active_session_counts: dict[int, int] = {}
@@ -568,6 +604,8 @@ def get_my_classes(
                 "is_suspended": c.is_suspended if c.is_suspended is not None else False,
                 "students_preview": student_names,
                 "session_count": active_session_counts.get(cast(int, c.id), 0),
+                "student_count": active_counts.get(c.id, 0),
+                "gender_type": c.gender_type,
                 "bg_color": c.bg_color or "#FFFFFF",
                 "total_debt": total_debt,
                 "debt_to_teacher": debt_to_teacher,

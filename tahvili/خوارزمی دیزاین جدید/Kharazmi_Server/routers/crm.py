@@ -20,6 +20,7 @@ from dependencies import (
 )
 from models import Branch, Course, Enrollment, Lead, SmsLog, Student, Transaction
 from services.branch_scope import get_user_branch_filter
+from services.class_gender import assign_enrolled_class_gender
 
 # FIX: Bug 22 - public registration uses the same identity validation as staff registration.
 from validation import NationalCodeRequest
@@ -255,6 +256,8 @@ def convert_lead_to_student(
                 total_paid=0
             )
             db.add(enroll)
+            db.flush()
+            assign_enrolled_class_gender(db, course.id)
         db.commit()
     except HTTPException:
         # خطای کنترل‌شده‌ی خود ما (مثل 503 کد ملی) — rollback و بازنمایی همان خطا
@@ -337,6 +340,7 @@ def public_online_registration(req: OnlineRegisterRequest, db: Session = Depends
         )
         db.add(enroll)
         db.flush() # Generate enrollment.id
+        assign_enrolled_class_gender(db, course.id)
 
         # Finance integration: Create Transaction (deposit/payment)
         if req.paid_amount > 0:

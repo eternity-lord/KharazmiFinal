@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tdash_shortcut_register_student">ثبت‌نام دانش‌آموز</string>
+    <string name="tdash_shortcut_register_class">ثبت کلاس جدید</string>
+    <string name="tdash_shortcut_financial_report">گزارش مالی</string>
+</resources>

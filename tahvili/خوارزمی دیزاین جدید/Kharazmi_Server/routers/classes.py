@@ -8,6 +8,7 @@ from sqlalchemy import desc, exists, func, or_, update
 from sqlalchemy.orm import Session
 
 import models
+from services.class_gender import normalize_class_gender
 from dependencies import (
     check_admin_access,
     check_admin_or_secretary_access,
@@ -94,6 +95,7 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
         branch_id = resolve_creation_branch(db, user=current_user, requested_branch_id=course.branch_id)
 
     course_data = course.model_dump()
+    course_data["gender_type"] = normalize_class_gender(course.gender_type)
     course_data["teacher_session_price"] = course.teacher_session_price or 0
     course_data["code"] = next_code
     course_data["branch_id"] = branch_id
@@ -713,8 +715,8 @@ def update_class_info(
     if data.gender_type is not None:
         if sub_role not in ("admin", "secretary"):
             raise HTTPException(403, "تغییر جنسیت کلاس فقط برای مدیر یا منشی مجاز است")
-        gender = data.gender_type.strip()
-        if gender not in {"دخترانه", "پسرانه", "مختلط"}:
+        gender = normalize_class_gender(data.gender_type)
+        if gender is None:
             raise HTTPException(400, "جنسیت کلاس نامعتبر است")
 
     grade = (data.grade_level or "").strip()
