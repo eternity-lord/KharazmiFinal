@@ -13,9 +13,22 @@ from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from services.scheduling import WEEKDAY_NAMES, check_scheduling_conflicts, parse_time_to_minutes, weekly_days
 
 
+FIRST_START = 8 * 60
+MORNING_END = 14 * 60
+AFTERNOON_START = 15 * 60
+LAST_END = 22 * 60 + 30
+SLOT_LENGTH = 90
+LAST_START = LAST_END - SLOT_LENGTH
+
+
+def _valid_start(start: int) -> bool:
+    end = start + SLOT_LENGTH
+    return start % 30 == 0 and (FIRST_START <= start < end <= MORNING_END or AFTERNOON_START <= start < end <= LAST_END)
+
+
 class ScheduleSelection(BaseModel):
     days: list[Annotated[int, Field(strict=True, ge=0, le=6)]] = Field(min_length=1, max_length=7)
-    start_minute: int = Field(strict=True, ge=480, le=1230)
+    start_minute: int = Field(strict=True, ge=FIRST_START, le=LAST_START)
 
     @field_validator("days")
     @classmethod
@@ -26,7 +39,7 @@ class ScheduleSelection(BaseModel):
 
 
 class SlotSelection(BaseModel):
-    start_minute: int = Field(strict=True, ge=480, le=1230)
+    start_minute: int = Field(strict=True, ge=FIRST_START, le=LAST_START)
     course_id: int = Field(strict=True, gt=0)
     previous_course_id: int | None = Field(default=None, strict=True, gt=0)
 
@@ -63,8 +76,8 @@ def _picker_text(value: str) -> str:
 
 
 def slot_choices(db: Session, teacher: Teacher, day: int, start: int, previous_id: int | None, query: str) -> dict:
-    end = start + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    end = start + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
     scope = _scope(teacher)
     scoped_ids = select(Course.id).where(*scope)
@@ -118,8 +131,8 @@ def slot_choices(db: Session, teacher: Teacher, day: int, start: int, previous_i
 
 
 def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection) -> dict:
-    start, end = body.start_minute, body.start_minute + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    start, end = body.start_minute, body.start_minute + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "زمان شروع باید نیم‌ساعتی باشد و ۹۰ دقیقهٔ کلاس در بازهٔ مجاز جا شود")
     days = ",".join(WEEKDAY_NAMES[index] for index in body.days)
     time = f"{_time(start)}-{_time(end)}"
@@ -144,8 +157,8 @@ def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection)
 
 
 def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> dict:
-    start, end = body.start_minute, body.start_minute + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    start, end = body.start_minute, body.start_minute + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
     if body.course_id == body.previous_course_id:
         raise HTTPException(422, "کلاس دیگری انتخاب کنید")

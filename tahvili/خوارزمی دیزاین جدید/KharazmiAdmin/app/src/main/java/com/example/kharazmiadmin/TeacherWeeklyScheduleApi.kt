@@ -57,7 +57,7 @@ internal object WeeklySlots {
     const val FIRST = 8 * 60
     const val BREAK = 14 * 60
     const val AFTERNOON = 15 * 60
-    const val LAST = 22 * 60
+    const val LAST = 22 * 60 + 30
     const val STEP = 30
     const val LENGTH = 90
 

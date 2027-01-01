@@ -361,7 +361,8 @@ def set_own_weekly_schedule(
 
 @router.get("/teachers/me/weekly-schedule/slot-choices")
 def get_own_weekly_slot_choices(
-    day: Annotated[int, Query(ge=0, le=6)], start_minute: Annotated[int, Query(ge=480, le=1230)],
+    day: Annotated[int, Query(ge=0, le=6)],
+    start_minute: Annotated[int, Query(ge=teacher_weekly_schedule.FIRST_START, le=teacher_weekly_schedule.LAST_START)],
     q: Annotated[str, Query(max_length=100)] = "", previous_course_id: Annotated[int | None, Query(gt=0)] = None,
     authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):

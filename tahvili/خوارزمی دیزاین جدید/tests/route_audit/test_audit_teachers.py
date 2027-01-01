@@ -303,13 +303,13 @@ def test_teacher_weekly_schedule_validates_scope_and_90_minute_slots(client, aut
         assert client.put(f'{route}/1', headers=auth_headers[role], json={'days': [6], 'start_minute': 1230}).status_code == 403
     assert client.get(f'{route}/3/roster', headers=teacher).status_code == 404
     assert client.put(f'{route}/3', headers=teacher, json={'days': [6], 'start_minute': 1230}).status_code == 404
-    for days, minute in (([1], 800), ([3], 1240), ([1, 1], 480), ([7], 480), ([6], 1260)):
+    for days, minute in (([1], 800), ([3], 1240), ([1, 1], 480), ([7], 480), ([6], 1290)):
         assert client.put(f'{route}/1', headers=teacher, json={'days': days, 'start_minute': minute}).status_code == 422
-    saved = client.put(f'{route}/1', headers=teacher, json={'days': [6, 1], 'start_minute': 1230})
+    saved = client.put(f'{route}/1', headers=teacher, json={'days': [6, 1], 'start_minute': 1260})
     assert saved.status_code == 200, saved.text
     row = next(row for row in client.get(route, headers=teacher).json()['classes'] if row['id'] == 1)
-    assert (row['days'], row['start_minute'], row['end_minute']) == ([1, 6], 1230, 1320)
-    conflict = client.put(f'{route}/5', headers=teacher, json={'days': [3, 6], 'start_minute': 1170})
+    assert (row['days'], row['start_minute'], row['end_minute']) == ([1, 6], 1260, 1350)
+    conflict = client.put(f'{route}/5', headers=teacher, json={'days': [3, 6], 'start_minute': 1200})
     assert conflict.status_code == 409, conflict.text
     assert next(row for row in client.get(route, headers=teacher).json()['classes'] if row['id'] == 5)['days'] == [0, 2]
     assert client.put(f'{route}/5', headers=teacher, json={'days': [6], 'start_minute': 1140}).status_code == 200
@@ -390,7 +390,7 @@ def test_weekly_slot_assignment_and_replacement_preserve_other_days_and_roll_bac
 
     assert client.put(f'{path}/6', json=body, headers=auth_headers['student']).status_code == 403
     assert call(7).status_code == 422
-    assert call(6, start_minute=1260).status_code == 422
+    assert call(6, start_minute=1290).status_code == 422
     assert call(6, course_id=995).status_code == 404
     assert call(6, previous_course_id=995).status_code == 404
     assert call(6).status_code == 409  # Already occupied.
@@ -526,3 +526,26 @@ def test_weekly_slot_removal_only_unschedules_the_confirmed_occurrence(client, a
     assert roster['sessions_held'] == 1 and roster['students'][0]['sessions_present'] == 1
     rows = client.get('/teachers/me/weekly-schedule', headers=teacher).json()['classes']
     assert next(row for row in rows if row['id'] == 991)['days'] == []
+
+
+def test_last_weekly_slot_is_searchable_assignable_and_removable(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add(models.Course(id=991, teacher_id=1, title='کلاس پایانی'))
+    db.commit()
+    path = '/teachers/me/weekly-schedule'
+    headers = auth_headers['teacher']
+    filters = {'day': 6, 'start_minute': 1260, 'q': 'کلاس پایانی'}
+    choices = client.get(f'{path}/slot-choices', params=filters, headers=headers)
+    assert choices.status_code == 200, choices.text
+    assert [(row['id'], row['unavailable_reason']) for row in choices.json()['classes']] == [(991, None)]
+    assert client.get(f'{path}/slot-choices', params={**filters, 'start_minute': 1290}, headers=headers).status_code == 422
+    assert client.put(f'{path}/slots/6', json={'course_id': 991, 'start_minute': 1260}, headers=headers).status_code == 200
+    rows = client.get(path, headers=headers).json()['classes']
+    row = next(row for row in rows if row['id'] == 991)
+    assert (row['days'], row['start_minute'], row['end_minute']) == ([6], 1260, 1350)
+    assert client.delete(f'{path}/slots/6/991', params={'start_minute': 1260, 'end_minute': 1350}, headers=headers).status_code == 200
