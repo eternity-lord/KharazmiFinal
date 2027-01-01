@@ -30,7 +30,8 @@ internal class TeacherWeeklyGrid(private val context: Context) {
         dayLabels: LinearLayout,
         courses: List<WeeklyCourse>,
         select: (Int, WeeklyCourse) -> Unit,
-        selectEmpty: ((Int, Int) -> Unit)? = null
+        selectEmpty: ((Int, Int) -> Unit)? = null,
+        highlighted: Pair<Int, Int>? = null
     ): List<WeeklyCourse> {
         grid.removeAllViews()
         dayLabels.removeAllViews()
@@ -64,8 +65,13 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                     ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(4), 0, dp(4), 0)
                     contentDescription = context.getString(R.string.weekly_cell_accessibility, name, course.name, code, time)
-                    background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
+                    val normal = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
                         box(R.color.ds_bg_surface_2, R.color.ds_accent, dp(8)), null)
+                    if (highlighted == (day to course.id)) {
+                        background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
+                            box(R.color.ds_bg_surface_3, R.color.ds_accent, dp(8), dp(3)), null)
+                        postDelayed({ background = normal }, 2200)
+                    } else background = normal
                     isFocusable = true
                     setOnClickListener { select(day, course) }
                 }
@@ -132,9 +138,9 @@ internal class TeacherWeeklyGrid(private val context: Context) {
 
     private fun offset(minute: Int) = ((minute - WeeklySlots.FIRST) * blockWidth / WeeklySlots.LENGTH.toFloat()).roundToInt()
     private fun color(res: Int) = UiColors.resolve(context, res)
-    private fun box(fill: Int, stroke: Int = R.color.ds_border, radius: Int = 0) = GradientDrawable().apply {
+    private fun box(fill: Int, stroke: Int = R.color.ds_border, radius: Int = 0, strokeWidth: Int = dp(1)) = GradientDrawable().apply {
         setColor(color(fill))
-        setStroke(dp(1), color(stroke))
+        setStroke(strokeWidth, color(stroke))
         cornerRadius = radius.toFloat()
     }
 

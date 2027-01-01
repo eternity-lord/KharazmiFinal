@@ -14,6 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.checkbox.MaterialCheckBox
@@ -21,6 +22,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import retrofit2.HttpException
+
+private const val SCROLL_X = "weekly_scroll_x"
+private const val SCROLL_Y = "weekly_scroll_y"
 
 class TeacherWeeklyScheduleActivity : BaseActivity() {
     private val api by lazy { RetrofitClient.getInstance(this).create(TeacherWeeklyScheduleApi::class.java) }
@@ -33,15 +37,25 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     private var courses = emptyList<WeeklyCourse>()
     private var firstRender = true
     private var refreshing = false
-    private var assigning = false
-    private val slotDetails = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) refresh()
+    private var returnScroll: Pair<Int, Int>? = null
+    private var highlighted: Pair<Int, Int>? = null
+    private val slotResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val day = result.data?.getIntExtra(TeacherWeeklyPickerActivity.DAY, -1) ?: -1
+            val course = result.data?.getIntExtra(TeacherWeeklyPickerActivity.COURSE, -1) ?: -1
+            if (day in 0..6 && course > 0) highlighted = day to course
+            returnScroll = returnScroll ?: currentScroll()
+            refresh()
+        }
     }
     private var dialog: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_teacher_weekly_schedule)
+        if (savedInstanceState?.containsKey(SCROLL_X) == true) {
+            returnScroll = savedInstanceState.getInt(SCROLL_X) to savedInstanceState.getInt(SCROLL_Y)
+        }
         status = findViewById(R.id.weeklyStatus)
         add = findViewById(R.id.weeklyAdd)
         retry = findViewById(R.id.weeklyRetry)
@@ -81,7 +95,8 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     }
 
     private fun render() {
-        val outside = table.render(grid, findViewById(R.id.weeklyDayLabels), courses, ::showDetails, ::assignEmptySlot)
+        val outside = table.render(grid, findViewById(R.id.weeklyDayLabels), courses, ::showDetails, ::assignEmptySlot, highlighted)
+        highlighted = null
         val other = findViewById<LinearLayout>(R.id.weeklyOutside)
         other.removeAllViews()
         other.isVisible = outside.isNotEmpty()
@@ -94,39 +109,37 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
                 setOnClickListener { showDetails(course.days.first(), course) }
             })
         }
-        if (firstRender) {
+        val previousScroll = returnScroll
+        if (firstRender || previousScroll != null) {
             firstRender = false
-            findViewById<HorizontalScrollView>(R.id.weeklyHorizontal).apply {
-                post { scrollTo((grid.width - width).coerceAtLeast(0), 0) }
-            }
-        }
-    }
-
-    private fun showDetails(day: Int, course: WeeklyCourse) {
-        if (!assigning && !refreshing) slotDetails.launch(TeacherWeeklySlotActivity.open(this, day, course))
-    }
-
-    private fun assignEmptySlot(day: Int, start: Int) {
-        if (assigning || refreshing) return
-        chooseWeeklyClass(this, courses, start, previousId = null) { course ->
-            assigning = true
-            add.isEnabled = false
-            status.setText(R.string.weekly_saving)
-            lifecycleScope.launch {
-                try {
-                    api.saveSlot(day, WeeklySlotSelection(course.id, start))
-                    refresh()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    status.text = weeklySlotError(this@TeacherWeeklyScheduleActivity, failure)
-                    retry.isVisible = true
-                    add.isEnabled = courses.isNotEmpty()
-                } finally {
-                    assigning = false
+            returnScroll = null
+            val horizontal = findViewById<HorizontalScrollView>(R.id.weeklyHorizontal)
+            val vertical = findViewById<ScrollView>(R.id.weeklyVertical)
+            grid.doOnNextLayout {
+                horizontal.post {
+                    horizontal.scrollTo(previousScroll?.first ?: (grid.width - horizontal.width).coerceAtLeast(0), 0)
+                    if (previousScroll != null) vertical.scrollTo(0, previousScroll.second)
                 }
             }
         }
+    }
+
+    private fun currentScroll() = findViewById<HorizontalScrollView>(R.id.weeklyHorizontal).scrollX to
+        findViewById<ScrollView>(R.id.weeklyVertical).scrollY
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        val (x, y) = returnScroll ?: currentScroll()
+        outState.putInt(SCROLL_X, x)
+        outState.putInt(SCROLL_Y, y)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun showDetails(day: Int, course: WeeklyCourse) {
+        if (!refreshing) slotResult.launch(TeacherWeeklySlotActivity.open(this, day, course))
+    }
+
+    private fun assignEmptySlot(day: Int, start: Int) {
+        if (!refreshing) slotResult.launch(TeacherWeeklyPickerActivity.open(this, day, start))
     }
 
     private fun edit(selected: Int? = null) {

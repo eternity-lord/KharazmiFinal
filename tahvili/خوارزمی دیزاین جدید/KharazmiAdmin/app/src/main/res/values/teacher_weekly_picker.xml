@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weekly_picker_slot">%1$s، %2$s</string>
+    <string name="weekly_picker_current">کلاس فعلی: %1$s</string>
+    <string name="weekly_picker_search">نام یا نام خانوادگی دانش‌آموز، نام یا کد کلاس</string>
+    <string name="weekly_picker_available_only">فقط قابل انتخاب</string>
+    <string name="weekly_picker_unscheduled">بدون برنامه</string>
+    <string name="weekly_picker_available">قابل انتخاب برای این نوبت</string>
+    <string name="weekly_picker_other">کلاس‌های غیرقابل انتخاب</string>
+    <string name="weekly_picker_another_time">در ساعت دیگری برنامه دارد</string>
+    <string name="weekly_picker_overlap">این نوبت با کلاس دیگری تداخل دارد</string>
+    <string name="weekly_picker_current_label">کلاس فعلی این نوبت</string>
+    <string name="weekly_picker_matches">دانش‌آموز پیدا شده: %1$s</string>
+    <string name="weekly_picker_more">و %1$s نفر دیگر</string>
+    <string name="weekly_picker_preview">دیدن دانش‌آموزان</string>
+    <string name="weekly_picker_hide_preview">بستن فهرست دانش‌آموزان</string>
+    <string name="weekly_picker_old_server">برای انتخاب کلاس، سرور دیزاین را به نسخهٔ تازه به‌روزرسانی کنید.</string>
+    <string name="weekly_picker_no_matches">کلاس یا دانش‌آموزی با این عبارت پیدا نشد.</string>
+    <string name="weekly_picker_no_available">برای این نوبت کلاس قابل انتخابی پیدا نشد.</string>
+    <string name="weekly_picker_no_filter">کلاسی با این فیلترها پیدا نشد.</string>
+    <string name="weekly_picker_replace_message">«%1$s» جایگزین «%2$s» می‌شود. فقط همین نوبت تغییر می‌کند و روزهای دیگر دست‌نخورده می‌مانند.</string>
+</resources>

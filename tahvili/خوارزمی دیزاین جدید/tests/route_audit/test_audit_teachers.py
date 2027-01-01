@@ -8,6 +8,7 @@ from .route_registry import route_id, routes
 ROUTE_IDS = [
     'GET /teachers/me/attendance/today',
     'GET /teachers/me/weekly-schedule',
+    'GET /teachers/me/weekly-schedule/slot-choices',
     'PUT /teachers/me/weekly-schedule/{course_id}',
     'PUT /teachers/me/weekly-schedule/slots/{day}',
     'GET /teachers/me/weekly-schedule/{course_id}/roster',
@@ -409,3 +410,61 @@ def test_weekly_slot_assignment_and_replacement_preserve_other_days_and_roll_bac
     assert db.get(models.Course, 992).days_of_week == 'پنج‌شنبه,جمعه'
     assert db.get(models.Course, 992).class_time == '08:00-09:30'
     assert db.get(models.Course, 993).days_of_week == 'دوشنبه'
+
+
+def test_weekly_slot_choices_show_matching_students_metadata_and_unavailable_classes(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('Enrollment', 'Student', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add_all([models.Course(id=991, teacher_id=1, title='ریاضی نهم', code='881991', gender_type='خانم'),
+                models.Course(id=992, teacher_id=1, title='ریاضی نهم', code='881992', gender_type='آقا',
+                              class_time='09:30-11:00', days_of_week='دوشنبه'),
+                models.Course(id=993, teacher_id=2, title='کلاس معلم دیگر', code='881993'),
+                models.Course(id=994, teacher_id=1, title='کلاس شعبه دیگر', branch_id=2, code='881994'),
+                models.Course(id=995, teacher_id=1, title='کلاس فعلی', code='881995',
+                              class_time='08:00-09:30', days_of_week='شنبه')])
+    db.add_all([models.Student(id=991, first_name='مریم', last_name='ملكی', branch_id=1),
+                models.Student(id=992, first_name='بهار', last_name='آزمون', branch_id=1),
+                models.Student(id=993, first_name='تعلیقی', last_name='صرفاً', is_suspended=True, branch_id=1),
+                models.Student(id=994, first_name='پنهان', last_name='شعبه', branch_id=2)])
+    db.flush()
+    db.add_all([models.Enrollment(course_id=991, student_id=991), models.Enrollment(course_id=991, student_id=991),
+                models.Enrollment(course_id=991, student_id=992), models.Enrollment(course_id=991, student_id=993),
+                models.Enrollment(course_id=991, student_id=994), models.Enrollment(course_id=992, student_id=991),
+                models.Enrollment(course_id=993, student_id=991), models.Enrollment(course_id=994, student_id=991)])
+    db.commit()
+    path = '/teachers/me/weekly-schedule/slot-choices'
+    own = auth_headers['teacher']
+    params = {'day': 0, 'start_minute': 480, 'previous_course_id': 995}
+
+    def choices(query='', **overrides):
+        filters = {k: v for k, v in {**params, 'q': query, **overrides}.items() if v is not None}
+        response = client.get(path, params=filters, headers=own)
+        assert response.status_code == 200, response.text
+        return {row['id']: row for row in response.json()['classes']}
+
+    assert client.get(path, params=params).status_code == 401
+    assert client.get(path, params=params, headers=auth_headers['student']).status_code == 403
+    for invalid in ({'day': 7}, {'start_minute': 525}, {'q': 'a' * 101}):
+        assert client.get(path, params={**params, **invalid}, headers=own).status_code == 422
+    rows = choices('مريم ملکی')
+    assert list(rows) == [991, 992]
+    assert rows[991]['student_count'] == 2  # Distinct, active and in scope, independent of search.
+    assert rows[991]['matched_students'] == ['مریم ملكی']
+    assert rows[991]['match_count'] == 1
+    assert rows[991]['gender_type'] == 'دخترانه' and rows[991]['unavailable_reason'] is None
+    assert rows[992]['gender_type'] == 'پسرانه' and rows[992]['unavailable_reason'] == 'another_time'
+    assert list(choices('ملک')) == [991, 992]
+    assert list(choices('۸۸۱۹۹۱')) == [991]
+    assert list(choices('ریاضی 881992')) == [992]
+    assert choices('تعلیقی') == choices('پنهان') == choices('%') == {}
+    assert choices()[991]['matched_students'] == []
+    assert choices()[995]['unavailable_reason'] == 'current'
+    assert client.get(path, params={**params, 'previous_course_id': 994}, headers=own).status_code == 404
+    assert client.get(path, params={**params, 'previous_course_id': 992}, headers=own).status_code == 409
+    assert choices(previous_course_id=None)[991]['unavailable_reason'] == 'overlap'
+    preview = client.get('/teachers/me/weekly-schedule/991/roster', headers=own)
+    assert {row['name'] for row in preview.json()['students']} == {'مریم ملكی', 'بهار آزمون'}

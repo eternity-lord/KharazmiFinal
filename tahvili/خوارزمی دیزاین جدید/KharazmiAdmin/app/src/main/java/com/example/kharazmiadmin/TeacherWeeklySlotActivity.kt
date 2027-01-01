@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
@@ -17,6 +18,13 @@ import retrofit2.HttpException
 
 class TeacherWeeklySlotActivity : BaseActivity() {
     private val api by lazy { RetrofitClient.getInstance(this).create(TeacherWeeklyScheduleApi::class.java) }
+
+    private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            setResult(Activity.RESULT_OK, result.data)
+            finish()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,40 +60,10 @@ class TeacherWeeklySlotActivity : BaseActivity() {
             }
         }
         val change = findViewById<View>(R.id.weeklySlotChange)
-        val changeState = findViewById<TextView>(R.id.weeklySlotChangeState)
         change.isVisible = WeeklySlots.isAssignable(start, end)
         change.setOnClickListener {
-            change.isEnabled = false
-            changeState.isVisible = false
-            lifecycleScope.launch {
-                try {
-                    val courses = api.classes().classes
-                    change.isEnabled = true
-                    chooseWeeklyClass(this@TeacherWeeklySlotActivity, courses, start, id) { selected ->
-                        change.isEnabled = false
-                        changeState.isVisible = true
-                        changeState.setText(R.string.weekly_saving)
-                        lifecycleScope.launch {
-                            try {
-                                api.saveSlot(day, WeeklySlotSelection(selected.id, start, id))
-                                setResult(Activity.RESULT_OK)
-                                finish()
-                            } catch (cancelled: CancellationException) {
-                                throw cancelled
-                            } catch (failure: Exception) {
-                                changeState.text = weeklySlotError(this@TeacherWeeklySlotActivity, failure)
-                                change.isEnabled = true
-                            }
-                        }
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    changeState.setText(R.string.weekly_load_failed)
-                    changeState.isVisible = true
-                    change.isEnabled = true
-                }
-            }
+            picker.launch(TeacherWeeklyPickerActivity.open(this, day, start, id,
+                intent.getStringExtra(NAME), intent.getStringExtra(CODE)))
         }
     }
 
@@ -106,26 +84,6 @@ class TeacherWeeklySlotActivity : BaseActivity() {
                 putExtra(NAME, course.name)
                 putExtra(CODE, course.code)
             }
-    }
-}
-
-internal fun chooseWeeklyClass(
-    context: Context, courses: List<WeeklyCourse>, start: Int, previousId: Int?, select: (WeeklyCourse) -> Unit
-) {
-    val choices = courses.filter {
-        it.id != previousId && (it.days.isEmpty() || (it.start_minute == start && it.end_minute == start + WeeklySlots.LENGTH))
-    }
-    val builder = redesignAlertDialog(context).setTitle(R.string.weekly_pick_class)
-        .setNegativeButton(R.string.weekly_cancel, null)
-    if (choices.isEmpty()) {
-        builder.setMessage(R.string.weekly_no_slot_classes).show()
-    } else {
-        val duplicates = choices.groupingBy { it.name }.eachCount()
-        val labels = choices.map {
-            if (duplicates.getValue(it.name) > 1 && it.code.isNotBlank()) context.getString(R.string.weekly_with_code, it.name, it.code)
-            else it.name
-        }.toTypedArray()
-        builder.setItems(labels) { _, index -> select(choices[index]) }.show()
     }
 }
 
