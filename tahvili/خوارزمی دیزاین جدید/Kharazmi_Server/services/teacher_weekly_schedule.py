@@ -13,9 +13,22 @@ from services.class_people import ACTIVE_MEMBERS, name_matches, normalize_name
 from services.scheduling import WEEKDAY_NAMES, check_scheduling_conflicts, parse_time_to_minutes, weekly_days
 
 
+FIRST_START = 8 * 60
+MORNING_END = 14 * 60
+AFTERNOON_START = 15 * 60
+LAST_END = 22 * 60 + 30
+SLOT_LENGTH = 90
+LAST_START = LAST_END - SLOT_LENGTH
+
+
+def _valid_start(start: int) -> bool:
+    end = start + SLOT_LENGTH
+    return start % 30 == 0 and (FIRST_START <= start < end <= MORNING_END or AFTERNOON_START <= start < end <= LAST_END)
+
+
 class ScheduleSelection(BaseModel):
     days: list[Annotated[int, Field(strict=True, ge=0, le=6)]] = Field(min_length=1, max_length=7)
-    start_minute: int = Field(strict=True, ge=480, le=1230)
+    start_minute: int = Field(strict=True, ge=FIRST_START, le=LAST_START)
 
     @field_validator("days")
     @classmethod
@@ -26,7 +39,7 @@ class ScheduleSelection(BaseModel):
 
 
 class SlotSelection(BaseModel):
-    start_minute: int = Field(strict=True, ge=480, le=1230)
+    start_minute: int = Field(strict=True, ge=FIRST_START, le=LAST_START)
     course_id: int = Field(strict=True, gt=0)
     previous_course_id: int | None = Field(default=None, strict=True, gt=0)
 
@@ -63,8 +76,8 @@ def _picker_text(value: str) -> str:
 
 
 def slot_choices(db: Session, teacher: Teacher, day: int, start: int, previous_id: int | None, query: str) -> dict:
-    end = start + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    end = start + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
     scope = _scope(teacher)
     scoped_ids = select(Course.id).where(*scope)
@@ -118,8 +131,8 @@ def slot_choices(db: Session, teacher: Teacher, day: int, start: int, previous_i
 
 
 def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection) -> dict:
-    start, end = body.start_minute, body.start_minute + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    start, end = body.start_minute, body.start_minute + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "زمان شروع باید نیم‌ساعتی باشد و ۹۰ دقیقهٔ کلاس در بازهٔ مجاز جا شود")
     days = ",".join(WEEKDAY_NAMES[index] for index in body.days)
     time = f"{_time(start)}-{_time(end)}"
@@ -144,8 +157,8 @@ def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection)
 
 
 def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> dict:
-    start, end = body.start_minute, body.start_minute + 90
-    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+    start, end = body.start_minute, body.start_minute + SLOT_LENGTH
+    if not _valid_start(start):
         raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
     if body.course_id == body.previous_course_id:
         raise HTTPException(422, "کلاس دیگری انتخاب کنید")
@@ -162,17 +175,7 @@ def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> d
         if selected_days and parse_time_to_minutes(selected.class_time or "") != (start, end):
             raise HTTPException(409, "کلاس انتخابی در ساعت دیگری برنامه دارد")
         if body.previous_course_id is not None:
-            previous = db.scalar(select(Course).where(Course.id == body.previous_course_id, *_scope(teacher)))
-            if previous is None:
-                raise HTTPException(404, "کلاس قبلی در فهرست شما یافت نشد")
-            previous_days = weekly_days(previous.days_of_week)
-            span = parse_time_to_minutes(previous.class_time or "")
-            if day not in previous_days or span != (start, end):
-                raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
-            remaining = [index for index in previous_days if index != day]
-            previous.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in remaining) or "نامشخص"
-            if not remaining:
-                previous.class_time = "نامشخص"
+            _remove_day(db, teacher, body.previous_course_id, day, start, end)
             db.flush()
         day_name = WEEKDAY_NAMES[day]
         time = f"{_time(start)}-{_time(end)}"
@@ -187,6 +190,36 @@ def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> d
         db.rollback()
         raise
     return {"message": "کلاس این نوبت ذخیره شد"}
+
+
+def _remove_day(db: Session, teacher: Teacher, course_id: int, day: int, start: int, end: int) -> None:
+    # Lock the scoped row before checking the client's snapshot and editing its days.
+    locked = db.execute(update(Course).where(Course.id == course_id, *_scope(teacher))
+                        .values(class_time=Course.class_time))
+    if locked.rowcount != 1:
+        raise HTTPException(404, "کلاس در فهرست شما یافت نشد")
+    course = db.get(Course, course_id, populate_existing=True)
+    days = weekly_days(course.days_of_week)
+    if day not in days or parse_time_to_minutes(course.class_time or "") != (start, end):
+        raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
+    remaining = [index for index in days if index != day]
+    course.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in remaining) or "نامشخص"
+    if not remaining:
+        course.class_time = "نامشخص"
+
+
+def remove_slot(db: Session, teacher: Teacher, course_id: int, day: int, start: int, end: int) -> dict:
+    if start >= end:
+        raise HTTPException(422, "بازهٔ زمانی نوبت معتبر نیست")
+    try:
+        _remove_day(db, teacher, course_id, day, start, end)
+        db.add(ActivityLog(admin_username=f"teacher:{teacher.id}", action="teacher_weekly_slot_removed",
+                           target_id=course_id, details=f"{WEEKDAY_NAMES[day]} | {_time(start)}-{_time(end)}"))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {"message": "کلاس از این نوبت حذف شد"}
 
 
 def roster(db: Session, teacher: Teacher, course_id: int) -> dict:

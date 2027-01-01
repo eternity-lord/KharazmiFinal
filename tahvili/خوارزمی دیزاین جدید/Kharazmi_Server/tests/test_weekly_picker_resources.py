@@ -36,3 +36,17 @@ def test_weekly_picker_has_search_four_filters_gold_rows_and_inline_preview():
     picker_code = (KOTLIN / 'TeacherWeeklyPickerActivity.kt').read_text()
     assert 'searchJob?.cancel()' in picker_code and 'api.slotChoices(' in picker_code
     assert 'api.roster(row.id)' in picker_code and 'R.string.weekly_picker_no_available' in picker_code
+
+
+def test_weekly_slot_has_schedule_only_remove_action_and_empty_cell_hint():
+    slot = ET.parse(APP / 'res/layout/activity_teacher_weekly_slot.xml')
+    app_attr = '{http://schemas.android.com/apk/res-auto}'
+    remove = next(n for n in slot.iter() if n.get(ANDROID + 'id') == '@+id/weeklySlotRemove')
+    assert remove.get(app_attr + 'icon') == '@drawable/ic_ds_delete_24'
+    assert remove.get(ANDROID + 'text') == '@string/weekly_slot_remove'
+    details = (KOTLIN / 'TeacherWeeklySlotActivity.kt').read_text()
+    assert details.index('weekly_slot_remove_confirm') < details.index('api.removeSlot(day, id, start, end)')
+    assert 'setResult(Activity.RESULT_OK)' in details
+    grid = (KOTLIN / 'TeacherWeeklyGrid.kt').read_text()
+    assert 'selectSlot != null -> {\n                        text = context.getString(R.string.weekly_empty_slot_hint)' in grid
+    assert 'val cell = text(course.name)' in grid

@@ -274,6 +274,20 @@ jobs:
           sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
           python3 scripts/verify_android_upgrade.py "$sdk_tools" "$previous" \
             KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
+      - name: Verify upgrade from the delivered Redesign 1.0.26 APK
+        if: inputs.edition == 'redesign'
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous="$RUNNER_TEMP/previous-redesign/app-release-1.0.26.apk"
+          curl --fail --silent --show-error --location --retry 3 \
+            --proto '=https' --proto-redir '=https' -o "$previous" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v1.0.26-redesign/Kharazmi-Redesign-1.0.26.apk"
+          printf '%s  %s\n' '9bda8bbbe576a64d5546e20f4b9726fb2c243928368bde7d0c046828b5eea9fa' \
+            "$previous" | sha256sum --check --strict
+          sdk_tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f -print | sort -V | tail -n 1)")"
+          python3 scripts/verify_android_upgrade.py "$sdk_tools" "$previous" \
+            KharazmiAdmin/app/build/outputs/apk/release/app-release.apk
       - name: Enable hardware acceleration for the signed upgrade test
         if: inputs.edition == 'redesign' && inputs.previous_android_run != ''
         run: |
@@ -303,6 +317,8 @@ jobs:
             adb uninstall com.example.kharazmiadmin && adb install "$RUNNER_TEMP/previous-redesign/app-release-1.0.24.apk" &&
             adb install -r "$SIGNED_APK" &&
             adb uninstall com.example.kharazmiadmin && adb install "$RUNNER_TEMP/previous-redesign/app-release-1.0.25.apk" &&
+            adb install -r "$SIGNED_APK" &&
+            adb uninstall com.example.kharazmiadmin && adb install "$RUNNER_TEMP/previous-redesign/app-release-1.0.26.apk" &&
             adb install -r "$SIGNED_APK"
       - name: Report verified APK metadata and checksum
         if: inputs.edition == 'redesign'
@@ -482,6 +498,7 @@ jobs:
               'Verify upgrade from the delivered Redesign 1.0.23 APK' \
               'Verify upgrade from the delivered Redesign 1.0.24 APK' \
               'Verify upgrade from the delivered Redesign 1.0.25 APK' \
+              'Verify upgrade from the delivered Redesign 1.0.26 APK' \
               'Report verified APK metadata and checksum' 'Upload verified APK'
             verify_run "$WINDOWS_RUN" .github/workflows/windows-release.yml 'Verify delivered 1.0.19 updater for the redesign pilot' \
               'Download and verify the delivered Redesign 1.0.20 updater' \
@@ -489,6 +506,7 @@ jobs:
               'Download and verify the delivered Redesign 1.0.23 updater' \
               'Download and verify the delivered Redesign 1.0.24 updater' \
               'Download and verify the delivered Redesign 1.0.25 updater' \
+              'Download and verify the delivered Redesign 1.0.26 updater' \
               'Verify customer upgrade through the last delivered updater with existing data'
           fi
       - name: Retrieve verified redesign APK

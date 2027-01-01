@@ -1,6 +1,7 @@
 package com.example.kharazmiadmin
 
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -42,6 +43,12 @@ internal interface TeacherWeeklyScheduleApi {
     @PUT("teachers/me/weekly-schedule/slots/{day}")
     suspend fun saveSlot(@Path("day") day: Int, @Body body: WeeklySlotSelection): SimpleResponse
 
+    @DELETE("teachers/me/weekly-schedule/slots/{day}/{course_id}")
+    suspend fun removeSlot(
+        @Path("day") day: Int, @Path("course_id") id: Int,
+        @Query("start_minute") start: Int, @Query("end_minute") end: Int
+    ): SimpleResponse
+
     @GET("teachers/me/weekly-schedule/{id}/roster")
     suspend fun roster(@Path("id") id: Int): WeeklyRoster
 }
@@ -50,7 +57,7 @@ internal object WeeklySlots {
     const val FIRST = 8 * 60
     const val BREAK = 14 * 60
     const val AFTERNOON = 15 * 60
-    const val LAST = 22 * 60
+    const val LAST = 22 * 60 + 30
     const val STEP = 30
     const val LENGTH = 90
 

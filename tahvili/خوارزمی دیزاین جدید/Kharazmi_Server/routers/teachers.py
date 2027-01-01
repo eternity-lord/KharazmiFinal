@@ -361,7 +361,8 @@ def set_own_weekly_schedule(
 
 @router.get("/teachers/me/weekly-schedule/slot-choices")
 def get_own_weekly_slot_choices(
-    day: Annotated[int, Query(ge=0, le=6)], start_minute: Annotated[int, Query(ge=480, le=1230)],
+    day: Annotated[int, Query(ge=0, le=6)],
+    start_minute: Annotated[int, Query(ge=teacher_weekly_schedule.FIRST_START, le=teacher_weekly_schedule.LAST_START)],
     q: Annotated[str, Query(max_length=100)] = "", previous_course_id: Annotated[int | None, Query(gt=0)] = None,
     authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):
@@ -375,6 +376,16 @@ def set_own_weekly_schedule_slot(
     authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):
     return teacher_weekly_schedule.save_slot(db, _active_dashboard_teacher(db, role, authorization), day, body)
+
+
+@router.delete("/teachers/me/weekly-schedule/slots/{day}/{course_id}")
+def remove_own_weekly_schedule_slot(
+    day: Annotated[int, Path(ge=0, le=6)], course_id: Annotated[int, Path(gt=0)],
+    start_minute: Annotated[int, Query(ge=0, lt=1440)], end_minute: Annotated[int, Query(gt=0, le=1440)],
+    authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.remove_slot(db, _active_dashboard_teacher(db, role, authorization),
+                                               course_id, day, start_minute, end_minute)
 
 
 @router.get("/teachers/me/weekly-schedule/{course_id}/roster")

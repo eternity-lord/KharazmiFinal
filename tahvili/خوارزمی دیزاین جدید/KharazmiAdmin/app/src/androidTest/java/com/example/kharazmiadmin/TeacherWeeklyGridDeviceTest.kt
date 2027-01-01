@@ -52,7 +52,7 @@ class TeacherWeeklyGridDeviceTest {
                 assertEquals(listOf(
                     "۰۸:۰۰ تا ۰۹:۳۰", "۰۹:۳۰ تا ۱۱:۰۰", "۱۱:۰۰ تا ۱۲:۳۰", "۱۲:۳۰ تا ۱۴:۰۰",
                     "۱۴:۰۰ تا ۱۵:۰۰\nاستراحت", "۱۵:۰۰ تا ۱۶:۳۰", "۱۶:۳۰ تا ۱۸:۰۰",
-                    "۱۸:۰۰ تا ۱۹:۳۰", "۱۹:۳۰ تا ۲۱:۰۰", "۲۱:۰۰ تا ۲۲:۰۰"
+                    "۱۸:۰۰ تا ۱۹:۳۰", "۱۹:۳۰ تا ۲۱:۰۰", "۲۱:۰۰ تا ۲۲:۳۰"
                 ), header.children.filterIsInstance<TextView>().map { it.text.toString() }.toList())
                 val first = saturday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
                 val second = friday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
@@ -64,11 +64,16 @@ class TeacherWeeklyGridDeviceTest {
                 assertTrue(firstPosition.topMargin > secondPosition.topMargin)
                 assertTrue(second.performClick())
                 assertEquals(6 to course, clicked)
-                assertTrue(saturday.getChildAt(0).performClick())
+                val emptyCell = saturday.getChildAt(0) as TextView
+                assertEquals(activity.getString(R.string.weekly_empty_slot_hint), emptyCell.text)
+                assertTrue(emptyCell.performClick())
                 assertEquals(0 to 480, empty)
                 assertFalse(saturday.getChildAt(4).isClickable) // Rest band.
                 assertFalse(friday.getChildAt(8).isClickable) // Occupied in part by the class.
-                assertFalse(friday.getChildAt(9).isClickable) // Final band is only one hour.
+                assertFalse(friday.getChildAt(9).isClickable) // The earlier 20:30 class overlaps it.
+                val sunday = grid.getChildAt(2) as FrameLayout
+                assertTrue(sunday.getChildAt(9).performClick())
+                assertEquals(1 to 1260, empty)
             }
         }
     }
