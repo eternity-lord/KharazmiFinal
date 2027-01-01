@@ -3,7 +3,6 @@
     <string-array name="class_edit_genders">
         <item>دخترانه</item>
         <item>پسرانه</item>
-        <item>مختلط</item>
     </string-array>
     <string-array name="class_edit_grades">
         <item>اول</item>

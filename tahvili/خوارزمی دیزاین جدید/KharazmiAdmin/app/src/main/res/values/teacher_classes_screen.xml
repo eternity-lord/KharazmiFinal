@@ -5,7 +5,6 @@
     <string name="teacher_classes_count">%1$s دانش‌آموز فعال</string>
     <string name="teacher_classes_count_unknown">تعداد دانش‌آموزان: نامشخص</string>
     <string name="teacher_classes_gender_unknown">جنسیت کلاس: نامشخص</string>
-    <string name="teacher_classes_gender_mixed">مختلط</string>
     <string name="teacher_classes_gender_female">دخترانه</string>
     <string name="teacher_classes_gender_male">پسرانه</string>
 </resources>

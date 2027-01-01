@@ -112,7 +112,6 @@ internal fun teacherClassGenderLabel(raw: String?): Int = when (raw?.trim()?.low
     ?.replace('ي', 'ی')?.replace('ك', 'ک')?.filterNot { it.isWhitespace() || it == '\u200c' }) {
     "female", "دختر", "دخترانه", "خانم", "خانمها", "زن", "بانوان" -> R.string.teacher_classes_gender_female
     "male", "پسر", "پسرانه", "آقا", "آقایان", "مرد" -> R.string.teacher_classes_gender_male
-    "mixed", "مختلط" -> R.string.teacher_classes_gender_mixed
     else -> R.string.teacher_classes_gender_unknown
 }
 

@@ -123,6 +123,46 @@ class TestClassCreation(ClassFlowWorld):
         self.assertEqual(course.code, body["code"])
         self.assertFalse(bool(course.is_deleted))
 
+    def test_class_gender_is_assigned_on_first_known_enrollment(self):
+        for raw, expected, days in ((" خانم ", "دخترانه", "شنبه"), ("آقا", "پسرانه", "دوشنبه")):
+            with self.subTest(gender=raw):
+                self.student.gender = raw
+                self.db.commit()
+                created = self.create_class(days=days)  # Legacy client sends 'مختلط'.
+                self.assertEqual(created.status_code, 200, created.text)
+                course = self.db.get(models.Course, created.json()["id"])
+                self.assertIsNone(course.gender_type)
+                enrolled = self.enroll(course.id, paid=0)
+                self.assertEqual(enrolled.status_code, 200, enrolled.text)
+                self.db.refresh(course)
+                self.assertEqual(course.gender_type, expected)
+                cards = self.client.get(f"/teachers/{self.teacher.id}/classes", params={"card_summary": True}, headers=hdr("tok-admin"))
+                self.assertEqual(cards.status_code, 200, cards.text)
+                self.assertEqual(next(row for row in cards.json() if row["id"] == course.id)["gender_type"], expected)
+
+    def test_gender_migration_ignores_unknown_or_inactive_students_and_keeps_existing_value(self):
+        from services.legacy_startup_migrations import MIGRATIONS
+
+        courses = [models.Course(gender_type=gender) for gender in ("مختلط", "mixed", None, "پسرانه", "مختلط")]
+        people = [models.Student(gender="آقا", is_suspended=True), models.Student(gender="نامشخص"),
+                  models.Student(gender="خانم"), models.Student(gender="male")]
+        self.db.add_all(courses + people)
+        self.db.flush()
+        def enroll(course, student, **flags):
+            return models.Enrollment(course_id=courses[course].id, student_id=people[student].id, **flags)
+
+        self.db.add_all([enroll(0, 0), enroll(0, 1), enroll(0, 3, is_deleted=True),
+                         enroll(0, 3, is_suspended=True), enroll(0, 2), enroll(0, 3),
+                         enroll(1, 3), enroll(2, 1), enroll(3, 2)])
+        self.db.commit()
+        migrate = next(m for m in MIGRATIONS if m.name == "backfill_class_gender_from_enrollment")
+        self.assertEqual(migrate.apply(self.db.connection()), 3)
+        self.db.commit()
+        for course, expected in zip(courses, ("دخترانه", "پسرانه", None, "پسرانه", None)):
+            self.db.refresh(course)
+            self.assertEqual(course.gender_type, expected)
+        self.assertEqual(migrate.apply(self.db.connection()), 0)
+
     def test_non_school_grade_options_can_be_created_and_updated(self):
         cases = (("مشاوره", "آزمون", "شنبه"), ("آزمون", "مشاوره", "دوشنبه"))
         for original, updated, day in cases:

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from dependencies import check_admin_secretary_or_teacher_access, get_db, resolve_session_teacher
 from models import Course, Enrollment, Installment, Student, Transaction
 from schemas import EnrollmentCreate
+from services.class_gender import assign_enrolled_class_gender
 from validation import normalize_installments
 
 """لایهٔ سرویسِ «ثبت‌نام دانش‌آموز در کلاس».
@@ -111,6 +112,7 @@ def add_enrollment(
     )
     db.add(new_enroll)
     db.flush() # جهت تولید آیدی ثبت‌نام کلاسی
+    assign_enrolled_class_gender(db, data.course_id)
 
     # ذخیره فیزیکی اقساط شهریه در صورت ارسال از کلاینت (مقادیر اعتبارسنجی‌شده‌ی مرکزی)
     if normalized_installments:
