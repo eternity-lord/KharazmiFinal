@@ -71,6 +71,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
         refreshing = true
         add.isEnabled = false
         retry.isVisible = false
+        status.isVisible = true
         status.setText(R.string.weekly_loading)
         lifecycleScope.launch {
             try {
@@ -80,7 +81,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
                     courses.isEmpty() -> status.setText(R.string.weekly_no_courses)
                     courses.none { it.days.isNotEmpty() && it.start_minute != null && it.end_minute != null } ->
                         status.setText(R.string.weekly_empty)
-                    else -> status.text = ""
+                    else -> status.isVisible = false
                 }
                 add.isEnabled = courses.isNotEmpty()
             } catch (e: CancellationException) {
