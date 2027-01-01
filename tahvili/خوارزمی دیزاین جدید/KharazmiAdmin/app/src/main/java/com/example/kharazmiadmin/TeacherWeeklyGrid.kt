@@ -29,7 +29,8 @@ internal class TeacherWeeklyGrid(private val context: Context) {
         grid: LinearLayout,
         dayLabels: LinearLayout,
         courses: List<WeeklyCourse>,
-        select: (WeeklyCourse) -> Unit
+        select: (Int, WeeklyCourse) -> Unit,
+        selectEmpty: ((Int, Int) -> Unit)? = null
     ): List<WeeklyCourse> {
         grid.removeAllViews()
         dayLabels.removeAllViews()
@@ -46,14 +47,19 @@ internal class TeacherWeeklyGrid(private val context: Context) {
             }
             val height = laneHeight * laneEnds.size.coerceAtLeast(1)
             addDayLabel(dayLabels, name, height)
-            val row = timeRow(height)
+            val row = timeRow(height, onBand = { start, end ->
+                if (selectEmpty != null && WeeklySlots.isAssignable(start, end) && scheduled.none { course ->
+                        day in course.days && course.start_minute!! < end && start < course.end_minute!!
+                    }) {
+                    { selectEmpty(day, start) }
+                } else null
+            }, dayName = name)
             placements.forEach { (course, lane) ->
                 val start = course.start_minute!!
                 val end = course.end_minute!!
                 val time = interval(start, end)
                 val code = course.code.ifBlank { context.getString(R.string.weekly_no_code) }
-                val label = context.getString(R.string.weekly_cell, time, course.name, code)
-                val cell = text(label).apply {
+                val cell = text(course.name).apply {
                     maxLines = 3
                     ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(4), 0, dp(4), 0)
@@ -61,7 +67,7 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                     background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
                         box(R.color.ds_bg_surface_2, R.color.ds_accent, dp(8)), null)
                     isFocusable = true
-                    setOnClickListener { select(course) }
+                    setOnClickListener { select(day, course) }
                 }
                 row.addView(cell, positioned(
                     (offset(end) - offset(start) - dp(4)).coerceAtLeast(1), laneHeight - dp(4),
@@ -83,7 +89,9 @@ internal class TeacherWeeklyGrid(private val context: Context) {
         }, LinearLayout.LayoutParams(dayWidth, height))
     }
 
-    private fun timeRow(height: Int, header: Boolean = false): FrameLayout {
+    private fun timeRow(
+        height: Int, header: Boolean = false, dayName: String = "", onBand: ((Int, Int) -> (() -> Unit)?)? = null
+    ): FrameLayout {
         val row = FrameLayout(context).apply {
             layoutParams = LinearLayout.LayoutParams(timelineWidth, height)
         }
@@ -100,8 +108,17 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                     header -> R.color.ds_bg_surface_2
                     else -> R.color.ds_bg_surface
                 })
-                if (header) ViewCompat.setAccessibilityHeading(this, true)
-                else importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                val selectSlot = onBand?.invoke(start, end)
+                when {
+                    header -> ViewCompat.setAccessibilityHeading(this, true)
+                    selectSlot != null -> {
+                        contentDescription = context.getString(R.string.weekly_empty_slot_accessibility, dayName, interval(start, end))
+                        background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)), background, null)
+                        isFocusable = true
+                        setOnClickListener { selectSlot() }
+                    }
+                    else -> importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
             }, positioned(offset(end) - offset(start), height, offset(start)))
         }
         return row

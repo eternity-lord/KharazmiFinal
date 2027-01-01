@@ -6,7 +6,7 @@ import secrets
 import uuid
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Path, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -357,6 +357,14 @@ def set_own_weekly_schedule(
     db: Session = Depends(get_db), role: str = Depends(check_user_login),
 ):
     return teacher_weekly_schedule.save(db, _active_dashboard_teacher(db, role, authorization), course_id, body)
+
+
+@router.put("/teachers/me/weekly-schedule/slots/{day}")
+def set_own_weekly_schedule_slot(
+    day: Annotated[int, Path(ge=0, le=6)], body: teacher_weekly_schedule.SlotSelection,
+    authorization: str | None = Header(None), db: Session = Depends(get_db), role: str = Depends(check_user_login),
+):
+    return teacher_weekly_schedule.save_slot(db, _active_dashboard_teacher(db, role, authorization), day, body)
 
 
 @router.get("/teachers/me/weekly-schedule/{course_id}/roster")

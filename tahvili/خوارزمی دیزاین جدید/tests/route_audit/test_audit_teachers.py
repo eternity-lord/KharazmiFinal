@@ -9,6 +9,7 @@ ROUTE_IDS = [
     'GET /teachers/me/attendance/today',
     'GET /teachers/me/weekly-schedule',
     'PUT /teachers/me/weekly-schedule/{course_id}',
+    'PUT /teachers/me/weekly-schedule/slots/{day}',
     'GET /teachers/me/weekly-schedule/{course_id}/roster',
     'POST /teachers/student-directory/search',
     'GET /teachers/me/class-debtors',
@@ -361,3 +362,50 @@ def test_teacher_class_cards_count_distinct_active_students_without_finance(clie
     assert all(row['student_count'] == 1 for row in filtered.json() if row['id'] == 991)
     assert client.get('/teachers/2/classes', params=query, headers=teacher).status_code == 403
     assert client.get('/teachers/1/classes', params=query, headers=auth_headers['student']).status_code == 403
+
+
+def test_weekly_slot_assignment_and_replacement_preserve_other_days_and_roll_back(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add_all([
+        models.Course(id=991, teacher_id=1, class_time='08:00-09:30', days_of_week='شنبه,جمعه'),
+        models.Course(id=992, teacher_id=1),
+        models.Course(id=993, teacher_id=1, class_time='09:30-11:00', days_of_week='دوشنبه'),
+        models.Course(id=994, teacher_id=1, class_time='08:30-10:00', days_of_week='شنبه'),
+        models.Course(id=995, teacher_id=2),
+    ])
+    db.commit()
+    path = '/teachers/me/weekly-schedule/slots'
+    teacher = auth_headers['teacher']
+    body = {'course_id': 992, 'start_minute': 480}
+
+    def call(day, **params):
+        return client.put(f'{path}/{day}', json={**body, **params}, headers=teacher)
+
+    assert client.put(f'{path}/6', json=body, headers=auth_headers['student']).status_code == 403
+    assert call(7).status_code == 422
+    assert call(6, start_minute=1260).status_code == 422
+    assert call(6, course_id=995).status_code == 404
+    assert call(6, previous_course_id=995).status_code == 404
+    assert call(6).status_code == 409  # Already occupied.
+    assert call(0, previous_course_id=991).status_code == 409  # Another class overlaps after removing the old slot.
+    assert call(6, course_id=993, previous_course_id=991).status_code == 409  # Don't move a class at another time.
+    assert call(6, previous_course_id=991, start_minute=570).status_code == 409  # Stale slot.
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'شنبه,جمعه'
+    assert not db.get(models.Course, 992).days_of_week or db.get(models.Course, 992).days_of_week == 'نامشخص'
+
+    changed = call(6, previous_course_id=991)
+    assert changed.status_code == 200, changed.text
+    added = call(5)
+    assert added.status_code == 200, added.text
+    db.expire_all()
+    assert db.get(models.Course, 991).days_of_week == 'شنبه'
+    assert db.get(models.Course, 991).class_time == '08:00-09:30'
+    assert db.get(models.Course, 992).days_of_week == 'پنج‌شنبه,جمعه'
+    assert db.get(models.Course, 992).class_time == '08:00-09:30'
+    assert db.get(models.Course, 993).days_of_week == 'دوشنبه'

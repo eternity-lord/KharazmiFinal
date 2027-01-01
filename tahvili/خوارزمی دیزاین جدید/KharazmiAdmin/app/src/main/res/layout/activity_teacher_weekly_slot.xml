@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    android:background="@color/ds_bg_base">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/weeklySlotBack"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/min_touch_target"
+        app:title="@string/weekly_slot_details"
+        app:titleTextColor="@color/ds_text_primary"
+        app:navigationIcon="@drawable/ic_past_sessions_back"
+        app:navigationContentDescription="@string/weekly_back" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="@dimen/spacing_normal">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/weekly_slot_class_name"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+            <TextView
+                android:id="@+id/weeklySlotClassName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_normal"
+                android:text="@string/weekly_slot_class_code"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+            <TextView
+                android:id="@+id/weeklySlotClassCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_large"
+                android:text="@string/weekly_slot_students"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.SectionTitle" />
+            <TextView
+                android:id="@+id/weeklySlotRosterState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/weekly_loading"
+                android:textAppearance="@style/TextAppearance.Kharazmi.DS.Body" />
+            <LinearLayout
+                android:id="@+id/weeklySlotRoster"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/weeklySlotChangeState"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_normal"
+        android:layout_marginEnd="@dimen/spacing_normal"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone"
+        android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/weeklySlotChange"
+        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="@dimen/spacing_normal"
+        android:text="@string/weekly_slot_change"
+        app:strokeColor="@color/ds_accent" />
+</LinearLayout>

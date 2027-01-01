@@ -23,6 +23,12 @@ class ScheduleSelection(BaseModel):
         return sorted(value)
 
 
+class SlotSelection(BaseModel):
+    start_minute: int = Field(strict=True, ge=480, le=1230)
+    course_id: int = Field(strict=True, gt=0)
+    previous_course_id: int | None = Field(default=None, strict=True, gt=0)
+
+
 def _scope(teacher: Teacher):
     predicates = [Course.teacher_id == teacher.id, Course.is_deleted.is_(False),
                   Course.is_suspended.is_not(True), Course.is_paused.is_not(True)]
@@ -71,6 +77,52 @@ def save(db: Session, teacher: Teacher, course_id: int, body: ScheduleSelection)
         db.rollback()
         raise
     return {"message": "زمان کلاس در برنامهٔ هفتگی ذخیره شد"}
+
+
+def save_slot(db: Session, teacher: Teacher, day: int, body: SlotSelection) -> dict:
+    start, end = body.start_minute, body.start_minute + 90
+    if start % 30 or not (480 <= start < end <= 840 or 900 <= start < end <= 1320):
+        raise HTTPException(422, "این بازه برای یک کلاس ۹۰ دقیقه‌ای معتبر نیست")
+    if body.course_id == body.previous_course_id:
+        raise HTTPException(422, "کلاس دیگری انتخاب کنید")
+    try:
+        # Serialize competing assignments before reading the existing slot.
+        locked = db.execute(update(Course).where(Course.id == body.course_id, *_scope(teacher))
+                            .values(class_time=Course.class_time))
+        if locked.rowcount != 1:
+            raise HTTPException(404, "کلاس در فهرست شما یافت نشد")
+        selected = db.get(Course, body.course_id, populate_existing=True)
+        if selected is None:
+            raise HTTPException(404, "کلاس در فهرست شما یافت نشد")
+        selected_days = weekly_days(selected.days_of_week)
+        if selected_days and parse_time_to_minutes(selected.class_time or "") != (start, end):
+            raise HTTPException(409, "کلاس انتخابی در ساعت دیگری برنامه دارد")
+        if body.previous_course_id is not None:
+            previous = db.scalar(select(Course).where(Course.id == body.previous_course_id, *_scope(teacher)))
+            if previous is None:
+                raise HTTPException(404, "کلاس قبلی در فهرست شما یافت نشد")
+            previous_days = weekly_days(previous.days_of_week)
+            span = parse_time_to_minutes(previous.class_time or "")
+            if day not in previous_days or span != (start, end):
+                raise HTTPException(409, "نوبت تغییر کرده است؛ جدول را تازه‌سازی کنید")
+            remaining = [index for index in previous_days if index != day]
+            previous.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in remaining) or "نامشخص"
+            if not remaining:
+                previous.class_time = "نامشخص"
+            db.flush()
+        day_name = WEEKDAY_NAMES[day]
+        time = f"{_time(start)}-{_time(end)}"
+        if check_scheduling_conflicts(db, teacher.id, day_name, time, body.course_id):
+            raise HTTPException(409, "این نوبت با کلاس دیگری تداخل دارد")
+        selected.days_of_week = ",".join(WEEKDAY_NAMES[index] for index in sorted(set(selected_days) | {day}))
+        selected.class_time = time
+        db.add(ActivityLog(admin_username=f"teacher:{teacher.id}", action="teacher_weekly_schedule",
+                           target_id=body.course_id, details=f"{day_name} | {time} | replaced={body.previous_course_id}"))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return {"message": "کلاس این نوبت ذخیره شد"}
 
 
 def roster(db: Session, teacher: Teacher, course_id: int) -> dict:

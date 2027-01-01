@@ -23,8 +23,10 @@ class TeacherWeeklyGridDeviceTest {
                 val course = WeeklyCourse(7, "ریاضی", "A-7", listOf(0, 6), 1230, 1320)
                 val overlapping = WeeklyCourse(8, "علوم", "B-8", listOf(0), 1200, 1290)
                 val outside = WeeklyCourse(9, "کلاس قدیمی", "C-9", listOf(4), 840, 930)
-                var clicked: WeeklyCourse? = null
-                val hidden = TeacherWeeklyGrid(activity).render(grid, labels, listOf(course, overlapping, outside)) { clicked = it }
+                var clicked: Pair<Int, WeeklyCourse>? = null
+                var empty: Pair<Int, Int>? = null
+                val hidden = TeacherWeeklyGrid(activity).render(grid, labels, listOf(course, overlapping, outside),
+                    select = { day, selected -> clicked = day to selected }, selectEmpty = { day, start -> empty = day to start })
                 assertEquals(listOf(outside), hidden)
                 assertEquals(8, grid.childCount)
                 val saturday = grid.getChildAt(1) as FrameLayout
@@ -40,16 +42,21 @@ class TeacherWeeklyGridDeviceTest {
                     "۱۴:۰۰ تا ۱۵:۰۰\nاستراحت", "۱۵:۰۰ تا ۱۶:۳۰", "۱۶:۳۰ تا ۱۸:۰۰",
                     "۱۸:۰۰ تا ۱۹:۳۰", "۱۹:۳۰ تا ۲۱:۰۰", "۲۱:۰۰ تا ۲۲:۰۰"
                 ), header.children.filterIsInstance<TextView>().map { it.text.toString() }.toList())
-                val first = saturday.children.filterIsInstance<TextView>().single { it.text.contains("A-7") }
-                val second = friday.children.filterIsInstance<TextView>().single { it.text.contains("A-7") }
-                assertTrue(first.text.contains("ریاضی"))
-                assertTrue(first.text.contains("۲۰:۳۰") && first.text.contains("۲۲:۰۰"))
+                val first = saturday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
+                val second = friday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
+                assertEquals("ریاضی", first.text.toString())
+                assertTrue(first.contentDescription.contains("۲۰:۳۰") && first.contentDescription.contains("۲۲:۰۰"))
                 val firstPosition = first.layoutParams as FrameLayout.LayoutParams
                 val secondPosition = second.layoutParams as FrameLayout.LayoutParams
                 assertEquals(secondPosition.marginStart, firstPosition.marginStart)
                 assertTrue(firstPosition.topMargin > secondPosition.topMargin)
                 assertTrue(second.performClick())
-                assertEquals(course, clicked)
+                assertEquals(6 to course, clicked)
+                assertTrue(saturday.getChildAt(0).performClick())
+                assertEquals(0 to 480, empty)
+                assertFalse(saturday.getChildAt(4).isClickable) // Rest band.
+                assertFalse(friday.getChildAt(8).isClickable) // Occupied in part by the class.
+                assertFalse(friday.getChildAt(9).isClickable) // Final band is only one hour.
             }
         }
     }
