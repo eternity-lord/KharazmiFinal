@@ -8,7 +8,7 @@
     <string name="weekly_picker_available">قابل انتخاب برای این نوبت</string>
     <string name="weekly_picker_other">کلاس‌های غیرقابل انتخاب</string>
     <string name="weekly_picker_another_time">در ساعت دیگری برنامه دارد</string>
-    <string name="weekly_picker_overlap">این نوبت با کلاس دیگری تداخل دارد</string>
+    <string name="weekly_picker_overlap">این نوبت با برنامهٔ فعلی تداخل دارد</string>
     <string name="weekly_picker_current_label">کلاس فعلی این نوبت</string>
     <string name="weekly_picker_matches">دانش‌آموز پیدا شده: %1$s</string>
     <string name="weekly_picker_more">و %1$s نفر دیگر</string>

@@ -35,11 +35,11 @@ internal class TeacherWeeklyGrid(private val context: Context) {
         courses: List<WeeklyCourse>,
         select: (Int, WeeklyCourse) -> Unit,
         selectEmpty: ((Int, Int) -> Unit)? = null,
-        highlighted: Pair<Int, Int>? = null
+        highlighted: Triple<Int, Int, Int>? = null
     ): List<WeeklyCourse> {
         grid.removeAllViews()
         dayLabels.removeAllViews()
-        val scheduled = courses.filter { it.start_minute != null && it.end_minute != null && it.days.isNotEmpty() }
+        val scheduled = courses.flatMap(WeeklyCourse::occurrences).filter { it.start_minute != null && it.end_minute != null && it.days.isNotEmpty() }
         val (visible, outside) = scheduled.partition { WeeklySlots.isVisible(it.start_minute!!, it.end_minute!!) }
         addDayLabel(dayLabels, context.getString(R.string.weekly_day), headerHeight)
         grid.addView(timeRow(headerHeight, header = true))
@@ -71,7 +71,7 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                     contentDescription = context.getString(R.string.weekly_cell_accessibility, name, course.name, code, time)
                     val normal = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
                         classOutline(R.color.ds_bg_surface_2, 1), null)
-                    if (highlighted == (day to course.id)) {
+                    if (highlighted == Triple(day, course.id, start)) {
                         background = RippleDrawable(ColorStateList.valueOf(color(R.color.ds_ripple)),
                             classOutline(R.color.ds_bg_surface_3, dp(2)), null)
                         postDelayed({ background = normal }, 2200)

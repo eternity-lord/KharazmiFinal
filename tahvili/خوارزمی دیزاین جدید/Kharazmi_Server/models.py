@@ -251,6 +251,20 @@ class Course(Base):
     enrollments = relationship("Enrollment", back_populates="course")
 
 
+class CourseWeeklySlot(Base):
+    """Additional timetable occurrences; legacy Course fields keep the primary time."""
+    __tablename__ = "course_weekly_slots"
+    __table_args__ = (
+        CheckConstraint("day BETWEEN 0 AND 6", name="ck_course_weekly_slot_day"),
+        CheckConstraint("start_minute >= 0 AND start_minute < end_minute AND end_minute <= 1440",
+                        name="ck_course_weekly_slot_minutes"),
+    )
+    course_id = Column(Integer, ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
+    day = Column(Integer, primary_key=True)
+    start_minute = Column(Integer, primary_key=True)
+    end_minute = Column(Integer, nullable=False)
+
+
 # ==========================================
 # 5. ثبت‌نام
 # ==========================================

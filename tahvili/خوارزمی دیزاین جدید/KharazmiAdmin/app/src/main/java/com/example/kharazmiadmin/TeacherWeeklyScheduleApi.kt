@@ -14,8 +14,14 @@ internal data class WeeklyCourse(
     val code: String,
     val days: List<Int>,
     val start_minute: Int?,
-    val end_minute: Int?
-)
+    val end_minute: Int?,
+    val extra_slots: List<WeeklyExtraSlot>? = null
+) {
+    fun occurrences() = listOf(this) + extra_slots.orEmpty().map { slot ->
+        copy(days = listOf(slot.day), start_minute = slot.start_minute, end_minute = slot.end_minute, extra_slots = null)
+    }
+}
+internal data class WeeklyExtraSlot(val day: Int, val start_minute: Int, val end_minute: Int)
 internal data class WeeklySelection(val days: List<Int>, val start_minute: Int)
 internal data class WeeklySlotSelection(val course_id: Int, val start_minute: Int, val previous_course_id: Int? = null)
 internal data class WeeklyRoster(val sessions_held: Int, val students: List<WeeklyStudent>)

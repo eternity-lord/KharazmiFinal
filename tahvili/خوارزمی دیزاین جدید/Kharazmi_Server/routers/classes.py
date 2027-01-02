@@ -60,7 +60,12 @@ from services.scheduling import (
     approval_schedule_conflicts,
     check_scheduling_conflicts,
     days_overlap,
+    extra_weekly_slots,
+    overlaps_weekly_slot,
     parse_time_to_minutes,
+    primary_weekly_slots,
+    weekly_days,
+    WEEKDAY_NAMES,
 )
 
 # FIX (F-T1): اعتبارسنجی مرکزی اقساط — همان قاعده‌ی مسیر مستقل قسط، برای مسیر ثبت‌نام همراه اقساط.
@@ -105,27 +110,26 @@ def create_class(course: CourseCreate, override: bool = False, db: Session = Dep
     course_data["pending_since"] = datetime.datetime.utcnow()
     course_data["rejection_reason"] = None
 
-    if not override:
-        # بررسی تداخل زمانی کلاس‌های غیرمعلق همین معلم
+    proposed = parse_time_to_minutes(course.class_time)
+    if not override and proposed:
         teacher_courses = db.query(Course).filter(Course.teacher_id == course.teacher_id, Course.is_suspended == False).all()
+        extras = extra_weekly_slots(db, [tc.id for tc in teacher_courses])
+        days = weekly_days(course.days_of_week)
         for tc in teacher_courses:
-            if days_overlap(tc.days_of_week, course.days_of_week):
-                time1 = parse_time_to_minutes(tc.class_time)
-                time2 = parse_time_to_minutes(course.class_time)
-                if time1 and time2:
-                    start1, end1 = time1
-                    start2, end2 = time2
-                    if start1 < end2 and start2 < end1:
-                        # تداخل شناسایی شد! فرستادن هشدار به ادمین کلاینت
-                        return {
-                            "status": "warning",
-                            "message": f"⚠️ تداخل زمانی با کلاس '{tc.title}' در روز '{tc.days_of_week}' ساعت '{tc.class_time}' شناسایی شد.",
-                            "clash_course": {
-                                "title": tc.title,
-                                "days": tc.days_of_week,
-                                "time": tc.class_time
-                            }
-                        }
+            primary = primary_weekly_slots(tc)
+            for slot in primary + extras.get(tc.id, []):
+                if overlaps_weekly_slot(slot, days, *proposed):
+                    if slot in primary:
+                        clash_days, clash_time = tc.days_of_week, tc.class_time
+                    else:
+                        day, start, end = slot
+                        clash_days = WEEKDAY_NAMES[day]
+                        clash_time = f"{start // 60:02d}:{start % 60:02d}-{end // 60:02d}:{end % 60:02d}"
+                    return {
+                        "status": "warning",
+                        "message": f"⚠️ تداخل زمانی با کلاس '{tc.title}' در روز '{clash_days}' ساعت '{clash_time}' شناسایی شد.",
+                        "clash_course": {"title": tc.title, "days": clash_days, "time": clash_time},
+                    }
 
     new_course = Course(**course_data)
     db.add(new_course)
@@ -872,9 +876,18 @@ def update_class_by_admin(
             if billed or settled_scope:
                 raise HTTPException(status_code=409, detail="انتقال معلم پس از اثر مالی جلسه نیازمند reversal/audit است")
     conflicts = check_scheduling_conflicts(db, new_teacher, new_days or "", new_time or "", course.id)
+    if data.days_of_week is not None or data.class_time is not None or new_teacher != course.teacher_id:
+        extras = extra_weekly_slots(db, [course.id]).get(course.id, [])
+        proposed = parse_time_to_minutes(new_time or "")
+        if proposed and any(overlaps_weekly_slot(slot, weekly_days(new_days), *proposed) for slot in extras):
+            raise HTTPException(409, "این ساعت با نوبت دیگر همین کلاس تداخل دارد")
+        if new_teacher != course.teacher_id:
+            for day, start, end in extras:
+                span = f"{start // 60:02d}:{start % 60:02d}-{end // 60:02d}:{end % 60:02d}"
+                conflicts.extend(check_scheduling_conflicts(db, new_teacher, WEEKDAY_NAMES[day], span, course.id))
     if conflicts:
         raise HTTPException(status_code=409, detail={
-            "message": "تداخل زمان‌بندی با کلاس فعال", "conflict_course_ids": [c.id for c in conflicts]
+            "message": "تداخل زمان‌بندی با کلاس فعال", "conflict_course_ids": list(dict.fromkeys(c.id for c in conflicts))
         })
     if data.title is not None:
         course.title = data.title.strip() or course.title

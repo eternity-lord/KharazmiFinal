@@ -10,12 +10,14 @@ import کند (`from routers.classes import check_scheduling_conflicts`). حال
 نام‌های قدیمی با منطق «وضعیت امروز» همسان است.
 """
 
+from collections import defaultdict
 from datetime import date
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import Course
+from models import Course, CourseWeeklySlot
 
 
 def parse_time_to_minutes(time_str):
@@ -82,25 +84,41 @@ def days_overlap(day1, day2):
     return bool(set(weekly_days(day1)).intersection(weekly_days(day2)))
 
 
+def extra_weekly_slots(db: Session, course_ids) -> dict[int, list[tuple[int, int, int]]]:
+    slots = defaultdict(list)
+    if course_ids:
+        for row in db.scalars(select(CourseWeeklySlot).where(CourseWeeklySlot.course_id.in_(course_ids))
+                              .order_by(CourseWeeklySlot.day, CourseWeeklySlot.start_minute)):
+            slots[row.course_id].append((row.day, row.start_minute, row.end_minute))
+    return slots
+
+
+def primary_weekly_slots(course: Course) -> list[tuple[int, int, int]]:
+    span = parse_time_to_minutes(course.class_time or "")
+    return [(day, *span) for day in weekly_days(course.days_of_week)] if span else []
+
+
+def overlaps_weekly_slot(slot, days, start, end):
+    return slot[0] in days and start < slot[2] and slot[1] < end
+
+
 def check_scheduling_conflicts(db: Session, teacher_id: int, days_of_week: str,
-                               class_time: str, exclude_course_id: int | None = None):
-    """Return active classes which overlap the proposed weekly slot."""
+                               class_time: str, exclude_course_id: int | None = None, *,
+                               exclude_occurrence: tuple[int, int, int, int] | None = None):
+    """Return active classes which overlap the proposed weekly slot, including extra occurrences."""
     proposed = parse_time_to_minutes(class_time)
     if not proposed:
         raise HTTPException(status_code=400, detail="ساعت کلاس معتبر نیست")
-    result = []
-    for other in db.query(Course).filter(
+    courses = db.query(Course).filter(
         Course.teacher_id == teacher_id, Course.is_deleted == False,
         Course.is_suspended.is_not(True), Course.is_paused.is_not(True)
-    ).all():
-        if exclude_course_id and other.id == exclude_course_id:
-            continue
-        if not days_overlap(other.days_of_week or "", days_of_week or ""):
-            continue
-        other_time = parse_time_to_minutes(other.class_time or "")
-        if other_time and proposed[0] < other_time[1] and other_time[0] < proposed[1]:
-            result.append(other)
-    return result
+    ).all()
+    extra = extra_weekly_slots(db, [course.id for course in courses])
+    days = set(weekly_days(days_of_week))
+    return [course for course in courses if course.id != exclude_course_id and any(
+        (course.id, *slot) != exclude_occurrence and overlaps_weekly_slot(slot, days, *proposed)
+        for slot in primary_weekly_slots(course) + extra.get(course.id, [])
+    )]
 
 
 def class_schedule_is_missing(course):

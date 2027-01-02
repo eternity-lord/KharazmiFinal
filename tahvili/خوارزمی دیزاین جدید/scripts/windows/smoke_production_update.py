@@ -96,6 +96,7 @@ def verify_new_schema(database: Path) -> None:
         connection.execute('SELECT operation_id, transaction_id FROM payment_operation_receipts LIMIT 1')
         connection.execute('SELECT receipt_class_snapshot FROM transactions LIMIT 1')
         connection.execute('SELECT id, teacher_id, pending_password FROM teacher_password_recoveries LIMIT 1')
+        connection.execute('SELECT course_id, day, start_minute, end_minute FROM course_weekly_slots LIMIT 1')
 
 
 def main() -> None:

@@ -27,7 +27,7 @@
     <string name="weekly_choose_class">کلاس موجود</string>
     <string name="weekly_choose_days">روزهای کلاس</string>
     <string name="weekly_choose_time">ساعت کلاس (برای همهٔ روزهای انتخاب‌شده)</string>
-    <string name="weekly_existing_note">ذخیره، روزها و ساعت قبلی همین کلاس را جایگزین می‌کند.</string>
+    <string name="weekly_existing_note">ذخیره، برنامهٔ اصلی همین کلاس را تغییر می‌دهد. نوبت‌های اضافه‌شده از جدول باقی می‌مانند.</string>
     <string name="weekly_invalid">حداقل یک روز و یک نوبت انتخاب کنید.</string>
     <string name="weekly_saving">در حال ذخیرهٔ برنامه…</string>
     <string name="weekly_save_error">ذخیرهٔ برنامه ممکن نشد. دوباره تلاش کنید.</string>

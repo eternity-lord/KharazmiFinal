@@ -21,7 +21,7 @@ class TeacherWeeklyGridDeviceTest {
                 val labels = activity.findViewById<LinearLayout>(R.id.weeklyDayLabels)
                 assertEquals(View.LAYOUT_DIRECTION_RTL, grid.layoutDirection)
                 assertEquals(LinearLayout.VERTICAL, grid.orientation)
-                val course = WeeklyCourse(7, "ریاضی", "A-7", listOf(0, 6), 1230, 1320)
+                val course = WeeklyCourse(7, "ریاضی", "A-7", listOf(0, 6), 1230, 1320, listOf(WeeklyExtraSlot(0, 570, 660)))
                 val overlapping = WeeklyCourse(8, "علوم", "B-8", listOf(0), 1200, 1290)
                 val outside = WeeklyCourse(9, "کلاس قدیمی", "C-9", listOf(4), 840, 930)
                 var clicked: Pair<Int, WeeklyCourse>? = null
@@ -54,7 +54,10 @@ class TeacherWeeklyGridDeviceTest {
                     "۱۴:۰۰ تا ۱۵:۰۰\nاستراحت", "۱۵:۰۰ تا ۱۶:۳۰", "۱۶:۳۰ تا ۱۸:۰۰",
                     "۱۸:۰۰ تا ۱۹:۳۰", "۱۹:۳۰ تا ۲۱:۰۰", "۲۱:۰۰ تا ۲۲:۳۰"
                 ), header.children.filterIsInstance<TextView>().map { it.text.toString() }.toList())
-                val first = saturday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
+                val saturdayCopies = saturday.children.filterIsInstance<TextView>().filter { it.text == "ریاضی" }.toList()
+                assertEquals(2, saturdayCopies.size)
+                assertTrue(saturdayCopies.any { it.contentDescription.contains("۰۹:۳۰") })
+                val first = saturdayCopies.single { it.contentDescription.contains("۲۰:۳۰") }
                 val second = friday.children.filterIsInstance<TextView>().single { it.text == "ریاضی" }
                 assertEquals("ریاضی", first.text.toString())
                 assertTrue(first.contentDescription.contains("۲۰:۳۰") && first.contentDescription.contains("۲۲:۰۰"))

@@ -38,12 +38,13 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
     private var firstRender = true
     private var refreshing = false
     private var returnScroll: Pair<Int, Int>? = null
-    private var highlighted: Pair<Int, Int>? = null
+    private var highlighted: Triple<Int, Int, Int>? = null
     private val slotResult = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val day = result.data?.getIntExtra(TeacherWeeklyPickerActivity.DAY, -1) ?: -1
             val course = result.data?.getIntExtra(TeacherWeeklyPickerActivity.COURSE, -1) ?: -1
-            if (day in 0..6 && course > 0) highlighted = day to course
+            val start = result.data?.getIntExtra(TeacherWeeklyPickerActivity.START, -1) ?: -1
+            if (day in 0..6 && course > 0 && start >= 0) highlighted = Triple(day, course, start)
             returnScroll = returnScroll ?: currentScroll()
             refresh()
         }
@@ -79,7 +80,7 @@ class TeacherWeeklyScheduleActivity : BaseActivity() {
                 render()
                 when {
                     courses.isEmpty() -> status.setText(R.string.weekly_no_courses)
-                    courses.none { it.days.isNotEmpty() && it.start_minute != null && it.end_minute != null } ->
+                    courses.none { it.occurrences().any { slot -> slot.days.isNotEmpty() && slot.start_minute != null && slot.end_minute != null } } ->
                         status.setText(R.string.weekly_empty)
                     else -> status.isVisible = false
                 }

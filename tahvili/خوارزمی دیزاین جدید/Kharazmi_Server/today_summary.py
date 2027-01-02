@@ -26,7 +26,7 @@ from models import (
     Transaction,
 )
 
-from services.scheduling import PERSIAN_DAY_NAMES, schedule_matches_date
+from services.scheduling import PERSIAN_DAY_NAMES, extra_weekly_slots, schedule_matches_date
 
 _PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -357,11 +357,11 @@ def build_admin_today_summary(
     now = now or datetime.datetime.now()
     today = now.date()
 
-    scheduled_courses = [
-        course
-        for course in _active_courses_query(db).all()
-        if schedule_matches_date(course.days_of_week, today)
-    ]
+    active_courses = _active_courses_query(db).all()
+    extra = extra_weekly_slots(db, [course.id for course in active_courses])
+    today_slots = {course.id: _scheduled_starts(course, today, extra) for course in active_courses}
+    scheduled_courses = [course for course in active_courses if today_slots[course.id]
+                         or schedule_matches_date(course.days_of_week, today)]
     scheduled_ids = {course.id for course in scheduled_courses}
 
     today_lives = _today_live_sessions(db, now)
@@ -380,10 +380,11 @@ def build_admin_today_summary(
     for course in scheduled_courses:
         if course.id in started_course_ids:
             continue
-        parsed_time = parse_schedule_start(course.class_time)
-        if not parsed_time:
+        starts = today_slots[course.id]
+        if not starts:
             continue
-        scheduled_minutes = parsed_time[0] * 60 + parsed_time[1]
+        scheduled_minutes = min(starts)
+        parsed_time = divmod(scheduled_minutes, 60)
         minutes_late = now_minutes - scheduled_minutes
         if minutes_late <= 0:
             continue
@@ -455,27 +456,27 @@ def build_admin_today_summary(
     return result
 
 
+def _scheduled_starts(course, day, extra):
+    weekday = (day.weekday() + 2) % 7
+    starts = {start for slot_day, start, _ in extra.get(course.id, []) if slot_day == weekday}
+    if schedule_matches_date(course.days_of_week, day):
+        legacy = parse_schedule_start(course.class_time)
+        if legacy:
+            starts.add(legacy[0] * 60 + legacy[1])
+    return starts
+
+
 def _find_next_class(
-    courses: list[Course],
-    now: datetime.datetime,
-    horizon_days: int = 7,
+    courses: list[Course], now: datetime.datetime, horizon_days: int = 7, *, extra=None,
 ) -> dict | None:
     candidates = []
     for offset in range(horizon_days + 1):
         candidate_date = now.date() + datetime.timedelta(days=offset)
         for course in courses:
-            if not schedule_matches_date(course.days_of_week, candidate_date):
-                continue
-            parsed_time = parse_schedule_start(course.class_time)
-            if not parsed_time:
-                continue
-            scheduled_at = datetime.datetime.combine(
-                candidate_date,
-                datetime.time(parsed_time[0], parsed_time[1]),
-            )
-            if scheduled_at < now:
-                continue
-            candidates.append((scheduled_at, course))
+            for start in _scheduled_starts(course, candidate_date, extra or {}):
+                scheduled_at = datetime.datetime.combine(candidate_date, datetime.time(*divmod(start, 60)))
+                if scheduled_at >= now:
+                    candidates.append((scheduled_at, course))
 
     if not candidates:
         return None
@@ -672,7 +673,8 @@ def build_teacher_today_summary(
         "date": jalali_date_string(now.date()),
         "day_name": PERSIAN_DAY_NAMES[now.date().weekday()],
         "live_class": live_class,
-        "next_class": None if live_class else _find_next_class(active_courses, now),
+        "next_class": None if live_class else _find_next_class(
+            active_courses, now, extra=extra_weekly_slots(db, [course.id for course in active_courses])),
         "week_summary": {
             "sessions_taught": sessions_taught,
             "unsettled_amount": _teacher_unsettled_amount(db, all_course_ids, week_dates),

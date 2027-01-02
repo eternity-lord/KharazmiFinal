@@ -395,7 +395,6 @@ def test_weekly_slot_assignment_and_replacement_preserve_other_days_and_roll_bac
     assert call(6, previous_course_id=995).status_code == 404
     assert call(6).status_code == 409  # Already occupied.
     assert call(0, previous_course_id=991).status_code == 409  # Another class overlaps after removing the old slot.
-    assert call(6, course_id=993, previous_course_id=991).status_code == 409  # Don't move a class at another time.
     assert call(6, previous_course_id=991, start_minute=570).status_code == 409  # Stale slot.
     db.expire_all()
     assert db.get(models.Course, 991).days_of_week == 'شنبه,جمعه'
@@ -457,7 +456,7 @@ def test_weekly_slot_choices_show_matching_students_metadata_and_unavailable_cla
     assert rows[991]['matched_students'] == ['مریم ملكی']
     assert rows[991]['match_count'] == 1
     assert rows[991]['gender_type'] == 'دخترانه' and rows[991]['unavailable_reason'] is None
-    assert rows[992]['gender_type'] == 'پسرانه' and rows[992]['unavailable_reason'] == 'another_time'
+    assert rows[992]['gender_type'] == 'پسرانه' and rows[992]['unavailable_reason'] is None and rows[992]['scheduled']
     assert list(choices('ملک')) == [991, 992]
     assert list(choices('۸۸۱۹۹۱')) == [991]
     assert list(choices('ریاضی 881992')) == [992]
@@ -549,3 +548,55 @@ def test_last_weekly_slot_is_searchable_assignable_and_removable(client, auth_he
     row = next(row for row in rows if row['id'] == 991)
     assert (row['days'], row['start_minute'], row['end_minute']) == ([6], 1260, 1350)
     assert client.delete(f'{path}/slots/6/991', params={'start_minute': 1260, 'end_minute': 1350}, headers=headers).status_code == 200
+
+
+def test_same_class_can_hold_multiple_times_without_moving_its_schedule(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('ActivityLog', 'CourseWeeklySlot', 'Course')
+    snapshot = {table.name: db.execute(table.select()).all() for table in (getattr(models, n).__table__ for n in tables)}
+    request.addfinalizer(lambda: restore_tables(db, snapshot, tables))
+    db.add_all([models.Course(id=991, teacher_id=1, title='ریاضی هفتم', class_time='08:00-09:30', days_of_week='پنج‌شنبه'),
+                models.Course(id=992, teacher_id=1, title='علوم', class_time='15:00-16:30', days_of_week='پنج‌شنبه')])
+    db.commit()
+    path = '/teachers/me/weekly-schedule'
+    teacher = auth_headers['teacher']
+
+    def picker(start, previous=None):
+        params = {'day': 5, 'start_minute': start}
+        if previous:
+            params['previous_course_id'] = previous
+        response = client.get(f'{path}/slot-choices', headers=teacher, params=params)
+        assert response.status_code == 200, response.text
+        return {row['id']: row for row in response.json()['classes']}
+
+    def assign(start, course, previous=None):
+        return client.put(f'{path}/slots/5', headers=teacher, json={
+            'course_id': course, 'start_minute': start, 'previous_course_id': previous,
+        })
+
+    def remove(course, start):
+        return client.delete(f'{path}/slots/5/{course}', headers=teacher,
+                             params={'start_minute': start, 'end_minute': start + 90})
+
+    def schedule(course):
+        return next(row for row in client.get(path, headers=teacher).json()['classes'] if row['id'] == course)
+
+    assert picker(570)[991]['scheduled'] and picker(570)[991]['unavailable_reason'] is None
+    assert assign(570, 991).status_code == 200  # Same day, different non-overlapping hour.
+    later = {'day': 5, 'start_minute': 570, 'end_minute': 660}
+    row = schedule(991)
+    assert (row['days'], row['start_minute'], row['end_minute'], row['extra_slots']) == ([5], 480, 570, [later])
+    assert picker(600)[991]['unavailable_reason'] == picker(600)[992]['unavailable_reason'] == 'overlap'
+    assert assign(600, 991).status_code == assign(600, 992).status_code == 409
+    assert assign(570, 991).status_code == 409  # Duplicate does not create another row.
+    assert picker(570, 991)[991]['unavailable_reason'] == 'current'
+    assert picker(570, 991)[992]['unavailable_reason'] is None
+    assert assign(570, 992, 991).status_code == 200  # Replace the extra occurrence with another scheduled class.
+    assert schedule(991)['extra_slots'] == [] and schedule(991)['start_minute'] == 480
+    assert schedule(992)['extra_slots'] == [later] and schedule(992)['start_minute'] == 900
+    assert remove(992, 900).status_code == 200  # Promote the remaining extra when deleting the primary.
+    assert schedule(992)['extra_slots'] == [] and schedule(992)['start_minute'] == 570
+    assert remove(992, 570).status_code == 200 and schedule(992)['days'] == []
+    assert schedule(991)['start_minute'] == 480

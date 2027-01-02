@@ -234,7 +234,7 @@ class TeacherWeeklyPickerActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 api.saveSlot(day, WeeklySlotSelection(row.id, start, previousId))
-                setResult(Activity.RESULT_OK, Intent().putExtra(DAY, day).putExtra(COURSE, row.id))
+                setResult(Activity.RESULT_OK, Intent().putExtra(DAY, day).putExtra(COURSE, row.id).putExtra(START, start))
                 finish()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -268,7 +268,7 @@ class TeacherWeeklyPickerActivity : BaseActivity() {
     companion object {
         internal const val DAY = "day"
         internal const val COURSE = "course"
-        private const val START = "start"
+        internal const val START = "start"
         private const val PREVIOUS = "previous"
         private const val PREVIOUS_NAME = "previous_name"
         private const val PREVIOUS_CODE = "previous_code"
