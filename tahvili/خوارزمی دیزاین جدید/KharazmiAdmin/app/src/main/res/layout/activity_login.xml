@@ -92,16 +92,36 @@
                     android:id="@+id/loginPasswordRecovery" style="@style/Widget.Kharazmi.DS.Button.Ghost"
                     android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/recovery_link"  />
 
-                <com.example.kharazmiadmin.GoldButton
-                    android:id="@+id/btnLogin"
-                    style="@style/Widget.Kharazmi.DS.Button.Primary"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/login_button"
-                    app:icon="@android:drawable/ic_lock_lock"
-                    app:iconGravity="textStart"
-                    app:iconPadding="@dimen/spacing_small"
-                    app:iconTint="@color/ds_on_accent" />
+                    android:layout_height="wrap_content">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnLogin"
+                        style="@style/Widget.Kharazmi.DS.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/login_button"
+                        android:textColor="@color/ds_accent"
+                        android:textSize="@dimen/font_size_page_title"
+                        app:backgroundTint="@android:color/transparent"
+                        app:strokeColor="@color/ds_accent"
+                        app:strokeWidth="@dimen/stroke_emphasis"
+                        app:icon="@android:drawable/ic_lock_lock"
+                        app:iconGravity="textStart"
+                        app:iconPadding="@dimen/spacing_small"
+                        app:iconTint="@color/ds_accent" />
+
+                    <ProgressBar
+                        android:id="@+id/loginProgress"
+                        android:layout_width="@dimen/icon_small"
+                        android:layout_height="@dimen/icon_small"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:indeterminateTint="@color/ds_accent"
+                        android:visibility="gone" />
+                </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -112,10 +132,10 @@
                 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/rebuild_login_portal_help" android:textAppearance="@style/TextAppearance.Kharazmi.DS.Caption"  />
 
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnParentPortal" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:gravity="start|center_vertical" android:text="@string/ds_login_parent_portal" android:layout_marginTop="@dimen/spacing_normal" />
+                    android:gravity="center" android:textAlignment="center" android:text="@string/ds_login_parent_portal" android:layout_marginTop="@dimen/spacing_normal" />
 
                 <com.google.android.material.button.MaterialButton android:id="@+id/btnStudentPortal" style="@style/Widget.Kharazmi.DS.Button.Secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:gravity="start|center_vertical" android:text="@string/ds_login_student_portal" android:layout_marginTop="@dimen/spacing_small" />
+                    android:gravity="center" android:textAlignment="center" android:text="@string/ds_login_student_portal" android:layout_marginTop="@dimen/spacing_small" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

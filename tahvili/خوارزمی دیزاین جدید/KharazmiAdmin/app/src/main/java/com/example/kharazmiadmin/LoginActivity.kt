@@ -3,6 +3,8 @@ package com.example.kharazmiadmin
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import androidx.core.widget.doAfterTextChanged
@@ -17,6 +19,9 @@ import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,7 +51,8 @@ class LoginActivity : BaseActivity() {
     // UI Components
     private lateinit var etMobile: TextInputEditText
     private lateinit var etPass: TextInputEditText
-    private lateinit var btnLogin: Button
+    private lateinit var btnLogin: MaterialButton
+    private lateinit var loginProgress: View
     private lateinit var cbRemember: CheckBox
     private lateinit var btnSettings: ImageView
     private lateinit var tvRegisterLink: TextView
@@ -74,6 +80,7 @@ class LoginActivity : BaseActivity() {
         etMobile.doAfterTextChanged { if (mobileLayout.error != null) mobileLayout.error = null }
         etPass = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
+        loginProgress = findViewById(R.id.loginProgress)
         cbRemember = findViewById(R.id.cbRememberMe)
         findViewById<Button>(R.id.loginPasswordRecovery).setOnClickListener {
             startActivity(Intent(this, PasswordRecoveryActivity::class.java))
@@ -236,21 +243,32 @@ class LoginActivity : BaseActivity() {
             .show()
     }
 
+    private fun setLoginLoading(loading: Boolean) {
+        btnLogin.isEnabled = !loading
+        loginProgress.isVisible = loading
+        // Keep the label and dimensions for accessibility while the centered spinner is displayed.
+        val foreground = if (loading) Color.TRANSPARENT else UiColors.resolve(this, R.color.ds_accent)
+        btnLogin.setTextColor(foreground)
+        btnLogin.iconTint = ColorStateList.valueOf(foreground)
+        ViewCompat.setStateDescription(btnLogin, if (loading) getString(R.string.message_loading) else null)
+    }
+
     private fun doLogin(mobile: String, pass: String) {
+        if (!btnLogin.isEnabled) return
         val retrofit = RetrofitClient.getInstance(this)
         val api = retrofit.create(AuthApi::class.java)
 
         // FIX: Bug 19 - cancel screen work when this Activity is destroyed.
 
         // FIX: Show loading on the existing button, without changing the request.
-        (btnLogin as? GoldButton)?.setLoading(true)
+        setLoginLoading(true)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val response = api.login(LoginRequest(mobile, if(pass.isEmpty()) null else pass))
 
                 withContext(Dispatchers.Main) {
                     // FIX: Restore the button on both success and failure.
-                    (btnLogin as? GoldButton)?.setLoading(false)
+                    setLoginLoading(false)
                     // FIX L10: ذخیره‌ی رمز فقط با تیک «مرا به خاطر بسپار»؛ بدون تیک، بقایای قبلی هم پاک می‌شود.
                     if (cbRemember.isChecked) {
                         // FIX: Password persistence is encrypted and optional; never fall back to plaintext after failure.
@@ -328,7 +346,7 @@ class LoginActivity : BaseActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     // FIX: Restore the button on both success and failure.
-                    (btnLogin as? GoldButton)?.setLoading(false)
+                    setLoginLoading(false)
                     Toast.makeText(this@LoginActivity, msg, Toast.LENGTH_LONG).show()
                     android.util.Log.e("LoginActivity", "doLogin failed", e)
                 }
