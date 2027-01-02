@@ -8,7 +8,6 @@
     <string name="weekly_slot_students">نام دانش‌آموزان</string>
     <string name="weekly_slot_change">تغییر کلاس</string>
     <string name="weekly_empty_slot_accessibility">%1$s، %2$s، انتخاب کلاس</string>
-    <string name="weekly_add">افزودن کلاس</string>
     <string name="weekly_back">بازگشت</string>
     <string name="weekly_hint">برای انتخاب کلاس، خانهٔ خالی را لمس کنید.\nبرای ساعت‌های بعدی، جدول را به چپ بکشید.</string>
     <string name="weekly_day">روز</string>
@@ -24,18 +23,9 @@
     <string name="weekly_outside">نوبت‌های قبلی خارج از بازهٔ جدول</string>
     <string name="weekly_students_empty">دانش‌آموزی در فهرست این کلاس نیست.</string>
     <string name="weekly_roster_error">دریافت مشخصات کلاس ممکن نشد.</string>
-    <string name="weekly_choose_class">کلاس موجود</string>
-    <string name="weekly_choose_days">روزهای کلاس</string>
-    <string name="weekly_choose_time">ساعت کلاس (برای همهٔ روزهای انتخاب‌شده)</string>
-    <string name="weekly_existing_note">ذخیره، برنامهٔ اصلی همین کلاس را تغییر می‌دهد. نوبت‌های اضافه‌شده از جدول باقی می‌مانند.</string>
-    <string name="weekly_invalid">حداقل یک روز و یک نوبت انتخاب کنید.</string>
     <string name="weekly_saving">در حال ذخیرهٔ برنامه…</string>
     <string name="weekly_save_error">ذخیرهٔ برنامه ممکن نشد. دوباره تلاش کنید.</string>
-    <string name="weekly_saved">برنامهٔ کلاس ذخیره شد.</string>
-    <string name="weekly_edit">ویرایش زمان</string>
-    <string name="weekly_save">ذخیره</string>
     <string name="weekly_cancel">انصراف</string>
-    <string name="weekly_select_slot">انتخاب نوبت…</string>
     <string-array name="weekly_days">
         <item>شنبه</item><item>یکشنبه</item><item>دوشنبه</item><item>سه‌شنبه</item>
         <item>چهارشنبه</item><item>پنج‌شنبه</item><item>جمعه</item>

@@ -24,19 +24,16 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginEnd="@dimen/spacing_small"
+            android:background="@drawable/bg_weekly_schedule_heading"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/spacing_small"
+            android:paddingVertical="@dimen/spacing_small"
             android:text="@string/weekly_title"
             android:textAppearance="@style/TextAppearance.Kharazmi.DS.PageTitle"
+            android:textColor="@color/ds_accent"
             android:accessibilityHeading="true" />
     </LinearLayout>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/weeklyAdd"
-        style="@style/Widget.Kharazmi.DS.Button.Primary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/spacing_normal"
-        android:enabled="false"
-        android:text="@string/weekly_add" />
 
     <TextView
         android:layout_width="match_parent"

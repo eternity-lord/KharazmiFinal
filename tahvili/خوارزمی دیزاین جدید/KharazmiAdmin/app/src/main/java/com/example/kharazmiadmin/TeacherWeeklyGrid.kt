@@ -125,7 +125,7 @@ internal class TeacherWeeklyGrid(private val context: Context) {
                     selectSlot != null -> {
                         text = context.getString(R.string.weekly_empty_slot_hint)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                        setTextColor(ColorUtils.setAlphaComponent(color(R.color.ds_text_primary), 125))
+                        setTextColor(ColorUtils.setAlphaComponent(color(R.color.ds_text_primary), 62))
                         maxLines = 1
                         ellipsize = TextUtils.TruncateAt.END
                         contentDescription = context.getString(R.string.weekly_empty_slot_accessibility, dayName, interval(start, end))

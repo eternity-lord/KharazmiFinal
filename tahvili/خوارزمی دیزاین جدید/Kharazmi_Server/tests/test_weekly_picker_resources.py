@@ -60,3 +60,19 @@ def test_weekly_grid_renders_each_occurrence_but_editor_keeps_unique_classes():
     assert 'courses.flatMap(WeeklyCourse::occurrences)' in grid
     assert 'courses = api.classes().classes' in schedule
     assert 'highlighted == Triple(day, course.id, start)' in grid
+
+
+def test_schedule_has_an_outlined_heading_instead_of_the_add_button_and_a_fainter_hint():
+    screen = ET.parse(APP / 'res/layout/activity_teacher_weekly_schedule.xml')
+    titles = [node for node in screen.iter() if node.get(ANDROID + 'text') == '@string/weekly_title']
+    assert len(titles) == 1 and titles[0].tag == 'TextView'
+    assert titles[0].get(ANDROID + 'accessibilityHeading') == 'true'
+    assert titles[0].get(ANDROID + 'textColor') == '@color/ds_accent'
+    assert titles[0].get(ANDROID + 'background') == '@drawable/bg_weekly_schedule_heading'
+    outline = ET.parse(APP / 'res/drawable/bg_weekly_schedule_heading.xml')
+    assert outline.find('stroke').get(ANDROID + 'color') == '@color/ds_accent'
+    assert outline.find('solid').get(ANDROID + 'color') == '@android:color/transparent'
+    assert not any(node.get(ANDROID + 'id') == '@+id/weeklyAdd' for node in screen.iter())
+    assert 'R.id.weeklyAdd' not in (KOTLIN / 'TeacherWeeklyScheduleActivity.kt').read_text()
+    grid = (KOTLIN / 'TeacherWeeklyGrid.kt').read_text()
+    assert 'ColorUtils.setAlphaComponent(color(R.color.ds_text_primary), 62)' in grid
