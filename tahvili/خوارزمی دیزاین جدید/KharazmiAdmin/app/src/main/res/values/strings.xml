@@ -826,6 +826,8 @@
     <string name="estudent_sum_father">نام پدر: %1$s</string>
     <string name="estudent_sum_national">کد ملی: %1$s</string>
     <string name="estudent_sum_birth">تاریخ تولد: %1$s</string>
+    <string name="estudent_gender_label">جنسیت</string>
+    <string name="estudent_sum_gender">جنسیت: %1$s</string>
     <string name="estudent_sum_mobile">موبایل دانش‌آموز: %1$s</string>
     <string name="estudent_sum_parent">موبایل والدین: %1$s</string>
     <string name="common_ok_msg">✅ %1$s</string>

@@ -69,3 +69,31 @@ def test_student_profile_grade_oracle_access_and_optimistic_conflict(client, aut
     db.get(models.Student, 6).last_name = original_last_name
     db.get(models.Student, 6).version = original_version
     db.commit()
+
+
+def test_admin_can_correct_student_gender_only_with_current_version(client, auth_headers, db, request):
+    import models
+    from .conftest import restore_tables
+
+    tables = ('Student',)
+    before = {'students': db.execute(models.Student.__table__.select()).all()}
+    request.addfinalizer(lambda: restore_tables(db, before, tables))
+    student = models.Student(id=991, first_name='دانش‌آموز آزمایشی', gender=None)
+    db.add(student)
+    db.commit()
+    profile = '/students/991'
+    update = '/students/update/991'
+    admin = auth_headers['admin']
+    initial = client.get(profile, headers=admin).json()
+    assert initial['gender'] is None
+    payload = {'gender': 'خانم', 'version': initial['version']}
+    for role in ('student', 'parent', 'teacher'):
+        assert client.put(update, headers=auth_headers[role], json=payload).status_code == 403
+    assert client.put(update, headers=admin, json=payload).status_code == 200
+    saved = client.get(profile, headers=admin).json()
+    assert saved == {**initial, 'gender': 'خانم', 'version': initial['version'] + 1}
+    assert client.put(update, headers=admin, json={**payload, 'gender': 'آقا'}).status_code == 409
+    assert client.put(update, headers=admin, json={'first_name': 'نام اصلاح‌شده', 'version': saved['version']}).status_code == 200
+    assert client.get(profile, headers=admin).json()['gender'] == 'خانم'
+    assert client.put(update, headers=admin, json={'gender': 'آقا', 'version': saved['version'] + 1}).status_code == 200
+    assert client.get(profile, headers=admin).json()['gender'] == 'آقا'

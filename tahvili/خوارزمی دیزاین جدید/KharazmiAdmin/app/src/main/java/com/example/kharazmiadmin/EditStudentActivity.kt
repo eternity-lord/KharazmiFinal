@@ -10,12 +10,14 @@ import android.print.PrintManager
 import android.view.View
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
 import ir.hamsaa.persiandatepicker.PersianDatePickerDialog
 import ir.hamsaa.persiandatepicker.util.PersianCalendar
@@ -28,6 +30,7 @@ class EditStudentActivity : BaseActivity() {
 
     private var studentId: Int = -1
     private var currentVersion: Int = 1
+    private var originalGender: String? = null
 
     // فیلدهای ورودی
     private lateinit var etFirstName: TextInputEditText
@@ -35,6 +38,7 @@ class EditStudentActivity : BaseActivity() {
     private lateinit var etFatherName: TextInputEditText
     private lateinit var etNationalCode: TextInputEditText
     private lateinit var etBirthDate: TextInputEditText
+    private lateinit var acGender: MaterialAutoCompleteTextView
     private lateinit var etStudentMobile: TextInputEditText
     private lateinit var etParentMobile: TextInputEditText
 
@@ -119,6 +123,8 @@ class EditStudentActivity : BaseActivity() {
         etFatherName = findViewById(R.id.etEditFatherName)
         etNationalCode = findViewById(R.id.etEditNationalCode)
         etBirthDate = findViewById(R.id.etEditBirthDate)
+        acGender = findViewById(R.id.acEditStudentGender)
+        acGender.setAdapter(ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, STUDENT_GENDERS))
         etStudentMobile = findViewById(R.id.etEditStudentMobile)
         etParentMobile = findViewById(R.id.etEditParentMobile)
 
@@ -168,6 +174,8 @@ class EditStudentActivity : BaseActivity() {
                     etFatherName.setText(profile.father_name ?: "")
                     etNationalCode.setText(profile.national_code)
                     etBirthDate.setText(profile.birth_date ?: "")
+                    originalGender = canonicalStudentGender(profile.gender)
+                    acGender.setText(originalGender ?: getString(R.string.common_person_unknown), false)
                     etStudentMobile.setText(profile.student_mobile)
                     etParentMobile.setText(profile.parent_mobile ?: "")
 
@@ -287,6 +295,7 @@ class EditStudentActivity : BaseActivity() {
         val fatherName = etFatherName.text.toString().trim()
         val nationalCode = etNationalCode.text.toString().trim()
         val birthDate = etBirthDate.text.toString().trim()
+        val gender = acGender.text.toString().takeIf { it in STUDENT_GENDERS }
         val studentMobile = etStudentMobile.text.toString().trim()
         val parentMobile = etParentMobile.text.toString().trim()
 
@@ -311,14 +320,14 @@ class EditStudentActivity : BaseActivity() {
                 confirmCancelOperation()
             }
             .setPositiveButton(getString(R.string.common_yes)) { _, _ ->
-                saveDataToServer(firstName, lastName, fatherName, nationalCode, birthDate, studentMobile, parentMobile)
+                saveDataToServer(firstName, lastName, fatherName, nationalCode, birthDate, studentMobile, parentMobile, gender)
             }
             .show()
     }
 
     private fun saveDataToServer(
         firstName: String, lastName: String, fatherName: String,
-        nationalCode: String, birthDate: String, studentMobile: String, parentMobile: String
+        nationalCode: String, birthDate: String, studentMobile: String, parentMobile: String, gender: String?
     ) {
         val data = StudentUpdate(
             first_name = firstName,
@@ -328,6 +337,7 @@ class EditStudentActivity : BaseActivity() {
             birth_date = birthDate.takeIf { it.isNotEmpty() },
             student_mobile = studentMobile,
             parent_mobile = parentMobile.takeIf { it.isNotEmpty() },
+            gender = gender?.takeUnless { it == originalGender },
             version = currentVersion
         )
 
@@ -347,7 +357,7 @@ class EditStudentActivity : BaseActivity() {
                     CacheManager.clearByPrefix(this@EditStudentActivity, "person_list_STUDENT")
 
                     btnSave.isEnabled = true
-                    showSummaryDialog(firstName, lastName, fatherName, nationalCode, birthDate, studentMobile, parentMobile)
+                    showSummaryDialog(firstName, lastName, fatherName, nationalCode, birthDate, studentMobile, parentMobile, gender)
                 }
             } catch (e: Exception) {
                 // FIX: Bug 19 - cancellation is not a network/UI error.
@@ -362,7 +372,7 @@ class EditStudentActivity : BaseActivity() {
 
     private fun showSummaryDialog(
         firstName: String, lastName: String, fatherName: String,
-        nationalCode: String, birthDate: String, studentMobile: String, parentMobile: String
+        nationalCode: String, birthDate: String, studentMobile: String, parentMobile: String, gender: String?
     ) {
         val message = listOf(
             getString(R.string.estudent_sum_title),
@@ -371,6 +381,7 @@ class EditStudentActivity : BaseActivity() {
             getString(R.string.estudent_sum_father, fatherName),
             getString(R.string.estudent_sum_national, nationalCode),
             getString(R.string.estudent_sum_birth, birthDate),
+            getString(R.string.estudent_sum_gender, gender ?: getString(R.string.common_person_unknown)),
             getString(R.string.estudent_sum_mobile, studentMobile),
             getString(R.string.estudent_sum_parent, parentMobile)
         ).joinToString("\n")
@@ -436,4 +447,16 @@ class EditStudentActivity : BaseActivity() {
             Toast.makeText(this, getString(R.string.estudent_no_call), Toast.LENGTH_SHORT).show()
         }
     }
+}
+
+
+private val STUDENT_GENDERS = listOf("آقا", "خانم")
+
+// Display recognized legacy values without overwriting them unless the admin changes the selection.
+internal fun canonicalStudentGender(value: String?): String? = when (
+    value.orEmpty().trim().lowercase().replace('ي', 'ی').replace('ى', 'ی').replace(" ", "").replace("‌", "")
+) {
+    "آقا", "آقایان", "پسر", "پسرانه", "مرد", "male" -> "آقا"
+    "خانم", "خانمها", "دختر", "دخترانه", "زن", "بانوان", "female" -> "خانم"
+    else -> null
 }
